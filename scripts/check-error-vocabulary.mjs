@@ -276,58 +276,9 @@ const PROSE_FILES = [
 ];
 
 // Each entry is `{ id, why }`: the operationId a prose file may name without it
-// existing, and the sentence saying why.
-const ALLOWED_DANGLING = [
-  { id: "putOrganizationBillingPromotionCode", why:
-    "Published at v0.6.0 and removed since; the changelog's Removed section names it, which a " +
-    "removal has to, and naming a published operation discloses nothing." },
-  { id: "deleteOrganizationBillingPromotionCode", why:
-    "Published at v0.6.0 and removed since; the changelog's Removed section names it, which a " +
-    "removal has to, and naming a published operation discloses nothing." },
-  { id: "postOrganizationBillingApiAccess", why:
-    "Published at v0.6.0 and removed since; the changelog's Removed section names it, which a " +
-    "removal has to, and naming a published operation discloses nothing." },
-  { id: "deleteOrganizationBillingApiAccess", why:
-    "Published at v0.6.0 and removed since; the changelog's Removed section names it, which a " +
-    "removal has to, and naming a published operation discloses nothing." },
-];
-// The operations v0.6.0 published and 0.7.0 renamed or removed. The changelog names each,
-// because a rename or a removal has to name what it renames or removes, and naming a
-// published operation discloses nothing.
-for (const id of [
-  "deleteCollectionItineraries",
-  "deleteCollectionShare",
-  "deleteCollectionZones",
-  "deleteItineraryPublish",
-  "deleteItineraryShare",
-  "deleteOrganizationAiConfig",
-  "deleteOrganizationMembers",
-  "getItineraryCollections",
-  "getOrganizationAiConfig",
-  "getOrganizationCollections",
-  "getOrganizationItinerariesEvents",
-  "getUserCollections",
-  "getUserOrganizations",
-  "getZoneCollections",
-  "patchItinerarySegmentMode",
-  "patchUserPreferences",
-  "postCollectionShare",
-  "postCollectionShareRotate",
-  "postItineraryPublish",
-  "postItinerarySegmentInsert",
-  "postItineraryShare",
-  "postItineraryShareRotate",
-  "postOrganizationBillingPaymentMethodDefault",
-  "postOrganizationBillingSetupIntent",
-  "postOrganizationMembers",
-  "putOrganization",
-  "putOrganizationAiConfig",
-  "putOrganizationMember",
-  "putOrganizationMemberInvitation",
-])
-  ALLOWED_DANGLING.push({ id, why:
-    "Published at v0.6.0 and renamed or removed in 0.7.0; the changelog's Changed or Removed " +
-    "section names it, which a rename or a removal has to." });
+// existing, and the sentence saying why. Empty while no release has removed or renamed
+// an operation: v0.7.0 is the first.
+const ALLOWED_DANGLING = [];
 const allowedDangling = new Map(ALLOWED_DANGLING.map((entry) => [entry.id, entry]));
 
 const proseSeen = new Map();
