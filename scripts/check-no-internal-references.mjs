@@ -215,8 +215,9 @@ const IGNORED_SPANS = [
 ];
 // The shared agent setup ships (AGENTS.md, .agents/, .claude/settings.json, the MCP
 // configs), so it is scanned like everything else. What is skipped is the local half:
-// a person's own settings, session worktrees, and what Entire writes while a session
-// runs. None of it can ship, because scripts/check-repository.sh asks the index about
+// a person's own settings, session worktrees, what Entire writes while a session
+// runs, and the agent guide `entire brain setup` writes for this machine's Brain,
+// which is Entire's prose, not this repository's. None of it can ship, because scripts/check-repository.sh asks the index about
 // exactly these paths. Do not widen this skip without widening that script.
 const SKIP_DIRS = new Set(["node_modules", ".git"]);
 const SKIP_PATHS = new Set([
@@ -226,6 +227,7 @@ const SKIP_PATHS = new Set([
   ".entire/metadata",
   ".entire/logs",
   ".entire/tmp",
+  ".entire/agent-guide.md",
 ]);
 // The scanners, and nothing else. A scanner necessarily contains its own
 // patterns, and several of the shape rules above embed the literal they look for,

@@ -398,10 +398,11 @@ disagree about exactly the fields most likely to be null.
 Reach a bundle by its **versioned URL**, which names a contract tag:
 `https://docs.mountaya.com/schemas/<tag>/openapi/api.yaml`, and `tiles.yaml` beside it. The
 documentation site serves the bundles of the current tag, the one in `VERSION`, at that
-path. A bundle of an older tag is read from this repository at that tag, for example `git
-show v0.6.0:openapi/api.yaml` in a clone. Never point a generator at a branch: `main` is where
-the next tag is assembled, so a generator pointed there can produce a different client on two
-consecutive days.
+path. A bundle of an older tag is read from this repository at that tag, `git show
+<tag>:openapi/api.yaml` in a clone, for every tag from `v0.7.0` on. `v0.6.0` was released from
+a history this repository no longer holds, so no clone has its tag. Never point a generator at
+a branch: `main` is where the next tag is assembled, so a generator pointed there can produce a
+different client on two consecutive days.
 
 **The bundles are self-contained; the build that produces them is not.** The authored
 sources reach the shared response envelope through `$ref`s to

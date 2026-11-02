@@ -15,9 +15,12 @@
 #
 # A clone that holds no `v*` tag fails, naming the tag to create: CHANGELOG.md records the
 # releases, and a release with no tag is one this gate cannot compare against, so passing
-# there would wave every breaking change through unseen. The first release, the one case with
-# nobody to break, is behind this repository, so no run is excused. v0.6.0 belongs at commit
-# e310679: a clone that does not hold it fetches it, or creates it there.
+# there would wave every breaking change through unseen. One case passes: VERSION moves from
+# the newest release CHANGELOG.md records by a bump that permits breaking changes. There the
+# comparison only lists what changed and fails nothing, so not running it misses nothing.
+# This repository's history was started afresh on 2026-11-02, and v0.6.0 was released from
+# the history it replaced, so no clone can hold that tag: it is that case until v0.7.0 is
+# tagged.
 #
 # There is no override. A breaking change is allowed, it just has to arrive as a MAJOR bump,
 # which is a decision a human makes by moving VERSION, not something a gate waves through.
@@ -41,10 +44,32 @@ require_pinned npx
 
 cd "$ROOT"
 
+current="$(cat VERSION)"
+major_of() { echo "${1#v}" | cut -d. -f1; }
+minor_of() { echo "${1#v}" | cut -d. -f2; }
+
+# Which bump licenses a breaking change depends on whether the MAJOR is 0. At 1.0 and above
+# it is a MAJOR, as README.md's table says. Below it, semver gives a 0.y bump the standing a
+# MAJOR bump has from 1.0 on, so a MINOR bump carries one. Both readings are written down:
+# the README says the same thing in prose, and this is the half that fails a run.
+licensed_from() {
+  if [ "$(major_of "$current")" != "$(major_of "$1")" ]; then
+    echo "VERSION moves $1 -> $current, a MAJOR bump: breaking changes are permitted."
+  elif [ "$(major_of "$current")" = "0" ] && [ "$(minor_of "$current")" != "$(minor_of "$1")" ]; then
+    echo "VERSION moves $1 -> $current, a MINOR bump below 1.0: breaking changes are permitted."
+  else
+    return 1
+  fi
+}
+
 previous="$(git for-each-ref --sort=-v:refname --format='%(refname:short)' 'refs/tags/v*' | head -n 1)"
 if [ -z "$previous" ]; then
   # The newest release CHANGELOG.md records, the tag this clone should hold.
   released="$(sed -n 's/^## \[\(v[0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md | head -n 1)"
+  if [ -n "$released" ] && licensed_from "$released"; then
+    echo "This clone holds no v* tag, and a comparison against $released could list changes but fail none: skipped."
+    exit 0
+  fi
   {
     echo "This clone holds no v* tag, so nothing tells a breaking change from a permitted one."
     if [ -n "$released" ]; then
@@ -58,21 +83,9 @@ if [ -z "$previous" ]; then
 fi
 echo "Comparing against $previous"
 
-current="$(cat VERSION)"
-major_of() { echo "${1#v}" | cut -d. -f1; }
-minor_of() { echo "${1#v}" | cut -d. -f2; }
-
-# Which bump licenses a breaking change depends on whether the MAJOR is 0. At 1.0 and above
-# it is a MAJOR, as README.md's table says. Below it, semver gives a 0.y bump the standing a
-# MAJOR bump has from 1.0 on, so a MINOR bump carries one. Both readings are written down:
-# the README says the same thing in prose, and this is the half that fails a run.
 breaking_allowed=no
-if [ "$(major_of "$current")" != "$(major_of "$previous")" ]; then
+if licensed_from "$previous"; then
   breaking_allowed=yes
-  echo "VERSION moves $previous -> $current, a MAJOR bump: breaking changes are permitted."
-elif [ "$(major_of "$current")" = "0" ] && [ "$(minor_of "$current")" != "$(minor_of "$previous")" ]; then
-  breaking_allowed=yes
-  echo "VERSION moves $previous -> $current, a MINOR bump below 1.0: breaking changes are permitted."
 fi
 
 # The oasdiff version is pinned in mise.toml. The digests below are of the `oasdiff` binary

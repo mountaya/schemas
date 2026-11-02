@@ -197,8 +197,10 @@ Three of them read something outside the working tree, and each says which in it
 from the last fetch; with no upstream configured it asks about the head commit alone.
 `check:breaking` compares the bundles and the SDL with the highest `v*` tag the clone holds,
 so fetch tags before you rely on it; with none it fails and names the tag CHANGELOG.md says
-should exist. There is no first release left to excuse: `v0.6.0` belongs at commit `e310679`,
-so a clone without it fetches the tag or creates it there. It also reaches the network for the
+should exist, unless `VERSION` moves from that release by a bump that permits breaking
+changes, where the comparison could fail nothing and is skipped. That is the case until
+`v0.7.0` is tagged: `v0.6.0` was released from a history this repository no longer holds, so
+no clone has its tag. It also reaches the network for the
 GraphQL diff tool, and it refuses an `oasdiff` binary whose digest is not the one it records for
 the version `mise.toml` pins. `check:node` fails on any Node but the floor and the pin, which is
 why the gate is run through mise rather than on whatever Node a shell has.

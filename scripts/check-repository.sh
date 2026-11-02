@@ -8,8 +8,9 @@
 #     point, which only holds while the terms that permit it travel with them.
 #
 #   - Per-machine state is not tracked: .DS_Store, and the local half of the agent setup
-#     (.claude/settings.local.json, .claude/worktrees, and what Entire writes beside its
-#     settings while a session runs). The shared half of the agent setup DOES ship, so a
+#     (.claude/settings.local.json, .claude/worktrees, what Entire writes beside its
+#     settings while a session runs, and the agent guide `entire brain setup` writes for
+#     this machine's Brain). The shared half of the agent setup DOES ship, so a
 #     contributor's agent starts with the same rules as everyone's: AGENTS.md, .agents/,
 #     .claude/settings.json, all rendered from .agents/manifest.json.
 #     check:leaks scans that half like any other file. What it must never see published is
@@ -39,7 +40,7 @@ else
 fi
 
 for path in .DS_Store .claude/settings.local.json .claude/worktrees \
-  .entire/settings.local.json .entire/metadata .entire/logs .entire/tmp; do
+  .entire/settings.local.json .entire/metadata .entire/logs .entire/tmp .entire/agent-guide.md; do
   tracked="$(git ls-files -- "$path")"
   if [ -n "$tracked" ]; then
     {
