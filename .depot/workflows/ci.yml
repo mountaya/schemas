@@ -22,6 +22,8 @@ jobs:
         with:
           fetch-depth: 0
       - uses: jdx/mise-action@v2
+        with:
+          github_token: ${{ secrets.MISE_GITHUB_TOKEN }}
       - name: Setup
         run: |
           npm ci
