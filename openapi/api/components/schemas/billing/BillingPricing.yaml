@@ -1,0 +1,41 @@
+description: |-
+  What one price on a catalog product costs, for display. The catalog sells
+  one product, the Data API, on one metered monthly price: it is priced on
+  what is used, so it carries no flat amount and reads `unit_amount: null`
+  with `metered: true`. A price that is not metered would carry its flat
+  figure in `unit_amount` instead.
+type: object
+required:
+- unit_amount
+- currency
+- interval
+- metered
+properties:
+  unit_amount:
+    description: |-
+      The flat per-unit amount, in the currency's minor unit, so 15000 in EUR
+      is 150.00 euros. Null for a metered price, which has no flat amount to
+      show.
+    type:
+    - integer
+    - "null"
+  currency:
+    description: |-
+      The lowercase ISO 4217 code the price bills in, for example `eur`.
+    type: string
+  interval:
+    description: |-
+      How often the price recurs: `month` for the one price the catalog
+      sells.
+    allOf:
+    - $ref: ../../enums/billing/BillingInterval.yaml
+  metered:
+    description: |-
+      Whether the price is billed on usage. A metered price has no
+      `unit_amount`, so a reader shows it as metered rather than as a figure.
+    type: boolean
+example:
+  unit_amount: null
+  currency: eur
+  interval: month
+  metered: true

@@ -1,0 +1,14 @@
+description: |-
+  The family of a selected collaboration entity: a segment or waypoint of the
+  itinerary. Unlike a lockable entity, a selection is never a zone.
+type: string
+enum:
+- segment
+- waypoint
+x-enum-varnames:
+- CollabSelectionKindSegment
+- CollabSelectionKindWaypoint
+x-enum-descriptions:
+- A segment of the itinerary.
+- A waypoint of the itinerary.
+example: segment

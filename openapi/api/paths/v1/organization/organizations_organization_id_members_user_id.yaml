@@ -1,0 +1,390 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- $ref: ../../../index.yaml#/components/parameters/UserIdPath
+patch:
+  operationId: patchOrganizationMember
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.members
+  summary: Change a member's role.
+  description: |-
+    Changes what one member may do in the organization. The role is the whole
+    of what a membership carries that a caller can change; the member keeps
+    their `joined_at`, and the new role governs every request they make from
+    the next one.
+    - Owner or admin only (403 otherwise).
+    - Under a key, `admin` is neither granted nor taken away: granting it, and
+      changing the role of a member who holds it, an admin's own role
+      included, is a 403 whoever asks. The owner's session under a key is
+      answered as an admin's, because a session token names whoever the
+      holder of a secret key chose, so these acts are made only by the owner,
+      signed in to Mountaya's web application. A key moves members between
+      `contributor` and `viewer`.
+    - The owner's role cannot be changed, the owner's own request included: it
+      is a 409. Ownership moves only in Mountaya's web application, where the
+      owner hands it to another member and becomes an admin. `owner` is not a
+      value this takes, so asking for it is a 400.
+    - A `user_id` naming nobody who has joined the organization is a 404,
+      whether or not an account carries it, and whether or not an invitation
+      to that person is waiting. An invitation's role is not changed here:
+      withdraw it with `deleteOrganizationInvitation` and invite again.
+    - Sending the role the member already holds changes nothing and answers the
+      member as they stand.
+    - A change of role changes nothing about seats: a member holds one seat
+      whatever their role, so no role costs more than another and no change is
+      refused for the organization's seats.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Make a viewer a contributor
+    source: |
+      curl -s -X PATCH https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/members/8f14e45f-ceea-467a-9575-3f1b1a2d9c47 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{"role": "contributor"}'
+  - lang: js
+    label: Make a contributor a viewer
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const memberId = "8f14e45f-ceea-467a-9575-3f1b1a2d9c47";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/members/${memberId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "X-API-Key": "pk_...",
+            // The member being changed is in the path; the member making the
+            // change is the user this session token names, an owner or admin.
+            "X-Session-Token": "sess_...",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ role: "viewer" }),
+        },
+      );
+
+      const { data } = await response.json();
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Organization Members
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The role the member holds after the change.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/organization/OrganizationMemberUpdateParams.yaml
+  responses:
+    '200':
+      description: |-
+        The member after the change, holding the role sent.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/OrganizationMember.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. Granting `admin`, and
+        changing the role of a member who holds it, their own included, are
+        refused here as well, to the owner as to an admin: under a key the
+        owner is answered as an admin, and only the owner makes those changes,
+        signed in to Mountaya's web application. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Nobody with that identifier has joined the organization. An identifier
+        an account carries and one naming nobody answer alike, and so does a
+        person whose invitation is still waiting, so this status cannot be used
+        to learn which user ids exist. The path names the key's own
+        organization: another organization is a `403`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The member in the path is the organization's owner, whose role cannot
+        be changed, the owner's own request included. Nothing is changed.
+        Ownership moves only in Mountaya's web application, after which the
+        former owner is an admin whose role the new owner can change there.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata`, the first answer
+                    the write was given, on the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+delete:
+  operationId: deleteOrganizationMember
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.members
+  summary: Remove a member from an organization, or leave it.
+  description: |-
+    Removes one member from the organization. What they created stays with the
+    organization, and their seat is freed. A member naming themself in the path
+    is leaving.
+    - Removing somebody else takes the owner or admin role. Under a key,
+      removing a member who holds `admin` is a 403 whoever asks: the owner's
+      session under a key is answered as an admin's, and only the owner
+      removes an admin, signed in to Mountaya's web application.
+    - Leaving is open to contributors and viewers. Under a key, an admin
+      naming themself is a 403, and so is the owner, answered as an admin
+      there: an admin leaves only from Mountaya's web application, since a
+      session token names whoever the holder of a secret key chose.
+    - The owner cannot be removed, and cannot leave from Mountaya's web
+      application either: either is a 409. The owner hands the organization
+      to another member there first; the former owner is then an admin, who
+      leaves or is removed there.
+    - Removing is an act on a membership rather than on a resource: for an
+      owner or admin, a `user_id` naming nobody who has joined the
+      organization answers 200 and changes nothing, whether or not an account
+      carries it, so a removal sent again, or racing another, is not an error.
+      An invitation is not a membership and is not withdrawn here:
+      `deleteOrganizationInvitation` withdraws it.
+    - A member who has left holds no role, so a leave sent again is refused
+      with 403 unless it carries the first request's `Idempotency-Key`, which
+      answers it with the first one's 200.
+    - The removed member's session tokens act as nobody in the organization
+      from their next request: every operation asking a role refuses them,
+      and every read, every tile and the Data API serve them published
+      content only, as the key alone is served.
+    - Removing a member, or a member leaving, also ends every MCP connector
+      that person authorized through Mountaya's OAuth consent, whichever
+      organization's key it was bound to: the consents are ended for the
+      person, not for this organization. A connector bound to this
+      organization's key stops within a minute; one bound to another
+      organization they still belong to keeps working until its access
+      token expires and, once the consents are ended, cannot renew it, so
+      they authorize it again. The removal is answered `200` once the
+      membership is removed: ending the consents never fails that answer,
+      waits on the provider for at most five seconds, and is retried until it
+      is done. A connector the person authorizes again before it is done, for
+      another organization or for this one once invited back, is ended with
+      the rest, and they authorize it once more.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member of any role, whom the request acts as. A session
+    token naming no user is refused with **401**, and a publishable key without
+    a session token is not accepted here: a key written to be shipped in a
+    browser cannot be sufficient on its own to read or change an organization's
+    account.
+  x-codeSamples:
+  - lang: curl
+    label: Remove a member
+    source: |
+      curl -s -X DELETE https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/members/8f14e45f-ceea-467a-9575-3f1b1a2d9c47 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Leave an organization
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      // The user the session token names, naming themself: this is leaving.
+      const me = "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/members/${me}`,
+        {
+          method: "DELETE",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            // Reused on a retry, so a leave whose answer was lost is answered 200
+            // rather than refused for the role the first one gave up.
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        },
+      );
+
+      const { data } = await response.json();
+      // `data` is null. Under a key an admin, or the owner, is refused with 403:
+      // they leave from Mountaya's web application.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Organization Members
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The member is removed, or has left, or had not joined. `data` is null;
+        read `getOrganizationMembers` for who is left.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  description: |-
+                    Always null: this operation answers with no payload.
+                  type: 'null'
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization: a user
+        who has left it, or whose invitation is still pending, is not one. Removing
+        a member other than the user the session token names takes the owner or
+        admin role. Under a key, removing a member who holds `admin`, and an
+        admin or the owner naming themself, are refused here whoever asks: the
+        owner is answered as an admin there, and those acts are made only from
+        Mountaya's web application. A user outside the organization and a member
+        without the role answer alike. The blanket refusal in this document's
+        introduction, an `Origin` or `Referer` the organization does not allow,
+        answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+        Never for the member in the path: a `user_id` naming nobody who has
+        joined the organization answers `200`, since there is no membership left
+        to remove.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The member in the path is the organization's owner, who cannot be
+        removed and, from Mountaya's web application, cannot leave. Nothing is
+        changed. The owner hands ownership on there first; the former owner is
+        then an admin, who can leave or be removed there.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata`, the first answer
+                    the write was given, on the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

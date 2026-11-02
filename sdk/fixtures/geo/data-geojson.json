@@ -1,0 +1,1193 @@
+{
+  "capability": "geo.layers.data-geojson",
+  "description": "How a Data API answer is drawn as GeoJSON: one feature per isochrone band, route, suggestion, place or POI, in the order the answer holds them, each carrying its datum and the drawing properties `mtyaKind`, `mtyaIndex` and, where the kind is coloured, `mtyaColor` (an isochrone band takes the ramp colour of its index, a suggestion the chosen colour or the alternative one, the first chosen unless the input names another). A matrix answer holds no geometry: it is drawn as one straight `matrix-connector` line per solved pair of distinct locations, of the first metric asked for, its `mtyaWidth` scaled between the grid's least and greatest values, followed by one `matrix-location` point per location; a row of the grid is the source the input lists at its index, and a column the destination, and an unsolved (null) cell and a location's pair with itself draw nothing. The expectation is the FeatureCollection.",
+  "cases": [
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "area": 12.5,
+              "center": [
+                6,
+                45
+              ],
+              "reachFactor": null,
+              "value": 600,
+              "mtyaColor": "#c5f6fa",
+              "mtyaIndex": 0,
+              "mtyaKind": "isochrone"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    2,
+                    1
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "area": null,
+              "center": null,
+              "reachFactor": null,
+              "value": 1200,
+              "mtyaColor": "#99e9f2",
+              "mtyaIndex": 1,
+              "mtyaKind": "isochrone"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    3,
+                    2
+                  ],
+                  [
+                    3,
+                    3
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "area": null,
+              "center": null,
+              "reachFactor": null,
+              "value": 1800,
+              "mtyaColor": "#66d9e8",
+              "mtyaIndex": 2,
+              "mtyaKind": "isochrone"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    3,
+                    3
+                  ],
+                  [
+                    4,
+                    3
+                  ],
+                  [
+                    4,
+                    4
+                  ],
+                  [
+                    3,
+                    3
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "area": null,
+              "center": null,
+              "reachFactor": null,
+              "value": 2400,
+              "mtyaColor": "#3bc9db",
+              "mtyaIndex": 3,
+              "mtyaKind": "isochrone"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    4,
+                    4
+                  ],
+                  [
+                    5,
+                    4
+                  ],
+                  [
+                    5,
+                    5
+                  ],
+                  [
+                    4,
+                    4
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "area": null,
+              "center": null,
+              "reachFactor": null,
+              "value": 3000,
+              "mtyaColor": "#22b8cf",
+              "mtyaIndex": 4,
+              "mtyaKind": "isochrone"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    5,
+                    5
+                  ],
+                  [
+                    6,
+                    5
+                  ],
+                  [
+                    6,
+                    6
+                  ],
+                  [
+                    5,
+                    5
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "area": null,
+              "center": null,
+              "reachFactor": null,
+              "value": 3600,
+              "mtyaColor": "#15aabf",
+              "mtyaIndex": 5,
+              "mtyaKind": "isochrone"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "kind": "isochrones",
+        "result": {
+          "isochrones": [
+            {
+              "area": 12.5,
+              "center": [
+                6,
+                45
+              ],
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "reachFactor": null,
+              "value": 600
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      2,
+                      1
+                    ],
+                    [
+                      2,
+                      2
+                    ],
+                    [
+                      1,
+                      1
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "value": 1200
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      2,
+                      2
+                    ],
+                    [
+                      3,
+                      2
+                    ],
+                    [
+                      3,
+                      3
+                    ],
+                    [
+                      2,
+                      2
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "value": 1800
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      3,
+                      3
+                    ],
+                    [
+                      4,
+                      3
+                    ],
+                    [
+                      4,
+                      4
+                    ],
+                    [
+                      3,
+                      3
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "value": 2400
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      4,
+                      4
+                    ],
+                    [
+                      5,
+                      4
+                    ],
+                    [
+                      5,
+                      5
+                    ],
+                    [
+                      4,
+                      4
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "value": 3000
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      5,
+                      5
+                    ],
+                    [
+                      6,
+                      5
+                    ],
+                    [
+                      6,
+                      6
+                    ],
+                    [
+                      5,
+                      5
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "value": 3600
+            }
+          ]
+        }
+      },
+      "name": "isochrones"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "distance": 1200,
+              "duration": 900,
+              "summary": "Via the col",
+              "mtyaIndex": 0,
+              "mtyaKind": "directions"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "distance": 1500,
+              "duration": 1000,
+              "summary": "Via the valley",
+              "mtyaIndex": 1,
+              "mtyaKind": "directions"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "kind": "directions",
+        "result": {
+          "routes": [
+            {
+              "distance": 1200,
+              "duration": 900,
+              "geometry": {
+                "coordinates": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "summary": "Via the col"
+            },
+            {
+              "distance": 1500,
+              "duration": 1000,
+              "geometry": {
+                "coordinates": [
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "summary": "Via the valley"
+            }
+          ]
+        }
+      },
+      "name": "directions"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "chosen": true,
+              "distance": 1200,
+              "duration": 900,
+              "seed": 1,
+              "summary": "A",
+              "mtyaColor": "#2b8a3e",
+              "mtyaIndex": 0,
+              "mtyaKind": "suggestion"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "chosen": false,
+              "distance": 1500,
+              "duration": 1000,
+              "seed": 2,
+              "summary": "B",
+              "mtyaColor": "#868e96",
+              "mtyaIndex": 1,
+              "mtyaKind": "suggestion"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "kind": "suggestions",
+        "result": {
+          "routes": [
+            {
+              "distance": 1200,
+              "duration": 900,
+              "geometry": {
+                "coordinates": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "seed": 1,
+              "summary": "A"
+            },
+            {
+              "distance": 1500,
+              "duration": 1000,
+              "geometry": {
+                "coordinates": [
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "seed": 2,
+              "summary": "B"
+            }
+          ]
+        }
+      },
+      "name": "suggestions-the-first-chosen"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "chosen": false,
+              "distance": 1200,
+              "duration": 900,
+              "seed": 1,
+              "summary": "A",
+              "mtyaColor": "#868e96",
+              "mtyaIndex": 0,
+              "mtyaKind": "suggestion"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "chosen": true,
+              "distance": 1500,
+              "duration": 1000,
+              "seed": 2,
+              "summary": "B",
+              "mtyaColor": "#2b8a3e",
+              "mtyaIndex": 1,
+              "mtyaKind": "suggestion"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "chosen": 1,
+        "kind": "suggestions",
+        "result": {
+          "routes": [
+            {
+              "distance": 1200,
+              "duration": 900,
+              "geometry": {
+                "coordinates": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "seed": 1,
+              "summary": "A"
+            },
+            {
+              "distance": 1500,
+              "duration": 1000,
+              "geometry": {
+                "coordinates": [
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "seed": 2,
+              "summary": "B"
+            }
+          ]
+        }
+      },
+      "name": "suggestions-another-chosen"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.13,
+                45.9
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "bounds": null,
+              "category": "POPULATED_PLACE",
+              "label": "Annecy, France",
+              "layer": "CITY",
+              "name": "Annecy",
+              "mtyaColor": "#f59f00",
+              "mtyaIndex": 0,
+              "mtyaKind": "place"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "kind": "places",
+        "result": {
+          "places": [
+            {
+              "category": "POPULATED_PLACE",
+              "label": "Annecy, France",
+              "layer": "CITY",
+              "name": "Annecy",
+              "osm": {
+                "id": "7",
+                "key": "place",
+                "type": "WAY",
+                "value": "city"
+              },
+              "point": [
+                6.13,
+                45.9
+              ]
+            }
+          ]
+        }
+      },
+      "name": "places"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.85,
+                45.85
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "category": "HUT",
+              "distanceMeters": 120,
+              "elevation": 3835,
+              "name": "Refuge du Goûter",
+              "mtyaColor": "#1c7ed6",
+              "mtyaIndex": 0,
+              "mtyaKind": "poi"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6.1,
+                45.9
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "category": "CAFE",
+              "distanceMeters": null,
+              "elevation": null,
+              "name": "Café",
+              "mtyaColor": "#1c7ed6",
+              "mtyaIndex": 1,
+              "mtyaKind": "poi"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "kind": "pois",
+        "result": {
+          "pois": [
+            {
+              "category": "HUT",
+              "distanceMeters": 120,
+              "elevation": 3835,
+              "name": "Refuge du Goûter",
+              "osm": {
+                "id": "9",
+                "key": "tourism",
+                "type": "NODE",
+                "value": "alpine_hut"
+              },
+              "point": [
+                6.85,
+                45.85
+              ],
+              "tags": []
+            },
+            {
+              "category": "CAFE",
+              "name": "Café",
+              "osm": {
+                "id": "10",
+                "key": "amenity",
+                "type": "NODE",
+                "value": "cafe"
+              },
+              "point": [
+                6.1,
+                45.9
+              ],
+              "tags": []
+            }
+          ]
+        }
+      },
+      "name": "pois"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.1,
+                  45.1
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 0,
+              "metric": "DURATION",
+              "to": 1,
+              "value": 100,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 1
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.2,
+                  45.2
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 0,
+              "metric": "DURATION",
+              "to": 2,
+              "value": 300,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 6
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.1,
+                  45.1
+                ],
+                [
+                  6,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 1,
+              "metric": "DURATION",
+              "to": 0,
+              "value": 100,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 1
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.2,
+                  45.2
+                ],
+                [
+                  6,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 2,
+              "metric": "DURATION",
+              "to": 0,
+              "value": 300,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 6
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.2,
+                  45.2
+                ],
+                [
+                  6.1,
+                  45.1
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 2,
+              "metric": "DURATION",
+              "to": 1,
+              "value": 200,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 3.5
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6,
+                45
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "mtyaIndex": 0,
+              "mtyaKind": "matrix-location"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6.1,
+                45.1
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "mtyaIndex": 1,
+              "mtyaKind": "matrix-location"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6.2,
+                45.2
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "mtyaIndex": 2,
+              "mtyaKind": "matrix-location"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "input": {
+          "locations": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ],
+          "metrics": [
+            "DURATION"
+          ]
+        },
+        "kind": "matrix",
+        "result": {
+          "durations": [
+            [
+              0,
+              100,
+              300
+            ],
+            [
+              100,
+              0,
+              null
+            ],
+            [
+              300,
+              200,
+              0
+            ]
+          ]
+        }
+      },
+      "name": "matrix-every-location"
+    },
+    {
+      "expect": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.1,
+                  45.1
+                ],
+                [
+                  6,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 1,
+              "metric": "DISTANCE",
+              "to": 0,
+              "value": 1000,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 1
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.1,
+                  45.1
+                ],
+                [
+                  6.2,
+                  45.2
+                ]
+              ],
+              "type": "LineString"
+            },
+            "properties": {
+              "from": 1,
+              "metric": "DISTANCE",
+              "to": 2,
+              "value": 4000,
+              "mtyaKind": "matrix-connector",
+              "mtyaWidth": 6
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6,
+                45
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "mtyaIndex": 0,
+              "mtyaKind": "matrix-location"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6.1,
+                45.1
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "mtyaIndex": 1,
+              "mtyaKind": "matrix-location"
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6.2,
+                45.2
+              ],
+              "type": "Point"
+            },
+            "properties": {
+              "mtyaIndex": 2,
+              "mtyaKind": "matrix-location"
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      },
+      "input": {
+        "input": {
+          "destinations": [
+            0,
+            2
+          ],
+          "locations": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ],
+          "metrics": [
+            "DISTANCE",
+            "DURATION"
+          ],
+          "sources": [
+            1
+          ]
+        },
+        "kind": "matrix",
+        "result": {
+          "distances": [
+            [
+              1000,
+              4000
+            ]
+          ],
+          "durations": [
+            [
+              60,
+              240
+            ]
+          ]
+        }
+      },
+      "name": "matrix-a-subset-of-sources-and-destinations"
+    }
+  ]
+}

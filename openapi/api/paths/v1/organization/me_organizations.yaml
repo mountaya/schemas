@@ -1,0 +1,160 @@
+get:
+  operationId: getMyOrganizations
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-pending-invitee: true
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.users
+  summary: List the acting user's memberships.
+  description: |-
+    Returns the memberships of the user the session token names, each carrying
+    the organization's name and the products it holds beside the role, so a
+    client can label the organization it acts in, and tell whether it holds
+    Map Studio, without a second read. Under a publishable key that is the
+    user's membership of the key's organization alone: a one-entry list, or an
+    empty one while the user has not joined it, as a user whose invitation is
+    still waiting has not. An invitation is not a membership:
+    `getMyInvitations` lists those.
+
+    Each entry also says what the user may use in the studio there:
+    `studio_entitlements`, the features the organization's agreement covers
+    for that member's role, Map Publishing's publishing, video export and
+    embed among them. Read with a key, the features are narrowed by the
+    organization's safety rules, as what the key is served is: the points of
+    interest, the other overlays and the profile analysis each follow the rule
+    that governs them. An Embedded Studio reads its viewer from them, so it
+    shows what the agreement covers with no mapping of products to features of
+    its own.
+
+    The listing pages by cursor like every listing of what an organization or
+    its members create, so a client written against it reads
+    `extensions.metadata.pagination.next_cursor` and stops at `null`, which
+    under a publishable key is always the first page. Memberships come in
+    the order of the organizations' names; the order is not the caller's to
+    choose, so the listing takes no `sort`.
+
+    Like every read made with a session token, it is limited to 1200 a minute
+    per user the token names and then to 6000 a minute per organization; past
+    either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, a member of any role or a
+    user whose invitation to the key's organization is waiting, whom the
+    request acts as. A publishable key without a session token minted for
+    `studio-embedded` naming a user, a token minted for another surface
+    included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Read the acting user's membership
+    source: |
+      curl -s https://api.mountaya.com/v1/me/organizations \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Label the organization a member acts in
+    source: |
+      // The session token is the one your server minted for this user: it is what
+      // says who "me" is.
+      const response = await fetch("https://api.mountaya.com/v1/me/organizations", {
+        headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." },
+      });
+
+      const { data } = await response.json();
+
+      // Under a publishable key, at most one entry: the membership in the key's
+      // organization. None while the user's invitation is still waiting.
+      const [membership] = data;
+      if (membership === undefined) {
+        // Read getMyInvitations and offer to accept.
+      } else {
+        const canEdit = membership.role !== "viewer";
+        // What the studio offers this member, as the organization's agreement covers it.
+        const offersCopilot = membership.studio_entitlements.includes("copilot");
+      }
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names,
+  # the one `postSession` minted it for.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Users
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/PaginationCursor
+  - $ref: ../../../index.yaml#/components/parameters/PaginationLimit
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        One page of the acting user's memberships: under a publishable key, the
+        membership in the key's organization as the only entry, or no entry
+        while the user has not joined it. `extensions.metadata.pagination`
+        reads `next_cursor: null` at the end of the listing.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/organization/Membership.yaml
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata.pagination` alone: the
+                    `limit` this page was served at and the cursor of the next page,
+                    `null` on the last.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ListMetadata.yaml
+                  required:
+                  - metadata
+              required:
+              - data
+              - extensions
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a user. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected.
+
+        It asks for Embedded Studio alone and never for Map Studio, so an
+        Embedded Studio still reads its viewer when the organization's agreement
+        does not include Map Studio, and `organization_capabilities` and
+        `studio_entitlements` then say what is left.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names has neither joined the key's organization nor an invitation
+        to it waiting, as a user who has been removed or has left has not. The
+        blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

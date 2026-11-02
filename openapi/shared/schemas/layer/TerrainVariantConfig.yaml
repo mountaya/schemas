@@ -1,0 +1,29 @@
+description: |-
+  One rendition of a terrain, offered in both consumable forms. `style` is a
+  complete map style document, for a client that renders the terrain as-is;
+  `tiles` is the tile source alone, described by a TileJSON document, for a
+  client composing its own style. The two describe the same map, so consume
+  one, not both.
+type: object
+required:
+- style
+- tiles
+properties:
+  style:
+    description: |-
+      This rendition as a complete map style document, for a client that renders
+      the terrain as it is given.
+    allOf:
+    - $ref: ./TerrainVariantAsStyle.yaml
+  tiles:
+    description: |-
+      This rendition as a tile source alone, described by a TileJSON document,
+      for a client composing a style of its own.
+    allOf:
+    - $ref: ./TerrainVariantAsTiles.yaml
+example:
+  style:
+    url: https://tiles.mountaya.com/v1/terrains/topo/light/style
+  tiles:
+    size: 512
+    url: https://tiles.mountaya.com/v1/terrains/topo/light/tiles.json

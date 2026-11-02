@@ -1,0 +1,18 @@
+# One declaration of `{run_id}`, `$ref`d by the three operations that address a
+# run rather than written out in each, so a change to it reaches all three at
+# once instead of one of three.
+name: run_id
+in: path
+required: true
+description: |-
+  Identifier of the agent run the operation acts on, the `id` of the
+  `AgentRun` `postAgentRun` returns. It is a plain UUID.
+
+  A run that does not exist, was started in another organization, or was started
+  by somebody other than the user the session token names is a 404, not a 403:
+  the three answer alike, so the parameter cannot be used to learn which run ids
+  exist.
+example: b6f19d02-84ae-4c37-9153-70de2ac8b4f6
+schema:
+  type: string
+  format: uuid

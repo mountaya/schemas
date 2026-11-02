@@ -1,0 +1,15 @@
+name: glyph_range
+in: path
+required: true
+description: |-
+  The block of 256 Unicode code points the glyphs are asked for, as a map
+  renderer writes it into the `glyphs` URL template: its first and last code
+  points joined by a hyphen, with the `.pbf` extension, such as `0-255.pbf`
+  or `256-511.pbf`. A block that does not start at a multiple of 256 and end
+  255 later, or one past `65280-65535.pbf`, is a `400` naming `glyph_range`.
+example: 0-255.pbf
+schema:
+  type: string
+  pattern: ^[0-9]{1,5}-[0-9]{1,5}\.pbf$
+  minLength: 9
+  maxLength: 15

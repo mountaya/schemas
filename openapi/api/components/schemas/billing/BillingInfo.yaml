@@ -1,0 +1,54 @@
+description: |-
+  The billing information held for an organization: the name and email an
+  invoice is addressed to, the billing address, and the tax identifier when one
+  is registered. The address is absent when none is on file, and so is the tax
+  identifier.
+type: object
+required:
+- name
+- email
+properties:
+  name:
+    description: |-
+      The name an invoice is addressed to. It starts as the organization's own
+      name and is changed through the billing information update. Never empty:
+      an update that sends an empty name restores the organization's own rather
+      than clearing this. The ceiling is the update's hundred characters rather
+      than the thirty an organization name is held to, because a payer is a
+      legal entity and the two are not the same field.
+    type: string
+    minLength: 2
+    maxLength: 100
+  email:
+    description: |-
+      The address invoices and payment notices are sent to. It starts as the
+      email address of the member who opened billing, which on this API is the
+      user the session token names on `postOrganizationBillingProvision`, and
+      is changed through the billing information update.
+    type: string
+    format: email
+    maxLength: 254
+  address:
+    description: |-
+      The billing address. Absent when none is on file. While none is, saving
+      a card fills it from the card's billing address, when the card carries
+      one.
+    allOf:
+    - $ref: ./Address.yaml
+  tax_id:
+    description: |-
+      The tax identifier registered against the account, such as an EU VAT
+      number. Absent when none is registered.
+    allOf:
+    - $ref: ./TaxId.yaml
+example:
+  name: Compagnie des Guides
+  email: billing@example.com
+  address:
+    line1: 190 place de l'Église
+    city: Chamonix-Mont-Blanc
+    postal_code: '74400'
+    country: FR
+  tax_id:
+    type: eu_vat
+    value: FR40303265045

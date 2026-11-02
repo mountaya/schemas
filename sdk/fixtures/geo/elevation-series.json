@@ -1,0 +1,434 @@
+{
+  "capability": "geo.profile.elevation-series",
+  "description": "A line's coordinates projected onto an elevation series: cumulative distance in meters against altitude. `buildElevationSeries` is the input every other profile rule takes. A series holds `maxPoints` samples at most, the declared ceiling where a case names none: a longer one is thinned by a uniform stride, keeping for each slot but the last the sample nearest `slot × (count − 1) / (maxPoints − 1)`, the later of two where the slot stands halfway between them (a half rounds up), and for the last slot the last sample, so both ends survive and the samples are renumbered. The altitude range and the total distance are the whole line's, thinned or not.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "constants": {
+    "maxPoints": 500
+  },
+  "cases": [
+    {
+      "name": "seven-point-climb",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237,
+              1035
+            ],
+            [
+              6.8752,
+              45.9287,
+              1120
+            ],
+            [
+              6.8852,
+              45.9337,
+              1118
+            ],
+            [
+              6.8952,
+              45.9387,
+              1290
+            ],
+            [
+              6.9052,
+              45.9437,
+              1240
+            ],
+            [
+              6.9152,
+              45.9487,
+              1480
+            ],
+            [
+              6.9271,
+              45.9682,
+              1252
+            ]
+          ],
+          "type": "LineString"
+        }
+      },
+      "expect": {
+        "hasElevation": true,
+        "maxElevation": 1480,
+        "minElevation": 1035,
+        "points": [
+          {
+            "distance": 0,
+            "elevation": 1035,
+            "index": 0,
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          },
+          {
+            "distance": 952.543779427426,
+            "elevation": 1120,
+            "index": 1,
+            "lngLat": [
+              6.8752,
+              45.9287
+            ]
+          },
+          {
+            "distance": 1905.0309496519576,
+            "elevation": 1118,
+            "index": 2,
+            "lngLat": [
+              6.8852,
+              45.9337
+            ]
+          },
+          {
+            "distance": 2857.4615076298287,
+            "elevation": 1290,
+            "index": 3,
+            "lngLat": [
+              6.8952,
+              45.9387
+            ]
+          },
+          {
+            "distance": 3809.835450319783,
+            "elevation": 1240,
+            "index": 4,
+            "lngLat": [
+              6.9052,
+              45.9437
+            ]
+          },
+          {
+            "distance": 4762.152774680362,
+            "elevation": 1480,
+            "index": 5,
+            "lngLat": [
+              6.9152,
+              45.9487
+            ]
+          },
+          {
+            "distance": 7117.508508284167,
+            "elevation": 1252,
+            "index": 6,
+            "lngLat": [
+              6.9271,
+              45.9682
+            ]
+          }
+        ],
+        "totalDistance": 7117.508508284167
+      }
+    },
+    {
+      "name": "absent",
+      "input": {
+        "geometry": null
+      },
+      "expect": {
+        "hasElevation": false,
+        "maxElevation": null,
+        "minElevation": null,
+        "points": [],
+        "totalDistance": 0
+      }
+    },
+    {
+      "name": "thinned-to-four-samples",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237,
+              1035
+            ],
+            [
+              6.8752,
+              45.9287,
+              1120
+            ],
+            [
+              6.8852,
+              45.9337,
+              1118
+            ],
+            [
+              6.8952,
+              45.9387,
+              1290
+            ],
+            [
+              6.9052,
+              45.9437,
+              1240
+            ],
+            [
+              6.9152,
+              45.9487,
+              1480
+            ],
+            [
+              6.9271,
+              45.9682,
+              1252
+            ]
+          ],
+          "type": "LineString"
+        },
+        "maxPoints": 4
+      },
+      "expect": {
+        "hasElevation": true,
+        "maxElevation": 1480,
+        "minElevation": 1035,
+        "points": [
+          {
+            "distance": 0,
+            "elevation": 1035,
+            "index": 0,
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          },
+          {
+            "distance": 1905.0309496519576,
+            "elevation": 1118,
+            "index": 1,
+            "lngLat": [
+              6.8852,
+              45.9337
+            ]
+          },
+          {
+            "distance": 3809.835450319783,
+            "elevation": 1240,
+            "index": 2,
+            "lngLat": [
+              6.9052,
+              45.9437
+            ]
+          },
+          {
+            "distance": 7117.508508284167,
+            "elevation": 1252,
+            "index": 3,
+            "lngLat": [
+              6.9271,
+              45.9682
+            ]
+          }
+        ],
+        "totalDistance": 7117.508508284167
+      }
+    },
+    {
+      "name": "thinned-by-a-fractional-stride",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237,
+              1035
+            ],
+            [
+              6.8752,
+              45.9287,
+              1120
+            ],
+            [
+              6.8852,
+              45.9337,
+              1118
+            ],
+            [
+              6.8952,
+              45.9387,
+              1290
+            ],
+            [
+              6.9052,
+              45.9437,
+              1240
+            ],
+            [
+              6.9152,
+              45.9487,
+              1480
+            ],
+            [
+              6.9271,
+              45.9682,
+              1252
+            ]
+          ],
+          "type": "LineString"
+        },
+        "maxPoints": 6
+      },
+      "expect": {
+        "hasElevation": true,
+        "maxElevation": 1480,
+        "minElevation": 1035,
+        "points": [
+          {
+            "distance": 0,
+            "elevation": 1035,
+            "index": 0,
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          },
+          {
+            "distance": 952.543779427426,
+            "elevation": 1120,
+            "index": 1,
+            "lngLat": [
+              6.8752,
+              45.9287
+            ]
+          },
+          {
+            "distance": 1905.0309496519576,
+            "elevation": 1118,
+            "index": 2,
+            "lngLat": [
+              6.8852,
+              45.9337
+            ]
+          },
+          {
+            "distance": 3809.835450319783,
+            "elevation": 1240,
+            "index": 3,
+            "lngLat": [
+              6.9052,
+              45.9437
+            ]
+          },
+          {
+            "distance": 4762.152774680362,
+            "elevation": 1480,
+            "index": 4,
+            "lngLat": [
+              6.9152,
+              45.9487
+            ]
+          },
+          {
+            "distance": 7117.508508284167,
+            "elevation": 1252,
+            "index": 5,
+            "lngLat": [
+              6.9271,
+              45.9682
+            ]
+          }
+        ],
+        "totalDistance": 7117.508508284167
+      }
+    },
+    {
+      "name": "a-slot-halfway-between-two-samples-keeps-the-later",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237,
+              1035
+            ],
+            [
+              6.8752,
+              45.9287,
+              1120
+            ],
+            [
+              6.8852,
+              45.9337,
+              1118
+            ],
+            [
+              6.8952,
+              45.9387,
+              1290
+            ],
+            [
+              6.9052,
+              45.9437,
+              1240
+            ],
+            [
+              6.9152,
+              45.9487,
+              1480
+            ]
+          ],
+          "type": "LineString"
+        },
+        "maxPoints": 5
+      },
+      "expect": {
+        "hasElevation": true,
+        "maxElevation": 1480,
+        "minElevation": 1035,
+        "points": [
+          {
+            "distance": 0,
+            "elevation": 1035,
+            "index": 0,
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          },
+          {
+            "distance": 952.543779427426,
+            "elevation": 1120,
+            "index": 1,
+            "lngLat": [
+              6.8752,
+              45.9287
+            ]
+          },
+          {
+            "distance": 2857.4615076298287,
+            "elevation": 1290,
+            "index": 2,
+            "lngLat": [
+              6.8952,
+              45.9387
+            ]
+          },
+          {
+            "distance": 3809.835450319783,
+            "elevation": 1240,
+            "index": 3,
+            "lngLat": [
+              6.9052,
+              45.9437
+            ]
+          },
+          {
+            "distance": 4762.152774680362,
+            "elevation": 1480,
+            "index": 4,
+            "lngLat": [
+              6.9152,
+              45.9487
+            ]
+          }
+        ],
+        "totalDistance": 4762.152774680362
+      }
+    }
+  ]
+}

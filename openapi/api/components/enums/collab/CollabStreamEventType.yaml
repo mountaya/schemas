@@ -1,0 +1,62 @@
+description: |-
+  Discriminator for the kind of frame published on a collaboration stream. It is
+  the `event:` field of each Server-Sent Events record, repeated as the `type`
+  of the decoded frame so a consumer branches on one value.
+
+  It is one vocabulary across all three collaboration streams. Each stream
+  carries a subset of it: only an editor stream carries the presence, cursor,
+  lock and draft frames, only an organization's list stream carries
+  `collection.changed`, and every stream carries `reconnect`.
+type: string
+enum:
+- itinerary.changed
+- segment.changed
+- waypoint.changed
+- zone.changed
+- collection.changed
+- presence.snapshot
+- presence.join
+- presence.leave
+- lock.snapshot
+- lock.acquired
+- lock.released
+- selection
+- cursor
+- draft.update
+- draft.clear
+- reconnect
+x-enum-varnames:
+- CollabStreamEventTypeItineraryChanged
+- CollabStreamEventTypeSegmentChanged
+- CollabStreamEventTypeWaypointChanged
+- CollabStreamEventTypeZoneChanged
+- CollabStreamEventTypeCollectionChanged
+- CollabStreamEventTypePresenceSnapshot
+- CollabStreamEventTypePresenceJoin
+- CollabStreamEventTypePresenceLeave
+- CollabStreamEventTypeLockSnapshot
+- CollabStreamEventTypeLockAcquired
+- CollabStreamEventTypeLockReleased
+- CollabStreamEventTypeSelection
+- CollabStreamEventTypeCursor
+- CollabStreamEventTypeDraftUpdate
+- CollabStreamEventTypeDraftClear
+- CollabStreamEventTypeReconnect
+x-enum-descriptions:
+- An itinerary was created, updated, or deleted.
+- A segment of an itinerary was created, updated, or deleted.
+- A waypoint of an itinerary was created, updated, or deleted.
+- A zone was created, updated, or deleted.
+- A collection was created, updated, or deleted, or a resource entered or left one.
+- The authoritative set of members present, sent on connect and re-sent periodically.
+- A member opened their first connection to the session.
+- A member closed their last connection to the session.
+- The authoritative set of soft edit locks held, sent on connect and re-sent periodically.
+- A member took the soft edit lock on an entity.
+- A member released the soft edit lock on an entity.
+- A member's current selection, or its clear.
+- A member's cursor position on the map, or its clear.
+- A member's uncommitted draft of an entity they are editing under its lock.
+- A member's clear of their uncommitted draft for an entity.
+- The credential the stream was opened with ended, so the stream closes; reopen it with a fresh session token and `Last-Event-ID`.
+example: segment.changed

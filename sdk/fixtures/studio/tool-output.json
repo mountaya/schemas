@@ -1,0 +1,140 @@
+{
+  "capability": "studio.tools.output",
+  "description": "What a dispatch by name answers, held against the data the verb's contract states it answers (`output`). One tool and one dispatch per case. `bus` is the bus a studio runs (`shipped`) or a bus that checks every answer (`checking`), the bus a studio's own test suite builds. `output` is what the tool's contract states: `summary`, a strict object holding one string member `summary`; `no-data`, a verb that answers no data; or `none`, a tool that states nothing. `answer` is what the tool's function returns: `inside` is `{ ok: true, data: { summary: \"ran\" } }`, `outside` is `{ ok: true, data: { summary: 3 } }`, `past-strict` is `{ ok: true, data: { summary: \"ran\", extra: 1 } }`, `no-data` is `{ ok: true }` with no data, and `refusal` is `{ ok: false, code: \"conflict\" }`. The answer is whether the dispatch settles as a `result` or a `rejection`; for a result, whether it is `ok` and the `data` it carries (null where it carries none); and whether a rejection's message names the tool (`namesTool`, false for a result). The bus a studio runs parses no answer, so what a reader holds is what the handler returned. A checking bus rejects an `ok` answer outside the stated output, a member past a strict object included, and names the tool; a refusal is the answer of every verb and is never checked, and neither is the answer of a tool that states no output.",
+  "cases": [
+    {
+      "name": "the-shipped-bus-hands-on-an-answer-inside-the-output",
+      "input": {
+        "bus": "shipped",
+        "output": "summary",
+        "answer": "inside"
+      },
+      "expect": {
+        "settles": "result",
+        "ok": true,
+        "data": {
+          "summary": "ran"
+        },
+        "namesTool": false
+      }
+    },
+    {
+      "name": "the-shipped-bus-parses-no-answer",
+      "input": {
+        "bus": "shipped",
+        "output": "summary",
+        "answer": "outside"
+      },
+      "expect": {
+        "settles": "result",
+        "ok": true,
+        "data": {
+          "summary": 3
+        },
+        "namesTool": false
+      }
+    },
+    {
+      "name": "a-checking-bus-hands-on-an-answer-inside-the-output",
+      "input": {
+        "bus": "checking",
+        "output": "summary",
+        "answer": "inside"
+      },
+      "expect": {
+        "settles": "result",
+        "ok": true,
+        "data": {
+          "summary": "ran"
+        },
+        "namesTool": false
+      }
+    },
+    {
+      "name": "a-checking-bus-rejects-an-answer-outside-the-output",
+      "input": {
+        "bus": "checking",
+        "output": "summary",
+        "answer": "outside"
+      },
+      "expect": {
+        "settles": "rejection",
+        "ok": null,
+        "data": null,
+        "namesTool": true
+      }
+    },
+    {
+      "name": "a-checking-bus-rejects-a-member-past-a-strict-object",
+      "input": {
+        "bus": "checking",
+        "output": "summary",
+        "answer": "past-strict"
+      },
+      "expect": {
+        "settles": "rejection",
+        "ok": null,
+        "data": null,
+        "namesTool": true
+      }
+    },
+    {
+      "name": "a-refusal-is-the-answer-of-every-verb",
+      "input": {
+        "bus": "checking",
+        "output": "summary",
+        "answer": "refusal"
+      },
+      "expect": {
+        "settles": "result",
+        "ok": false,
+        "data": null,
+        "namesTool": false
+      }
+    },
+    {
+      "name": "a-tool-that-states-no-output-is-not-checked",
+      "input": {
+        "bus": "checking",
+        "output": "none",
+        "answer": "outside"
+      },
+      "expect": {
+        "settles": "result",
+        "ok": true,
+        "data": {
+          "summary": 3
+        },
+        "namesTool": false
+      }
+    },
+    {
+      "name": "a-verb-that-answers-no-data-answers-none",
+      "input": {
+        "bus": "checking",
+        "output": "no-data",
+        "answer": "no-data"
+      },
+      "expect": {
+        "settles": "result",
+        "ok": true,
+        "data": null,
+        "namesTool": false
+      }
+    },
+    {
+      "name": "a-verb-that-answers-no-data-is-held-to-none",
+      "input": {
+        "bus": "checking",
+        "output": "no-data",
+        "answer": "inside"
+      },
+      "expect": {
+        "settles": "rejection",
+        "ok": null,
+        "data": null,
+        "namesTool": true
+      }
+    }
+  ]
+}

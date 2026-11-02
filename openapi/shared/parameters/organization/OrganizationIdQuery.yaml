@@ -1,0 +1,36 @@
+# One declaration of `?organization_id=`, `$ref`d from both surfaces rather than
+# copied into each: the layer catalog on the Map Studio API and the two overlay
+# routes of the Tile API read it the same way, so the overlays a catalog lists
+# and the overlays its tiles draw can never be told apart by two wordings.
+#
+# It is a query parameter rather than a path segment because it names a scope a
+# map draws in, not the resource the route addresses.
+name: organization_id
+in: query
+required: false
+description: |-
+  The studio scope the map draws its overlays for, named by the organization's
+  identifier. A value that is not a UUID in its canonical form, or the nil UUID,
+  is a `400` naming `organization_id`.
+
+  Under a publishable key or a share token it may name only the credential's
+  own organization: any other identifier is a `403`, whether or not it exists.
+  It changes nothing but being echoed, so a request sending it is answered as
+  one that omits it. The overlays served are the ones the organization's
+  overlay allowlist admits, and a specification carries the same
+  `organization_id` in every URL template it returns under `sources[].tiles`.
+
+  A request from Mountaya's web application, which carries the person's own
+  session rather than a key or a share token, uses it to choose the scope it
+  draws in. Omitted, the scope is the person's own space, which draws the
+  points of interest alone; that space has no identifier of its own to send.
+  Naming an organization the person is a member of draws every overlay when
+  the organization holds Map Studio, and the points of interest alone when it
+  does not, an overlay outside the scope being a `403`. Any other identifier,
+  an organization the person is not a member of or one that does not exist,
+  is a `404`, so the parameter cannot be used to learn which organizations
+  exist.
+example: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+schema:
+  type: string
+  format: uuid

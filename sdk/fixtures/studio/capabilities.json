@@ -1,0 +1,61 @@
+{
+  "capability": "studio.capabilities",
+  "description": "Two closed vocabularies and one open type. The BUS can mean exactly `authenticated` and `editor` on its own behalf: the only two words a package that knows nothing about a host's authorization model can define. The STUDIO adds `embedding` and `share`, which are its product's own and spelled as the usage surfaces they stand for; a display verb an anonymous iframe visitor may drive says `embedding`, so a consumer granting `embedding` gets it. Past both sets the gate is a SET MEMBERSHIP test over opaque strings, so a host's own capability needs no schema entry: `capabilities.has(tool.capability)` refuses with `capability-denied` and nothing else consults a vocabulary.",
+  "cases": [
+    {
+      "name": "bus-capabilities",
+      "input": {},
+      "expect": [
+        "authenticated",
+        "editor"
+      ]
+    },
+    {
+      "name": "studio-capabilities",
+      "input": {},
+      "expect": [
+        "authenticated",
+        "editor",
+        "embedding",
+        "share"
+      ]
+    },
+    {
+      "name": "a-host-capability-is-not-in-either-closed-set",
+      "input": {
+        "capability": "acme.review"
+      },
+      "expect": {
+        "bus": false,
+        "studio": false
+      }
+    },
+    {
+      "name": "the-gate-is-set-membership-not-a-parse",
+      "input": {
+        "granted": [
+          "authenticated",
+          "acme.review"
+        ],
+        "required": "acme.review"
+      },
+      "expect": {
+        "allowed": true,
+        "errorCode": null
+      }
+    },
+    {
+      "name": "an-ungranted-capability-is-refused",
+      "input": {
+        "granted": [
+          "authenticated"
+        ],
+        "required": "editor"
+      },
+      "expect": {
+        "allowed": false,
+        "errorCode": "capability-denied"
+      }
+    }
+  ]
+}

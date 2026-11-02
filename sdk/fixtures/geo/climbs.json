@@ -1,0 +1,2052 @@
+{
+  "capability": "geo.profile.climbs",
+  "description": "Categorized climbs on an elevation series, and the category of one climb. A climb opens where the grade from the last sample at least 300 m back reaches 3 %, its foot at that sample, and tracks its summit, the highest point so far. It closes once that grade has stayed under 1 % for 500 m, or at the end of the series, and the span is cut at its summit. A span shorter than 500 m, or one with no category, is dropped. The category is read off the score, the length in meters times the average grade in percent: none under a 3 % grade, then Cat 4 from 8,000, Cat 3 from 16,000, Cat 2 from 32,000, Cat 1 from 64,000 and hors catégorie (hc) from 80,000. A case with points answers the climbs in order of their start; a case with a length and a grade answers the category, or null.",
+  "constants": {
+    "closeGradePercent": 1,
+    "closeWindowKm": 0.5,
+    "minClimbLengthKm": 0.5,
+    "minGradePercent": 3,
+    "openGradePercent": 3,
+    "openWindowKm": 0.3,
+    "scoreThresholds": {
+      "1": 64000,
+      "2": 32000,
+      "3": 16000,
+      "4": 8000,
+      "hc": 80000
+    }
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "one-categorized-climb",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1006
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1012
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1018
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1024
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1030
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1036
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1042
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1054
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1060
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1066
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1072
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1078
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1084
+          },
+          {
+            "distanceKm": 2.5,
+            "elevation": 1090
+          },
+          {
+            "distanceKm": 2.6,
+            "elevation": 1096
+          },
+          {
+            "distanceKm": 2.7,
+            "elevation": 1102
+          },
+          {
+            "distanceKm": 2.8,
+            "elevation": 1108
+          },
+          {
+            "distanceKm": 2.9,
+            "elevation": 1114
+          },
+          {
+            "distanceKm": 3,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 3.1,
+            "elevation": 1126
+          },
+          {
+            "distanceKm": 3.2,
+            "elevation": 1132
+          },
+          {
+            "distanceKm": 3.3,
+            "elevation": 1138
+          },
+          {
+            "distanceKm": 3.4,
+            "elevation": 1144
+          },
+          {
+            "distanceKm": 3.5,
+            "elevation": 1150
+          },
+          {
+            "distanceKm": 3.6,
+            "elevation": 1156
+          },
+          {
+            "distanceKm": 3.7,
+            "elevation": 1162
+          },
+          {
+            "distanceKm": 3.8,
+            "elevation": 1168
+          },
+          {
+            "distanceKm": 3.9,
+            "elevation": 1174
+          },
+          {
+            "distanceKm": 4,
+            "elevation": 1180
+          },
+          {
+            "distanceKm": 4.1,
+            "elevation": 1186
+          },
+          {
+            "distanceKm": 4.2,
+            "elevation": 1192
+          },
+          {
+            "distanceKm": 4.3,
+            "elevation": 1198
+          },
+          {
+            "distanceKm": 4.4,
+            "elevation": 1204
+          },
+          {
+            "distanceKm": 4.5,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.6,
+            "elevation": 1216
+          },
+          {
+            "distanceKm": 4.7,
+            "elevation": 1222
+          },
+          {
+            "distanceKm": 4.8,
+            "elevation": 1228
+          },
+          {
+            "distanceKm": 4.9,
+            "elevation": 1234
+          },
+          {
+            "distanceKm": 5,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.1,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.2,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.3,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.4,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.5,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.6,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.7,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.8,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.9,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 6,
+            "elevation": 1240
+          }
+        ]
+      },
+      "expect": [
+        {
+          "avgGradePercent": 5.714285714285714,
+          "category": "3",
+          "endKm": 5,
+          "peakElevation": 1240,
+          "startKm": 0.8
+        }
+      ]
+    },
+    {
+      "name": "an-easing-shorter-than-the-close-window-is-inside-the-climb",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1006
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1012
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1018
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1024
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1030
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1036
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1042
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1054
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1060
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1066
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1072
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1078
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1084
+          },
+          {
+            "distanceKm": 2.5,
+            "elevation": 1090
+          },
+          {
+            "distanceKm": 2.6,
+            "elevation": 1096
+          },
+          {
+            "distanceKm": 2.7,
+            "elevation": 1102
+          },
+          {
+            "distanceKm": 2.8,
+            "elevation": 1108
+          },
+          {
+            "distanceKm": 2.9,
+            "elevation": 1114
+          },
+          {
+            "distanceKm": 3,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 3.1,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 3.2,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 3.3,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 3.4,
+            "elevation": 1126
+          },
+          {
+            "distanceKm": 3.5,
+            "elevation": 1132
+          },
+          {
+            "distanceKm": 3.6,
+            "elevation": 1138
+          },
+          {
+            "distanceKm": 3.7,
+            "elevation": 1144
+          },
+          {
+            "distanceKm": 3.8,
+            "elevation": 1150
+          },
+          {
+            "distanceKm": 3.9,
+            "elevation": 1156
+          },
+          {
+            "distanceKm": 4,
+            "elevation": 1162
+          },
+          {
+            "distanceKm": 4.1,
+            "elevation": 1168
+          },
+          {
+            "distanceKm": 4.2,
+            "elevation": 1174
+          },
+          {
+            "distanceKm": 4.3,
+            "elevation": 1180
+          },
+          {
+            "distanceKm": 4.4,
+            "elevation": 1186
+          },
+          {
+            "distanceKm": 4.5,
+            "elevation": 1192
+          },
+          {
+            "distanceKm": 4.6,
+            "elevation": 1198
+          },
+          {
+            "distanceKm": 4.7,
+            "elevation": 1204
+          },
+          {
+            "distanceKm": 4.8,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.9,
+            "elevation": 1216
+          },
+          {
+            "distanceKm": 5,
+            "elevation": 1222
+          },
+          {
+            "distanceKm": 5.1,
+            "elevation": 1228
+          },
+          {
+            "distanceKm": 5.2,
+            "elevation": 1234
+          },
+          {
+            "distanceKm": 5.3,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.4,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.5,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.6,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.7,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.8,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 5.9,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 6,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 6.1,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 6.2,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 6.3,
+            "elevation": 1240
+          }
+        ]
+      },
+      "expect": [
+        {
+          "avgGradePercent": 5.333333333333334,
+          "category": "3",
+          "endKm": 5.3,
+          "peakElevation": 1240,
+          "startKm": 0.8
+        }
+      ]
+    },
+    {
+      "name": "a-flat-as-long-as-the-close-window-ends-the-climb-at-its-summit",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1007
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1014
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1021
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1028
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1035
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1042
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1049
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1056
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1063
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1070
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1077
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1084
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1091
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1098
+          },
+          {
+            "distanceKm": 2.5,
+            "elevation": 1105
+          },
+          {
+            "distanceKm": 2.6,
+            "elevation": 1112
+          },
+          {
+            "distanceKm": 2.7,
+            "elevation": 1119
+          },
+          {
+            "distanceKm": 2.8,
+            "elevation": 1126
+          },
+          {
+            "distanceKm": 2.9,
+            "elevation": 1133
+          },
+          {
+            "distanceKm": 3,
+            "elevation": 1140
+          },
+          {
+            "distanceKm": 3.1,
+            "elevation": 1147
+          },
+          {
+            "distanceKm": 3.2,
+            "elevation": 1154
+          },
+          {
+            "distanceKm": 3.3,
+            "elevation": 1161
+          },
+          {
+            "distanceKm": 3.4,
+            "elevation": 1168
+          },
+          {
+            "distanceKm": 3.5,
+            "elevation": 1175
+          },
+          {
+            "distanceKm": 3.6,
+            "elevation": 1182
+          },
+          {
+            "distanceKm": 3.7,
+            "elevation": 1189
+          },
+          {
+            "distanceKm": 3.8,
+            "elevation": 1196
+          },
+          {
+            "distanceKm": 3.9,
+            "elevation": 1203
+          },
+          {
+            "distanceKm": 4,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.1,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.2,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.3,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.4,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.5,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.6,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.7,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.8,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 4.9,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 5,
+            "elevation": 1210
+          },
+          {
+            "distanceKm": 5.1,
+            "elevation": 1217
+          },
+          {
+            "distanceKm": 5.2,
+            "elevation": 1224
+          },
+          {
+            "distanceKm": 5.3,
+            "elevation": 1231
+          },
+          {
+            "distanceKm": 5.4,
+            "elevation": 1238
+          },
+          {
+            "distanceKm": 5.5,
+            "elevation": 1245
+          },
+          {
+            "distanceKm": 5.6,
+            "elevation": 1252
+          },
+          {
+            "distanceKm": 5.7,
+            "elevation": 1259
+          },
+          {
+            "distanceKm": 5.8,
+            "elevation": 1266
+          },
+          {
+            "distanceKm": 5.9,
+            "elevation": 1273
+          },
+          {
+            "distanceKm": 6,
+            "elevation": 1280
+          },
+          {
+            "distanceKm": 6.1,
+            "elevation": 1287
+          },
+          {
+            "distanceKm": 6.2,
+            "elevation": 1294
+          },
+          {
+            "distanceKm": 6.3,
+            "elevation": 1301
+          },
+          {
+            "distanceKm": 6.4,
+            "elevation": 1308
+          },
+          {
+            "distanceKm": 6.5,
+            "elevation": 1315
+          },
+          {
+            "distanceKm": 6.6,
+            "elevation": 1322
+          },
+          {
+            "distanceKm": 6.7,
+            "elevation": 1329
+          },
+          {
+            "distanceKm": 6.8,
+            "elevation": 1336
+          },
+          {
+            "distanceKm": 6.9,
+            "elevation": 1343
+          },
+          {
+            "distanceKm": 7,
+            "elevation": 1350
+          },
+          {
+            "distanceKm": 7.1,
+            "elevation": 1357
+          },
+          {
+            "distanceKm": 7.2,
+            "elevation": 1364
+          },
+          {
+            "distanceKm": 7.3,
+            "elevation": 1371
+          },
+          {
+            "distanceKm": 7.4,
+            "elevation": 1378
+          },
+          {
+            "distanceKm": 7.5,
+            "elevation": 1385
+          },
+          {
+            "distanceKm": 7.6,
+            "elevation": 1392
+          },
+          {
+            "distanceKm": 7.7,
+            "elevation": 1399
+          },
+          {
+            "distanceKm": 7.8,
+            "elevation": 1406
+          },
+          {
+            "distanceKm": 7.9,
+            "elevation": 1413
+          },
+          {
+            "distanceKm": 8,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.1,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.2,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.3,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.4,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.5,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.6,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.7,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.8,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 8.9,
+            "elevation": 1420
+          },
+          {
+            "distanceKm": 9,
+            "elevation": 1420
+          }
+        ]
+      },
+      "expect": [
+        {
+          "avgGradePercent": 6.5625,
+          "category": "3",
+          "endKm": 4,
+          "peakElevation": 1210,
+          "startKm": 0.8
+        },
+        {
+          "avgGradePercent": 6.5625,
+          "category": "3",
+          "endKm": 8,
+          "peakElevation": 1420,
+          "startKm": 4.8
+        }
+      ]
+    },
+    {
+      "name": "a-false-flat-is-never-a-climb",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1002
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1004
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1006
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1008
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1010
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1012
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1014
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1016
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1018
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1020
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1022
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1024
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1026
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1028
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1030
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1032
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1034
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1036
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1038
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1040
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1042
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1044
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1046
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 2.5,
+            "elevation": 1050
+          },
+          {
+            "distanceKm": 2.6,
+            "elevation": 1052
+          },
+          {
+            "distanceKm": 2.7,
+            "elevation": 1054
+          },
+          {
+            "distanceKm": 2.8,
+            "elevation": 1056
+          },
+          {
+            "distanceKm": 2.9,
+            "elevation": 1058
+          },
+          {
+            "distanceKm": 3,
+            "elevation": 1060
+          },
+          {
+            "distanceKm": 3.1,
+            "elevation": 1062
+          },
+          {
+            "distanceKm": 3.2,
+            "elevation": 1064
+          },
+          {
+            "distanceKm": 3.3,
+            "elevation": 1066
+          },
+          {
+            "distanceKm": 3.4,
+            "elevation": 1068
+          },
+          {
+            "distanceKm": 3.5,
+            "elevation": 1070
+          },
+          {
+            "distanceKm": 3.6,
+            "elevation": 1072
+          },
+          {
+            "distanceKm": 3.7,
+            "elevation": 1074
+          },
+          {
+            "distanceKm": 3.8,
+            "elevation": 1076
+          },
+          {
+            "distanceKm": 3.9,
+            "elevation": 1078
+          },
+          {
+            "distanceKm": 4,
+            "elevation": 1080
+          },
+          {
+            "distanceKm": 4.1,
+            "elevation": 1082
+          },
+          {
+            "distanceKm": 4.2,
+            "elevation": 1084
+          },
+          {
+            "distanceKm": 4.3,
+            "elevation": 1086
+          },
+          {
+            "distanceKm": 4.4,
+            "elevation": 1088
+          },
+          {
+            "distanceKm": 4.5,
+            "elevation": 1090
+          },
+          {
+            "distanceKm": 4.6,
+            "elevation": 1092
+          },
+          {
+            "distanceKm": 4.7,
+            "elevation": 1094
+          },
+          {
+            "distanceKm": 4.8,
+            "elevation": 1096
+          },
+          {
+            "distanceKm": 4.9,
+            "elevation": 1098
+          },
+          {
+            "distanceKm": 5,
+            "elevation": 1100
+          },
+          {
+            "distanceKm": 5.1,
+            "elevation": 1102
+          },
+          {
+            "distanceKm": 5.2,
+            "elevation": 1104
+          },
+          {
+            "distanceKm": 5.3,
+            "elevation": 1106
+          },
+          {
+            "distanceKm": 5.4,
+            "elevation": 1108
+          },
+          {
+            "distanceKm": 5.5,
+            "elevation": 1110
+          },
+          {
+            "distanceKm": 5.6,
+            "elevation": 1112
+          },
+          {
+            "distanceKm": 5.7,
+            "elevation": 1114
+          },
+          {
+            "distanceKm": 5.8,
+            "elevation": 1116
+          },
+          {
+            "distanceKm": 5.9,
+            "elevation": 1118
+          },
+          {
+            "distanceKm": 6,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 6.1,
+            "elevation": 1122
+          },
+          {
+            "distanceKm": 6.2,
+            "elevation": 1124
+          },
+          {
+            "distanceKm": 6.3,
+            "elevation": 1126
+          },
+          {
+            "distanceKm": 6.4,
+            "elevation": 1128
+          },
+          {
+            "distanceKm": 6.5,
+            "elevation": 1130
+          },
+          {
+            "distanceKm": 6.6,
+            "elevation": 1132
+          },
+          {
+            "distanceKm": 6.7,
+            "elevation": 1134
+          },
+          {
+            "distanceKm": 6.8,
+            "elevation": 1136
+          },
+          {
+            "distanceKm": 6.9,
+            "elevation": 1138
+          },
+          {
+            "distanceKm": 7,
+            "elevation": 1140
+          },
+          {
+            "distanceKm": 7.1,
+            "elevation": 1142
+          },
+          {
+            "distanceKm": 7.2,
+            "elevation": 1144
+          },
+          {
+            "distanceKm": 7.3,
+            "elevation": 1146
+          },
+          {
+            "distanceKm": 7.4,
+            "elevation": 1148
+          },
+          {
+            "distanceKm": 7.5,
+            "elevation": 1150
+          },
+          {
+            "distanceKm": 7.6,
+            "elevation": 1152
+          },
+          {
+            "distanceKm": 7.7,
+            "elevation": 1154
+          },
+          {
+            "distanceKm": 7.8,
+            "elevation": 1156
+          },
+          {
+            "distanceKm": 7.9,
+            "elevation": 1158
+          },
+          {
+            "distanceKm": 8,
+            "elevation": 1160
+          },
+          {
+            "distanceKm": 8.1,
+            "elevation": 1162
+          },
+          {
+            "distanceKm": 8.2,
+            "elevation": 1164
+          },
+          {
+            "distanceKm": 8.3,
+            "elevation": 1166
+          },
+          {
+            "distanceKm": 8.4,
+            "elevation": 1168
+          },
+          {
+            "distanceKm": 8.5,
+            "elevation": 1170
+          },
+          {
+            "distanceKm": 8.6,
+            "elevation": 1172
+          },
+          {
+            "distanceKm": 8.7,
+            "elevation": 1174
+          },
+          {
+            "distanceKm": 8.8,
+            "elevation": 1176
+          },
+          {
+            "distanceKm": 8.9,
+            "elevation": 1178
+          },
+          {
+            "distanceKm": 9,
+            "elevation": 1180
+          },
+          {
+            "distanceKm": 9.1,
+            "elevation": 1182
+          },
+          {
+            "distanceKm": 9.2,
+            "elevation": 1184
+          },
+          {
+            "distanceKm": 9.3,
+            "elevation": 1186
+          },
+          {
+            "distanceKm": 9.4,
+            "elevation": 1188
+          },
+          {
+            "distanceKm": 9.5,
+            "elevation": 1190
+          },
+          {
+            "distanceKm": 9.6,
+            "elevation": 1192
+          },
+          {
+            "distanceKm": 9.7,
+            "elevation": 1194
+          },
+          {
+            "distanceKm": 9.8,
+            "elevation": 1196
+          },
+          {
+            "distanceKm": 9.9,
+            "elevation": 1198
+          },
+          {
+            "distanceKm": 10,
+            "elevation": 1200
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a-ramp-under-the-shortest-climb-is-dropped",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1012
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1024
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1036
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1048
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a-climb-to-the-end-closes-at-the-end",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1000
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1008
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1016
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1024
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1032
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1040
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1048
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1056
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1064
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1072
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1080
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1088
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1096
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1104
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1112
+          },
+          {
+            "distanceKm": 2.5,
+            "elevation": 1120
+          },
+          {
+            "distanceKm": 2.6,
+            "elevation": 1128
+          },
+          {
+            "distanceKm": 2.7,
+            "elevation": 1136
+          },
+          {
+            "distanceKm": 2.8,
+            "elevation": 1144
+          },
+          {
+            "distanceKm": 2.9,
+            "elevation": 1152
+          },
+          {
+            "distanceKm": 3,
+            "elevation": 1160
+          },
+          {
+            "distanceKm": 3.1,
+            "elevation": 1168
+          },
+          {
+            "distanceKm": 3.2,
+            "elevation": 1176
+          },
+          {
+            "distanceKm": 3.3,
+            "elevation": 1184
+          },
+          {
+            "distanceKm": 3.4,
+            "elevation": 1192
+          },
+          {
+            "distanceKm": 3.5,
+            "elevation": 1200
+          },
+          {
+            "distanceKm": 3.6,
+            "elevation": 1208
+          },
+          {
+            "distanceKm": 3.7,
+            "elevation": 1216
+          },
+          {
+            "distanceKm": 3.8,
+            "elevation": 1224
+          },
+          {
+            "distanceKm": 3.9,
+            "elevation": 1232
+          },
+          {
+            "distanceKm": 4,
+            "elevation": 1240
+          },
+          {
+            "distanceKm": 4.1,
+            "elevation": 1248
+          },
+          {
+            "distanceKm": 4.2,
+            "elevation": 1256
+          },
+          {
+            "distanceKm": 4.3,
+            "elevation": 1264
+          },
+          {
+            "distanceKm": 4.4,
+            "elevation": 1272
+          },
+          {
+            "distanceKm": 4.5,
+            "elevation": 1280
+          },
+          {
+            "distanceKm": 4.6,
+            "elevation": 1288
+          },
+          {
+            "distanceKm": 4.7,
+            "elevation": 1296
+          },
+          {
+            "distanceKm": 4.8,
+            "elevation": 1304
+          },
+          {
+            "distanceKm": 4.9,
+            "elevation": 1312
+          },
+          {
+            "distanceKm": 5,
+            "elevation": 1320
+          },
+          {
+            "distanceKm": 5.1,
+            "elevation": 1328
+          },
+          {
+            "distanceKm": 5.2,
+            "elevation": 1336
+          },
+          {
+            "distanceKm": 5.3,
+            "elevation": 1344
+          },
+          {
+            "distanceKm": 5.4,
+            "elevation": 1352
+          },
+          {
+            "distanceKm": 5.5,
+            "elevation": 1360
+          },
+          {
+            "distanceKm": 5.6,
+            "elevation": 1368
+          },
+          {
+            "distanceKm": 5.7,
+            "elevation": 1376
+          },
+          {
+            "distanceKm": 5.8,
+            "elevation": 1384
+          },
+          {
+            "distanceKm": 5.9,
+            "elevation": 1392
+          },
+          {
+            "distanceKm": 6,
+            "elevation": 1400
+          }
+        ]
+      },
+      "expect": [
+        {
+          "avgGradePercent": 7.6923076923076925,
+          "category": "2",
+          "endKm": 6,
+          "peakElevation": 1400,
+          "startKm": 0.8
+        }
+      ]
+    },
+    {
+      "name": "a-descent-is-never-a-climb",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 2000
+          },
+          {
+            "distanceKm": 0.1,
+            "elevation": 1994
+          },
+          {
+            "distanceKm": 0.2,
+            "elevation": 1988
+          },
+          {
+            "distanceKm": 0.3,
+            "elevation": 1982
+          },
+          {
+            "distanceKm": 0.4,
+            "elevation": 1976
+          },
+          {
+            "distanceKm": 0.5,
+            "elevation": 1970
+          },
+          {
+            "distanceKm": 0.6,
+            "elevation": 1964
+          },
+          {
+            "distanceKm": 0.7,
+            "elevation": 1958
+          },
+          {
+            "distanceKm": 0.8,
+            "elevation": 1952
+          },
+          {
+            "distanceKm": 0.9,
+            "elevation": 1946
+          },
+          {
+            "distanceKm": 1,
+            "elevation": 1940
+          },
+          {
+            "distanceKm": 1.1,
+            "elevation": 1934
+          },
+          {
+            "distanceKm": 1.2,
+            "elevation": 1928
+          },
+          {
+            "distanceKm": 1.3,
+            "elevation": 1922
+          },
+          {
+            "distanceKm": 1.4,
+            "elevation": 1916
+          },
+          {
+            "distanceKm": 1.5,
+            "elevation": 1910
+          },
+          {
+            "distanceKm": 1.6,
+            "elevation": 1904
+          },
+          {
+            "distanceKm": 1.7,
+            "elevation": 1898
+          },
+          {
+            "distanceKm": 1.8,
+            "elevation": 1892
+          },
+          {
+            "distanceKm": 1.9,
+            "elevation": 1886
+          },
+          {
+            "distanceKm": 2,
+            "elevation": 1880
+          },
+          {
+            "distanceKm": 2.1,
+            "elevation": 1874
+          },
+          {
+            "distanceKm": 2.2,
+            "elevation": 1868
+          },
+          {
+            "distanceKm": 2.3,
+            "elevation": 1862
+          },
+          {
+            "distanceKm": 2.4,
+            "elevation": 1856
+          },
+          {
+            "distanceKm": 2.5,
+            "elevation": 1850
+          },
+          {
+            "distanceKm": 2.6,
+            "elevation": 1844
+          },
+          {
+            "distanceKm": 2.7,
+            "elevation": 1838
+          },
+          {
+            "distanceKm": 2.8,
+            "elevation": 1832
+          },
+          {
+            "distanceKm": 2.9,
+            "elevation": 1826
+          },
+          {
+            "distanceKm": 3,
+            "elevation": 1820
+          },
+          {
+            "distanceKm": 3.1,
+            "elevation": 1814
+          },
+          {
+            "distanceKm": 3.2,
+            "elevation": 1808
+          },
+          {
+            "distanceKm": 3.3,
+            "elevation": 1802
+          },
+          {
+            "distanceKm": 3.4,
+            "elevation": 1796
+          },
+          {
+            "distanceKm": 3.5,
+            "elevation": 1790
+          },
+          {
+            "distanceKm": 3.6,
+            "elevation": 1784
+          },
+          {
+            "distanceKm": 3.7,
+            "elevation": 1778
+          },
+          {
+            "distanceKm": 3.8,
+            "elevation": 1772
+          },
+          {
+            "distanceKm": 3.9,
+            "elevation": 1766
+          },
+          {
+            "distanceKm": 4,
+            "elevation": 1760
+          },
+          {
+            "distanceKm": 4.1,
+            "elevation": 1754
+          },
+          {
+            "distanceKm": 4.2,
+            "elevation": 1748
+          },
+          {
+            "distanceKm": 4.3,
+            "elevation": 1742
+          },
+          {
+            "distanceKm": 4.4,
+            "elevation": 1736
+          },
+          {
+            "distanceKm": 4.5,
+            "elevation": 1730
+          },
+          {
+            "distanceKm": 4.6,
+            "elevation": 1724
+          },
+          {
+            "distanceKm": 4.7,
+            "elevation": 1718
+          },
+          {
+            "distanceKm": 4.8,
+            "elevation": 1712
+          },
+          {
+            "distanceKm": 4.9,
+            "elevation": 1706
+          },
+          {
+            "distanceKm": 5,
+            "elevation": 1700
+          },
+          {
+            "distanceKm": 5.1,
+            "elevation": 1694
+          },
+          {
+            "distanceKm": 5.2,
+            "elevation": 1688
+          },
+          {
+            "distanceKm": 5.3,
+            "elevation": 1682
+          },
+          {
+            "distanceKm": 5.4,
+            "elevation": 1676
+          },
+          {
+            "distanceKm": 5.5,
+            "elevation": 1670
+          },
+          {
+            "distanceKm": 5.6,
+            "elevation": 1664
+          },
+          {
+            "distanceKm": 5.7,
+            "elevation": 1658
+          },
+          {
+            "distanceKm": 5.8,
+            "elevation": 1652
+          },
+          {
+            "distanceKm": 5.9,
+            "elevation": 1646
+          },
+          {
+            "distanceKm": 6,
+            "elevation": 1640
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a-single-point",
+      "input": {
+        "points": [
+          {
+            "distanceKm": 0,
+            "elevation": 1000
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "category-4-at-its-floor",
+      "input": {
+        "avgGradePercent": 4,
+        "lengthMeters": 2000
+      },
+      "expect": "4"
+    },
+    {
+      "name": "just-under-category-4",
+      "input": {
+        "avgGradePercent": 4,
+        "lengthMeters": 1999
+      },
+      "expect": null
+    },
+    {
+      "name": "category-3",
+      "input": {
+        "avgGradePercent": 4,
+        "lengthMeters": 4000
+      },
+      "expect": "3"
+    },
+    {
+      "name": "category-2",
+      "input": {
+        "avgGradePercent": 8,
+        "lengthMeters": 4000
+      },
+      "expect": "2"
+    },
+    {
+      "name": "category-1",
+      "input": {
+        "avgGradePercent": 10,
+        "lengthMeters": 6400
+      },
+      "expect": "1"
+    },
+    {
+      "name": "hors-categorie",
+      "input": {
+        "avgGradePercent": 10,
+        "lengthMeters": 8000
+      },
+      "expect": "hc"
+    },
+    {
+      "name": "under-the-grade-floor-whatever-the-length",
+      "input": {
+        "avgGradePercent": 2.9,
+        "lengthMeters": 50000
+      },
+      "expect": null
+    },
+    {
+      "name": "at-the-grade-floor",
+      "input": {
+        "avgGradePercent": 3,
+        "lengthMeters": 3000
+      },
+      "expect": "4"
+    }
+  ]
+}

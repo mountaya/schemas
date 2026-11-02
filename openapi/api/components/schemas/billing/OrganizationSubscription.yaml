@@ -1,0 +1,81 @@
+description: |-
+  One of an organization's subscriptions, as a client reads it: where it
+  stands, how it is paid for, what it bills, and when the current period ends.
+  It is a read: no operation writes it directly. It changes as a consequence
+  of the billing operations, for example when a card is saved.
+type: object
+required:
+- status
+- collection_method
+- currency
+- items
+- current_period_end_at
+- cancel_at_period_end
+- paused
+properties:
+  status:
+    description: |-
+      Where the subscription stands. Read it with `paused` to know whether the
+      capabilities it grants are in force: a subscription can read `active`
+      while `paused` is true, and nothing it grants is in force then.
+    allOf:
+    - $ref: ../../enums/billing/SubscriptionStatus.yaml
+  collection_method:
+    description: |-
+      How the subscription is paid for, which is what says whether adding a
+      card changes anything about it.
+    allOf:
+    - $ref: ../../enums/billing/SubscriptionCollectionMethod.yaml
+  currency:
+    description: |-
+      The lowercase ISO 4217 code the subscription bills in, for example
+      `eur`.
+    type: string
+  items:
+    description: |-
+      What the subscription bills, one entry per line.
+    type: array
+    items:
+      $ref: ./OrganizationSubscriptionItem.yaml
+  current_period_end_at:
+    description: |-
+      When the current billing period closes. The Data API subscription bills
+      by the month, so this is the end of the current month of usage, which
+      is when the requests made in it are invoiced. While
+      `cancel_at_period_end` is true, it is also when the subscription ends.
+    type: string
+    format: date-time
+  cancel_at_period_end:
+    description: |-
+      Whether the subscription ends at `current_period_end_at`: its end was
+      scheduled by `deleteOrganizationBillingSubscription`, or by the
+      organization's agreement with Mountaya taking over its billing. It is
+      still in force until then, so the capabilities it grants are unaffected
+      while this is true, and the period is invoiced as usual when it closes.
+      `postOrganizationBillingSubscription` takes the end back before then.
+    type: boolean
+  paused:
+    description: |-
+      Whether billing is suspended. A paused subscription invoices nothing and
+      suspends the capabilities it grants exactly as a canceled one does; the
+      flag is here so a client can say that it was paused rather than
+      canceled, which is a different thing to ask the payer to fix.
+    type: boolean
+  discount:
+    description: |-
+      The discount on this subscription: on the Data API subscription, the one
+      the promotion code given to `postOrganizationBillingProvision` put on it
+      when the organization's first card opened it. Absent when it carries none.
+    allOf:
+    - $ref: ./SubscriptionDiscount.yaml
+example:
+  status: active
+  collection_method: charge-automatically
+  currency: eur
+  current_period_end_at: '2026-09-01T02:14:07Z'
+  cancel_at_period_end: false
+  paused: false
+  items:
+  - price_id: price_1QeDataRequests
+    quantity: 1
+    meter: data

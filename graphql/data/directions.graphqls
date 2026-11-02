@@ -1,0 +1,179 @@
+extend type Query {
+  """
+  Compute directions between waypoints for a given activity.
+  Returns one or more routes with distance, duration, geometry, and analysis.
+
+  A waypoint that no routable way reaches for the activity is refused with
+  VALIDATION_FAILED at ["input", "waypoints"]. A request the routing engine
+  itself refuses is VALIDATION_FAILED at ["input"], and its message is the
+  engine's own, in English whatever the Accept-Language header asks for.
+  BACKCOUNTRY_SKIING, GRAVEL_BIKE and MOUNTAIN_BIKE have no routing at all and
+  are VALIDATION_FAILED at ["input", "activity"].
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  directions(
+    """
+    The waypoints to route between, the activity to route for, and the routing preferences to apply.
+    """
+    input: DirectionsInput!
+  ): DirectionsResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for computing directions between waypoints.
+"""
+input DirectionsInput {
+  """
+  Activity to use for routing.
+  """
+  activity: ActivitySlug!
+
+  """
+  Ordered list of waypoints as [longitude, latitude] coordinate pairs (WGS 84).
+  Must contain between 2 and 45 waypoints, and the straight-line polyline
+  through them, waypoint to waypoint, may be at most 100 km long; either refusal
+  is VALIDATION_FAILED at ["input", "waypoints"]. Each waypoint is exactly two
+  numbers, a longitude between -180 and 180 and a latitude between -90 and 90,
+  and one that is not is VALIDATION_FAILED at ["input", "waypoints", i]. The
+  count, the length and `speed` are checked before any single waypoint, so an
+  out-of-range waypoint that stretches the polyline past 100 km is first reported
+  at ["input", "waypoints"]. Prefer the fewest waypoints that pin the intended
+  route.
+  Example: [[6.8712, 45.9231], [6.9271, 45.9682]] (Chamonix to Argentière).
+  """
+  waypoints: [[Float!]!]!
+
+  """
+  Travel speed in km/h on LEVEL ground, a finite number greater than 0 (anything
+  else, NaN and Infinity included, is VALIDATION_FAILED at ["input", "speed"]).
+  When provided, it replaces the
+  selected activity's default as the flat pace the travel-time model starts
+  from.
+
+  It is not the speed the route is travelled at: the model resolves a speed per
+  stretch from this pace and the ground (slower on a climb, faster on a
+  descent, and slower again over a coarse surface or a technical trail), caps
+  each stretch at the activity's maximum speed (see SpeedInfo), and integrates
+  the duration over that. Read `analysis.speedInfo` for what each stretch
+  resolved to. While no stretch reaches that cap, duration is inversely
+  proportional to this figure, so halving it doubles the duration.
+  Example: 4.5 for hiking, 25.0 for road cycling.
+  """
+  speed: Float
+
+  """
+  Hazards to route around. Omitted or empty routes normally.
+
+  Naming a hazard costs a second routing round-trip only when the first route
+  actually crosses it. Avoidance is best-effort: read `avoidance` on the result
+  to learn whether it was applied, and the analysis `advisories` to learn what
+  the returned route still crosses. A waypoint placed ON a hazardous way cannot
+  be routed around and yields `NO_ROUTE`.
+
+  Routing around a hazard needs the per-stretch hazard data the routing engine
+  returns with a route, and a SKI_TOURING, CROSS_COUNTRY_SKIING or
+  SNOWSHOE_WALKING route carries none. For those three, `avoidance` is always
+  NOT_NEEDED and the advisories alone report what the route crosses.
+  """
+  avoid: [RouteHazard!]
+}
+
+"""
+Result of a directions computation, containing one or more possible routes.
+"""
+type DirectionsResult {
+  """
+  List of computed routes between the provided waypoints.
+  """
+  routes: [DirectionsRoute!]!
+}
+
+"""
+A single computed route with distance, duration, elevation, geometry, and
+analysis.
+"""
+type DirectionsRoute {
+  """
+  Total route distance in meters, measured as the planimetric great-circle
+  length of the geometry field, with elevation ignored.
+  Example: 15200.0 for a 15.2 km route.
+  """
+  distance: Float!
+
+  """
+  Estimated route duration in seconds, computed over the terrain the route
+  crosses rather than over its distance: the model charges for grade, surface
+  and trail difficulty edge by edge, anchored on the requested `speed` (or the
+  activity default) as the pace on level ground. Integrating
+  `analysis.speedInfo` over the geometry reproduces this number exactly.
+  Example: 18720.0 for a 5h12m route.
+  """
+  duration: Float!
+
+  """
+  Elevation summary including altitude bounds, total gain/loss, and gradient
+  extremes.
+  """
+  elevation: ElevationSummary!
+
+  """
+  GeoJSON geometry representing the route path.
+  """
+  geometry: GeoJSON!
+
+  """
+  Surface and way type analysis for the route geometry, including the
+  `advisories` naming any tollway or access-restricted way it crosses.
+  """
+  analysis: GeometryAnalysis!
+
+  """
+  What the request's `avoid` list achieved for this route. NOT_REQUESTED when
+  none was given.
+  """
+  avoidance: AvoidanceOutcome!
+
+  """
+  Human-readable route summary.
+  Example: "15.2 km, ~4h12m, +720m / -430m elevation, 62% path, 28% track."
+  """
+  summary: String!
+
+  "Turn-by-turn direction steps along the route, in travel order."
+  steps: [DirectionsStep!]!
+}
+
+"""
+A single turn-by-turn direction step referencing a coordinate index range on
+the route geometry (same index basis as SurfaceInfo/WayTypeInfo/SlopeInfo).
+Shared leaf type for both DirectionsRoute and SuggestionRoute.
+"""
+type DirectionsStep {
+  "Start index in the route coordinates array (inclusive)."
+  fromIndex: Int!
+  "End index in the route coordinates array (inclusive)."
+  toIndex: Int!
+  "Maneuver to perform at the start of this step."
+  type: ManeuverType!
+  "Name of the way/street for this step. May be empty or \"-\" when unnamed."
+  name: String!
+  """
+  Length of this step in meters: the routing engine's figure for the step,
+  rescaled by the factor that takes the engine's own route length to the route's
+  measured `distance`.
+  """
+  distance: Float!
+  """
+  Estimated duration of this step in seconds, from the same travel-time model as
+  the route's `duration`, over the step's stretch of the geometry.
+  """
+  duration: Float!
+  """
+  For a roundabout maneuver, the 1-based exit to take. Null for any other
+  maneuver, matching `exit_number` on the REST resource, which is nullable for
+  the same reason.
+  """
+  exitNumber: Int
+}

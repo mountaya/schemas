@@ -1,0 +1,59 @@
+description: |-
+  Input signal replacing the run's contextual client-tool manifest. The browser
+  routes a narrower set of tools to the model as the task moves (terrain tools
+  while measuring a slope, editing tools once an edit is armed), and sends this
+  when that set changes, so the model chooses among a coherent handful instead
+  of the whole registry. The new manifest applies from the next provider turn
+  and replaces the previous one wholesale; it never widens what the run may
+  execute, which stays gated by the caller's capabilities.
+type: object
+additionalProperties: false
+required:
+- type
+- client_tools
+properties:
+  type:
+    description: |-
+      Always `manifest-update` on this input, and what the server routes the
+      request body on. The enum carries every input an open run accepts.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunInputType.yaml
+  client_tools:
+    description: |-
+      The browser's client-tool schemas from this point on. Merged with the
+      server tools into the schema list handed to the model; a client tool may
+      not shadow a server tool. An empty array leaves the model with the server
+      tools alone.
+
+      The bound matches the one on a run's opening manifest and matters more
+      here: this call is repeatable, and every update replaces the manifest the
+      run replays on every continuation. Over the bound is a validation error,
+      never a truncation.
+    type: array
+    maxItems: 256
+    items:
+      $ref: ./AgentClientToolManifest.yaml
+  server_tools:
+    description: |-
+      Names of the server tools the routed surfaces permit from this point on.
+      Omitted, the server-tool set is unchanged; present, the schema list handed
+      to the model carries only the named server tools from the next turn. Names
+      that are not server tools are ignored, so the caller may pass its whole
+      routed tool set, each name in the client tool name's form, at most 64
+      characters. Advisory over what the model can SEE, never over what may
+      run. Under a publishable key a run calls no server tool, and a
+      non-empty list is a `400` naming `server_tools`.
+    type: array
+    maxItems: 256
+    items:
+      type: string
+      maxLength: 64
+      pattern: ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$
+example:
+  type: manifest-update
+  client_tools:
+    - name: studio.itinerary.publish
+      description: Publish the open itinerary.
+      parameters:
+        type: object
+        properties: {}

@@ -1,0 +1,38 @@
+description: |-
+  Stream frame carrying a member's current selection, so the other members can
+  highlight what their peer is looking at. It is the broadcast of a selection
+  signal, with the sender's identity stamped on by the server rather than taken
+  from what the client sent.
+
+  It is live-only: it carries no stream id and is never replayed, so a
+  reconnecting client learns selections again only as they next move.
+type: object
+required:
+- type
+- user_id
+- selection
+properties:
+  type:
+    description: |-
+      Always `selection` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type a
+      collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  user_id:
+    description: |-
+      Identifier of the member whose selection this is.
+    type: string
+    format: uuid
+  selection:
+    description: |-
+      The member's selected entity, or null when they cleared it.
+    oneOf:
+    - $ref: ./CollabSelectionRef.yaml
+    - type: "null"
+example:
+  type: selection
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  selection:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

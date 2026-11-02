@@ -1,0 +1,822 @@
+{
+  "capability": "studio.map.peer-ghosts",
+  "description": "The ghosts a studio's map paints for its collaborators' in-flight edits. `drafts` is the drafts held, in the order held, each with its `key` (`segment/<id>` or `zone/<id>`), its `author` and its `kind`. A segment draft carries the segment's `id` and its `line`, a list of `[longitude, latitude]` positions, or null before its first route lands. A zone draft carries its `polygon` and no id: its id is the part of its key after `zone/`. `present` is the ids of the collaborators present, and `localSegment` and `localZone` are the ids of the segment and of the zone the local user is editing, or null. The answer is one entry per ghost, in the order the drafts are held whatever their kinds and their keys, naming the draft's `key` and the entity the ghost stands for. A draft has no ghost when its author is not present, since a draft can arrive before its author's presence does, so with no one present no draft has one; when it is for the entity the local user is editing, and for that entity alone, where a ghost would fight the edit's own handles, so a zone that shares its id with the segment under edit keeps its ghost, as a segment does beside the zone under edit; and when it is a segment draft with no line of two positions or more. A ghost's color and label follow from its author's id by a second rule, which this fixture does not state.",
+  "cases": [
+    {
+      "name": "drafts-by-present-authors-are-ghosts-in-the-order-held",
+      "input": {
+        "drafts": [
+          {
+            "key": "zone/zone-a",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          },
+          {
+            "key": "segment/seg-a",
+            "author": "peer-2",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1",
+          "peer-2"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "zone/zone-a",
+          "kind": "zone",
+          "id": "zone-a"
+        },
+        {
+          "key": "segment/seg-a",
+          "kind": "segment",
+          "id": "seg-a"
+        }
+      ]
+    },
+    {
+      "name": "ghosts-of-both-kinds-keep-the-order-held",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-b",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-b",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "zone/zone-a",
+            "author": "peer-2",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          },
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1",
+          "peer-2"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "segment/seg-b",
+          "kind": "segment",
+          "id": "seg-b"
+        },
+        {
+          "key": "zone/zone-a",
+          "kind": "zone",
+          "id": "zone-a"
+        },
+        {
+          "key": "segment/seg-a",
+          "kind": "segment",
+          "id": "seg-a"
+        }
+      ]
+    },
+    {
+      "name": "an-absent-author-has-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-2",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "segment/seg-b",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-b",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "zone/zone-a",
+            "author": "peer-2",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "segment/seg-b",
+          "kind": "segment",
+          "id": "seg-b"
+        }
+      ]
+    },
+    {
+      "name": "no-one-present-leaves-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "zone/zone-a",
+            "author": "peer-2",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          }
+        ],
+        "present": [],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": []
+    },
+    {
+      "name": "the-segment-the-local-user-edits-has-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "segment/seg-b",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-b",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": "seg-a",
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "segment/seg-b",
+          "kind": "segment",
+          "id": "seg-b"
+        }
+      ]
+    },
+    {
+      "name": "the-zone-the-local-user-edits-has-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "zone/zone-a",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          },
+          {
+            "key": "zone/zone-b",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": "zone-b"
+      },
+      "expect": [
+        {
+          "key": "zone/zone-a",
+          "kind": "zone",
+          "id": "zone-a"
+        }
+      ]
+    },
+    {
+      "name": "a-zone-keeps-its-ghost-while-the-local-user-edits-a-segment",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "zone/zone-a",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": "seg-a",
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "zone/zone-a",
+          "kind": "zone",
+          "id": "zone-a"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-keeps-its-ghost-while-the-local-user-edits-a-zone",
+      "input": {
+        "drafts": [
+          {
+            "key": "zone/zone-a",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          },
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": "zone-a"
+      },
+      "expect": [
+        {
+          "key": "segment/seg-a",
+          "kind": "segment",
+          "id": "seg-a"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-draft-of-one-position-has-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": [
+              [
+                6.86,
+                45.83
+              ]
+            ]
+          },
+          {
+            "key": "segment/seg-b",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-b",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "segment/seg-b",
+          "kind": "segment",
+          "id": "seg-b"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-draft-with-no-line-has-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": null
+          },
+          {
+            "key": "segment/seg-b",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-b",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "segment/seg-b",
+          "kind": "segment",
+          "id": "seg-b"
+        }
+      ]
+    },
+    {
+      "name": "a-zone-is-named-by-the-part-of-its-key-after-the-kind",
+      "input": {
+        "drafts": [
+          {
+            "key": "zone/3f2b8c1e-7d4a-4e9b-a1c6-5f0d9e8b7a62",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "zone/3f2b8c1e-7d4a-4e9b-a1c6-5f0d9e8b7a62",
+          "kind": "zone",
+          "id": "3f2b8c1e-7d4a-4e9b-a1c6-5f0d9e8b7a62"
+        }
+      ]
+    },
+    {
+      "name": "a-zone-that-shares-its-id-with-the-segment-under-edit-keeps-its-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/shared-id",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "shared-id",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          },
+          {
+            "key": "zone/shared-id",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": "shared-id",
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "zone/shared-id",
+          "kind": "zone",
+          "id": "shared-id"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-that-shares-its-id-with-the-zone-under-edit-keeps-its-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "zone/shared-id",
+            "author": "peer-1",
+            "kind": "zone",
+            "polygon": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ]
+          },
+          {
+            "key": "segment/shared-id",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "shared-id",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": "shared-id"
+      },
+      "expect": [
+        {
+          "key": "segment/shared-id",
+          "kind": "segment",
+          "id": "shared-id"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-draft-with-an-empty-line-has-no-ghost",
+      "input": {
+        "drafts": [
+          {
+            "key": "segment/seg-a",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-a",
+            "line": []
+          },
+          {
+            "key": "segment/seg-b",
+            "author": "peer-1",
+            "kind": "segment",
+            "id": "seg-b",
+            "line": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.87,
+                45.84
+              ]
+            ]
+          }
+        ],
+        "present": [
+          "peer-1"
+        ],
+        "localSegment": null,
+        "localZone": null
+      },
+      "expect": [
+        {
+          "key": "segment/seg-b",
+          "kind": "segment",
+          "id": "seg-b"
+        }
+      ]
+    }
+  ]
+}

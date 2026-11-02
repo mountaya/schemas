@@ -1,0 +1,16 @@
+# Filed under `common` rather than under `organization`, because it names a
+# person rather than anything an organization owns.
+name: user_id
+in: path
+required: true
+description: |-
+  Identifier of the member the operation acts on, the `user_id` a member
+  listing carries. Naming the user the session token names is how a member
+  acts on their own membership. An identifier naming nobody who has joined the
+  organization is answered as each operation says, alike whether or not an
+  account carries it, so no status tells a caller which user identifiers
+  exist.
+example: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+schema:
+  type: string
+  format: uuid

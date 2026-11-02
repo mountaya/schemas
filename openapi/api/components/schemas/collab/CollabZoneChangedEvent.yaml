@@ -1,0 +1,87 @@
+description: |-
+  Stream frame reporting that a zone was created, updated, or deleted. It names
+  what changed, never how, so a consumer refetches the zone rather than patching
+  its copy from the frame.
+
+  A create reaches only the watching organization's list stream, because nobody
+  has the new zone open yet; an update or a delete reaches both that stream and
+  the zone's own editor stream.
+type: object
+required:
+- type
+- kind
+- action
+- id
+- itinerary_id
+- organization_id
+- revision
+- actor_id
+- occurred_at
+properties:
+  type:
+    description: |-
+      Always `zone.changed` on this frame, and the value of the record's
+      `event:` field. Branch on it to route the frame; the enum carries every
+      type the three collaboration streams publish, not only this one.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  kind:
+    description: |-
+      Always `zone` on this frame. It restates the family already encoded in
+      `type`, so a consumer holding only the decoded payload never has to split
+      the type string to learn what changed.
+    allOf:
+    - $ref: ../../enums/collab/CollabChangeKind.yaml
+  action:
+    description: |-
+      Which mutation happened to the zone. This is the field that varies on this
+      frame: refetch on a create or an update, drop the local copy on a delete.
+    allOf:
+    - $ref: ../../enums/collab/CollabChangeAction.yaml
+  id:
+    description: |-
+      Identifier of the zone that changed.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      The all-zero UUID. A zone has no parent itinerary (it is edited on a
+      session of its own), and the field is carried by every change frame, so it
+      is filled with zeroes rather than omitted.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization that owns the zone. Always present:
+      a change to a personal zone, made from an individual account and owned
+      by no organization, is not broadcast, so no event carries one.
+    type: string
+    format: uuid
+  revision:
+    description: |-
+      The zone's revision after the change, for a consumer holding an older
+      copy. It is 0 on a delete, where no revision is read: a delete is terminal
+      for the resource, so the value is never something to compare against.
+    type: integer
+    format: int32
+  actor_id:
+    description: |-
+      Identifier of the member whose action produced the change.
+    type: string
+    format: uuid
+  occurred_at:
+    description: |-
+      When the change occurred, as the server recorded it. A client that
+      receives events out of order sorts on this rather than on arrival.
+    type: string
+    format: date-time
+example:
+  type: zone.changed
+  kind: zone
+  action: updated
+  id: c40f8a25-7e63-4d19-b8a0-9f2e5c31d764
+  itinerary_id: 00000000-0000-0000-0000-000000000000
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  revision: 4
+  actor_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  occurred_at: '2026-05-12T09:14:00Z'

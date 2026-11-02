@@ -1,0 +1,114 @@
+get:
+  operationId: getBillingProducts
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: List the billing catalog.
+  description: |-
+    Returns what an organization can buy: one entry per unit of access, with the
+    capabilities it grants, how it is counted, and the price it is sold on. It
+    is the catalog a client builds a checkout from, so the figures it shows are
+    the ones that will be charged rather than a copy kept in step by hand. The
+    Data API is the one product sold this way, metered by the month on the
+    requests made, and the first card an organization saves is what opens
+    it, unless the customer, or that card, still owes an invoice, which is the
+    `402` and opens nothing. Map Studio, Map Publishing, the Tile API, Embedded Studio and White
+    label are granted by an organization's agreement with Mountaya and are
+    not in the catalog.
+    - The catalog is the same for every organization, and it asks no member
+      role, so a session token is answered alike whoever it names, or, minted
+      for `api`, with no user at all; one minted for `studio-embedded` naming
+      nobody is a `401`. A product with no price set is left out rather than
+      returned without one, so an entry that is here is one that can be bought.
+      A product whose prices cannot be read from the payment provider at the
+      moment is still listed, with `prices` empty: read that as an amount
+      unavailable, not as a product that cannot be bought.
+    - It is a catalog, not a listing of what an organization made, so it is
+      not paged: every product comes back at once.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read the catalog
+    source: |
+      curl -s https://api.mountaya.com/v1/billing/products \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Show how the Data API is priced
+    source: |
+      const response = await fetch("https://api.mountaya.com/v1/billing/products", {
+        headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." },
+      });
+
+      const { data } = await response.json();
+      const dataApi = data.find((product) => product.key === "data");
+
+      // The Data API is sold on one metered price, billed by the month. A product
+      // whose prices could not be read is listed with `prices` empty, so there may
+      // be no price to show. Amounts are in the currency's minor unit, and a
+      // metered price has none at all: read `metered` before formatting a number
+      // that is not there.
+      const [price] = dataApi?.prices ?? [];
+      const label = price === undefined
+        ? "price unavailable"
+        : price.metered ? "metered" : `${price.unit_amount / 100} ${price.currency} per ${price.interval}`;
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The catalog, one entry per unit of access that can be bought.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/billing/BillingProduct.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

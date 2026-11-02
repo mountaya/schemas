@@ -1,0 +1,48 @@
+description: |-
+  Somebody who has joined an organization, with the role they hold in it. An
+  invitation that has not been accepted is not a member: it is an
+  `OrganizationInvitation`, listed by `getOrganizationInvitations`.
+type: object
+required:
+- joined_at
+- role
+- user_id
+properties:
+  user_id:
+    description: |-
+      Identifier of the member's account. It is what names them on
+      `patchOrganizationMember` and `deleteOrganizationMember`, and the
+      `user_id` a session token is minted for when a page acts as them.
+    type: string
+    format: uuid
+  email:
+    description: |-
+      The member's account address. Absent for a member whose account cannot
+      be resolved at that moment, who is listed without it.
+    type: string
+    format: email
+    maxLength: 254
+  name:
+    description: |-
+      The member's display name, present when the member has set one and their
+      account can be resolved. Unbounded, unlike the name of a resource this
+      API mints: it belongs to the person's account, and no operation here
+      writes it.
+    type: string
+  role:
+    description: |-
+      What the member may do in this organization.
+    allOf:
+    - $ref: ../../enums/organization/OrganizationRole.yaml
+  joined_at:
+    description: |-
+      When the member joined: when the invitation was accepted, or when the
+      organization was created for its owner.
+    type: string
+    format: date-time
+example:
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  email: camille@example.com
+  name: Camille Rey
+  role: contributor
+  joined_at: '2026-02-03T08:41:27Z'

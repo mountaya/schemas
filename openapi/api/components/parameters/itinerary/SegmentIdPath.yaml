@@ -1,0 +1,10 @@
+name: segment_id
+in: path
+required: true
+description: |-
+  Identifier of the segment within the itinerary named by `itinerary_id`.
+  A segment belonging to another itinerary is a 404, not a 403.
+example: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+schema:
+  type: string
+  format: uuid

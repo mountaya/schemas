@@ -1,0 +1,19 @@
+description: |-
+  Severity level of a zone annotation.
+type: string
+enum:
+- info
+- resolved
+- warning
+- danger
+x-enum-varnames:
+- ZoneLevelInfo
+- ZoneLevelResolved
+- ZoneLevelWarning
+- ZoneLevelDanger
+x-enum-descriptions:
+- Informational notice with no hazard.
+- Previously reported issue that has been resolved.
+- Moderate hazard or caution area.
+- Serious hazard or danger area.
+example: warning

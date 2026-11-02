@@ -1,0 +1,320 @@
+{
+  "capability": "transport.events.open-errors",
+  "description": "What a failed open of an event stream raises, and whether it ends the stream. `stream` is `agent` for an agent run's event stream and `collaboration` for a collaboration feed. `status` is the status the open answers, with `code` the code of the one entry its body carries, or null for a body with no entry; a null `status` is a connection that dropped before any answer, unless the case states `refusedLocally`, which is an open whose credential cannot make it and which the client refuses before any request. `class` and `code` are the contract's name and the code of the error raised, the ones the same answer raises on a request. `ends` is whether the stream is over, so that the reader stops and reports the error, or whether it opens the stream again. A 4xx other than 429 ends either stream, because reopening repeats the answer, and so does a local refusal. A 429, a 503, a 504 and a dropped connection reopen either. Every other 5xx is read per stream: a collaboration feed reopens on each, and an agent run's stream ends on each, a 500 and a 502 among them, the 502 being what the API answers for a run its provider's rate limit already ended.",
+  "cases": [
+    {
+      "name": "agent-401-unauthorized",
+      "input": {
+        "code": "UNAUTHORIZED",
+        "status": 401,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "AuthenticationError",
+        "code": "UNAUTHORIZED",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-402-payment-required",
+      "input": {
+        "code": "PAYMENT_REQUIRED",
+        "status": 402,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "BillingError",
+        "code": "PAYMENT_REQUIRED",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-403-forbidden",
+      "input": {
+        "code": "FORBIDDEN",
+        "status": 403,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ForbiddenError",
+        "code": "FORBIDDEN",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-404-not-found",
+      "input": {
+        "code": "NOT_FOUND",
+        "status": 404,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "NotFoundError",
+        "code": "NOT_FOUND",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-429-too-many-requests",
+      "input": {
+        "code": "TOO_MANY_REQUESTS",
+        "status": 429,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "ends": false
+      }
+    },
+    {
+      "name": "agent-500-internal-error",
+      "input": {
+        "code": "INTERNAL_ERROR",
+        "status": 500,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "INTERNAL_ERROR",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-501-not-implemented",
+      "input": {
+        "code": "NOT_IMPLEMENTED",
+        "status": 501,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "NOT_IMPLEMENTED",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-502-bad-gateway",
+      "input": {
+        "code": "BAD_GATEWAY",
+        "status": 502,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "BAD_GATEWAY",
+        "ends": true
+      }
+    },
+    {
+      "name": "agent-503",
+      "input": {
+        "code": null,
+        "status": 503,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": null,
+        "ends": false
+      }
+    },
+    {
+      "name": "agent-504-gateway-timeout",
+      "input": {
+        "code": "GATEWAY_TIMEOUT",
+        "status": 504,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "GATEWAY_TIMEOUT",
+        "ends": false
+      }
+    },
+    {
+      "name": "agent-dropped",
+      "input": {
+        "code": null,
+        "status": null,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ConnectionError",
+        "code": null,
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-401-unauthorized",
+      "input": {
+        "code": "UNAUTHORIZED",
+        "status": 401,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "AuthenticationError",
+        "code": "UNAUTHORIZED",
+        "ends": true
+      }
+    },
+    {
+      "name": "collaboration-402-payment-required",
+      "input": {
+        "code": "PAYMENT_REQUIRED",
+        "status": 402,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "BillingError",
+        "code": "PAYMENT_REQUIRED",
+        "ends": true
+      }
+    },
+    {
+      "name": "collaboration-403-forbidden",
+      "input": {
+        "code": "FORBIDDEN",
+        "status": 403,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ForbiddenError",
+        "code": "FORBIDDEN",
+        "ends": true
+      }
+    },
+    {
+      "name": "collaboration-404-not-found",
+      "input": {
+        "code": "NOT_FOUND",
+        "status": 404,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "NotFoundError",
+        "code": "NOT_FOUND",
+        "ends": true
+      }
+    },
+    {
+      "name": "collaboration-429-too-many-requests",
+      "input": {
+        "code": "TOO_MANY_REQUESTS",
+        "status": 429,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-500-internal-error",
+      "input": {
+        "code": "INTERNAL_ERROR",
+        "status": 500,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "INTERNAL_ERROR",
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-501-not-implemented",
+      "input": {
+        "code": "NOT_IMPLEMENTED",
+        "status": 501,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "NOT_IMPLEMENTED",
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-502-bad-gateway",
+      "input": {
+        "code": "BAD_GATEWAY",
+        "status": 502,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "BAD_GATEWAY",
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-503",
+      "input": {
+        "code": null,
+        "status": 503,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": null,
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-504-gateway-timeout",
+      "input": {
+        "code": "GATEWAY_TIMEOUT",
+        "status": 504,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "GATEWAY_TIMEOUT",
+        "ends": false
+      }
+    },
+    {
+      "name": "collaboration-dropped",
+      "input": {
+        "code": null,
+        "status": null,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ConnectionError",
+        "code": null,
+        "ends": false
+      }
+    },
+    {
+      "name": "agent-refused-locally",
+      "input": {
+        "code": null,
+        "refusedLocally": true,
+        "status": null,
+        "stream": "agent"
+      },
+      "expect": {
+        "class": "ConfigurationError",
+        "code": null,
+        "ends": true
+      }
+    },
+    {
+      "name": "collaboration-refused-locally",
+      "input": {
+        "code": null,
+        "refusedLocally": true,
+        "status": null,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "class": "ConfigurationError",
+        "code": null,
+        "ends": true
+      }
+    }
+  ]
+}

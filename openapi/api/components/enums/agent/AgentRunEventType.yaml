@@ -1,0 +1,44 @@
+description: |-
+  Discriminator for the kind of event published on an agent run's event stream.
+  It is the `event:` field of each Server-Sent Events frame.
+type: string
+enum:
+- message-delta
+- message
+- tool-call
+- tool-result
+- confirm-required
+- tool-abandoned
+- checks-unmet
+- awaiting-input
+- budget-exhausted
+- error
+- done
+- reconnect
+x-enum-varnames:
+- AgentRunEventTypeMessageDelta
+- AgentRunEventTypeMessage
+- AgentRunEventTypeToolCall
+- AgentRunEventTypeToolResult
+- AgentRunEventTypeConfirmRequired
+- AgentRunEventTypeToolAbandoned
+- AgentRunEventTypeChecksUnmet
+- AgentRunEventTypeAwaitingInput
+- AgentRunEventTypeBudgetExhausted
+- AgentRunEventTypeError
+- AgentRunEventTypeDone
+- AgentRunEventTypeReconnect
+x-enum-descriptions:
+- One incremental piece of streamed assistant text.
+- A complete assistant message.
+- A client tool the browser must execute, with its tool call id, name, and raw arguments.
+- The outcome of a tool (server- or client-side), for display.
+- A destructive server tool is waiting for the caller's confirmation before it runs.
+- A call's answer never arrived within two minutes, a client tool's result or the decision on a destructive tool's confirmation, and the run moved on.
+- The run answered while success criteria its retrieved skills promised are not backed by the workspace. Informational and never terminal.
+- The run finished a turn and awaits the next user message.
+- A per-run ceiling, 24 provider turns or $5.00 of estimated spend, was reached and the run will not continue.
+- A turn-level error surfaced to the caller.
+- The terminal event for a run that has finished, carrying how it ended.
+- The credential the stream was opened with ended, so the stream closes while the run goes on; reopen it with a fresh session token and `Last-Event-ID`.
+example: message

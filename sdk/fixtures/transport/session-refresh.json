@@ -1,0 +1,182 @@
+{
+  "capability": "transport.session.refresh",
+  "description": "When a session token is re-minted. Three branches. A token whose remaining life is known gets a PROPORTIONAL, capped margin, being its life less the smaller of the margin and half that life, so a short-lived token still gets headroom instead of a zero delay. A delay under the floor is not armed: that token arrived already spent, or the clock is skewed to look that way, and the caller asks again with the count of consecutive spent tokens, each waiting twice as long as the last up to the margin rather than looping at the floor. A token whose expiry did not parse reports no lifetime at all, which is NOT the same as a lifetime of zero: the token is usable and only its deadline is unknown, so it is re-minted on the flat margin. The resulting instant is walked down in hops that re-read the wall clock, so a machine waking from sleep refreshes on wake rather than on the schedule it slept through. A case that names `sleepsAtMs` and `sleepsForMs` puts the machine to sleep that long into the wait and for that long: the wall clock moves on and no timer runs, each keeping the time it had left. `awakeMsBeforeRefresh` is how long the machine was awake between the mint and the refresh that follows it, which is the hop it was in when it slept and not the delay it slept through.",
+  "constants": {
+    "maxTimerMs": 600000,
+    "minTimerMs": 5000,
+    "refreshMarginMs": 60000
+  },
+  "cases": [
+    {
+      "name": "lifetime-3600000ms",
+      "input": {
+        "lifetimeMs": 3600000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 3540000
+      }
+    },
+    {
+      "name": "lifetime-300000ms",
+      "input": {
+        "lifetimeMs": 300000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 240000
+      }
+    },
+    {
+      "name": "lifetime-120000ms",
+      "input": {
+        "lifetimeMs": 120000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 60000
+      }
+    },
+    {
+      "name": "lifetime-90000ms",
+      "input": {
+        "lifetimeMs": 90000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 45000
+      }
+    },
+    {
+      "name": "lifetime-60000ms",
+      "input": {
+        "lifetimeMs": 60000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 30000
+      }
+    },
+    {
+      "name": "lifetime-30000ms",
+      "input": {
+        "lifetimeMs": 30000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 15000
+      }
+    },
+    {
+      "name": "lifetime-10000ms",
+      "input": {
+        "lifetimeMs": 10000
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 5000
+      }
+    },
+    {
+      "name": "lifetime-8000ms",
+      "input": {
+        "lifetimeMs": 8000
+      },
+      "expect": {
+        "armed": false,
+        "delayMs": 4000
+      }
+    },
+    {
+      "name": "lifetime-0ms",
+      "input": {
+        "lifetimeMs": 0
+      },
+      "expect": {
+        "armed": false,
+        "delayMs": 0
+      }
+    },
+    {
+      "name": "lifetime--5000ms",
+      "input": {
+        "lifetimeMs": -5000
+      },
+      "expect": {
+        "armed": false,
+        "delayMs": -2500
+      }
+    },
+    {
+      "name": "expiry-did-not-parse",
+      "input": {},
+      "expect": {
+        "armed": true,
+        "delayMs": 60000
+      }
+    },
+    {
+      "name": "spent-1",
+      "input": {
+        "consecutiveSpent": 1
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 5000
+      }
+    },
+    {
+      "name": "spent-2",
+      "input": {
+        "consecutiveSpent": 2
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 10000
+      }
+    },
+    {
+      "name": "spent-3",
+      "input": {
+        "consecutiveSpent": 3
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 20000
+      }
+    },
+    {
+      "name": "spent-4",
+      "input": {
+        "consecutiveSpent": 4
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 40000
+      }
+    },
+    {
+      "name": "spent-5",
+      "input": {
+        "consecutiveSpent": 5
+      },
+      "expect": {
+        "armed": true,
+        "delayMs": 60000
+      }
+    },
+    {
+      "name": "a-sleep-past-the-deadline-refreshes-at-the-next-hop",
+      "input": {
+        "lifetimeMs": 3600000,
+        "sleepsAtMs": 60000,
+        "sleepsForMs": 7200000
+      },
+      "expect": {
+        "armed": true,
+        "awakeMsBeforeRefresh": 600000,
+        "delayMs": 3540000
+      }
+    }
+  ]
+}

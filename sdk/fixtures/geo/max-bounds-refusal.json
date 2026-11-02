@@ -1,0 +1,130 @@
+{
+  "capability": "geo.camera.max-bounds-refusal",
+  "description": "Whether a pan lock is refused before it reaches the renderer, from its edges as [west, south, east, north] in degrees. A lock that encloses no area is refused: one whose west and east edges are a whole number of turns apart, none included, so that they fall on one meridian, and one whose south and north edges are one parallel. An east edge west of the west edge is a lock across the antimeridian, and is not refused for it. The expectation is whether the lock is refused. A lock with an edge at no finite coordinate, at no number or at an infinity, is refused too.",
+  "cases": [
+    {
+      "name": "a-lock-with-an-area",
+      "input": {
+        "edges": [
+          5,
+          45,
+          7,
+          46
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "across-the-antimeridian",
+      "input": {
+        "edges": [
+          179.5,
+          45,
+          180.5,
+          46
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "east-edge-west-of-the-west-edge",
+      "input": {
+        "edges": [
+          170,
+          45,
+          -170,
+          46
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "a-hair-under-a-turn",
+      "input": {
+        "edges": [
+          -179.9999999999,
+          45,
+          179.9999999999,
+          46
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "one-meridian",
+      "input": {
+        "edges": [
+          5,
+          45,
+          5,
+          46
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "a-whole-turn-apart",
+      "input": {
+        "edges": [
+          -180,
+          45,
+          180,
+          46
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "two-turns-apart",
+      "input": {
+        "edges": [
+          -360,
+          45,
+          360,
+          46
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "one-parallel",
+      "input": {
+        "edges": [
+          5,
+          45,
+          7,
+          45
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "an-edge-at-no-number",
+      "input": {
+        "edges": [
+          {
+            "$number": "NaN"
+          },
+          45,
+          6,
+          46
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "an-edge-at-an-infinity",
+      "input": {
+        "edges": [
+          0,
+          0,
+          {
+            "$number": "Infinity"
+          },
+          10
+        ]
+      },
+      "expect": true
+    }
+  ]
+}

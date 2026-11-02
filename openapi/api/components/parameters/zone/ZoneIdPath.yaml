@@ -1,0 +1,9 @@
+name: zone_id
+in: path
+required: true
+description: |-
+  Identifier of the zone the operation acts on.
+example: c40f8a25-7e63-4d19-b8a0-9f2e5c31d764
+schema:
+  type: string
+  format: uuid

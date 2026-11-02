@@ -1,0 +1,37 @@
+description: |-
+  A terrain rendition as a map style document, in the MapLibre Style
+  Specification (https://maplibre.org/maplibre-style-spec/), ready to hand to
+  a map renderer unmodified. It is the base-map provider's own style with every
+  address rewritten to point at this API: each source that fetches tiles
+  carries its `tiles` template on `getTerrainSourceTile` rather than a `url` of
+  its own (a source naming no address, such as an attribution-only one, is left
+  as the provider wrote it), `sprite` names `getTerrainSprite`, and `glyphs`
+  names `getGlyph`. So a renderer that loads it reaches the base map through
+  this API alone, under the credential it sends here, and no address in it
+  carries a credential of Mountaya's.
+
+  The document is the provider's format rather than this contract's, so its
+  members are not declared here, and a member the style specification adds
+  reaches a client unchanged.
+type: object
+# Open on purpose: the format is another specification's, and a member it adds
+# reaches a client unchanged.
+additionalProperties: true
+example:
+  version: 8
+  name: Summer topo
+  sources:
+    topo-planet:
+      type: vector
+      tiles:
+      - https://tiles.mountaya.com/v1/terrain-sources/topo-planet/{z}/{x}/{y}
+      minzoom: 0
+      maxzoom: 14
+      attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
+  sprite: https://tiles.mountaya.com/v1/terrains/topo/light/sprites/sprite
+  glyphs: https://tiles.mountaya.com/v1/glyphs/{fontstack}/{range}.pbf
+  layers:
+  - id: background
+    type: background
+    paint:
+      background-color: '#f8f4f0'

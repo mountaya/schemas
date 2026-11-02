@@ -1,0 +1,88 @@
+{
+  "capability": "geo.format.locale-services",
+  "description": "Numbers and dates are rendered by the ecosystem's locale services, never by assembling a string. Assembled digits are Latin digits by construction, in a product that translates every word around them, so the decisive cases here are locales whose default numbering system is not Latin. An implementation that formats with its platform's locale services passes them without trying; one that builds a string by hand fails them and cannot be made to pass without reimplementing CLDR. The separator and month-name cases are the same property seen from the side a Latin-script reader notices.",
+  "constants": {
+    "referenceDate": "2026-03-14T00:00:00Z",
+    "timeZone": "UTC"
+  },
+  "cases": [
+    {
+      "name": "latin-digits-where-the-locale-uses-them",
+      "input": {
+        "kind": "number",
+        "locale": "en-US",
+        "value": 1531
+      },
+      "expect": "1,531"
+    },
+    {
+      "name": "arabic-indic-digits",
+      "input": {
+        "kind": "number",
+        "locale": "ar-EG",
+        "value": 1531
+      },
+      "expect": "١٬٥٣١"
+    },
+    {
+      "name": "bengali-digits",
+      "input": {
+        "kind": "number",
+        "locale": "bn-BD",
+        "value": 1531
+      },
+      "expect": "১,৫৩১"
+    },
+    {
+      "name": "a-decimal-separator-is-the-locales",
+      "input": {
+        "kind": "number",
+        "locale": "fr-FR",
+        "options": {
+          "maximumFractionDigits": 1
+        },
+        "value": 24.3
+      },
+      "expect": "24,3"
+    },
+    {
+      "name": "a-month-name-is-the-locales",
+      "input": {
+        "kind": "dateTime",
+        "locale": "en-US",
+        "options": {
+          "day": "numeric",
+          "month": "long",
+          "year": "numeric"
+        }
+      },
+      "expect": "March 14, 2026"
+    },
+    {
+      "name": "a-month-name-and-an-order-are-the-locales",
+      "input": {
+        "kind": "dateTime",
+        "locale": "fr-FR",
+        "options": {
+          "day": "numeric",
+          "month": "long",
+          "year": "numeric"
+        }
+      },
+      "expect": "14 mars 2026"
+    },
+    {
+      "name": "a-date-carries-the-locales-digits-too",
+      "input": {
+        "kind": "dateTime",
+        "locale": "ar-EG",
+        "options": {
+          "day": "numeric",
+          "month": "long",
+          "year": "numeric"
+        }
+      },
+      "expect": "١٤ مارس ٢٠٢٦"
+    }
+  ]
+}

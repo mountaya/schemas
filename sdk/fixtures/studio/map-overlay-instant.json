@@ -1,0 +1,108 @@
+{
+  "capability": "studio.map.overlay-instant",
+  "description": "The moment a studio's time-dependent surfaces show: the tiles a server stamps with an instant, the light a hillshade is drawn under, and the line a surface states the moment on. `pinned` is the instant a reader pinned, as an ISO 8601 instant, or null with none pinned, and `nowMs` is the clock's reading in epoch milliseconds, or NaN for a clock that reads no instant, written `{ \"$number\": \"NaN\" }` as SPEC.md §10 spells a number JSON cannot carry. `expect` is the instant in epoch milliseconds, or null where there is no moment to show. A pinned instant answers itself, to the millisecond, whatever the clock reads, behind the pin or ahead of it, and under a clock that reads none. A pinned instant may state an offset, and answers the instant it names. With none pinned the answer is the start of the minute the clock's reading falls in, which is the instant the zone layers are read against (`studio.map.zone-time-reference`) written in milliseconds, so the tiles, the light and the zones show one moment. A pinned string that names no instant, the empty string among them, is read as none pinned. With none pinned under a clock that reads no instant, the answer is null, and a surface draws nothing for it.",
+  "cases": [
+    {
+      "name": "a-pinned-instant-is-itself-to-the-millisecond",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": 1773489600000
+      },
+      "expect": 1773480413900
+    },
+    {
+      "name": "a-pinned-instant-does-not-move-with-the-clock",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": 1773489659999
+      },
+      "expect": 1773480413900
+    },
+    {
+      "name": "a-pinned-instant-ahead-of-the-clock-is-itself",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": 1773480000000
+      },
+      "expect": 1773480413900
+    },
+    {
+      "name": "a-pinned-instant-with-an-offset-is-the-instant-it-names",
+      "input": {
+        "pinned": "2026-03-14T10:26:53.900+01:00",
+        "nowMs": 1773489600000
+      },
+      "expect": 1773480413900
+    },
+    {
+      "name": "the-start-of-a-minute-answers-itself",
+      "input": {
+        "pinned": null,
+        "nowMs": 1773489600000
+      },
+      "expect": 1773489600000
+    },
+    {
+      "name": "the-last-millisecond-of-a-minute-answers-its-start",
+      "input": {
+        "pinned": null,
+        "nowMs": 1773489659999
+      },
+      "expect": 1773489600000
+    },
+    {
+      "name": "the-next-minute-moves-the-instant",
+      "input": {
+        "pinned": null,
+        "nowMs": 1773489660000
+      },
+      "expect": 1773489660000
+    },
+    {
+      "name": "a-pin-that-names-no-instant-is-read-as-none-pinned",
+      "input": {
+        "pinned": "tomorrow",
+        "nowMs": 1773489659999
+      },
+      "expect": 1773489600000
+    },
+    {
+      "name": "an-empty-pin-is-read-as-none-pinned",
+      "input": {
+        "pinned": "",
+        "nowMs": 1773489660000
+      },
+      "expect": 1773489660000
+    },
+    {
+      "name": "a-clock-that-reads-no-instant-shows-none",
+      "input": {
+        "pinned": null,
+        "nowMs": {
+          "$number": "NaN"
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "a-pin-that-names-no-instant-under-a-clock-that-reads-none-shows-none",
+      "input": {
+        "pinned": "tomorrow",
+        "nowMs": {
+          "$number": "NaN"
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "a-pinned-instant-is-shown-under-a-clock-that-reads-none",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": {
+          "$number": "NaN"
+        }
+      },
+      "expect": 1773480413900
+    }
+  ]
+}

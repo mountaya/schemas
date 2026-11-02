@@ -1,0 +1,44 @@
+{
+  "capability": "studio.tool-errors",
+  "description": "The closed set of codes a refused tool answers with. A surface resolves the code through its own words; `summary` and `error` on a tool result are machine narration for a model reading the transcript and are never rendered.",
+  "cases": [
+    {
+      "name": "codes",
+      "input": {},
+      "expect": [
+        "canceled",
+        "capability-denied",
+        "collab-locked",
+        "confirmation-denied",
+        "confirmation-timeout",
+        "conflict",
+        "draft-open",
+        "edit-in-progress",
+        "forbidden",
+        "internal",
+        "invalid-input",
+        "limit-reached",
+        "no-api",
+        "no-map",
+        "no-session",
+        "not-found",
+        "rate-limited",
+        "split-on-end",
+        "split-too-far",
+        "timeout",
+        "unavailable",
+        "unknown-tool",
+        "upgrade-required"
+      ]
+    },
+    {
+      "name": "confirmation-tones",
+      "input": {},
+      "expect": [
+        "affirmative",
+        "cautionary",
+        "destructive"
+      ]
+    }
+  ]
+}

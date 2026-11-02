@@ -1,0 +1,408 @@
+{
+  "capability": "geo.profile.resolve-waypoints",
+  "description": "A caller's waypoints placed on an itinerary's distance axis. A waypoint given at a distance stands there. A waypoint given as a position stands at every pass of the line within 60 m of it, each contiguous run of near legs one pass at its nearest point; one with no such pass stands at its single nearest approach within 2 km, and one farther than that is not placed. A forward sweep in the order the waypoints are listed gives each its primary pass, the first at or after the pass the waypoint before it took, or its last pass where every one lies behind; any other pass of a waypoint is placed only where no primary pass lies within 60 m of it. A loop's start and finish therefore stand at zero and at the total. Placements are ordered by distance, then by the order the waypoints are listed, and each carries the key `id#pass`, counting the waypoint's passes from zero. Each expectation lists the placements as the waypoint's id, the key and the distance in meters.",
+  "constants": {
+    "belongingMeters": 2000,
+    "proximityMeters": 60
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "a-loop-places-its-start-at-zero-and-its-finish-at-the-total",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9337
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9137
+            ],
+            [
+              6.8652,
+              45.92372
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "id": "start",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          },
+          {
+            "id": "summit",
+            "lngLat": [
+              6.9052,
+              45.9237
+            ]
+          },
+          {
+            "id": "finish",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 0,
+          "id": "start",
+          "key": "start#0"
+        },
+        {
+          "distance": 3810.0618858427797,
+          "id": "summit",
+          "key": "summit#0"
+        },
+        {
+          "distance": 7620.575694388079,
+          "id": "finish",
+          "key": "finish#0"
+        }
+      ]
+    },
+    {
+      "name": "a-place-passed-twice-and-claimed-once-is-marked-at-each-pass",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9287
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9187
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8652,
+              45.9237
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "id": "hut",
+            "lngLat": [
+              6.8752,
+              45.9237
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 773.4893547445723,
+          "id": "hut",
+          "key": "hut#0"
+        },
+        {
+          "distance": 6130.75639425873,
+          "id": "hut",
+          "key": "hut#1"
+        }
+      ]
+    },
+    {
+      "name": "a-distance-is-already-on-the-axis",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9337
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9137
+            ],
+            [
+              6.8652,
+              45.92372
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "distance": 1200,
+            "id": "marker"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 1200,
+          "id": "marker",
+          "key": "marker#0"
+        }
+      ]
+    },
+    {
+      "name": "a-place-off-the-line-is-placed-at-its-nearest-approach",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9287
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9187
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8652,
+              45.9237
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "id": "village",
+            "lngLat": [
+              6.8852,
+              45.9257
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 1676.7740764172786,
+          "id": "village",
+          "key": "village#0"
+        }
+      ]
+    },
+    {
+      "name": "a-place-far-from-the-line-is-not-placed",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9287
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9187
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8652,
+              45.9237
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "id": "elsewhere",
+            "lngLat": [
+              7.5,
+              46.5
+            ]
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a-place-listed-after-a-later-one-falls-back-to-its-last-pass",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9287
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9187
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8652,
+              45.9237
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "id": "turn",
+            "lngLat": [
+              6.9052,
+              45.9237
+            ]
+          },
+          {
+            "id": "start",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          },
+          {
+            "id": "fork",
+            "lngLat": [
+              6.8752,
+              45.9237
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 0,
+          "id": "start",
+          "key": "start#0"
+        },
+        {
+          "distance": 773.4893547445723,
+          "id": "fork",
+          "key": "fork#0"
+        },
+        {
+          "distance": 3452.0662683438163,
+          "id": "turn",
+          "key": "turn#0"
+        },
+        {
+          "distance": 6130.75639425873,
+          "id": "fork",
+          "key": "fork#1"
+        },
+        {
+          "distance": 6904.245749003303,
+          "id": "start",
+          "key": "start#1"
+        }
+      ]
+    }
+  ]
+}

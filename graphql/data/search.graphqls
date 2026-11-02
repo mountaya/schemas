@@ -1,0 +1,573 @@
+extend type Query {
+  """
+  Unified full-text search across geocoded places, POIs, ways, and Mountaya
+  entities (itineraries, collections, zones).
+
+  Each enabled target runs on its own: a failed target leaves its section null
+  and adds an entry to `errors`. A malformed `focus` or `bbox` fails the
+  request, as does one whose every enabled target failed, which counts toward
+  neither the monthly allowance nor an invoice (see `SearchResult`). A feature
+  found by more than one of places, pois and ways is returned once, in `ways`
+  first, then `pois`.
+
+  The entity targets list your key's own organization's entities only, never
+  another organization's or a personal one. A session token naming a member
+  lists them public and private, an itinerary or a zone as its draft. A
+  session token naming nobody lists what a bare publishable key lists: public
+  itineraries and zones currently published, each as last published, and
+  public collections. The token Mountaya's MCP server holds lists as a
+  member's does.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope through
+  Mountaya's MCP server, and a session token.
+  """
+  search(
+    """
+    The query text, the targets to search, and the filters applied to each of them.
+    """
+    input: SearchInput!
+  ): SearchResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for the unified search query.
+"""
+input SearchInput {
+  """
+  User-typed search text, at most 200 characters after trimming. Every target
+  except pois also needs at least one character once trimmed; the pois target
+  accepts an empty query and lists POIs of the requested categories.
+  """
+  query: String!
+
+  """
+  Language of the names the places, pois and ways targets return. Only EN and FR
+  are localized; any other language reads English. The itineraries, collections
+  and zones targets ignore it and return names as they were written. Defaults to
+  English when omitted.
+  """
+  language: Language
+
+  """
+  Per-target maximum number of results. Must be between 1 and 50; defaults to 8.
+  The cap applies to each enabled target independently, so the whole result can
+  hold up to `limit` × the number of enabled targets, which is why the default is
+  small. Omitting it caps each target at the default rather than returning
+  everything. A value outside
+  the range is refused by every enabled target, each in its own `errors` entry.
+  """
+  limit: Int = 8
+
+  """
+  [longitude, latitude] center used to bias ranking toward nearby results for
+  the places, pois, and ways targets: exactly two numbers, in range, or the
+  request fails with VALIDATION_FAILED at ["input", "focus"]. [0, 0] and an empty
+  list both mean no focus.
+  """
+  focus: [Float!]
+
+  """
+  [minLongitude, minLatitude, maxLongitude, maxLatitude] bounding box used to
+  restrict the search area for the places, pois, and ways targets. [0, 0, 0, 0]
+  and an empty list both mean no box; any count other than four fails the
+  request with VALIDATION_FAILED at ["input", "bbox"]. Each of those three
+  targets also requires values in range, each minimum strictly below its maximum
+  and each axis spanning at most 90 degrees, and reports a box that breaks those
+  rules in `errors`.
+  """
+  bbox: [Float!]
+
+  """
+  Activity slug used to filter the ways target: a way the activity cannot use is
+  left out, and the order of the rest is unchanged. Ignored unless
+  targets.ways = true.
+  """
+  activity: ActivitySlug
+
+  """
+  Per-target enable flags. Every field defaults to false; at least one must be
+  true for the query to execute work. When no flag is true, an empty result is
+  returned and no usage is recorded, so the request counts toward neither the
+  monthly allowance nor an invoice, though it still counts toward the
+  per-minute rate limit.
+  """
+  targets: SearchTargetsInput!
+
+  """
+  Optional POI categories filter applied to the pois target. When omitted,
+  every category is searched. Ignored unless targets.pois = true.
+  """
+  pois: [POICategory!]
+
+  """
+  Optional boolean-per-category filter applied to the places target. When
+  omitted, every category is allowed. Ignored unless targets.places = true.
+  """
+  categories: PlaceCategoriesInput
+
+  """
+  Opt-in to routing-graph verification for the ways target. When true, each
+  candidate way is cross-checked against the same geometry analysis
+  `analyzeGeometry` performs, and an activity for which that analysis finds a
+  stretch it cannot classify is dropped from the way's `activityCompatible`. An
+  activity that could not be checked is kept: a way with no polyline, an
+  analysis that failed, or an activity with no surface analysis, such as the
+  winter ones. Materially increases latency; ignored unless targets.ways = true.
+  """
+  verifyWays: Boolean = false
+}
+
+"""
+Per-target enable flags for the unified search query.
+"""
+input SearchTargetsInput {
+  "Enable the geocoded places target."
+  places: Boolean = false
+  "Enable the points-of-interest target."
+  pois: Boolean = false
+  "Enable the named-ways target."
+  ways: Boolean = false
+  "Enable the itineraries target."
+  itineraries: Boolean = false
+  "Enable the collections target."
+  collections: Boolean = false
+  "Enable the zones target."
+  zones: Boolean = false
+}
+
+"""
+Result of the unified search query. Each target's section is non-null only
+when that target was enabled and its branch succeeded; failed branches leave
+their section null and surface an entry in errors[].
+
+That includes `query` and `limit`, which each target checks against its own
+rules, so a value one target refuses surfaces as its VALIDATION_FAILED entry
+instead of failing the request. A request whose every enabled target failed is
+answered no result and one error rather than a result holding nothing but its
+`errors`, coded VALIDATION_FAILED where every target refused the input and
+INTERNAL_ERROR otherwise. A feature two targets found is returned in one
+section only, as `search` states, so a section can hold fewer entries than its
+target alone would return.
+"""
+type SearchResult {
+  """
+  Echo of the input query.
+  """
+  query: String!
+
+  """
+  Language the place, POI and way names were returned in: the requested language
+  when it is EN or FR, and EN otherwise, including when none was given.
+  """
+  language: Language!
+
+  """
+  Echo of the per-target enable flags carried by the input.
+  """
+  targets: SearchTargets!
+
+  """
+  Geocoded places section. Null when the places target was disabled or its
+  branch errored.
+  """
+  places: GeocodeResult
+
+  """
+  Points-of-interest section. Null when the pois target was disabled or its
+  branch errored.
+  """
+  pois: PoisResult
+
+  """
+  Named-ways section. Null when the ways target was disabled or its branch
+  errored.
+  """
+  ways: WaysResult
+
+  """
+  Itineraries section. Null when the itineraries target was disabled or its
+  branch errored.
+  """
+  itineraries: ItinerariesResult
+
+  """
+  Collections section. Null when the collections target was disabled or its
+  branch errored.
+  """
+  collections: CollectionsResult
+
+  """
+  Zones section. Null when the zones target was disabled or its branch
+  errored.
+  """
+  zones: ZonesResult
+
+  """
+  Graceful-degradation entries: one per target whose branch failed. Empty
+  when every enabled branch succeeded.
+  """
+  errors: [SearchTargetError!]!
+}
+
+"""
+Echo of the per-target enable flags. Mirrors SearchTargetsInput on the
+output side so clients can drive UI from the result without re-reading the
+request.
+"""
+type SearchTargets {
+  "Whether the places target was enabled."
+  places: Boolean!
+  "Whether the pois target was enabled."
+  pois: Boolean!
+  "Whether the ways target was enabled."
+  ways: Boolean!
+  "Whether the itineraries target was enabled."
+  itineraries: Boolean!
+  "Whether the collections target was enabled."
+  collections: Boolean!
+  "Whether the zones target was enabled."
+  zones: Boolean!
+}
+
+"""
+Single graceful-degradation entry. Emitted in SearchResult.errors when a
+per-target branch fails.
+"""
+type SearchTargetError {
+  "Identifier of the target whose branch failed."
+  target: SearchTarget!
+
+  """
+  Why this target's branch failed. The same `extensions.code` that querying this
+  target on its own would have emitted on the spec `errors[]` array.
+  """
+  code: ErrorCode!
+
+  """
+  Message describing the failure, localized by the Accept-Language header. A
+  refusal relayed from the geocoder is the geocoder's own text, in English.
+  """
+  message: String!
+}
+
+"""
+Result of the ways target.
+"""
+type WaysResult {
+  "Number of ways returned: the length of `ways`, at most `limit`."
+  count: Int!
+
+  "List of named ways ordered by relevance."
+  ways: [Way!]!
+
+  """
+  Activity slug used to filter the ways, echoed back when one was supplied in
+  the input. Null when no activity filter was applied.
+  """
+  activityApplied: ActivitySlug
+}
+
+"""
+Result of the itineraries target.
+"""
+type ItinerariesResult {
+  "Number of itineraries returned: the length of `itineraries`, at most `limit`."
+  count: Int!
+
+  "List of itinerary references ordered by relevance."
+  itineraries: [ItinerarySearchResult!]!
+}
+
+"""
+Result of the collections target.
+"""
+type CollectionsResult {
+  "Number of collections returned: the length of `collections`, at most `limit`."
+  count: Int!
+
+  "List of collection references ordered by relevance."
+  collections: [CollectionSearchResult!]!
+}
+
+"""
+Result of the zones target.
+"""
+type ZonesResult {
+  "Number of zones returned: the length of `zones`, at most `limit`."
+  count: Int!
+
+  "List of zone references ordered by relevance."
+  zones: [ZoneSearchResult!]!
+}
+
+"""
+A single named way result.
+"""
+type Way {
+  "Reference to the underlying OpenStreetMap feature."
+  osm: OSMRef!
+
+  "Localized display name."
+  name: String!
+
+  "OSM highway tag value (e.g. path, track, footway)."
+  highway: String!
+
+  "OSM surface tag value. Often null: present only where the way's data carries that tag."
+  surface: String
+
+  "OSM sac_scale tag value. Often null: present only where the way's data carries that tag."
+  sacScale: String
+
+  "Representative coordinate as [longitude, latitude]."
+  point: [Float!]!
+
+  """
+  Bounding box as [minLongitude, minLatitude, maxLongitude, maxLatitude].
+  Null when the upstream geocoder returned no extent.
+  """
+  bounds: [Float!]
+
+  """
+  Polyline coordinates as a list of [longitude, latitude] pairs; null when
+  the upstream geocoder did not provide a polyline.
+  """
+  coordinates: [[Float!]!]
+
+  """
+  Activities whose routing profile accepts this way.
+
+  Reports what was actually established, not the full catalog. Filtering the
+  search to one activity narrows this to that activity alone: the other
+  compatible ones are neither checked nor claimed, because a filtered search
+  verifies only what it was asked about. Read an absent activity as unreported
+  rather than as refused.
+  """
+  activityCompatible: [ActivitySlug!]!
+
+  """
+  ISO 3166-1 alpha-2 country code, e.g. "FR" or "BE". Null when the
+  upstream geocoder did not resolve admin context.
+  """
+  country: String
+
+  "Localized display name of the way's country. Null when not available."
+  countryName: String
+
+  "Administrative region or state the way belongs to (e.g. Haute-Savoie). Null when not available."
+  region: String
+
+  "City the way belongs to. Null when not available."
+  city: String
+}
+
+"""
+A lightweight itinerary reference returned by the itineraries target.
+"""
+type ItinerarySearchResult {
+  "Itinerary identifier."
+  id: ID!
+
+  "Display name of the itinerary."
+  name: String!
+
+  "Free-text description of the itinerary. Null when it has none."
+  description: String
+
+  """
+  Total distance across all of the itinerary's segments, in meters (the sum of
+  each segment's current distance); null when no segment contributes a distance
+  value (e.g. the itinerary has no segments).
+  """
+  distance: Float
+
+  """
+  Total elevation gain across all of the itinerary's segments, in meters (the
+  sum of each segment's current ascent); null when no segment contributes an
+  ascent value (e.g. the itinerary has no segments).
+  """
+  ascent: Int
+
+  "Itinerary activity slug; null when no activity is assigned."
+  activitySlug: ActivitySlug
+
+  """
+  Representative start coordinate as [longitude, latitude]; null when not
+  available.
+  """
+  start: [Float!]
+
+  """
+  Itinerary bounding box as [minLongitude, minLatitude, maxLongitude, maxLatitude];
+  null when not available.
+  """
+  bounds: [Float!]
+
+  """
+  Whether the itinerary is private. A private itinerary is served only to a key
+  of the organization that owns it; no other organization's key reaches it, even
+  with its id. A public one ('anyone with the link') is also served by id to any
+  other organization's key, as last published, but is never listed in another
+  organization's search results.
+  """
+  isPrivate: Boolean!
+
+  """
+  Identifier of the organization that owns this itinerary. Null for a personal
+  itinerary, made from an individual account and owned by no organization.
+  """
+  organizationId: ID
+
+  """
+  Relevance rank over the itinerary's name and description, always greater than 0,
+  higher being a better match; a match in the name weighs twice one in the
+  description. It orders the itineraries section of ONE response and nothing more.
+  The value comes from whichever of two ranking passes produced the match: a
+  full-text rank, which is unbounded above though in practice below 1, or, when
+  the full-text pass matches nothing and the query is at least two characters
+  long, a fuzzy similarity between 0.3 and 1. The two scales differ, so a score is
+  not comparable across responses, across targets, or against a fixed threshold.
+  """
+  score: Float!
+
+  "Field that produced the match."
+  matchedField: MatchedField!
+}
+
+"""
+A lightweight collection reference returned by the collections target.
+"""
+type CollectionSearchResult {
+  "Collection identifier."
+  id: ID!
+
+  "Display name of the collection."
+  name: String!
+
+  "Free-text description of the collection. Null when it has none."
+  description: String
+
+  "Aggregate counts for the collection."
+  count: CollectionCount!
+
+  """
+  Bounding box of the collection's itineraries as [west, south, east, north],
+  measured as the caller sees them: the same box as the `bbox` of the
+  collection's tile specification, so one across the antimeridian has west
+  greater than east. It covers itineraries only, never a zone. Under a session
+  token naming nobody, the public itineraries as last published, of owners
+  whose agreement includes Map Publishing; under one naming a member,
+  the drafts of the itineraries that member reaches. Null when none is drawn
+  for the caller.
+  """
+  bounds: [Float!]
+
+  """
+  Whether the collection is private. A private collection is reached only with a
+  key of the organization that owns it; no other organization's key reaches it,
+  even with its id. A public one ('anyone with the link') is also readable by id
+  with any other organization's key, but is never listed in another
+  organization's search results.
+  """
+  isPrivate: Boolean!
+
+  """
+  Identifier of the organization that owns this collection. Null for a personal
+  collection, made from an individual account and owned by no organization.
+  """
+  organizationId: ID
+
+  """
+  Relevance rank over the collection's name and description, always greater than 0,
+  higher being a better match; a match in the name weighs twice one in the
+  description. It orders the collections section of ONE response and nothing more.
+  The value comes from whichever of two ranking passes produced the match: a
+  full-text rank, which is unbounded above though in practice below 1, or, when
+  the full-text pass matches nothing and the query is at least two characters
+  long, a fuzzy similarity between 0.3 and 1. The two scales differ, so a score is
+  not comparable across responses, across targets, or against a fixed threshold.
+  """
+  score: Float!
+
+  "Field that produced the match."
+  matchedField: MatchedField!
+}
+
+"""
+Aggregate counts for a collection returned by the collections target. Modelled
+as an object (rather than a flat scalar) so a further count can be added without
+a breaking change. Mirrors `CollectionCount` on the REST resource field for
+field, so one collection reports the same totals through either API.
+"""
+type CollectionCount {
+  "Total number of itineraries contained in the collection."
+  itineraries: Int!
+
+  "Total number of zones contained in the collection."
+  zones: Int!
+}
+
+"""
+A lightweight zone reference returned by the zones target. A zone matches on
+its name or its description, and `matchedField` says which.
+"""
+type ZoneSearchResult {
+  "Zone identifier."
+  id: ID!
+
+  "Display name of the zone."
+  name: String!
+
+  "Free-text description of the zone. Null when it has none."
+  description: String
+
+  """
+  How serious the zone is, which is what a renderer picks its styling from. It
+  carries no access meaning.
+  """
+  level: ZoneLevel!
+
+  """
+  How the zone's area was drawn or computed. A zone computed from a source is
+  POLYGON.
+  """
+  mode: ZoneMode!
+
+  "Representative coordinate as [longitude, latitude]; null when not available."
+  point: [Float!]
+
+  """
+  Zone bounding box as [minLongitude, minLatitude, maxLongitude, maxLatitude];
+  null when not available.
+  """
+  bounds: [Float!]
+
+  """
+  Whether the zone is private. A private zone is served only to a key of the
+  organization that owns it; no other organization's key reaches it, even with
+  its id. A public one is also served by id to any other organization's key, as
+  last published, but is never listed in another organization's search results.
+  """
+  isPrivate: Boolean!
+
+  """
+  Identifier of the organization that owns this zone. Null for a personal zone,
+  made from an individual account and owned by no organization.
+  """
+  organizationId: ID
+
+  """
+  Relevance rank over the zone's name and description, always greater than 0,
+  higher being a better match; a match in the name weighs twice one in the
+  description. It orders the zones section of ONE response and nothing more. The
+  value comes from whichever of two ranking passes produced the match: a
+  full-text rank, which is unbounded above though in practice below 1, or, when
+  the full-text pass matches nothing and the query is at least two characters
+  long, a fuzzy similarity between 0.3 and 1. The two scales differ, so a score is
+  not comparable across responses, across targets, or against a fixed threshold.
+  """
+  score: Float!
+
+  "Field that produced the match."
+  matchedField: MatchedField!
+}

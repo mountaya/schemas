@@ -1,0 +1,570 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+get:
+  operationId: getOrganizationBillingSubscription
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Retrieve an organization's subscription.
+  description: |-
+    Returns the organization's subscription: the metered Data API
+    subscription, billed by the month on the Data API requests the
+    organization makes, which is the one subscription an operation in this
+    contract opens. It is the read to branch a Data API payment refusal on:
+    `has_payment_method` says whether a default payment method is on file, and
+    the subscription's `status`, read with its `paused` flag, says whether
+    what it grants is in force. What an agreement with Mountaya grants is not
+    a subscription and is not reported here, so an organization whose billing
+    its agreement settles can read `data` null too, and is never asked for a
+    card. For an owner or an admin of the key's organization, a `403` from
+    `postOrganizationBillingProvision`, `postOrganizationBillingPaymentMethodSetup`
+    or `postOrganizationBillingPaymentMethod` means exactly that: billing is
+    settled by the agreement, and no card is asked for.
+    - A session token minted for `api` without a user is what authorizes this
+      read, and no member role is checked on top of it; one minted for
+      `studio-embedded` without a user is the `401` a key alone gets. One that
+      names a user is answered only while that user holds the owner or admin
+      role in the organization, and is a 403 otherwise. The path names the key's
+      own organization: another is a 403, whether or not it exists.
+    - `data` is null for an organization that has never held a subscription,
+      which is where an organization stands until its first card opens its
+      Data API subscription: opening billing opens none, and a card that is
+      still processing leaves it null with the card saved. A subscription that
+      has ended stays in its slot with the status it ended on, so `api` reads
+      `status: canceled` once the Data API subscription has ended.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read the subscription
+    source: |
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/subscription \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Decide whether to ask for a card
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/billing/subscription`,
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      // Null means no subscription was ever held: the first card is what opens the
+      // Data API one. `api` with status "canceled" means it has ended, and the next
+      // card saved opens another. An organization whose billing its agreement settles
+      // reads null as well and is never asked for a card.
+      const mayNeedCard = data === null || data.has_payment_method === false;
+
+      if (mayNeedCard) {
+        // Starting the card form tells the two apart: a 403 here, for an owner or an
+        // admin, means billing is settled by the organization's agreement.
+        const setup = await fetch(
+          `https://api.mountaya.com/v1/organizations/${orgId}/billing/payment-methods/setup`,
+          {
+            method: "POST",
+            headers: {
+              "X-API-Key": "pk_...",
+              "X-Session-Token": "sess_...",
+            },
+          },
+        );
+        const askForCard = setup.status !== 403;
+      }
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The organization's subscription. `data` is null when the
+        organization has never held one, and a subscription that has ended
+        stays in its slot with the status it ended on.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                # No description here, deliberately. `data` is the envelope's
+                # own field and is documented once, by the decorator that
+                # annotates the envelope at bundle time; describing it in a
+                # path file would make every other bare $ref to it read as
+                # drift. What is null and when is said in the response prose
+                # above instead.
+                data:
+                  oneOf:
+                  - $ref: ../../../components/schemas/billing/OrganizationSubscriptionSummary.yaml
+                  - type: "null"
+                  # Written here rather than inherited from the component: a
+                  # `oneOf` names a CHOICE, and Redoc composes no sample from
+                  # one, so the null branch would otherwise be all a reader is
+                  # shown.
+                  example:
+                    has_payment_method: true
+                    api:
+                      status: active
+                      collection_method: charge-automatically
+                      currency: eur
+                      current_period_end_at: '2026-09-01T02:14:07Z'
+                      cancel_at_period_end: false
+                      paused: false
+                      items:
+                      - price_id: price_1QeDataRequests
+                        quantity: 1
+                        meter: data
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without the owner or admin role in the organization. A
+        session token minted for `api` without a user is asked for no role: it
+        IS the organization's own backend's credential, minted server-side from
+        its secret key, so it authorizes the read without a member behind it.
+        One minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+delete:
+  operationId: deleteOrganizationBillingSubscription
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: End an organization's Data API subscription at the end of its period.
+  description: |-
+    Ends the organization's metered Data API subscription when its current
+    period does. Nothing changes before then: the organization keeps `data`,
+    its requests are still counted, and the period is invoiced at its end, as
+    every period is, its usage up to the moment it ends included, its last day
+    among it. The subscription then ends, and from then the organization does
+    not hold `data`.
+    - Owner or admin only (403 otherwise), and refused for an organization whose
+      billing is settled by its agreement with Mountaya (403). An agreement ends
+      a subscription the organization still holds at the end of its period on
+      its own.
+    - The subscription is returned with `cancel_at_period_end` true, and
+      `current_period_end_at` the moment it ends.
+    - An organization that holds no Data API subscription, or only one that
+      has ended, has nothing to end. It is answered 200 with the subscription
+      as `getOrganizationBillingSubscription` reads it, `data` null where it
+      never held one, and nothing changes.
+    - `postOrganizationBillingSubscription` takes the end back while the period
+      runs, and runs the Data API again once it has ended.
+    - Calling it again changes nothing: an end already scheduled is answered as
+      it stands.
+
+    The payment provider is asked as the call is made, so it is limited,
+    together with the six other billing writes this document's introduction
+    lists, to 30 a minute per user the token names and then to 300 a minute
+    per organization, an allowance apart from the billing reads'. Past
+    either, the answer is a `429` carrying `Retry-After`, and nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: End the Data API at the end of the period
+    source: |
+      curl -s -X DELETE https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/subscription \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Say when the Data API ends
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/billing/subscription`,
+        {
+          method: "DELETE",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+          },
+        },
+      );
+
+      const { data } = await response.json();
+      // The Data API keeps answering until this moment, then the subscription ends.
+      // data is null when the organization never held a subscription to end.
+      const endsAt = data?.api ? new Date(data.api.current_period_end_at) : null;
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The end is scheduled, or there was nothing to end. A subscription in
+        force reads `cancel_at_period_end` true and ends at
+        `current_period_end_at`. One that has ended is returned as it ended,
+        and `data` is null for an organization that has never held one.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                # No description here, deliberately. `data` is the envelope's
+                # own field and is documented once, by the decorator that
+                # annotates the envelope at bundle time. What is null and when
+                # is said in the response prose above instead.
+                data:
+                  oneOf:
+                  - $ref: ../../../components/schemas/billing/OrganizationSubscriptionSummary.yaml
+                  - type: "null"
+                  # Written here rather than inherited from the component: a
+                  # `oneOf` names a CHOICE, and Redoc composes no sample from
+                  # one, so the null branch would otherwise be all a reader is
+                  # shown.
+                  example:
+                    has_payment_method: true
+                    api:
+                      status: active
+                      collection_method: charge-automatically
+                      currency: eur
+                      current_period_end_at: '2026-09-01T02:14:07Z'
+                      cancel_at_period_end: true
+                      paused: false
+                      items:
+                      - price_id: price_1QeDataRequests
+                        quantity: 1
+                        meter: data
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. It is also refused for an
+        organization whose billing is settled by its agreement with Mountaya.
+        The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+        Never for a subscription: an organization with none to end is answered
+        `200`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The change did not run, because another billing change for this
+        organization was still running, or it could not be established that
+        none was. Nothing was scheduled, so the same request can be sent again
+        after a short delay.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+post:
+  operationId: postOrganizationBillingSubscription
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Run an organization's Data API subscription.
+  description: |-
+    Runs the organization's metered Data API subscription, whatever state it is
+    in, and returns it.
+    - An end scheduled by `deleteOrganizationBillingSubscription` is taken back,
+      and the subscription carries on into its next period.
+    - A subscription that is past due or unpaid has its outstanding invoices
+      charged to the organization's default payment method, as saving a card
+      charges them. A charge the card refuses does not fail the call: the
+      subscription is returned as the charge left it. With no default payment
+      method on file there is nothing to charge, and it is returned as it is.
+    - A paused subscription is returned as it is, and nothing changes.
+    - A subscription already running is returned as it is, and nothing changes.
+    - Where the organization holds none, because the one it held has ended, its
+      agreement with Mountaya has ended, or it never held one, one is opened on
+      the organization's default payment method, exactly as the first card
+      opens one: billed by the month on the requests the organization makes,
+      with tax. From then the organization holds `data`. The promotion code
+      recorded by `postOrganizationBillingProvision` applies only to the
+      organization's first Data API subscription.
+    - With no default payment method on file, or no billing account, the
+      answer is a 402 and nothing is opened. Saving a card through
+      `postOrganizationBillingPaymentMethodSetup` and
+      `postOrganizationBillingPaymentMethod` opens the subscription on its own.
+    - Before one is opened, every invoice the organization still owes, open or
+      uncollectible, those of a subscription that has ended included, is
+      collected on the default payment method. When one cannot be collected
+      on it, the answer is a 402 and nothing is opened: the organization does
+      not start a new subscription while it owes for an earlier one. Pay what
+      is owed, or make a card that can pay it the default, and call this
+      again.
+    - Nor is one opened on a default card another organization still owes on.
+      A card is recognized by its number, whichever organization saved it,
+      and while any other organization owes an invoice that a payment on a
+      card of the same number failed to pay, one marked uncollectible or one
+      still open after that attempt, the answer is the same 402 and nothing
+      is opened. Only what the card itself failed to pay refuses it: a card
+      the other organization merely has on file, or used to pay something
+      else, blocks nothing, and neither does an invoice whose payment is
+      still processing. Nothing the other organization owes is charged here:
+      it is settled on that organization.
+    - The subscription's invoices are taxed. When the payment provider cannot
+      tell where the organization is taxed, the answer is a 400 whose entry
+      names no field, since nothing in this request is what is missing; its
+      message asks for a billing address. Nothing is opened. Set one with
+      `patchOrganizationBillingInfo` and call this again.
+    - When the payment provider refuses the default payment method as the
+      subscription opens, the answer is a 400 whose entry names no field, and
+      nothing is opened. The refusal is remembered for a day: calling this
+      again while the same method is the default is answered the same 400.
+      Make another saved method the default with
+      `postOrganizationBillingPaymentMethodSetDefault` and call this again, or
+      save another card, which opens the subscription on its own. Each method
+      is an attempt of its own, and a card saved again is a new method, so
+      it is one too.
+    - When the promotion code recorded by `postOrganizationBillingProvision`
+      for the organization's first Data API subscription is refused by the
+      payment provider as it is redeemed, expired or used up since it was
+      recorded, the answer is a 400 whose entry names no field, since the
+      code is no part of this request. Nothing is opened or charged. Call
+      `postOrganizationBillingProvision` again with another code, or with
+      none, then call this again.
+    - Owner or admin only (403 otherwise), and refused for an organization whose
+      billing is settled by its agreement with Mountaya (403).
+    - Calling it again changes nothing for a subscription that runs or is
+      paused. One that is past due or unpaid is charged again: each call
+      charges its outstanding invoices to the default payment method, so a
+      call repeated after a refusal is another attempt on that method. An
+      invoice already paid is not charged twice.
+
+    The payment provider is asked as the call is made, so it is limited,
+    together with the six other billing writes this document's introduction
+    lists, to 30 a minute per user the token names and then to 300 a minute
+    per organization, an allowance apart from the billing reads'. Past
+    either, the answer is a `429` carrying `Retry-After`, and nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Run the Data API again
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/subscription \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Run the Data API, or ask for a card
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/billing/subscription`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+          },
+        },
+      );
+
+      // A 402 means no payment method is on file: collect a card, which opens
+      // the subscription by itself.
+      const needsCard = response.status === 402;
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The Data API subscription is running: `cancel_at_period_end` is false,
+        and `api` is the subscription opened where none was held. A paused
+        subscription is returned as it is, still paused, and one past due or
+        unpaid as the charge of its outstanding invoices left it.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                # No description here, deliberately. `data` is the envelope's
+                # own field and is documented once, by the decorator that
+                # annotates the envelope at bundle time.
+                data:
+                  $ref: ../../../components/schemas/billing/OrganizationSubscriptionSummary.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, for one of two reasons. Nothing is opened
+        either way.
+
+        The organization holds no Data API subscription and has no default
+        payment method to open one on, or no billing account at all. Saving a
+        card through `postOrganizationBillingPaymentMethodSetup` and
+        `postOrganizationBillingPaymentMethod` opens the subscription.
+
+        The organization still owes invoices that could not be collected on
+        its default payment method. Every invoice it owes, open or
+        uncollectible, those of a subscription that has ended included, is
+        collected before a subscription is opened, and one still unpaid
+        refuses the opening. It is answered too when another organization
+        owes an invoice, uncollectible or open after an attempt, that a
+        payment on the same card, recognized by its number,
+        failed to pay or still waits on its holder to authenticate, and
+        nothing of that organization's is charged; a card merely on file
+        there, and an invoice whose payment is still processing, refuse
+        nothing. Pay what this organization owes, or make another card the
+        default, and call this again.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. It is also refused for an
+        organization whose billing is settled by its agreement with Mountaya.
+        The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The change did not run, because another billing change for this
+        organization was still running, or it could not be established that
+        none was. Nothing was opened or changed and nothing was charged, so the
+        same request can be sent again after a short delay.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

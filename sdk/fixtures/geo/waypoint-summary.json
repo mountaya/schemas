@@ -1,0 +1,199 @@
+{
+  "capability": "geo.profile.waypoint-summary",
+  "description": "What a place says about itself in one line when its author wrote no description. Two clauses at most, whether it is EQUIPPED and WHEN it can be used, because the services are repeated as badges directly underneath, and a reader scanning a dozen places is asking something else. The clauses are joined by a middle dot between two spaces. The second clause is one timing fact: the opening hours, else the cut-off where the caller can spell one, else the planned stop, in seconds, as the duration formatter states it. A cut-off is an instant, and only a caller knows the zone to print it in, so `cutoffMoment` is what the caller's formatter answers for it, left out where the caller supplies none: the clause then falls through to the stop. `headline` is the author's description where there is one and the summary otherwise. The copy is supplied by the caller; only the assembly is the rule.",
+  "copy": {
+    "note": "The `summary.*` members are functions each SDK supplies from its own copy; the fixture states the template as `cut-off {moment}`, `open {hours}` and `stop {elapsed}`.",
+    "amenities": "Services",
+    "summary": {
+      "cutoffAt": "cut-off {moment}",
+      "openingHours": "open {hours}",
+      "stop": "stop {elapsed}"
+    }
+  },
+  "units": {
+    "language": "en",
+    "length": "metric",
+    "pace": "per-time",
+    "slope": "percentage",
+    "temperature": "celsius"
+  },
+  "cases": [
+    {
+      "name": "nothing-declared",
+      "input": {
+        "details": {}
+      },
+      "expect": {
+        "declaresNothing": true,
+        "headline": null,
+        "summary": null
+      }
+    },
+    {
+      "name": "described",
+      "input": {
+        "details": {
+          "description": "The old refuge above the glacier."
+        }
+      },
+      "expect": {
+        "declaresNothing": true,
+        "headline": "The old refuge above the glacier.",
+        "summary": null
+      }
+    },
+    {
+      "name": "amenities-only",
+      "input": {
+        "details": {
+          "amenities": [
+            "water",
+            "hut"
+          ]
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "Services",
+        "summary": "Services"
+      }
+    },
+    {
+      "name": "timing-only",
+      "input": {
+        "details": {
+          "timing": {
+            "cutoffAt": "2026-07-14T09:00:00.000Z"
+          }
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": null,
+        "summary": null
+      }
+    },
+    {
+      "name": "amenities-and-timing",
+      "input": {
+        "details": {
+          "amenities": [
+            "water",
+            "medical-post"
+          ],
+          "timing": {
+            "cutoffAt": "2026-07-14T09:00:00.000Z",
+            "stopDuration": 900
+          }
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "Services · stop 15m",
+        "summary": "Services · stop 15m"
+      }
+    },
+    {
+      "name": "contact-only",
+      "input": {
+        "details": {
+          "contact": {
+            "phone": "+33450123456"
+          }
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": null,
+        "summary": null
+      }
+    },
+    {
+      "name": "cutoff-the-caller-can-spell",
+      "input": {
+        "details": {
+          "timing": {
+            "cutoffAt": "2026-07-14T09:00:00.000Z"
+          }
+        },
+        "cutoffMoment": "09:00"
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "cut-off 09:00",
+        "summary": "cut-off 09:00"
+      }
+    },
+    {
+      "name": "cutoff-wins-over-the-stop",
+      "input": {
+        "details": {
+          "amenities": [
+            "water"
+          ],
+          "timing": {
+            "cutoffAt": "2026-07-14T09:00:00.000Z",
+            "stopDuration": 900
+          }
+        },
+        "cutoffMoment": "09:00"
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "Services · cut-off 09:00",
+        "summary": "Services · cut-off 09:00"
+      }
+    },
+    {
+      "name": "opening-hours-win",
+      "input": {
+        "details": {
+          "contact": {
+            "openingHours": "8:00 to 18:00"
+          },
+          "timing": {
+            "cutoffAt": "2026-07-14T09:00:00.000Z",
+            "stopDuration": 900
+          }
+        },
+        "cutoffMoment": "09:00"
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "open 8:00 to 18:00",
+        "summary": "open 8:00 to 18:00"
+      }
+    },
+    {
+      "name": "stop-only",
+      "input": {
+        "details": {
+          "timing": {
+            "stopDuration": 900
+          }
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "stop 15m",
+        "summary": "stop 15m"
+      }
+    },
+    {
+      "name": "a-description-wins-the-headline",
+      "input": {
+        "details": {
+          "amenities": [
+            "hut"
+          ],
+          "description": "The old refuge above the glacier."
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "The old refuge above the glacier.",
+        "summary": "Services"
+      }
+    }
+  ]
+}

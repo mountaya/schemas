@@ -1,0 +1,26 @@
+description: |-
+  Measurement unit a legend's values are expressed in. Determines the unit
+  suffix shown next to each legend step.
+type: string
+enum:
+- km/h
+- degrees
+- m
+- cm
+- celsius
+- percent
+x-enum-varnames:
+- UnitLegendKmh
+- UnitLegendDegrees
+- UnitLegendM
+- UnitLegendCm
+- UnitLegendCelsius
+- UnitLegendPercent
+x-enum-descriptions:
+- Speed in kilometers per hour (e.g. wind speed).
+- Angle in degrees (e.g. slope or aspect).
+- Length, depth or elevation in meters (e.g. snow depth).
+- Length or depth in centimeters (e.g. snowfall).
+- Temperature in degrees Celsius.
+- Ratio expressed as a percentage.
+example: km/h

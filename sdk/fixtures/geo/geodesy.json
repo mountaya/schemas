@@ -1,0 +1,84 @@
+{
+  "capability": "geo.geodesy.haversine",
+  "description": "Great-circle distance between two WGS84 positions, in meters, on a sphere of EARTH_RADIUS_METERS. Every distance in the family is this function or a sum of it.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "constants": {
+    "degreesToRadians": 0.017453292519943295,
+    "earthRadiusMeters": 6371000
+  },
+  "cases": [
+    {
+      "name": "identical",
+      "input": {
+        "a": [
+          6.8652,
+          45.9237
+        ],
+        "b": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": 0
+    },
+    {
+      "name": "chamonix-argentiere",
+      "input": {
+        "a": [
+          6.8652,
+          45.9237
+        ],
+        "b": [
+          6.9271,
+          45.9682
+        ]
+      },
+      "expect": 6884.0404164154925
+    },
+    {
+      "name": "one-degree-at-the-equator",
+      "input": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          1,
+          0
+        ]
+      },
+      "expect": 111194.92664455874
+    },
+    {
+      "name": "across-the-antimeridian",
+      "input": {
+        "a": [
+          179.9,
+          0
+        ],
+        "b": [
+          -179.9,
+          0
+        ]
+      },
+      "expect": 22238.985328911924
+    },
+    {
+      "name": "antipodal",
+      "input": {
+        "a": [
+          0,
+          90
+        ],
+        "b": [
+          0,
+          -90
+        ]
+      },
+      "expect": 20015086.79602057
+    }
+  ]
+}

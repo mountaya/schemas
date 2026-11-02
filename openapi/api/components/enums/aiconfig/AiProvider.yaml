@@ -1,0 +1,14 @@
+description: |-
+  The AI provider whose credentials an organization brings for the studio
+  co-pilot. Each provider exposes its own allow-list of selectable models.
+type: string
+enum:
+- anthropic
+- mistral
+x-enum-varnames:
+- AiProviderAnthropic
+- AiProviderMistral
+x-enum-descriptions:
+- Anthropic (Claude) models via the native Messages API.
+- Mistral models via the OpenAI-compatible chat-completions API.
+example: anthropic

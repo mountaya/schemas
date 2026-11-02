@@ -1,0 +1,20 @@
+description: |-
+  Role of a user within an organization. Determines permissions in descending
+  order: owner, admin, contributor, viewer.
+type: string
+enum:
+- owner
+- admin
+- contributor
+- viewer
+x-enum-varnames:
+- OrganizationRoleOwner
+- OrganizationRoleAdmin
+- OrganizationRoleContributor
+- OrganizationRoleViewer
+x-enum-descriptions:
+- Everything an admin may do and, signed in to Mountaya's web application only, granting, changing or removing `admin` and transferring ownership. The organization's one owner cannot be removed, have their role changed or leave; the role moves only by that transfer.
+- Manages content, members and their roles, and the organization's keys, settings, billing and AI configuration.
+- Can add and edit content.
+- Read-only access.
+example: admin

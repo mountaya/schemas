@@ -1,0 +1,28 @@
+description: |-
+  Collaboration signal clearing the caller's uncommitted draft for an entity.
+  The caller must already hold the entity's soft lock; a clear from a non-holder
+  is refused with 409 Conflict. The server stamps the caller's user id onto the
+  broadcast; a client-supplied user id is never trusted.
+type: object
+additionalProperties: false
+required:
+- type
+- entity
+properties:
+  type:
+    description: |-
+      Always `draft.clear` on this signal, and what the server routes it on. The
+      enum carries every signal a client may send on a collaboration session.
+    allOf:
+    - $ref: ../../enums/collab/CollabSignalType.yaml
+  entity:
+    description: |-
+      Which entity's draft to clear, by kind and identifier. The caller must
+      already hold this entity's lock.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+example:
+  type: draft.clear
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

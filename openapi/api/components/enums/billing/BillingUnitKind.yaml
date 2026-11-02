@@ -1,0 +1,11 @@
+description: |-
+  How a billing product is counted. No kind takes a quantity from a caller: the
+  one product the catalog sells is metered.
+type: string
+enum:
+- per-request
+x-enum-varnames:
+- BillingUnitKindPerRequest
+x-enum-descriptions:
+- Billed per request, metered and invoiced in arrears at the end of each billing period, which runs from the day of the month the subscription opened to the same day of the next month rather than over a calendar month. The Data API is counted this way.
+example: per-request

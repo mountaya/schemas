@@ -1,0 +1,173 @@
+{
+  "capability": "transport.idempotency.answer-unavailable",
+  "description": "What a write sent with an `Idempotency-Key` raises when the API refuses a repeat of that key because the write was made and the first answer to it cannot be given again: it was too large to keep whole, it was a 5xx the API answered after the write was made, or it carried a credential shown only once. Every case is a call to a write that declares `Idempotency-Key`, sending one, whose every attempt is answered 409 with one entry coded `code` and `metadata` as the body's `extensions.metadata`, where the case states an object there; `retryAfterHeader` is the `Retry-After` each answer carries, left out where it carries none. The retry policy allows two attempts after the first and waits no time of its own, so the only wait is the one `Retry-After` names. `maxWaitMs` is the call's wait budget, the default 60 seconds where the case leaves it out, and `random` the uniform draw in [0, 1] the client makes before every wait (`transport.retry.backoff`), supplied where a case repeats so the count of attempts is reproducible. In the expectation, `attempts` is how many requests the call sent, `class` is the contract's name of the error it raised, and `conflict` says that error is a `ConflictError`, as every 409 is. `answer` is what the error carries of the answer the write was first given, read from `extensions.metadata`: `status` where the metadata states an integer there, `location` and `etag` where it states a string, each null otherwise, and the whole of `answer` null for an error that is not an `IdempotentAnswerUnavailableError`. A 409 coded `IDEMPOTENCY_ANSWER_UNAVAILABLE` says the write WAS made, the opposite of what every other 409 says: it is raised at once and never repeated, since a repeat of the key is refused the same way, and it is a subclass of `ConflictError` of its own, so a caller tells it from a conflict by its class and reads the resource again, at `location` where the write created one. A 409 coded `IDEMPOTENCY_KEY_IN_USE` is not it: the first request with the key is still running, so the client repeats it with the same key for as long as its wait budget lasts, whatever its ceiling of attempts (`transport.idempotency.key-in-use`), and raises the other subclass, an `IdempotencyKeyInUseError`, once that budget is spent.",
+  "cases": [
+    {
+      "name": "created-names-its-location",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": {
+          "etag": "\"d1\"",
+          "location": "/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245",
+          "status": 201
+        }
+      },
+      "expect": {
+        "answer": {
+          "etag": "\"d1\"",
+          "location": "/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245",
+          "status": 201
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "changed-names-its-tag",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": {
+          "etag": "\"d43\"",
+          "status": 200
+        }
+      },
+      "expect": {
+        "answer": {
+          "etag": "\"d43\"",
+          "location": null,
+          "status": 200
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "answered-with-neither-header",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": {
+          "status": 200
+        }
+      },
+      "expect": {
+        "answer": {
+          "etag": null,
+          "location": null,
+          "status": 200
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "a-failure-after-the-write-names-its-status",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": {
+          "status": 504
+        }
+      },
+      "expect": {
+        "answer": {
+          "etag": null,
+          "location": null,
+          "status": 504
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "no-metadata",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": null
+      },
+      "expect": {
+        "answer": {
+          "etag": null,
+          "location": null,
+          "status": null
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "metadata-of-the-wrong-types",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": {
+          "etag": 42,
+          "location": null,
+          "status": "201"
+        }
+      },
+      "expect": {
+        "answer": {
+          "etag": null,
+          "location": null,
+          "status": null
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "a-fractional-status",
+      "input": {
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "metadata": {
+          "status": 200.5
+        }
+      },
+      "expect": {
+        "answer": {
+          "etag": null,
+          "location": null,
+          "status": null
+        },
+        "attempts": 1,
+        "class": "IdempotentAnswerUnavailableError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "key-in-use-is-repeated",
+      "input": {
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "maxWaitMs": 5000,
+        "metadata": null,
+        "random": 0,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "answer": null,
+        "attempts": 6,
+        "class": "IdempotencyKeyInUseError",
+        "conflict": true
+      }
+    },
+    {
+      "name": "another-conflict-is-not-it",
+      "input": {
+        "code": "CONFLICT",
+        "metadata": {
+          "status": 201
+        }
+      },
+      "expect": {
+        "answer": null,
+        "attempts": 1,
+        "class": "ConflictError",
+        "conflict": true
+      }
+    }
+  ]
+}

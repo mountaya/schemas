@@ -1,0 +1,44 @@
+description: |-
+  Parameters for updating a collection's editable fields. Every field is
+  optional: this is a patch, so an omitted field keeps its current value rather
+  than being cleared. Send `null`, or a description that trims to nothing, to
+  clear it; a collection always carries a name, so a name cannot be cleared.
+type: object
+additionalProperties: false
+properties:
+  description:
+    description: |-
+      Free-text description of the collection, at most 100 characters as sent,
+      stored with leading and trailing whitespace trimmed. Omit to keep the
+      current value; `null`, or a value that trims to nothing, clears it.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  is_private:
+    description: |-
+      Whether the collection is private. A private collection is reached only
+      with the key of the organization that owns it, so a private personal
+      collection, owned by no organization, is reached by no key. A public
+      collection is readable by id, read-only, with any publishable key that
+      knows its identifier, and it is listed only in its own organization's
+      listings. A share token reaches only what its link names, and reaches the
+      collection it names whatever this says. Public never grants editing,
+      which takes a write role in the owning organization. Omit to keep the
+      current value.
+    type: boolean
+  name:
+    description: |-
+      Display name of the collection. Omit to keep the current value. At most 30
+      characters as sent, and at least 2 once leading and trailing whitespace is
+      trimmed; refused with a `409` when another collection in the organization
+      already carries it. Names are compared exactly after trimming, case
+      included, so `Alps` and `alps` are two different names. Sending its
+      current name again is not a conflict.
+    type: string
+    minLength: 2
+    maxLength: 30
+example:
+  name: Mont-Blanc classics
+  description: Multi-day hikes around the Mont-Blanc massif, refreshed for summer.
+  is_private: false

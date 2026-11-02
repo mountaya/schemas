@@ -1,0 +1,223 @@
+{
+  "capability": "transport.dates.reviver",
+  "description": "Which JSON string values decode to an instant. `declared` is whether the contract declares the field at `key` a date-time: a field the bundle types `format: date-time`, or the Data API types `DateTime`. A string decodes only in a declared field, and only where it is a full ISO-8601 timestamp carrying a zone and naming a real instant. A name or a customer-defined value that happens to be a timestamp sits in a field the contract declares no instant in, and stays a string. Inside a declared field the rule stays anchored: a date-only value, a duration, a timestamp with no zone, a sentence that merely contains a timestamp and a value outside the calendar stay strings too. A fraction of a second runs to any number of digits, and `iso` states the instant to the millisecond, the digits past it dropped rather than rounded, whatever finer precision a language's instant keeps. `within` names an object the contract leaves open, which holds the field at `key` as well as the answer does, with the same value: the contract declares that key a date-time on the answer and declares nothing inside the open object, so the value in there stays a string, and `instant` and `iso` are read there.",
+  "cases": [
+    {
+      "name": "utc-with-millis",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53.000Z"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.000Z"
+      }
+    },
+    {
+      "name": "utc-no-millis",
+      "input": {
+        "declared": true,
+        "key": "updated_at",
+        "value": "2026-03-14T09:26:53Z"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.000Z"
+      }
+    },
+    {
+      "name": "numeric-offset",
+      "input": {
+        "declared": true,
+        "key": "offset_at",
+        "value": "2026-03-14T10:26:53+01:00"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.000Z"
+      }
+    },
+    {
+      "name": "date-only",
+      "input": {
+        "declared": true,
+        "key": "partial",
+        "value": "2026-03-14"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "sentence-containing-a-timestamp",
+      "input": {
+        "declared": false,
+        "key": "name",
+        "value": "2026-03-14T09:26:53.000Z looks like a date"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "null",
+      "input": {
+        "declared": true,
+        "key": "updated_at",
+        "value": null
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "opaque-id",
+      "input": {
+        "declared": false,
+        "key": "id",
+        "value": "itin_1"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "name-that-is-a-timestamp",
+      "input": {
+        "declared": false,
+        "key": "name",
+        "value": "2026-03-14T09:26:53.000Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "property-value-that-is-a-timestamp",
+      "input": {
+        "declared": false,
+        "key": "value",
+        "value": "2026-03-14T09:26:53Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "declared-month-and-day-outside-the-calendar",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-13-45T09:26:53Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "declared-day-the-month-does-not-have",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-02-30T00:00:00Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "declared-leap-day",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2028-02-29T12:00:00Z"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2028-02-29T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "declared-without-a-zone",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "declared-duration",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "P1DT12H"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "declared-sentence-containing-a-timestamp",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53.000Z looks like a date"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    },
+    {
+      "name": "six-digit-fraction",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53.123999Z"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.123Z"
+      }
+    },
+    {
+      "name": "nine-digit-fraction",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53.999999999Z"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.999Z"
+      }
+    },
+    {
+      "name": "declared-name-inside-an-open-object",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53Z",
+        "within": "metadata"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null
+      }
+    }
+  ]
+}

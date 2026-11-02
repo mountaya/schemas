@@ -1,0 +1,30 @@
+description: |-
+  A coordinate index range with an associated trail difficulty.
+type: object
+required:
+- from_index
+- to_index
+- value
+properties:
+  from_index:
+    description: |-
+      Start index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  to_index:
+    description: |-
+      End index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  value:
+    description: |-
+      The difficulty grade over this stretch of the geometry, on the scale the
+      itinerary's activity is graded by.
+    allOf:
+    - $ref: ../../enums/itinerary/TrailDifficultyType.yaml
+example:
+  from_index: 0
+  to_index: 14
+  value: mountain-hiking

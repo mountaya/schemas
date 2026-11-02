@@ -1,0 +1,31 @@
+description: |-
+  The light and dark renditions of a terrain. Both are always present, so a
+  client can follow the user's color scheme without refetching the catalog.
+type: object
+required:
+- dark
+- light
+properties:
+  dark:
+    description: |-
+      The rendition to draw under a dark color scheme.
+    allOf:
+    - $ref: ./TerrainVariantConfig.yaml
+  light:
+    description: |-
+      The rendition to draw under a light color scheme.
+    allOf:
+    - $ref: ./TerrainVariantConfig.yaml
+example:
+  light:
+    style:
+      url: https://tiles.mountaya.com/v1/terrains/topo/light/style
+    tiles:
+      size: 512
+      url: https://tiles.mountaya.com/v1/terrains/topo/light/tiles.json
+  dark:
+    style:
+      url: https://tiles.mountaya.com/v1/terrains/topo/dark/style
+    tiles:
+      size: 512
+      url: https://tiles.mountaya.com/v1/terrains/topo/dark/tiles.json

@@ -1,0 +1,505 @@
+{
+  "capability": "studio.engines.lifecycle",
+  "description": "An engine answers one question at a time for whoever subscribes to it, and its lifecycle is its subscribers. Each case plays `steps`, in order, against one engine built with no question. The engine's request is a double that records the question it is asked and stays open until the case answers it, and the time the engine holds a question still before it asks is driven by a clock the case controls. `configure` hands the engine `question`, an opaque word. `subscribe` adds one subscriber, and `release` lets go the latest one still held. The release that leaves no subscriber abandons the request on its way. `wait` lets more time pass than the engine holds a question still, so every request it is due to make is made, and none is answered. `settle` answers every open request that was made for `question`, with an answer that names that question, whether or not the engine still wants it: a request the engine abandoned is answered all the same, and that answer must leave no trace. `dispose` ends the engine for good and changes nothing it showed: the snapshot stays the one it held, and no later step moves it. The answer is `requests`, the question of each request the engine made, in the order it made them, and `answer`, the question the engine's snapshot answers once every step is played, or null when it shows none.",
+  "cases": [
+    {
+      "name": "a-question-with-no-subscriber-is-not-asked",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "wait"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [],
+        "answer": null
+      }
+    },
+    {
+      "name": "the-first-subscriber-asks",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": null
+      }
+    },
+    {
+      "name": "the-answer-shows-once-it-lands",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": "first"
+      }
+    },
+    {
+      "name": "the-last-release-parks",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "configure",
+            "question": "second"
+          },
+          {
+            "step": "wait"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": null
+      }
+    },
+    {
+      "name": "the-next-subscription-resumes",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "configure",
+            "question": "second"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "second"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first",
+          "second"
+        ],
+        "answer": "second"
+      }
+    },
+    {
+      "name": "a-release-before-the-request-is-made-leaves-nothing-asked",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "wait"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [],
+        "answer": null
+      }
+    },
+    {
+      "name": "a-release-and-a-new-subscription-before-the-request-is-made-ask-once",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": "first"
+      }
+    },
+    {
+      "name": "one-of-two-subscribers-releasing-changes-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": "first"
+      }
+    },
+    {
+      "name": "a-request-abandoned-at-the-last-release-never-shows",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": null
+      }
+    },
+    {
+      "name": "a-request-abandoned-at-the-last-release-is-made-again",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "release"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first",
+          "first"
+        ],
+        "answer": "first"
+      }
+    },
+    {
+      "name": "an-answer-to-a-question-the-engine-moved-on-from-never-shows",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "configure",
+            "question": "second"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": null
+      }
+    },
+    {
+      "name": "a-late-answer-never-replaces-the-current-one",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "configure",
+            "question": "second"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "second"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first",
+          "second"
+        ],
+        "answer": "second"
+      }
+    },
+    {
+      "name": "a-disposed-engine-asks-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "dispose"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [],
+        "answer": null
+      }
+    },
+    {
+      "name": "dispose-is-final-and-a-second-one-does-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "dispose"
+          },
+          {
+            "step": "dispose"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          },
+          {
+            "step": "configure",
+            "question": "second"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "second"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": null
+      }
+    },
+    {
+      "name": "a-disposed-engine-keeps-the-answer-it-showed",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "question": "first"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "first"
+          },
+          {
+            "step": "dispose"
+          },
+          {
+            "step": "configure",
+            "question": "second"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "wait"
+          },
+          {
+            "step": "settle",
+            "question": "second"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          "first"
+        ],
+        "answer": "first"
+      }
+    }
+  ]
+}

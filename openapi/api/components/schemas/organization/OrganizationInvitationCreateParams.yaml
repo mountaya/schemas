@@ -1,0 +1,30 @@
+description: |-
+  One invitation: the address invited and the role it grants on acceptance.
+  One request invites one address; a client inviting several sends one request
+  for each.
+type: object
+additionalProperties: false
+required:
+- email
+- role
+properties:
+  email:
+    description: |-
+      The address to invite, any well-formed address, stored trimmed and
+      lowercased. It need not belong to an account: the invitation waits for
+      the person to sign up and verify it. Nothing is sent to it by this
+      operation. Whether an account carries it never changes the answer.
+    type: string
+    format: email
+    maxLength: 254
+  role:
+    description: |-
+      The role the person holds once they accept. `owner` is not among the
+      values: it is never granted by invitation. Only the owner invites as
+      `admin`, signed in to Mountaya's web application: under a key, `admin`
+      is a `403` whoever asks.
+    allOf:
+    - $ref: ../../enums/organization/AssignableOrganizationRole.yaml
+example:
+  email: camille@example.com
+  role: contributor

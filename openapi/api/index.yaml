@@ -1,0 +1,2037 @@
+openapi: 3.1.1
+
+info:
+  title: Mountaya Map Studio API
+  # Tracks the contract tag in VERSION, without its leading `v`. CI fails a
+  # change that moves one without the other, because a generated client records
+  # the tag and a reader of the reference reads this: they must be the same
+  # number or one of them is lying.
+  version: "0.7.0"
+  termsOfService: https://mountaya.com/terms
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  contact:
+    name: Mountaya Support
+    email: support@mountaya.com
+    url: https://mountaya.com
+  description: |-
+    The Map Studio API for Mountaya's itineraries, zones, collections and
+    organizations. Every successful response is an envelope carrying `data`,
+    plus `extensions.metadata` on the operations that document one, so a client
+    reads the payload at `data` on every operation but five: `getItineraryExport`
+    answers the exported file itself, and the four event streams,
+    `getAgentRunEvents`, `getItineraryEvents`, `getZoneEvents` and
+    `getOrganizationEvents`, answer `text/event-stream`. Field names are
+    snake_case on this surface and on the Tile API, and camelCase on the Data
+    API, so `organization_id` here is `organizationId` there.
+
+    ## Authentication
+
+    A key rides the `X-API-Key` header, and the two kinds of key are told apart
+    by their prefix and by nothing else. A **publishable
+    key** (`pk_`) is safe to ship in a browser or a mobile app; what it may do
+    is decided by the scopes enabled on it. A **secret key** (`sk_`) is not safe
+    to ship anywhere a user can read it, and it authenticates exactly one
+    operation, `postSession`. Sent to any other operation it is not recognized
+    as a credential at all, and the answer is a `401` indistinguishable from
+    sending nothing.
+
+    A **session token** (`X-Session-Token`) accompanies a publishable key rather
+    than replacing it, and is minted from a secret key by `postSession`. It is
+    required on every `management` operation and on every `studio-embedded`
+    operation, required on the `publishing` reads as well when the organization
+    has the `require_session_token` safety rule enabled (a share token is never
+    asked for one), and optional on those reads otherwise. On those reads a
+    token naming a member of the key's organization widens what a read returns,
+    and a token naming nobody reads as the key alone does, the one a backend
+    mints to satisfy `require_session_token` for a visitor nobody signed in
+    included. The read tiers below say how. A session token that is unknown,
+    expired or minted for another key is a `401`, never a quiet fall back to the
+    bare key's tier.
+
+    **The session token names the user a request acts as.** `postSession` mints
+    a token for the member, or the invited user, its `user_id` names, as your
+    backend asserts, and no header names a user: the token decides, so a key that
+    ships in a page acts as nobody on its own. Every operation declares
+    `x-acting-user`, which says what it asks of that user:
+
+    | `x-acting-user` | Operations | A token naming no user | A token naming a user |
+    |---|---|---|---|
+    | `required` | every `studio-embedded` operation, every `management` write, and every operation under `/v1/me` | `401` | acts as that user, answered only while the user holds the role the operation asks |
+    | `optional` | every `management` read | answered, and asked for no member role, so keep such a token on your own backend; one minted for `studio-embedded` is a `401`, as a key alone is; a public viewer's token is minted for a key without `management` | answered only while the user holds the role the read asks, otherwise `403` |
+    | `none` | every other operation | answered, and served what a key alone is, as the read tiers below say | answered; served the organization's drafts and private resources only while the user is a member of the key's organization, which an invitee is not, and otherwise what a key alone is, exactly as a token naming nobody |
+
+    The role an operation asks is stated in its description. A user who has
+    left the organization holds no role, and neither does one whose invitation
+    is still pending, who reaches the four operations under `/v1/me` marked
+    `x-pending-invitee: true`, their invitations and their memberships, and
+    nothing else. On every read, every tile and the Data API, a token naming
+    such a user, an invitee or a member removed since the token was minted,
+    reads published content only, as the key alone does. Membership is checked
+    again on every request, so a removal takes effect on the next one. A user
+    outside the organization and a member without the role are answered the
+    same `403`, so no status tells a caller which user identifiers exist.
+
+    A **share token** (`share_`) replaces the key rather than accompanying it,
+    in `X-Share-Token` or the `share_token` query parameter. It reaches only
+    reads: those of one shared itinerary, or of one shared collection with the
+    itineraries and zones inside it, of the organization that owns it, and of
+    the layer and activity catalogs, which a share view needs to paint itself.
+    A zone has no share link of its own. A request that carries a publishable
+    key as well is read under the key, and the token is ignored.
+
+    A publishable key carries a list of scopes, the members of
+    `PublishableKeyScope`. Each names a product, except `management`, which
+    names the organization's own account. The scope an operation needs is
+    declared on it as `x-pkey-scope`, and every operation on this surface
+    declares one:
+
+    | `x-pkey-scope` | What the key must carry |
+    |---|---|
+    | `publishing` | the `publishing` scope, or the `studio-embedded` scope that includes it. Map Publishing: the reads a published map makes, which are the layer and activity catalogs, and itineraries, collections, zones and the organization itself, read-only |
+    | `studio-embedded` | the `studio-embedded` scope AND a session token minted for `studio-embedded` naming a user, a token minted for any other surface being a `401`. Embedded Studio: every operation that acts as a member, which is creating, editing, publishing and sharing itineraries, collections and zones, the agent, live collaboration, and the person's own memberships, preferences and invitations under `/v1/me` |
+    | `management` | the `management` scope AND a session token, which names a user on every write; a token minted for `studio-embedded` naming nobody is answered as a key alone is, a `401`: the organization's own account, its members, invitations, keys, billing, usage and settings |
+    | `tiles` | the `tiles` scope, which is the Tile API's surface and appears on no operation here |
+    | `none` | no publishable-key scope. `postSession` is authenticated by a secret key; `postOrganizationLookup` takes no credential at all, because the key is what it asks about |
+
+    Those are the values of the extension, and they are not the same list as the
+    scopes a key carries: `data` and `mcp` are key scopes with no operation on
+    this surface, because they authorize the Data API and the MCP server.
+
+    What divides `publishing` from `studio-embedded` is the user. Outside
+    `management`, an operation that acts as a member takes `studio-embedded`,
+    and a read that acts as nobody takes `publishing`. So `getItinerary` takes
+    `publishing`, while `patchItinerary` and `getItineraryEvents`, the editing
+    stream for that same itinerary, take `studio-embedded`.
+
+    A key carries exactly the scopes it was given: none is added because
+    another is present, and a key with no scope at all is a `400`. A key
+    carrying `management` carries no other scope, so a key either ships to
+    pages, with product scopes, or administers, with `management` alone:
+    creating or updating a key with `management` beside another scope is a
+    `400`, one entry per scope beside it, at its position. One scope
+    includes another, which is a different thing. `studio-embedded` reaches
+    everything `publishing` reaches on this surface, so an editor's key needs
+    that one scope here, and a key carrying `publishing` alone reads an
+    itinerary and is refused its editing stream. The inclusion stops at this
+    surface and at Mountaya's own hosted embed. An editor mounted on your own
+    pages draws its tiles from the Tile API under the `tiles` scope and asks
+    the Data API for its search and isochrone previews under the `data`
+    scope, so its key needs those as well. Every Embedded Studio, the editor
+    and its read-only viewer alike, runs on a session token minted for
+    `studio-embedded`, which your backend asks `postSession` for: it is the
+    only token a `studio-embedded` operation accepts, and what the studio
+    draws and asks on the Tile API and the Data API with it is recorded as
+    `studio-embedded` usage and never counted toward the organization's
+    limits, allowances or invoice.
+
+    A scope opens its product only while the organization holds it. A request
+    under a scope whose product the organization does not hold is a `402`, and
+    the product is checked before the key's scopes, so a key that lacks the
+    scope as well is answered `402` rather than `403`. Map Publishing, Embedded
+    Studio and the Tile API are granted by the organization's agreement with
+    Mountaya, as Map Studio is, so an organization whose agreement does not
+    include one answers `402` under its scope, and the scope cannot be given to
+    a key. `studio-embedded` asks for Map Studio as well as for Embedded
+    Studio, because every change it makes is a change to the organization's
+    itineraries, collections and zones, and publishing an itinerary or a zone
+    asks for Map Publishing beside them; the acts that take something down and the
+    operations under `/v1/me` ask for Embedded Studio alone, and so do the
+    three operations on an agent run already started, `postAgentRunInput`,
+    `getAgentRunEvents` and `postAgentRunFeedback`, which leave Map Studio to
+    the run. A `publishing` read reached through `studio-embedded` passes when
+    the organization holds Map Publishing, or Embedded Studio and Map Studio.
+    The Data API, behind the
+    `data` and `mcp` scopes, is the one product an organization obtains on its
+    own: its first card opens the metered Data API subscription, and the
+    organization holds the product while that subscription is in force, or by
+    its agreement. A new organization holds no product. `management` belongs
+    to no product. The errors section below says which operations declare that
+    `402`.
+
+    For a full guide on keys and tokens, see the
+    [Authentication documentation](https://mountaya.com/en/authentication/).
+
+    ## Read tiers
+
+    A credential does more than pass or fail. It decides which resources a read
+    reaches, and whether the response carries the draft or the last published
+    snapshot. One model answers both questions on every owned-entity read: the
+    single get, the list operations, and the tiles.
+
+    | What the request carries | A listing reaches | By id reaches | Content served |
+    |---|---|---|---|
+    | A share token | a collection token, the itineraries and zones inside that collection; an itinerary token, no listing at all | only what the token names: the itinerary, or the collection with the itineraries and zones inside it | published |
+    | A publishable key alone | your organization's public itineraries, zones and collections | your organization's, public or private, plus another organization's public itinerary, zone or collection | published |
+    | A publishable key and a session token naming a member | your organization's, public or private | your organization's, public or private, plus another organization's public itinerary, zone or collection | your organization's draft; another organization's published snapshot |
+    | A publishable key and a session token naming nobody, an invitee, or a member since removed | your organization's public itineraries, zones and collections | your organization's, public or private, plus another organization's public itinerary, zone or collection | published |
+
+    Your organization is the one the publishable key belongs to. A session token
+    naming a member is therefore not a second spelling of the same
+    request. Adding one to an otherwise identical request widens what a listing
+    returns and switches your organization's content from the published snapshot
+    to the draft: `GET /v1/itineraries` and `GET /v1/zones` include your private
+    and unpublished itineraries and zones when such a session accompanies the
+    key and omit them when it does not. A client that reads or edits its own
+    drafts sends both.
+
+    A session token naming nobody is served exactly what the key alone is,
+    whatever surface it was minted for: it is what an Embedded Studio's
+    read-only viewer runs on for a visitor nobody signed in, and what a backend
+    mints to satisfy `require_session_token` for one, so it is what an
+    anonymous browser holds.
+    Here, on the Tile API and on the Data API, your organization's drafts are
+    never served under it and your private resources are never listed. A
+    backend or a viewer that must read your drafts mints its token for a
+    member. Only the token Mountaya's MCP server holds for its own requests
+    reads drafts while naming nobody, on the Data API alone, since neither REST
+    surface accepts it. What the surface still decides for such a token is
+    the `management` reads: they answer one minted for `studio-embedded` `401`,
+    as they answer a key alone, and one minted for `api` as the
+    `x-acting-user` table above says.
+
+    No credential reaches another organization's draft: its public itinerary
+    or zone is served as it was last published, and one it has never
+    published, has taken down, or whose agreement does not include Map
+    Publishing answers `404`, the same answer as an identifier that does not
+    exist. Every operation that names such an itinerary or zone answers alike,
+    a write included: a write is refused `403` only while the read would be
+    served the publication, so no status tells a caller an itinerary or a zone
+    exists that its read answers as absent.
+
+    A listing is deliberately narrower than a read by id: another organization's
+    public resource is reachable by id by any caller that knows its identifier
+    and never appears in your listings, and one of your own private resources is
+    reachable by id under a bare publishable key but is never enumerable by one.
+    Privacy itself is always read from the draft, so making an itinerary or a
+    zone private governs Mountaya's answer to the next request rather than
+    waiting for the next publish.
+
+    A zone is published as an itinerary is and read by the same rule: a
+    public tier is served its last published snapshot, lists your
+    organization's public zones while they are published, and reaches a
+    private one by id alone. A collection has no published snapshot, so every
+    tier reads it as it stands; the itineraries and zones a collection holds
+    are served by the rule above.
+
+    A personal resource, made from an individual account and owned by no
+    organization, carries a null `organization_id`. A key never lists or creates
+    one; a public one is read by id like another organization's public
+    resource. No share link reaches one.
+
+    Mountaya answers every request by the state it reads as the request
+    arrives, so a change, such as a revoked key, a narrowed scope, an
+    unpublished itinerary or zone or a removed share link, governs the next
+    request Mountaya answers. A shared cache between a caller and Mountaya is
+    another matter: an answer it already holds is served from there until the
+    lifetime its `Cache-Control` names runs out. Only public answers are ever
+    stored that way, each saying so: a published itinerary read and its pace,
+    and a published zone read,
+    `public, max-age=300, stale-while-revalidate=60`, so at most 6 minutes;
+    the layer catalog, `public, max-age=86400, stale-while-revalidate=3600`,
+    so at most 25 hours; and on the Tile API, a public tile or specification,
+    `public, max-age=300`.
+
+    Two refusals apply across this surface rather than to any one operation, so
+    no operation description names them. `postOrganizationLookup`, which takes
+    no credential, is exempt from both, and `postSession` from the second.
+
+    The first is the organization behind the credential. A publishable key, a
+    share token, or the secret key `postSession` takes, whose organization has
+    been canceled is a `401` on every call, whatever the key's scope and
+    whatever it was asking for, the same answer as a key that does not exist.
+    Once the request is well formed and addressed to a path and method this
+    surface serves, nothing about it changes the answer, so a client that meets
+    this should surface it as an account state rather than retry or narrow what
+    it asked for.
+
+    The second is the calling page, and it answers `403`. When a request
+    carries an `Origin`, or failing that a `Referer`, as every browser request
+    does, the page's host is checked before the operation runs. Under a
+    publishable key it must be Mountaya's own domain or one the organization
+    lists in its allowed domains, matched exactly on host and port while
+    ignoring letter case and a leading `www.`, so a subdomain is not covered by
+    its parent; an organization that lists no domain accepts every page. Only
+    the APIs read an empty list that way: Mountaya's hosted embed is framed
+    only by a site the organization lists, so with none listed no site but
+    Mountaya's own frames it, and a listed host with an underscore, or an IPv6
+    address, passes here but cannot frame it, as `domains` on
+    `EmbeddedStudioSafetyRules` says. Under a share token it must be Mountaya's
+    own domain, whatever the organization lists. A request with neither header, which is what a server-side caller
+    sends, is not domain-checked at all, so the same credential can succeed
+    from a backend and be refused from a page. This is the rule to reach for
+    when an embed works in one deployment and not another: the credential is
+    fine and the host is not on the list.
+
+    A failure to resolve a credential, as opposed to a credential that does not
+    resolve, is an opaque `500`, or a `504` once the request's time budget has
+    run out, rather than a `401`, so a `401` means the credential itself, and
+    so is a failure to read the organization's entitlements, never a `402`. The
+    one exception is a share token whose organization's agreement cannot be
+    read at that moment: it is answered `401`, as a disabled link is, because a
+    link must never disclose its owner's agreement, and it resolves again once
+    the agreement can be read.
+
+    ## Enums shared with the Data API
+
+    Every enum member on this surface is kebab-case, except where the spelling
+    belongs to someone else and the enum says so: media types, unit symbols and
+    dotted event names. A usage report names a Data API field in kebab case as
+    well, so `reverseGeocode` is reported as `reverse-geocode`. The
+    keys of a listing's `sort` are field names, snake_case as every field here
+    is, with a leading `-` for a descending order.
+    Thirteen enums also exist on the Data API with the same members:
+    ActivitySlug, ExportFormat, ExportVariant, Language, ManeuverType,
+    RangeType, SurfaceType, TrailDifficultyType, WaypointAmenity,
+    WaypointPropertyFormat, WayType, ZoneLevel and ZoneMode. The Data API spells
+    them in SCREAMING_SNAKE, and one transform maps every one of them with no
+    exception: lowercase the Data API member and turn each underscore into a
+    hyphen, so `COMPACTED_GRAVEL` there is `compacted-gravel` here and
+    `HIKING_AND_TRAIL` is `hiking-and-trail`.
+
+    ## Identifiers
+
+    Every identifier Mountaya issues is a UUID, written in its canonical form of
+    36 characters with four hyphens, in either case. Wherever this surface
+    accepts one, in a path, a query parameter, a header or a body, a value in
+    any other spelling (braced, prefixed with `urn:uuid:`, or without its
+    hyphens) is a `400` naming the field, and so is the nil UUID,
+    `00000000-0000-0000-0000-000000000000`, which names nothing, an optional
+    one included: it is refused rather than read as omitted. The identifiers a
+    payment provider issues, such as a payment method's `pm_` identifier, are
+    not UUIDs, and each says so where it is declared.
+
+    ## Requests and answers
+
+    A few rules hold on every operation, so no operation repeats them.
+
+    **Paths and methods.** This surface answers `GET`, `POST`, `PATCH` and
+    `DELETE`, and `HEAD` on every path that takes `GET`, with the headers the
+    `GET` would carry and no body; a `HEAD` on an event stream opens no
+    subscription. A state a resource is in or is not, such as being published
+    or being shared, is a resource of its own: `POST` sets it or returns it as
+    it stands, `GET` reads it, and `DELETE` removes it. An action is a `POST` to
+    a verb under the resource it acts on, such as `/split` or `/rotate`. A
+    `DELETE` takes no body. A path written other than in its canonical form,
+    with a trailing slash or an empty or dot segment, is answered `308` to the
+    canonical path, query string kept, for `GET` and `HEAD`, and `404` for every
+    other method, so a write is never redirected into a read. A method a path
+    does not take is a `405` whose `Allow` header names the methods it does.
+
+    **Request bodies are closed.** Every object a request body carries declares
+    the fields it takes, and a field it does not declare is a `400` naming that
+    field, rather than being ignored: a misspelled field is reported, never
+    silently dropped. The few fields that are open maps by design, an agent
+    run's `context` or a client tool's `parameters`, declare how many entries
+    and how many bytes they hold. Every string, number and array a request
+    carries is bounded, and the bound is declared where the field is; the
+    few array ceilings below eight are stated in the field's description
+    instead, because a declared one would generate a tuple type in some
+    clients.
+
+    **What a write answers.** A write answers the resource whose read it
+    changed, as that read returns it: a write to a segment, a segment group, a
+    waypoint, or an itinerary's publication answers the whole
+    `ItineraryWithDetails`; a write to what a collection holds answers the
+    `Collection`; a write that only removes something answers `data: null`. A
+    write that creates answers `201` with a `Location` header naming what it
+    created; a part of an itinerary answers with the whole itinerary, so the
+    part it made is also named at `extensions.metadata.created.id`. Every other
+    success is a `200`, but for the three agent operations, which answer `202`
+    because the run goes on after the answer.
+
+    **Absence and state.** A `404` means the identifier names nothing this
+    credential may see. A thing that may simply not be there, an itinerary's
+    share link or an organization's AI provider configuration, is read as
+    `200` with `data: null` when it is absent. A state that forbids an act is a
+    `409`. An act on a state that is already so is a `200` that changes
+    nothing: unpublishing what is not published, removing a share link that is
+    not there, revoking a revoked key, removing someone who is not a member,
+    withdrawing or declining an invitation already gone, deleting an AI
+    provider configuration that is not set. A `DELETE` of a resource that does
+    not exist, an itinerary, a zone or a segment, stays a `404`; a retried
+    delete is answered with its first `200` by sending it with the same
+    `Idempotency-Key`.
+
+    **Idempotency.** Every `POST`, `PATCH` and `DELETE` takes an
+    `Idempotency-Key` header, but for `postSession`, which a repeat answers
+    from the session it already minted, `postOrganizationLookup`, which
+    writes nothing, and the collaboration signals, `postItineraryCollab` and
+    `postZoneCollab`, which a repeat restates and which are sent too often for
+    an answer to be worth keeping. A write sent again with the same key and the
+    same request, its method, path, query and body and the media type of its
+    `Content-Type` with its `charset`, is answered with the first one's stored
+    answer, with `Idempotent-Replayed: true`, and runs once. `If-Match` is not
+    part of that comparison, so a write retried with a fresh tag after a `412`
+    takes a new key: the old one replays the `412`. The same key with a
+    different request is a `400` at `["request", "headers", "Idempotency-Key"]`,
+    whether or not the first request still runs; the same request while the
+    first one still runs is a `409` coded `IDEMPOTENCY_KEY_IN_USE`, with
+    `Retry-After: 1`. A key is held for 12 hours. A `5xx` answered before
+    anything was written stores nothing and releases the key, so a retry runs
+    again; a `429` stores nothing either. A `5xx` answered after the write was
+    made keeps the key, and so do an answer too large to keep whole and one
+    carrying a credential shown only once, which is never kept: the same key
+    is then a `409` coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`, with no `Location`
+    header. The write was made, and `extensions.metadata` names the status it
+    was answered with and its `Location` and `ETag`, so read the resource
+    again. A create whose operation says so names what it made there after a
+    `5xx` as well, and a credential that cannot be shown again is revoked and
+    created anew. Keys are kept on a best-effort basis: while Mountaya cannot
+    read or record them, a write runs as if it carried none. `x-idempotent` on each
+    operation says whether repeating it WITHOUT a key can have a second effect.
+
+    **Conditional writes.** `Itinerary`, `ItineraryWithDetails`, `Zone`,
+    `Collection`, `Organization`, `OrganizationSettings`, `PublishableKey` and
+    `AiProviderConfig` carry an `etag`, and every answer returning one carries
+    the same value in an `ETag` header: an opaque strong tag that moves
+    whenever what that read returns moves. A write to one of them, to a part of
+    an itinerary, or to what a collection holds takes `If-Match`: one tag, or
+    `*`. When the resource has moved on, the write is refused `412`
+    `PRECONDITION_FAILED` with the current `ETag`, and nothing is changed. A
+    resource the credential cannot see is a `404` first, so a tag never tells a
+    caller more than a read would. An organization's settings are versioned
+    apart from its name, so the two never refuse each other.
+
+    **Headers on every answer.** `X-Request-Id` carries the request's
+    identifier, 32 lowercase hexadecimal characters chosen by Mountaya, on every
+    answer, refusals, redirects and streams included: quote it when reporting a
+    problem. Every `401` carries `WWW-Authenticate`; every `429` carries
+    `Retry-After`; a JSON answer that declares no `Cache-Control` of its own is
+    `private, no-store`, and a stream is `no-cache`. A read that can be cached
+    says so in its own `Cache-Control` and `Vary`.
+
+    **Language.** `Accept-Language` selects the language of every error
+    `message` and of the names a read localizes; it never changes a shape, an
+    identifier or a code.
+
+    **Time budget.** `x-timeout-ms` on each operation is how long the request
+    may run before it is answered `504`: 30 seconds, and 55 on
+    `postItineraryPreview` and `postItineraryImport`, which route a whole file.
+    A client that waits a little longer than that before giving up never gives
+    up on an answer that was coming. A stream runs under no budget and declares
+    none.
+
+    ## Pagination
+
+    Every listing of what an organization or its members create pages by
+    cursor; a catalog and a usage series do not, and return the whole of what
+    they cover. A listing that pages takes `limit`, the page size, between 1
+    and 100 and 50 when omitted, and `cursor`, and reports its page at
+    `extensions.metadata.pagination`: `limit`, the size it was served at, and
+    `next_cursor`, the cursor of the next page, or `null` on the last one. The
+    end of a listing is told by `next_cursor` alone, never by a short page or
+    an empty one: a page is cut before what the credential may not see is left
+    out of it, so a page can hold no item and still name the next.
+
+    A cursor is opaque, at most 1024 characters. It is bound to the
+    operation, the filters and the `sort` of the request that issued it and
+    to the scope it listed, such as the organization or the collection it
+    pages through. On `getItineraries`, `getZones` and `getCollections`, whose
+    scope `organization_id` may leave implicit, it is bound to the read tier
+    of its credential as well: a key alone, or a key with a session token
+    naming a user, a session token naming nobody reading on the key's tier.
+    The next page is asked for the same way; a cursor sent otherwise, or
+    altered, is a `400` at
+    `["request", "query", "cursor"]`. Paging is by position in the sort order
+    rather than by count, so an item whose sort key does not change is never
+    skipped or served twice, whatever is created or deleted between two pages,
+    and the read tiers apply on every page as on the first.
+
+    A listing is filtered by query parameters named after the field they
+    filter, `organization_id`, `status` or `is_private` for one, by
+    `updated_since`, which lists what changed at or after an instant, and by
+    `q`, which matches part of a name without regard to case. A listing whose
+    order is the caller's to choose takes one `sort` key from the list the
+    operation declares, descending when written with a leading `-`, with ties
+    broken on `id`, and declares its default. A listing whose order is not the
+    caller's to choose takes no `sort`, and its description states the order
+    it answers in: the memberships under `/v1/me` and the invitations waiting
+    there, and the invoices and the payment methods of an organization's
+    billing. A query parameter the operation does not declare is a `400`.
+
+    ## Errors
+
+    Errors follow the GraphQL-spec error envelope: a top-level `errors` array
+    whose every entry carries a `message` and an `extensions.code` drawn from
+    the closed vocabulary below. The `message` is localized, selected by the
+    `Accept-Language` header, on every entry but those of a `400` refusing a
+    request that does not match the operation's declared parameters or body:
+    those describe the mismatch in English whatever the header asks for, so a
+    client branches on `extensions.code` and `path` rather than on the text.
+    One entry is emitted per failed validation, so a request with three
+    rejected fields answers with three entries rather than one. Every `401` on
+    this surface carries the same message, whatever the credential lacked.
+
+    `path` accompanies field-level entries and names the offending field within
+    the request. It sits on the entry itself, a sibling of `message`. The first
+    segments say which part of the request the field came from:
+    `["request", "body", ...]` for a body field, `["request", "params", ...]`
+    for a path parameter, `["request", "query", ...]` for a query parameter,
+    `["request", "headers", ...]` for a header such as `Idempotency-Key`, and
+    `["request", "cookies", ...]` for a cookie; a bare `["request"]` names the
+    request as a whole. A body that is not valid JSON, or not of the media type
+    the operation declares, is reported at `["request", "body"]`. An entry about
+    no part of the request, such as a refused credential, carries no `path` at
+    all.
+
+    The Data API carries the same fact at `errors[].extensions.path`, under
+    `extensions` rather than beside `message`, and prefixes it `["input", ...]`.
+    A client reading both surfaces reads two positions for one field path, each
+    idiomatic for its surface.
+
+    `extensions.code` is one of:
+
+      BAD_REQUEST (400), UNAUTHORIZED (401), PAYMENT_REQUIRED (402),
+      FORBIDDEN (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), CONFLICT (409),
+      AI_PROVIDER_NOT_CONFIGURED (409), IDEMPOTENCY_KEY_IN_USE (409),
+      IDEMPOTENCY_ANSWER_UNAVAILABLE (409), PRECONDITION_FAILED (412),
+      PAYLOAD_TOO_LARGE (413),
+      TOO_MANY_REQUESTS (429), VALIDATION_FAILED, LIMIT_REACHED,
+      INTERNAL_ERROR (500), NOT_IMPLEMENTED (501), BAD_GATEWAY (502),
+      SERVICE_UNAVAILABLE (503), GATEWAY_TIMEOUT (504).
+
+    That set is CLOSED for this surface, and it is the set declared as the enum
+    of `errors[].extensions.code`, so a generated client switches on it
+    exhaustively.
+
+    Where the two surfaces differ. The Tile API declares its own, narrower set,
+    and the codes here that are absent there are absent each for its own reason
+    rather than for one shared one: PAYLOAD_TOO_LARGE, because that surface
+    takes no request body; CONFLICT, because it reads and never writes, so it
+    holds no state a request can conflict with; AI_PROVIDER_NOT_CONFIGURED,
+    because it starts no agent run; IDEMPOTENCY_KEY_IN_USE,
+    IDEMPOTENCY_ANSWER_UNAVAILABLE and PRECONDITION_FAILED, because it takes no
+    write, so it takes no `Idempotency-Key` and no `If-Match`; LIMIT_REACHED, because none of the
+    ceilings that code names is reached there, and a spent monthly allowance
+    is told by its `429` and its `Retry-After`; NOT_IMPLEMENTED, because it
+    implements every route it publishes; BAD_GATEWAY, because a tile that
+    cannot read what it draws, an overlay's upstream provider included,
+    answers INTERNAL_ERROR; and SERVICE_UNAVAILABLE, because no operation on
+    that surface answers it. Read each surface's list as the
+    answer for that surface rather than reading either as the answer for both.
+
+    Three codes are worth a word on where they come from. METHOD_NOT_ALLOWED
+    is answered by routing, once the body has passed its size check, before an
+    operation or the credential is reached, to a method a path does not
+    publish, and its `Allow` header names the methods the path does take; no
+    operation declares it, for that reason. A path this reference does not
+    publish is a `404`. Where a path or a method exists only for Mountaya's web
+    application, a publishable key is refused it with a `403` instead of
+    either. NOT_IMPLEMENTED is part of the shared vocabulary, and nothing this
+    reference publishes answers it. SERVICE_UNAVAILABLE is declared by the
+    operations that answer it. `postAgentRunFeedback` cannot record a rating
+    while the run it is for cannot be checked. The five operations that change
+    what an organization is billed, `postOrganizationBillingProvision`,
+    `postOrganizationBillingPaymentMethod`,
+    `postOrganizationBillingPaymentMethodSetDefault`,
+    `deleteOrganizationBillingSubscription` and
+    `postOrganizationBillingSubscription`, run one at a time for an
+    organization, and answer it when another is still running: the change was
+    not made, and the same request can be sent again.
+
+    Five codes in the vocabulary refine the code of a status rather than
+    having one of their own. VALIDATION_FAILED replaces BAD_REQUEST on the
+    entries of a 400 that name what failed, so a client can branch on
+    validation failures without parsing messages; most carry a field `path`,
+    and one about the request as a whole carries none. AI_PROVIDER_NOT_CONFIGURED
+    replaces CONFLICT on a 409 that is about the organization's AI provider
+    configuration rather than the state of a resource: `postAgentRun` answers
+    it when the organization has none configured, and
+    `patchOrganizationAiProviderConfig` when there is none to change, so a
+    client can send its user to the AI configuration rather than retry.
+    IDEMPOTENCY_KEY_IN_USE replaces CONFLICT on the 409 of a write whose
+    `Idempotency-Key` names a request still running; it is the one 409 that
+    clears by waiting, and its answer carries `Retry-After`.
+    IDEMPOTENCY_ANSWER_UNAVAILABLE replaces CONFLICT on the 409 of a write whose
+    `Idempotency-Key` names a request whose write was made and whose answer
+    cannot be given again: it was too large to keep whole, it was a `5xx`
+    answered after the write was made, or it carried a credential shown only
+    once. `extensions.metadata` is the
+    `ResponseMetadataIdempotentAnswer` naming the status it was answered with
+    and its `Location` and `ETag`, and the resource is read again rather than
+    the write sent once more. LIMIT_REACHED
+    replaces PAYMENT_REQUIRED or FORBIDDEN on the entry of a refusal for a
+    ceiling: the seats, the published itineraries and the published zones an
+    organization's agreement allows, each a 402, and the invitations an organization may have
+    waiting at once and the three itineraries a person's personal space keeps,
+    each a 403. Every such refusal names its ceiling at `extensions.metadata`,
+    as `ResponseMetadataLimitReached`: `limit`, a `LimitKey`, with `allowed` and
+    `used`, so a client can say what is full without a second read. The status,
+    and so what a client does with the error, is the one the ceiling has always
+    had; the code is what tells a ceiling from a product the organization does
+    not hold or a role the caller lacks. Every other 402, on this surface and
+    on the others, is a plain PAYMENT_REQUIRED. PRECONDITION_FAILED is not one
+    of the five: it is the 412's own code, the answer to a stale `If-Match`,
+    and that status carries no other.
+
+    A 402 is declared only where a call needs a product the organization does
+    not hold, would go past a limit its agreement sets, or would open the Data
+    API with no payment method to bill it on or while it still owes for an
+    earlier subscription. One rule accounts for most of them, and seven
+    groups of operations add a reason of their own.
+
+    The rule is the scope's product. Every operation whose `x-pkey-scope` is
+    `publishing` or `studio-embedded` declares a 402, a plain PAYMENT_REQUIRED
+    with no per-entry refinement: the organization does not hold the product
+    the scope belongs to, Map Publishing for `publishing`, and Embedded Studio
+    with Map Studio for `studio-embedded`. A `publishing` operation reached
+    through the `studio-embedded` scope passes on either of the two: it is
+    answered when the organization holds Map Publishing, or holds Embedded
+    Studio and Map Studio, so an organization that edits in an Embedded Studio
+    reads its work back without Map Publishing, and one holding Map Publishing
+    alone still reads everything that takes `publishing` under such a key and
+    is refused everything that takes `studio-embedded`. That widening is this
+    surface's alone: the tiles of Mountaya's hosted embed are asked for Map
+    Publishing whichever scope the key carries. Some `studio-embedded`
+    operations ask for Embedded Studio alone and not for Map Studio, so they
+    answer when the agreement does not include Map Studio: the acts that take
+    something down, `deleteItinerary`, `deleteItineraryPublication`,
+    `deleteItineraryShareLink`, `deleteCollection`, `deleteCollectionItinerary`,
+    `deleteCollectionZone`, `deleteCollectionShareLink`, `deleteZone` and
+    `deleteZonePublication`, and
+    the operations under `/v1/me`, which concern the person alone. The three
+    operations on an agent run already started, `postAgentRunInput`,
+    `getAgentRunEvents` and `postAgentRunFeedback`, ask for Embedded Studio
+    alone too: Map Studio is the run's to answer, which it does with the same
+    `402` to the member who started it, and closes, while a rating does not ask
+    for it at all. The product is checked before the key's scopes, so a key
+    that lacks the scope as well is answered this rather than a `403`, and it
+    clears when the organization's agreement changes rather than when the
+    request does; entitlements that cannot be read at all are a `500`, never
+    this `402`. These products are granted by the organization's agreement with
+    Mountaya, so a `publishing` operation answers it to an organization whose
+    agreement does not include Map Publishing, a new organization among them. A
+    share token is never refused this way. The `management` operations declare
+    none for it, because that scope belongs to no product.
+
+    `postOrganizationPublishableKey` and `patchOrganizationPublishableKey` are
+    the first group. A scope can be granted to a key only while the
+    organization holds its product, so a request that grants one it does not
+    hold is a plain PAYMENT_REQUIRED with one entry per refused scope, each
+    naming that scope's position in `scopes`, and no key is created or changed.
+    A scope a key already carries is never asked about again.
+
+    Every change to an organization's itineraries, collections and zones is
+    the second: creating, importing, duplicating and editing an itinerary, its
+    segments, segment groups and waypoints, publishing it, and minting or
+    rotating its share link; creating, editing and sharing a collection and
+    adding to it; creating, editing and publishing a zone; and starting an
+    agent run or answering one. Each needs Map Studio, which the
+    organization's agreement grants, so an organization that does not hold it
+    is refused with a plain PAYMENT_REQUIRED, beside the rule above, and it
+    clears when the agreement changes rather than when the request does. An
+    answer to an agent run already started is refused this way by the run
+    itself, which then closes.
+    The acts that stop something are never refused this way: deleting an
+    itinerary, a collection or a zone, unpublishing, removing a share link and
+    removing from a collection, so an organization whose agreement does not
+    include Map Studio still reads, takes down and deletes what it has.
+    Downloading an itinerary is not a change either, so `getItineraryExport`
+    asks nothing of Map Studio beyond the rule above: a download of the draft
+    asks for Map Publishing instead, with the same plain PAYMENT_REQUIRED,
+    whatever the credential, and one served the published snapshot is never
+    refused this way.
+
+    `postItineraryPublication` and `postZonePublication` are the third.
+    Beyond Map Studio, publishing asks for Map Publishing, which the
+    organization's agreement grants, and an organization that does not hold
+    it is refused with a plain PAYMENT_REQUIRED that clears when the agreement
+    changes. A first publish is refused with a 402 coded LIMIT_REACHED, at
+    `published-itineraries` for an itinerary and `published-zones` for a
+    zone, when the organization already has as many of them published as its
+    agreement allows, which is none until the agreement names a number; the
+    refusal's `ResponseMetadataLimitReached` gives both figures. That limit
+    refuses only a first publish: republishing an itinerary or a zone that is
+    already live is never refused by it, and two publishes sent at the same
+    moment cannot both take the last place. It clears by unpublishing
+    something or by agreeing a higher limit. Nothing is charged for publishing
+    or credited for taking an itinerary or a zone down.
+
+    The live collaboration operations are the fourth: `postItineraryCollab`,
+    `getItineraryEvents`, `postZoneCollab`, `getZoneEvents` and
+    `getOrganizationEvents`. Editing together is part of Map Studio rather than
+    of the API surface every key reaches, so an organization that does not hold
+    Map Studio is refused with a plain PAYMENT_REQUIRED on each of them, beside
+    the rule above. There is no per-entry refinement here either, and it clears
+    when the agreement changes rather than when the request does. Reading the
+    same resources outside a collaboration session is unaffected, so a client
+    that meets this on `getItineraryEvents` can still call `getItinerary` for
+    the same itinerary.
+
+    `postOrganizationInvitation` is the fifth. Seats count an organization's
+    members and the invitations still waiting for an answer, and an invitation
+    that would take them past the seats its agreement allows is a 402 coded
+    LIMIT_REACHED, at `seats`, and invites nobody. The limit is the
+    agreement's, and unlimited where it names none. Accepting an invitation
+    never meets it, since the invitation already holds its seat.
+
+    `postOrganizationBillingSubscription` and
+    `postOrganizationBillingPaymentMethod` are the sixth. Where the
+    organization holds no Data API subscription, running the Data API opens
+    one on its default payment method, so an organization with none on file,
+    or with no billing account, is a plain PAYMENT_REQUIRED and nothing is
+    opened. Saving a card opens the subscription instead. Before either opens
+    one, every invoice the organization still owes, open or uncollectible,
+    those of a subscription that has ended included, is collected, on the
+    card being saved or on the default payment method; one that cannot be
+    collected is a plain PAYMENT_REQUIRED, and nothing is opened. So is a
+    card another organization owes on, for an invoice a payment on that card
+    failed to pay.
+
+    `postSession` is the seventh. A session minted for the `studio-embedded`
+    surface is what an Embedded Studio runs on, so it is minted only for an
+    organization that holds Embedded Studio, and one that does not is the
+    plain PAYMENT_REQUIRED every `studio-embedded` operation answers it, with
+    nothing minted. A session for `api` is never refused this way, and one for
+    `mcp` only when Mountaya's MCP server asks for it, for an organization that
+    does not hold the Data API, by its agreement or by its card.
+
+    Those are the whole of it. An organization that holds Map Studio drafts as
+    many itineraries as it likes, with no limit on their segments or
+    waypoints. A person's personal space, owned by no organization and made
+    from Mountaya's web application rather than with a key, keeps at most
+    three itineraries and no zone: a fourth itinerary is a `403` coded
+    LIMIT_REACHED, at `personal-itineraries`, and any zone a plain `403`, rather
+    than a `402`, since no agreement and no card changes either. An
+    organization keeps at most 500 invitations waiting at once: one more is a
+    `403` coded LIMIT_REACHED, at `pending-invitations`.
+
+    What a publication feeds answers no 402 when the organization's agreement
+    does not include Map Publishing, so a link handed to a visitor never discloses
+    its owner's agreement. Its published content is withdrawn instead: a
+    share token for one of its itineraries or collections is a `401`, the
+    answer a disabled link gets; a read or export of one of its itineraries,
+    and a read of one of its zones, served the published snapshot is a `404`;
+    and its tiles drawn from published snapshots are empty. The organization's drafts, read with a
+    session token, are unaffected.
+
+    GATEWAY_TIMEOUT does correspond to a declared status. It replaces whichever
+    5xx was in flight when the request's own time budget, the operation's
+    `x-timeout-ms`, expired, so every operation that runs under a budget
+    declares 504, and that is every operation here except the streaming ones.
+    It is not a per-operation decision: nothing an operation does raises
+    GATEWAY_TIMEOUT, and no operation can opt in or out of it. Declaring it is
+    a statement about what a client must be ready to receive, not about where
+    it comes from.
+
+    The exceptions are the four event streams, `getAgentRunEvents`,
+    `getItineraryEvents`, `getZoneEvents` and `getOrganizationEvents`. None of
+    them runs under a time budget, because a subscription is meant to stay open
+    for as long as the client keeps reading, so 504 is the one response they
+    cannot send. A stream ends with its credential instead: when the session
+    token it was opened with reaches its expiry, or the key is revoked, it
+    writes a `reconnect` event naming why and closes. Reopen it at once with a
+    fresh session token and `Last-Event-ID`, and nothing is missed; a `401` on
+    the reopen means the credential is gone for good.
+
+    The Data API's GraphQL vocabulary leaves out AI_PROVIDER_NOT_CONFIGURED,
+    IDEMPOTENCY_KEY_IN_USE, IDEMPOTENCY_ANSWER_UNAVAILABLE, PRECONDITION_FAILED
+    and LIMIT_REACHED: that surface starts no agent run, takes no write and
+    reaches none of the ceilings LIMIT_REACHED names. The SDL's `ErrorCode`
+    declares every remaining value here, GATEWAY_TIMEOUT included, which it
+    answers when its own 30-second budget runs out, so a client generated from
+    it has an enum of exactly this set less those five. The Data API changes
+    no state, so it never sends CONFLICT, and it never sends BAD_GATEWAY or
+    SERVICE_UNAVAILABLE either. It does send PAYLOAD_TOO_LARGE, for a body over
+    32 MiB, once the credential has been checked.
+
+    5xx responses are opaque by construction: one entry with a generic localized
+    message, no field path, and no metadata.
+
+    A 409 that can name the resource it conflicts with reports it at
+    `extensions.metadata`, response-level and a sibling of `errors`, in the shape
+    named by that operation's `ResponseMetadata*` schema (for example
+    `ResponseMetadataPostItinerary`, whose `itinerary` holds the conflicting
+    itinerary's id); a 409 that names no resource carries no metadata. That
+    per-operation typed shape is the contract to read.
+
+    A body is held to a ceiling measured before anything reads it and before the
+    path is routed: 32 MiB for a JSON body, 1 MiB on the agent operations
+    (`postAgentRun`, `postAgentRunInput`, `postAgentRunFeedback`), which a run
+    carries for as long as it lasts, 4 MiB on the collaboration signals
+    (`postItineraryCollab`, `postZoneCollab`), which carry a message or a draft
+    rather than a whole itinerary, 2 KiB on the session mint (`postSession`) and
+    1 KiB on the organization lookup (`postOrganizationLookup`), whose bodies
+    name a key and little more. A form body is held to 26 MiB at that point: the
+    25 MiB a file uploaded to `postItineraryPreview` may weigh, and 1 MiB for
+    the rest of its form. That operation refuses a larger file inside its form
+    with a `413` of its own, once the credential has been checked. Every other
+    body is held to the JSON ceiling whatever its media type, a body sent to an
+    operation that takes none included, and over 32 MiB where no operation
+    serves the path and method. A body over its ceiling is a `413` whatever else
+    is wrong with the request and whatever its credential, and the body of a
+    `GET` or a `HEAD` is never read at all. On `postAgentRun` and
+    `postAgentRunInput` what a body becomes for the run is held too: one whose
+    content, encoded as JSON with `<`, `>`, `&`, U+2028 and U+2029 each written
+    as a six-byte escape, would make the run's start or the input's delivery
+    weigh more than 1 MiB and 16 KiB is a `413` as well, answered once the
+    request has been validated and authorized, among the operation's own
+    checks; nothing is started and nothing is delivered.
+
+    ### Which refusal you get first
+
+    A request that is wrong in more than one way is answered for the first
+    check it fails, and for that one alone. Fix what the answer names and send
+    the request again: the next answer names the next problem, if there is
+    one. The checks run in this order, and the body of a request whose
+    credential is refused is never read.
+
+    Under a publishable key, with a session token or without one:
+
+    1. The body's size: `413` PAYLOAD_TOO_LARGE, as above. Send a smaller body.
+    2. The path and the method: a path not in its canonical form is a `308` to
+       it for `GET` and `HEAD`, and a `404` NOT_FOUND for any other method; a
+       path this reference does not publish is a `404` NOT_FOUND; and a method
+       the path does not take is a `405` METHOD_NOT_ALLOWED whose `Allow`
+       names the ones it does. Fix the URL or the method.
+    3. The key: `429` TOO_MANY_REQUESTS, with `Retry-After`, for a key not
+       resolved moments earlier when the calling address has had too many
+       unknown publishable keys refused within the minute; then `401`
+       UNAUTHORIZED for no key, a key that is unknown or revoked, or a value
+       that is not a publishable key, a secret key included. Send the
+       organization's publishable key in `X-API-Key`.
+    4. The organization's standing: `401` UNAUTHORIZED for a key whose
+       organization has been canceled. Nothing about the request clears it.
+    5. The calling page: `403` FORBIDDEN when the `Origin`, or failing that
+       the `Referer`, names a page the organization does not allow. Add the
+       page's host to the organization's allowed domains, or call from your
+       backend, which sends neither header.
+    6. The session token: `401` UNAUTHORIZED for a token that is unknown,
+       expired or minted for another key, for no token where the operation,
+       or the organization's `require_session_token` safety rule, requires
+       one, for a token minted for any surface but `studio-embedded` on a
+       `studio-embedded` operation, for a token that names no user where
+       the operation's `x-acting-user` is `required`, and for a token minted
+       for `studio-embedded` that names no user on a `management` operation,
+       which is answered as a key alone is. Mint a fresh token with
+       `postSession`, giving it `user_id` for such an operation and `surface`
+       `studio-embedded` for a `studio-embedded` one.
+    7. The declared parameters, headers and body, all checked together: `400`,
+       its entries coded VALIDATION_FAILED where they name a refused value at
+       `path`, and BAD_REQUEST otherwise. Fix what the entries name.
+    8. The organization in the path: `403` FORBIDDEN when `organization_id`
+       names an organization other than the key's own, whether or not it
+       exists. Name the key's own organization.
+    9. The product: `402` PAYMENT_REQUIRED when the organization does not
+       hold the product the operation's scope belongs to. It clears when the
+       organization's agreement changes, not when the request does. The
+       `management` scope belongs to no product, so its operations pass this
+       step. The three operations on an agent run already started ask here for
+       Embedded Studio alone, and the run answers for Map Studio in step 13.
+    10. The scope: `403` FORBIDDEN when the key carries neither the scope the
+        operation declares as `x-pkey-scope` nor one that includes it. Give
+        the key that scope, or send the request under a key that carries it,
+        since a key carrying `management` carries no other.
+    11. The user the request acts as: `403` FORBIDDEN when the user the
+        session token names is not a member of the organization, or is a
+        member without the role the operation asks. Mint the token for a
+        member who holds the role. On the three operations on an agent run
+        already started, who that user is in the organization is the run's to
+        answer, in step 13, with the `404` a run that does not exist gets.
+    12. The `Idempotency-Key`: the same key with a different request is a
+        `400` at the header, whether or not its first request still runs; a
+        stored answer is replayed; the same request still running is a `409`
+        coded IDEMPOTENCY_KEY_IN_USE; and a write made whose answer cannot be
+        replayed is a `409` coded IDEMPOTENCY_ANSWER_UNAVAILABLE. None of these
+        counts toward a limit. Then the limits: `429` TOO_MANY_REQUESTS, with
+        `Retry-After`, past one of the limits above. Wait, then send it again.
+    13. The operation's own checks, which its description and its responses
+        state, in this order: a resource the credential cannot view (`404`), an
+        act it may not make there (`403`), such as a path or a method that
+        exists only for Mountaya's web application, what only the operation can
+        judge of the request (`400`), a conflict (`409`), a ceiling (`402` or
+        `403`, coded LIMIT_REACHED), and last a stale `If-Match` (`412`), so a
+        stale tag is answered only for a write that would otherwise go through.
+        On `postAgentRun` and `postAgentRunInput`, which take no `If-Match`,
+        what the body becomes for the run (`413`) comes after these.
+
+    Under a share token, which replaces the key, steps 1 and 2 are the same,
+    and the rest are:
+
+    3. The token: `429` TOO_MANY_REQUESTS, with `Retry-After`, for a token not
+       resolved moments earlier when the calling address has presented too many
+       unknown share tokens within the minute; then `401` UNAUTHORIZED for a
+       token that is malformed, unknown, rotated or disabled, for one sent to an
+       operation that takes no share token, which answers as if no credential
+       were sent, for the token of a personal resource, and for one whose
+       organization has been canceled or whose agreement does not include Map
+       Publishing. Ask the link's owner for a working link.
+    4. The calling page: `403` FORBIDDEN for any page outside Mountaya's own
+       domain, whatever domains the organization allows its keys.
+    5. The declared parameters: `400`, as in step 7 above.
+    6. The limits: `429` TOO_MANY_REQUESTS, with `Retry-After`, past the
+       reads a share token may make per calling address, then per
+       organization that owns the link, as the rate limits below state. Wait,
+       then send it again.
+    7. The operation's own checks: a resource outside the token's grant is a
+       `404`, and `getOrganization` asked for any organization but the one
+       that owns the shared resource is a `403`.
+
+    A credential that could not be checked at all, at any step from the
+    third on, is the opaque `500` INTERNAL_ERROR, or the `504`
+    GATEWAY_TIMEOUT once the time budget has run out, and never a `401` or a
+    `402`. `postSession` and `postOrganizationLookup` take no publishable key,
+    and their own descriptions give their refusals.
+
+    ## Rate limits
+
+    Every `429` on this surface, as on the Tile API and the Data API, carries
+    `Retry-After`: the whole seconds until the limit lifts, at most 60 for a
+    per-minute limit. Wait that long, with a little jitter of your own, and
+    send the request again; with an `Idempotency-Key`, sending a write again is
+    safe. A limit counts a request when it arrives, before it is answered, so
+    a refused request counts in its window as well. Every limit is
+    best-effort: a request that cannot be counted at that moment is allowed
+    rather than refused, so treat a `429` as a signal to slow down rather than
+    as a guarantee that one arrives once a limit is reached. A replayed
+    idempotent request is never counted again.
+
+    These are the limits on this surface. "Per user" counts the requests of
+    the user the session token names; "per organization" counts every request
+    of the organization's keys together, or of its share links for a request
+    made with a share token; "per calling address" counts the requests from
+    one client address, an IPv6 address counted by its `/64` prefix, so the
+    addresses of one network share a count. Of the two ceilings a row of reads
+    names, the first is checked first, and a read it refuses spends nothing of
+    the second.
+
+    | What is limited | Operations | Ceiling |
+    |---|---|---|
+    | Reads under a key alone, or with a session token naming nobody | every `GET` | 600 a minute per calling address, then 6,000 a minute per organization; a session token naming nobody is held as the key alone is, never to the allowance below |
+    | Reads under a key with a session token naming a user | every `GET` | 1,200 a minute per user, then 6,000 a minute per organization, counted apart from the reads made under a key alone |
+    | Reads under a share token | every `GET` that takes a share token | 600 a minute per calling address, then 6,000 a minute per organization that owns the link |
+    | Import | `postItineraryPreview`, `postItineraryImport` | 10 a minute per user, 60 a minute per organization |
+    | Routed segment writes | `postItinerarySegment`, `patchItinerarySegment`, `postItinerarySegmentSplit`, `postItinerarySegmentMerge`, `postItinerarySegmentConvert` | 120 a minute per user, 1,200 a minute per organization |
+    | Zone writes | `postZone`, `patchZone` | 30 a minute per user, 300 a minute per organization |
+    | Agent run starts | `postAgentRun` | 10 a minute per user, 100 a minute per organization |
+    | Agent run inputs | `postAgentRunInput` | 120 a minute per user, 1,200 a minute per organization |
+    | Agent run ratings | `postAgentRunFeedback` | 60 a minute per user, 600 a minute per organization |
+    | Collaboration signals | `postItineraryCollab`, `postZoneCollab` | 1,200 a minute per user |
+    | Stream opens | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 60 a minute per user, 1,200 a minute per organization |
+    | Open streams | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 20 open at once per user, 50 per calling address, 1,000 per organization; an open past any of them is a `429` with `Retry-After`, and a stream gives its place back when it ends |
+    | Invitations | `postOrganizationInvitation` | 30 a minute per user, 200 a day per organization, the invitations sent from Mountaya's web application included; an invitation counts toward the day only once the user is known to be an owner or admin of the organization and the request is well formed, so one refused with a `400` or for the user's role never spends it |
+    | Session tokens | `postSession` | 60 refused requests a minute per calling address; 10 refused requests a minute per secret key, 10 per secret key and user, and 10 per secret key and surface; 6,000 tokens minted a minute per secret key, a token returned again not counted |
+    | Organization creation | `postOrganization` | 10 a minute and 50 a day per user |
+    | Billing reads the payment provider answers | `getOrganizationBillingPaymentMethods`, `getOrganizationBillingInvoices`, `getOrganizationBillingInfo`, `getOrganizationBillingPromotionCode`, and `postOrganizationBillingProvision`, which checks its promotion code as the preview does | 60 a minute per user, then 300 a minute per organization, one allowance for the five, the four reads held to the reads above as well |
+    | Billing writes the payment provider makes | `postOrganizationBillingPaymentMethodSetup`, `postOrganizationBillingPaymentMethod`, `postOrganizationBillingPaymentMethodSetDefault`, `deleteOrganizationBillingPaymentMethod`, `postOrganizationBillingSubscription`, `deleteOrganizationBillingSubscription`, `patchOrganizationBillingInfo` | 30 a minute per user, then 300 a minute per organization, one allowance for the seven, apart from the billing reads' |
+    | Organization lookup | `postOrganizationLookup` | per calling address, as it states |
+    | Unknown share tokens | every read that takes a share token | a calling address presenting too many unknown share tokens within a minute, as the Tile API states; a token resolved moments earlier is never refused for it |
+    | Unknown publishable keys | every operation that takes a publishable key | 60 unknown keys refused a minute per calling address, a key refused again within seconds counted once; a key resolved moments earlier is never refused for it |
+
+    The operations above declare their `429`. The one other address on this
+    host that a caller of this contract meets answering 429 is not an
+    operation: it is the signed download URL the Data API's `exportItinerary`
+    mints, limited to 60 downloads a minute from one address and to 6,000 a
+    minute of the URLs one organization's keys minted, and documented there.
+    Rate limiting is a separate question from what an organization holds: the
+    operations that need a product declare 402, and a request refused for one
+    reason is never refused for the other.
+
+    This surface sends no `RateLimit` or `RateLimit-Policy` header. The Data
+    API and the Tile API hold an organization's own clients, and on the Tile
+    API its hosted embed, to a per-minute rate limit and to the monthly
+    allowances its agreement sets, and Mountaya's other surfaces to bounds of
+    their own, and send both headers, naming each limit by its policy,
+    `"minute"`, `"month"`, `"address"`, `"member"`, `"studio-embedded"` and,
+    on the Tile API alone, `"share"`, as each documents on its own surface.
+
+    ## Usage
+
+    Data API and Tile API usage is recorded under the surface it comes from,
+    so the organization sees each apart in `getOrganizationUsageData` and
+    `getOrganizationUsageTiles`. The organization's own clients count toward
+    the per-minute limits, the monthly allowances and the invoice: `api`, its
+    own SDK or any other client under one of its keys, and on the Data API
+    `mcp`, a request made through Mountaya's MCP server. On the Tile API,
+    `embedding`, the tiles Mountaya's hosted embed draws under one of its
+    keys, counts toward the per-minute limit and the monthly allowance as
+    `api` does. The rest of Mountaya's own surfaces are recorded and never
+    counted: `studio-embedded`, what an Embedded Studio does under a session
+    token minted for `studio-embedded` while the organization holds Embedded
+    Studio, recorded and counted as `api` while it does not;
+    `studio-online`, what Map Studio in Mountaya's web application does for a
+    member of the organization; and, on the Tile API, `share`, the tiles a
+    share link draws. Each is held instead to the bounds the Tile API and the
+    Data API state for it.
+
+    The routing a Map Studio write does on this surface, a routed segment, an
+    import preview and confirm, and a zone computed from a source, is
+    recorded as data usage of the same kind: `studio-embedded` under a key,
+    `studio-online` from Mountaya's web application. It never meets a Data
+    API limit: the writes that do it are held to the limits above.
+
+    ## Versioning
+
+    Below 1.0 there is no compatibility window. A MINOR tag may remove or
+    rename any operation, field, parameter or enum member, and change any
+    status; the changelog names each one. Nothing is deprecated before it is
+    removed. From 1.0, an `operationId` is frozen; retiring one means
+    `deprecated: true` on it, `Deprecation` and `Sunset` headers on its
+    answers, and at least 180 days and two MINOR tags before its removal in
+    the next MAJOR.
+
+servers:
+- url: https://api.mountaya.com
+  description: |-
+    Production. There is no separate sandbox host; a test organization on this
+    host is how you test.
+
+components:
+  securitySchemes:
+    # The four credentials, written once under openapi/shared/security/ and
+    # referenced from both surfaces. A $ref makes a difference between the two
+    # surfaces impossible rather than merely noticeable, which is what a
+    # per-surface copy would leave it as.
+    ApiKey:
+      $ref: ../shared/security/ApiKey.yaml
+    SessionToken:
+      $ref: ../shared/security/SessionToken.yaml
+    ShareTokenQuery:
+      $ref: ../shared/security/ShareTokenQuery.yaml
+    ShareToken:
+      $ref: ../shared/security/ShareToken.yaml
+
+  # Every shared error response is $ref'd at the pinned tag by the operation that
+  # declares it, 504 with the rest, and the bundler hoists them into this document
+  # under the names scripts/redocly/name-envelope-components.cjs gives them. The
+  # `responses` bucket below holds only the ones written here, each because it
+  # carries a header. An alias for a shared status would buy that status an
+  # indirection the rest do not have, and would not shorten a tag bump.
+
+  parameters:
+    # Every entry is a $ref, as everywhere else in this barrel, and the order is
+    # the one the bundle carries: a parameter written out here would be the one
+    # component a reader has to look for in a second place, and the reasoning
+    # each one holds belongs beside it rather than in the index that gathers
+    # them. The file path says which domain owns it.
+    #
+    # The request headers every operation, or every write, takes. Each is $ref'd
+    # by the operations that take it, so a generated client meets one argument
+    # with one description wherever it appears. `AcceptLanguageHeader` reaches
+    # across to shared/, because the Tile API takes it in the same words.
+    AcceptLanguageHeader:
+      $ref: ../shared/parameters/common/AcceptLanguageHeader.yaml
+    IdempotencyKeyHeader:
+      $ref: ./components/parameters/common/IdempotencyKeyHeader.yaml
+    IfMatchHeader:
+      $ref: ./components/parameters/common/IfMatchHeader.yaml
+
+    # The resource identifiers a path can carry. Each is written once and
+    # $ref'd, because `itinerary_id` means the same thing on every path that
+    # takes one, and a per-file copy is one chance per file to drift. The
+    # collaboration and agent paths keep their own wording, where the parameter
+    # names something more specific than the resource.
+    #
+    # `SurfaceQuery`, `ItineraryIdPath` and `CollectionIdPath` reach across to
+    # shared/ rather than being declared twice: each means the same thing on
+    # this surface and on the Tile API, and a parameter that means one thing has
+    # one wording. A per-surface copy would leave a caller reading both
+    # references with two sentences for one path segment and no way to tell
+    # whether the difference meant anything, which is the failure this
+    # arrangement makes impossible rather than merely noticeable.
+    SurfaceQuery:
+      $ref: ../shared/parameters/common/SurfaceQuery.yaml
+    ItineraryIdPath:
+      $ref: ../shared/parameters/itinerary/ItineraryIdPath.yaml
+    SegmentIdPath:
+      $ref: ./components/parameters/itinerary/SegmentIdPath.yaml
+    SegmentGroupIdPath:
+      $ref: ./components/parameters/itinerary/SegmentGroupIdPath.yaml
+    WaypointIdPath:
+      $ref: ./components/parameters/itinerary/WaypointIdPath.yaml
+    ZoneIdPath:
+      $ref: ./components/parameters/zone/ZoneIdPath.yaml
+    CollectionIdPath:
+      $ref: ../shared/parameters/collection/CollectionIdPath.yaml
+    OrganizationIdPath:
+      $ref: ./components/parameters/organization/OrganizationIdPath.yaml
+    InvitationIdPath:
+      $ref: ./components/parameters/organization/InvitationIdPath.yaml
+    # The studio scope a map draws its overlays for, on the layer catalog here
+    # and on the overlay routes of the Tile API, in one wording for both.
+    OrganizationIdQuery:
+      $ref: ../shared/parameters/organization/OrganizationIdQuery.yaml
+    UserIdPath:
+      $ref: ./components/parameters/common/UserIdPath.yaml
+    RunIdPath:
+      $ref: ./components/parameters/agent/RunIdPath.yaml
+    KeyIdPath:
+      $ref: ./components/parameters/apikey/KeyIdPath.yaml
+    PaymentMethodIdPath:
+      $ref: ./components/parameters/billing/PaymentMethodIdPath.yaml
+
+    # The window and the key filter both usage operations take. Written once
+    # because the two operations ask for the same range in the same words, and
+    # the sentence explaining why the key filter is not called `publishable_key`
+    # is the one that must exist in exactly one place.
+    UsageStartAtQuery:
+      $ref: ./components/parameters/usage/UsageStartAtQuery.yaml
+    UsageEndAtQuery:
+      $ref: ./components/parameters/usage/UsageEndAtQuery.yaml
+    UsagePublishableKeyQuery:
+      $ref: ./components/parameters/usage/UsagePublishableKeyQuery.yaml
+    LastEventIdHeader:
+      $ref: ./components/parameters/common/LastEventIdHeader.yaml
+
+    # Every listing of what an organization or its members create pages by
+    # cursor, and $refs these two; a catalog or a usage series does not page and
+    # takes neither. The $refs are the list, so no count of them is kept here.
+    PaginationCursor:
+      $ref: ./components/parameters/common/PaginationCursor.yaml
+    PaginationLimit:
+      $ref: ./components/parameters/common/PaginationLimit.yaml
+
+    # The filters more than one listing takes, each in one wording. A filter that
+    # belongs to one listing alone is written in that operation's path file.
+    OrganizationFilterQuery:
+      $ref: ./components/parameters/organization/OrganizationFilterQuery.yaml
+    UpdatedSinceQuery:
+      $ref: ./components/parameters/common/UpdatedSinceQuery.yaml
+    NameSearchQuery:
+      $ref: ./components/parameters/common/NameSearchQuery.yaml
+    IsPrivateQuery:
+      $ref: ./components/parameters/common/IsPrivateQuery.yaml
+
+  # The response headers. `XRequestId`, `WWWAuthenticate` and `IdempotentReplayed`
+  # are declared on the responses that carry them by
+  # scripts/redocly/declare-common-headers.cjs, at bundle time, since the shared
+  # error responses cannot carry a header written beside their $ref; the rest are
+  # $ref'd by the responses that carry them. The ones the Tile API answers too
+  # reach across to shared/.
+  headers:
+    XRequestId:
+      $ref: ../shared/headers/XRequestId.yaml
+    WWWAuthenticate:
+      $ref: ../shared/headers/WWWAuthenticate.yaml
+    RetryAfter:
+      $ref: ../shared/headers/RetryAfter.yaml
+    IdempotencyRetryAfter:
+      $ref: ./components/headers/IdempotencyRetryAfter.yaml
+    IdempotentReplayed:
+      $ref: ./components/headers/IdempotentReplayed.yaml
+    ETag:
+      $ref: ./components/headers/ETag.yaml
+    Location:
+      $ref: ./components/headers/Location.yaml
+
+  # The responses this surface writes itself, each because it declares a header
+  # the shared response cannot carry beside its $ref. Every other error response
+  # is $ref'd at the pinned tag by the operation that declares it.
+  responses:
+    TooManyRequests:
+      $ref: ./components/responses/common/TooManyRequests.yaml
+    PreconditionFailed:
+      $ref: ./components/responses/common/PreconditionFailed.yaml
+    IdempotencyKeyInUse:
+      $ref: ./components/responses/common/IdempotencyKeyInUse.yaml
+
+  schemas:
+    Activity:
+      $ref: ./components/schemas/activity/Activity.yaml
+    AgentAwaitingInputEvent:
+      $ref: ./components/schemas/agent/AgentAwaitingInputEvent.yaml
+    AgentBudgetDimension:
+      $ref: ./components/enums/agent/AgentBudgetDimension.yaml
+    AgentBudgetExhaustedEvent:
+      $ref: ./components/schemas/agent/AgentBudgetExhaustedEvent.yaml
+    AgentChecksUnmetEvent:
+      $ref: ./components/schemas/agent/AgentChecksUnmetEvent.yaml
+    AgentClientToolManifest:
+      $ref: ./components/schemas/agent/AgentClientToolManifest.yaml
+    AgentCloseInput:
+      $ref: ./components/schemas/agent/AgentCloseInput.yaml
+    AgentConfirmInput:
+      $ref: ./components/schemas/agent/AgentConfirmInput.yaml
+    AgentConfirmRequiredEvent:
+      $ref: ./components/schemas/agent/AgentConfirmRequiredEvent.yaml
+    AgentDoneEvent:
+      $ref: ./components/schemas/agent/AgentDoneEvent.yaml
+    AgentErrorCode:
+      $ref: ./components/enums/agent/AgentErrorCode.yaml
+    AgentErrorEvent:
+      $ref: ./components/schemas/agent/AgentErrorEvent.yaml
+    AgentManifestUpdateInput:
+      $ref: ./components/schemas/agent/AgentManifestUpdateInput.yaml
+    AgentRun:
+      $ref: ./components/schemas/agent/AgentRun.yaml
+    AgentMessageDeltaEvent:
+      $ref: ./components/schemas/agent/AgentMessageDeltaEvent.yaml
+    AgentMessageEvent:
+      $ref: ./components/schemas/agent/AgentMessageEvent.yaml
+    AgentRunCreateParams:
+      $ref: ./components/schemas/agent/AgentRunCreateParams.yaml
+    AgentRunEvent:
+      $ref: ./components/schemas/agent/AgentRunEvent.yaml
+    AgentRunEventType:
+      $ref: ./components/enums/agent/AgentRunEventType.yaml
+    AgentRunFeedbackParams:
+      $ref: ./components/schemas/agent/AgentRunFeedbackParams.yaml
+    AgentRunFeedbackRating:
+      $ref: ./components/enums/agent/AgentRunFeedbackRating.yaml
+    AgentRunInputParams:
+      $ref: ./components/schemas/agent/AgentRunInputParams.yaml
+    AgentRunInputType:
+      $ref: ./components/enums/agent/AgentRunInputType.yaml
+    AgentRunProfile:
+      $ref: ./components/enums/agent/AgentRunProfile.yaml
+    AgentRunReason:
+      $ref: ./components/enums/agent/AgentRunReason.yaml
+    AgentReconnectEvent:
+      $ref: ./components/schemas/agent/AgentReconnectEvent.yaml
+    AgentToolAbandonedEvent:
+      $ref: ./components/schemas/agent/AgentToolAbandonedEvent.yaml
+    AgentToolAbandonedReason:
+      $ref: ./components/enums/agent/AgentToolAbandonedReason.yaml
+    AgentToolCallEvent:
+      $ref: ./components/schemas/agent/AgentToolCallEvent.yaml
+    AgentToolCallTarget:
+      $ref: ./components/enums/agent/AgentToolCallTarget.yaml
+    AgentToolErrorCode:
+      $ref: ./components/enums/agent/AgentToolErrorCode.yaml
+    AgentToolResultEvent:
+      $ref: ./components/schemas/agent/AgentToolResultEvent.yaml
+    AgentToolResultInput:
+      $ref: ./components/schemas/agent/AgentToolResultInput.yaml
+    AgentUserMessageInput:
+      $ref: ./components/schemas/agent/AgentUserMessageInput.yaml
+    AiProvider:
+      $ref: ./components/enums/aiconfig/AiProvider.yaml
+    AiCredentialField:
+      $ref: ./components/schemas/aiconfig/AiCredentialField.yaml
+    AiProviderCatalog:
+      $ref: ./components/schemas/aiconfig/AiProviderCatalog.yaml
+    AiProviderConfig:
+      $ref: ./components/schemas/aiconfig/AiProviderConfig.yaml
+    AiProviderConfigCreateParams:
+      $ref: ./components/schemas/aiconfig/AiProviderConfigCreateParams.yaml
+    AiProviderConfigUpdateParams:
+      $ref: ./components/schemas/aiconfig/AiProviderConfigUpdateParams.yaml
+    ActivityCapabilities:
+      $ref: ./components/schemas/activity/ActivityCapabilities.yaml
+    ReadSurface:
+      $ref: ../shared/enums/common/ReadSurface.yaml
+    ActivitySlug:
+      $ref: ../shared/enums/activity/ActivitySlug.yaml
+    Boundaries:
+      $ref: ./components/schemas/common/Boundaries.yaml
+    CategoryActivities:
+      $ref: ./components/schemas/activity/CategoryActivities.yaml
+    CategoryOverlays:
+      $ref: ../shared/schemas/layer/CategoryOverlays.yaml
+    Collection:
+      $ref: ./components/schemas/collection/Collection.yaml
+    CollectionCount:
+      $ref: ./components/schemas/collection/CollectionCount.yaml
+    CollectionCreateParams:
+      $ref: ./components/schemas/collection/CollectionCreateParams.yaml
+    CollectionItinerariesAddParams:
+      $ref: ./components/schemas/collection/CollectionItinerariesAddParams.yaml
+    CollectionItineraryUpdateParams:
+      $ref: ./components/schemas/collection/CollectionItineraryUpdateParams.yaml
+    CollectionUpdateParams:
+      $ref: ./components/schemas/collection/CollectionUpdateParams.yaml
+    CollabSignalType:
+      $ref: ./components/enums/collab/CollabSignalType.yaml
+    CollabEntityKind:
+      $ref: ./components/enums/collab/CollabEntityKind.yaml
+    CollabSelectionKind:
+      $ref: ./components/enums/collab/CollabSelectionKind.yaml
+    CollabEntity:
+      $ref: ./components/schemas/collab/CollabEntity.yaml
+    CollabSelectionRef:
+      $ref: ./components/schemas/collab/CollabSelectionRef.yaml
+    CollabPosition:
+      $ref: ./components/schemas/collab/CollabPosition.yaml
+    CollabSelectionSignal:
+      $ref: ./components/schemas/collab/CollabSelectionSignal.yaml
+    CollabCursorSignal:
+      $ref: ./components/schemas/collab/CollabCursorSignal.yaml
+    CollabLockAcquireSignal:
+      $ref: ./components/schemas/collab/CollabLockAcquireSignal.yaml
+    CollabLockReleaseSignal:
+      $ref: ./components/schemas/collab/CollabLockReleaseSignal.yaml
+    CollabDraftUpdateSignal:
+      $ref: ./components/schemas/collab/CollabDraftUpdateSignal.yaml
+    CollabDraftClearSignal:
+      $ref: ./components/schemas/collab/CollabDraftClearSignal.yaml
+    CollabSignalParams:
+      $ref: ./components/schemas/collab/CollabSignalParams.yaml
+    CollabStreamEventType:
+      $ref: ./components/enums/collab/CollabStreamEventType.yaml
+    CollabChangeKind:
+      $ref: ./components/enums/collab/CollabChangeKind.yaml
+    CollabChangeAction:
+      $ref: ./components/enums/collab/CollabChangeAction.yaml
+    CollabMember:
+      $ref: ./components/schemas/collab/CollabMember.yaml
+    CollabLock:
+      $ref: ./components/schemas/collab/CollabLock.yaml
+    CollabItineraryChangedEvent:
+      $ref: ./components/schemas/collab/CollabItineraryChangedEvent.yaml
+    CollabSegmentChangedEvent:
+      $ref: ./components/schemas/collab/CollabSegmentChangedEvent.yaml
+    CollabWaypointChangedEvent:
+      $ref: ./components/schemas/collab/CollabWaypointChangedEvent.yaml
+    CollabZoneChangedEvent:
+      $ref: ./components/schemas/collab/CollabZoneChangedEvent.yaml
+    CollabCollectionChangedEvent:
+      $ref: ./components/schemas/collab/CollabCollectionChangedEvent.yaml
+    CollabPresenceSnapshotEvent:
+      $ref: ./components/schemas/collab/CollabPresenceSnapshotEvent.yaml
+    CollabPresenceJoinEvent:
+      $ref: ./components/schemas/collab/CollabPresenceJoinEvent.yaml
+    CollabPresenceLeaveEvent:
+      $ref: ./components/schemas/collab/CollabPresenceLeaveEvent.yaml
+    CollabLockSnapshotEvent:
+      $ref: ./components/schemas/collab/CollabLockSnapshotEvent.yaml
+    CollabLockAcquiredEvent:
+      $ref: ./components/schemas/collab/CollabLockAcquiredEvent.yaml
+    CollabLockReleasedEvent:
+      $ref: ./components/schemas/collab/CollabLockReleasedEvent.yaml
+    CollabSelectionEvent:
+      $ref: ./components/schemas/collab/CollabSelectionEvent.yaml
+    CollabCursorEvent:
+      $ref: ./components/schemas/collab/CollabCursorEvent.yaml
+    CollabDraftUpdateEvent:
+      $ref: ./components/schemas/collab/CollabDraftUpdateEvent.yaml
+    CollabDraftClearEvent:
+      $ref: ./components/schemas/collab/CollabDraftClearEvent.yaml
+    CollabReconnectEvent:
+      $ref: ./components/schemas/collab/CollabReconnectEvent.yaml
+    StreamReconnectReason:
+      $ref: ./components/enums/common/StreamReconnectReason.yaml
+    IdempotentReplayed:
+      $ref: ./components/enums/common/IdempotentReplayed.yaml
+    CollabStreamEvent:
+      $ref: ./components/schemas/collab/CollabStreamEvent.yaml
+    PaginationMetadata:
+      $ref: ./components/schemas/common/PaginationMetadata.yaml
+    ListMetadata:
+      $ref: ./components/schemas/common/ListMetadata.yaml
+    ResponseMetadataCreatedPart:
+      $ref: ./components/schemas/common/ResponseMetadataCreatedPart.yaml
+    ResponseMetadataIdempotentAnswer:
+      $ref: ./components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    ResponseMetadataLimitReached:
+      $ref: ./components/schemas/common/ResponseMetadataLimitReached.yaml
+    ShareLink:
+      $ref: ./components/schemas/common/ShareLink.yaml
+    ResponseMetadataLockConflict:
+      $ref: ./components/schemas/collab/ResponseMetadataLockConflict.yaml
+    ConflictMetadata:
+      $ref: ./components/schemas/common/ConflictMetadata.yaml
+    CollectionZonesAddParams:
+      $ref: ./components/schemas/collection/CollectionZonesAddParams.yaml
+    Zone:
+      $ref: ./components/schemas/zone/Zone.yaml
+    ZoneCreateParams:
+      $ref: ./components/schemas/zone/ZoneCreateParams.yaml
+    ZoneFeature:
+      $ref: ./components/schemas/zone/ZoneFeature.yaml
+    ZoneLevel:
+      $ref: ./components/enums/zone/ZoneLevel.yaml
+    ZoneMode:
+      $ref: ./components/enums/zone/ZoneMode.yaml
+    ZoneSource:
+      $ref: ./components/schemas/zone/ZoneSource.yaml
+    ZoneStatus:
+      $ref: ./components/enums/zone/ZoneStatus.yaml
+    ZoneSourceKind:
+      $ref: ./components/enums/zone/ZoneSourceKind.yaml
+    RangeType:
+      $ref: ./components/enums/itinerary/RangeType.yaml
+    ZoneUpdateParams:
+      $ref: ./components/schemas/zone/ZoneUpdateParams.yaml
+    EmbeddedStudioDefaultProps:
+      $ref: ./components/schemas/organization/EmbeddedStudioDefaultProps.yaml
+    ExportFormat:
+      $ref: ./components/enums/itinerary/ExportFormat.yaml
+    ExportVariant:
+      $ref: ./components/enums/itinerary/ExportVariant.yaml
+    EmbeddedStudioSafetyRules:
+      $ref: ./components/schemas/organization/EmbeddedStudioSafetyRules.yaml
+    EmbeddedStudioTheme:
+      $ref: ./components/schemas/organization/EmbeddedStudioTheme.yaml
+    EmbeddedStudioThemeColors:
+      $ref: ./components/schemas/organization/EmbeddedStudioThemeColors.yaml
+    Elevation:
+      $ref: ../shared/schemas/layer/Elevation.yaml
+    ElevationTileSize:
+      $ref: ../shared/enums/layer/ElevationTileSize.yaml
+    GeoJSONGeometry:
+      $ref: ./components/schemas/common/geojson/GeoJSONGeometry.yaml
+    GeoJSONGeometryCollection:
+      $ref: ./components/schemas/common/geojson/GeoJSONGeometryCollection.yaml
+    GeoJSONLineString:
+      $ref: ./components/schemas/common/geojson/GeoJSONLineString.yaml
+    GeoJSONMultiLineString:
+      $ref: ./components/schemas/common/geojson/GeoJSONMultiLineString.yaml
+    GeoJSONMultiPoint:
+      $ref: ./components/schemas/common/geojson/GeoJSONMultiPoint.yaml
+    GeoJSONMultiPolygon:
+      $ref: ./components/schemas/common/geojson/GeoJSONMultiPolygon.yaml
+    GeoJSONPoint:
+      $ref: ./components/schemas/common/geojson/GeoJSONPoint.yaml
+    GeoJSONPolygon:
+      $ref: ./components/schemas/common/geojson/GeoJSONPolygon.yaml
+    ImportGranularity:
+      $ref: ./components/enums/itinerary/ImportGranularity.yaml
+    ImportProvider:
+      $ref: ./components/enums/itinerary/ImportProvider.yaml
+    Itinerary:
+      $ref: ./components/schemas/itinerary/Itinerary.yaml
+    ItineraryCount:
+      $ref: ./components/schemas/itinerary/ItineraryCount.yaml
+    ItineraryCreateParams:
+      $ref: ./components/schemas/itinerary/ItineraryCreateParams.yaml
+    ItineraryDirectionsStep:
+      $ref: ./components/schemas/itinerary/ItineraryDirectionsStep.yaml
+    ItineraryDuplicateParams:
+      $ref: ./components/schemas/itinerary/ItineraryDuplicateParams.yaml
+    ItineraryImportConfirmParams:
+      $ref: ./components/schemas/itinerary/ItineraryImportConfirmParams.yaml
+    ItineraryImportConfirmSegment:
+      $ref: ./components/schemas/itinerary/ItineraryImportConfirmSegment.yaml
+    ItineraryImportConfirmWaypoint:
+      $ref: ./components/schemas/itinerary/ItineraryImportConfirmWaypoint.yaml
+    ItineraryImportPreview:
+      $ref: ./components/schemas/itinerary/ItineraryImportPreview.yaml
+    ItineraryPace:
+      $ref: ./components/schemas/itinerary/ItineraryPace.yaml
+    ItineraryPaceSegment:
+      $ref: ./components/schemas/itinerary/ItineraryPaceSegment.yaml
+    ItinerarySegment:
+      $ref: ./components/schemas/itinerary/ItinerarySegment.yaml
+    ItinerarySegmentGroup:
+      $ref: ./components/schemas/itinerary/ItinerarySegmentGroup.yaml
+    ItineraryStatus:
+      $ref: ./components/enums/itinerary/ItineraryStatus.yaml
+    ItineraryUpdateParams:
+      $ref: ./components/schemas/itinerary/ItineraryUpdateParams.yaml
+    ItineraryWaypoint:
+      $ref: ./components/schemas/itinerary/ItineraryWaypoint.yaml
+    ItineraryWithDetails:
+      $ref: ./components/schemas/itinerary/ItineraryWithDetails.yaml
+    Language:
+      $ref: ./components/enums/common/Language.yaml
+    Layers:
+      $ref: ../shared/schemas/layer/Layers.yaml
+    LocaleMap:
+      $ref: ../shared/schemas/common/LocaleMap.yaml
+    Locales:
+      $ref: ../shared/schemas/common/Locales.yaml
+    ManeuverType:
+      $ref: ./components/enums/itinerary/ManeuverType.yaml
+    OrganizationRole:
+      $ref: ./components/enums/organization/OrganizationRole.yaml
+    AssignableOrganizationRole:
+      $ref: ./components/enums/organization/AssignableOrganizationRole.yaml
+    OrganizationSettings:
+      $ref: ./components/schemas/organization/OrganizationSettings.yaml
+    OrganizationSettingsPatchParams:
+      $ref: ./components/schemas/organization/OrganizationSettingsPatchParams.yaml
+
+    # The organization itself, who belongs to it, and who is invited to it.
+    # Grouped rather than filed alphabetically among the map schemas, because
+    # these are the account behind the map and a reader arriving at one of them
+    # is usually after the rest.
+    Organization:
+      $ref: ./components/schemas/organization/Organization.yaml
+    OrganizationCreateParams:
+      $ref: ./components/schemas/organization/OrganizationCreateParams.yaml
+    OrganizationInvitationCreateParams:
+      $ref: ./components/schemas/organization/OrganizationInvitationCreateParams.yaml
+    OrganizationInvitation:
+      $ref: ./components/schemas/organization/OrganizationInvitation.yaml
+    OrganizationLookupParams:
+      $ref: ./components/schemas/organization/OrganizationLookupParams.yaml
+    OrganizationMember:
+      $ref: ./components/schemas/organization/OrganizationMember.yaml
+    OrganizationMemberUpdateParams:
+      $ref: ./components/schemas/organization/OrganizationMemberUpdateParams.yaml
+    OrganizationUpdateParams:
+      $ref: ./components/schemas/organization/OrganizationUpdateParams.yaml
+    Membership:
+      $ref: ./components/schemas/organization/Membership.yaml
+    UserInvitation:
+      $ref: ./components/schemas/organization/UserInvitation.yaml
+    ResponseMetadataPostOrganizationInvitation:
+      $ref: ./components/schemas/organization/ResponseMetadataPostOrganizationInvitation.yaml
+    Capability:
+      $ref: ./components/enums/organization/Capability.yaml
+    LimitKey:
+      $ref: ./components/enums/organization/LimitKey.yaml
+    StudioEntitlement:
+      $ref: ./components/enums/organization/StudioEntitlement.yaml
+
+    # The publishable keys an organization issues. The secret key that mints
+    # sessions is not here and is not issued through this contract: an API
+    # surface that mints and rotates the credential every other credential
+    # derives from would be a way to escalate out of every scope this document
+    # declares.
+    PublishableKey:
+      $ref: ./components/schemas/apikey/PublishableKey.yaml
+    PublishableKeyCreateParams:
+      $ref: ./components/schemas/apikey/PublishableKeyCreateParams.yaml
+    PublishableKeyScope:
+      $ref: ./components/enums/apikey/PublishableKeyScope.yaml
+    PublishableKeyUpdateParams:
+      $ref: ./components/schemas/apikey/PublishableKeyUpdateParams.yaml
+
+    # Billing. Money is reported as it was invoiced rather than recomputed
+    # here, so every amount is an integer in the currency's minor unit and no
+    # schema on this surface carries a total it worked out itself.
+    Address:
+      $ref: ./components/schemas/billing/Address.yaml
+    BillingInfo:
+      $ref: ./components/schemas/billing/BillingInfo.yaml
+    BillingInfoTaxIdParams:
+      $ref: ./components/schemas/billing/BillingInfoTaxIdParams.yaml
+    BillingInfoUpdateParams:
+      $ref: ./components/schemas/billing/BillingInfoUpdateParams.yaml
+    BillingInterval:
+      $ref: ./components/enums/billing/BillingInterval.yaml
+    BillingPricing:
+      $ref: ./components/schemas/billing/BillingPricing.yaml
+    BillingProduct:
+      $ref: ./components/schemas/billing/BillingProduct.yaml
+    BillingUnitKind:
+      $ref: ./components/enums/billing/BillingUnitKind.yaml
+    Invoice:
+      $ref: ./components/schemas/billing/Invoice.yaml
+    InvoiceStatus:
+      $ref: ./components/enums/billing/InvoiceStatus.yaml
+    MeterDimension:
+      $ref: ./components/enums/billing/MeterDimension.yaml
+    OrganizationBillingPaymentMethodParams:
+      $ref: ./components/schemas/billing/OrganizationBillingPaymentMethodParams.yaml
+    OrganizationBillingProvisionParams:
+      $ref: ./components/schemas/billing/OrganizationBillingProvisionParams.yaml
+    OrganizationSubscription:
+      $ref: ./components/schemas/billing/OrganizationSubscription.yaml
+    OrganizationSubscriptionItem:
+      $ref: ./components/schemas/billing/OrganizationSubscriptionItem.yaml
+    OrganizationSubscriptionSummary:
+      $ref: ./components/schemas/billing/OrganizationSubscriptionSummary.yaml
+    PaymentMethod:
+      $ref: ./components/schemas/billing/PaymentMethod.yaml
+    PaymentMethodCard:
+      $ref: ./components/schemas/billing/PaymentMethodCard.yaml
+    PaymentMethodSepaDebit:
+      $ref: ./components/schemas/billing/PaymentMethodSepaDebit.yaml
+    PromotionCodePreview:
+      $ref: ./components/schemas/billing/PromotionCodePreview.yaml
+    SetupIntentSession:
+      $ref: ./components/schemas/billing/SetupIntentSession.yaml
+    SubscriptionCollectionMethod:
+      $ref: ./components/enums/billing/SubscriptionCollectionMethod.yaml
+    SubscriptionDiscount:
+      $ref: ./components/schemas/billing/SubscriptionDiscount.yaml
+    SubscriptionStatus:
+      $ref: ./components/enums/billing/SubscriptionStatus.yaml
+    TaxId:
+      $ref: ./components/schemas/billing/TaxId.yaml
+
+    # Usage. Split by status class as well as by resource, so the counted
+    # volume and the availability come out of one payload rather than two.
+    UsageDataPoint:
+      $ref: ./components/schemas/usage/UsageDataPoint.yaml
+    UsageDataResourceType:
+      $ref: ./components/enums/usage/UsageDataResourceType.yaml
+    UsageDataSurface:
+      $ref: ./components/enums/usage/UsageDataSurface.yaml
+    UsageMetric:
+      $ref: ./components/enums/usage/UsageMetric.yaml
+    UsageStatusClass:
+      $ref: ./components/enums/usage/UsageStatusClass.yaml
+    UsageTileResourceType:
+      $ref: ./components/enums/usage/UsageTileResourceType.yaml
+    UsageTileSurface:
+      $ref: ./components/enums/usage/UsageTileSurface.yaml
+    UsageTilePoint:
+      $ref: ./components/schemas/usage/UsageTilePoint.yaml
+
+    Overlay:
+      $ref: ../shared/schemas/layer/Overlay.yaml
+    OverlayCapabilities:
+      $ref: ../shared/schemas/layer/OverlayCapabilities.yaml
+    OverlayContentType:
+      $ref: ../shared/enums/layer/OverlayContentType.yaml
+    OverlaySupportedCapabilities:
+      $ref: ../shared/schemas/layer/OverlaySupportedCapabilities.yaml
+    Preferences:
+      $ref: ./components/schemas/organization/Preferences.yaml
+    PreferencesUpdateParams:
+      $ref: ./components/schemas/organization/PreferencesUpdateParams.yaml
+    ProposedCandidate:
+      $ref: ./components/schemas/itinerary/ProposedCandidate.yaml
+    ProposedSegment:
+      $ref: ./components/schemas/itinerary/ProposedSegment.yaml
+    ProposedWaypoint:
+      $ref: ./components/schemas/itinerary/ProposedWaypoint.yaml
+    RelationToUser:
+      $ref: ./components/schemas/common/RelationToUser.yaml
+    ResponseMetadataPostCollection:
+      $ref: ./components/schemas/collection/ResponseMetadataPostCollection.yaml
+    ResponseMetadataPostItinerary:
+      $ref: ./components/schemas/itinerary/ResponseMetadataPostItinerary.yaml
+    ResponseMetadataPostZone:
+      $ref: ./components/schemas/zone/ResponseMetadataPostZone.yaml
+    ResponseMetadataPatchCollection:
+      $ref: ./components/schemas/collection/ResponseMetadataPatchCollection.yaml
+    ResponseMetadataPatchItinerary:
+      $ref: ./components/schemas/itinerary/ResponseMetadataPatchItinerary.yaml
+    ResponseMetadataPatchZone:
+      $ref: ./components/schemas/zone/ResponseMetadataPatchZone.yaml
+    SegmentCreateParams:
+      $ref: ./components/schemas/itinerary/SegmentCreateParams.yaml
+    SegmentGroupCreateParams:
+      $ref: ./components/schemas/itinerary/SegmentGroupCreateParams.yaml
+    SegmentGroupUpdateParams:
+      $ref: ./components/schemas/itinerary/SegmentGroupUpdateParams.yaml
+    SegmentMode:
+      $ref: ./components/enums/itinerary/SegmentMode.yaml
+    SegmentConvertParams:
+      $ref: ./components/schemas/itinerary/SegmentConvertParams.yaml
+    SegmentSplitParams:
+      $ref: ./components/schemas/itinerary/SegmentSplitParams.yaml
+    SegmentUpdateParams:
+      $ref: ./components/schemas/itinerary/SegmentUpdateParams.yaml
+    Session:
+      $ref: ./components/schemas/apikey/Session.yaml
+    SessionCreateParams:
+      $ref: ./components/schemas/apikey/SessionCreateParams.yaml
+    SessionSurface:
+      $ref: ./components/enums/apikey/SessionSurface.yaml
+    SlopeInfo:
+      $ref: ./components/schemas/itinerary/SlopeInfo.yaml
+    SpeedInfo:
+      $ref: ./components/schemas/itinerary/SpeedInfo.yaml
+    SurfaceInfo:
+      $ref: ./components/schemas/itinerary/SurfaceInfo.yaml
+    SurfaceType:
+      $ref: ./components/enums/itinerary/SurfaceType.yaml
+    Terrain:
+      $ref: ../shared/schemas/layer/Terrain.yaml
+    TerrainTileSize:
+      $ref: ../shared/enums/layer/TerrainTileSize.yaml
+    TerrainVariant:
+      $ref: ../shared/enums/layer/TerrainVariant.yaml
+    TerrainVariantConfig:
+      $ref: ../shared/schemas/layer/TerrainVariantConfig.yaml
+    TerrainVariantAsStyle:
+      $ref: ../shared/schemas/layer/TerrainVariantAsStyle.yaml
+    TerrainVariantAsTiles:
+      $ref: ../shared/schemas/layer/TerrainVariantAsTiles.yaml
+    TerrainVariants:
+      $ref: ../shared/schemas/layer/TerrainVariants.yaml
+    Theme:
+      $ref: ./components/enums/common/Theme.yaml
+    TileLayer:
+      $ref: ../shared/schemas/layer/TileLayer.yaml
+    TileLayerType:
+      $ref: ../shared/enums/layer/TileLayerType.yaml
+    TileLegend:
+      $ref: ../shared/schemas/layer/TileLegend.yaml
+    TileLegendKind:
+      $ref: ../shared/enums/layer/TileLegendKind.yaml
+    TileLegendStep:
+      $ref: ../shared/schemas/layer/TileLegendStep.yaml
+    TileSource:
+      $ref: ../shared/schemas/layer/TileSource.yaml
+    TileSourceSize:
+      $ref: ../shared/enums/layer/TileSourceSize.yaml
+    TileSourceType:
+      $ref: ../shared/enums/layer/TileSourceType.yaml
+    TrailDifficultyInfo:
+      $ref: ./components/schemas/itinerary/TrailDifficultyInfo.yaml
+    TrailDifficultyType:
+      $ref: ./components/enums/itinerary/TrailDifficultyType.yaml
+    UnitLegend:
+      $ref: ../shared/enums/common/UnitLegend.yaml
+    UnitLength:
+      $ref: ./components/enums/common/UnitLength.yaml
+    UnitPace:
+      $ref: ./components/enums/common/UnitPace.yaml
+    UnitSlope:
+      $ref: ./components/enums/common/UnitSlope.yaml
+    UnitTemperature:
+      $ref: ./components/enums/common/UnitTemperature.yaml
+    WaypointAmenity:
+      $ref: ./components/enums/itinerary/WaypointAmenity.yaml
+    WaypointContact:
+      $ref: ./components/schemas/itinerary/WaypointContact.yaml
+    WaypointCreateParams:
+      $ref: ./components/schemas/itinerary/WaypointCreateParams.yaml
+    WaypointIcon:
+      $ref: ./components/enums/itinerary/WaypointIcon.yaml
+    WaypointLink:
+      $ref: ./components/schemas/itinerary/WaypointLink.yaml
+    WaypointMedia:
+      $ref: ./components/schemas/itinerary/WaypointMedia.yaml
+    WaypointMode:
+      $ref: ./components/enums/itinerary/WaypointMode.yaml
+    WaypointPhoto:
+      $ref: ./components/schemas/itinerary/WaypointPhoto.yaml
+    WaypointProperty:
+      $ref: ./components/schemas/itinerary/WaypointProperty.yaml
+    WaypointPropertyFormat:
+      $ref: ./components/enums/itinerary/WaypointPropertyFormat.yaml
+    WaypointTiming:
+      $ref: ./components/schemas/itinerary/WaypointTiming.yaml
+    ImportRecommendationReason:
+      $ref: ./components/enums/itinerary/ImportRecommendationReason.yaml
+    ImportWarning:
+      $ref: ./components/enums/itinerary/ImportWarning.yaml
+    WaypointUpdateParams:
+      $ref: ./components/schemas/itinerary/WaypointUpdateParams.yaml
+    WayTypeInfo:
+      $ref: ./components/schemas/itinerary/WayTypeInfo.yaml
+    WayType:
+      $ref: ./components/enums/itinerary/WayType.yaml
+
+# Two alternatives, not two requirements, and not two spellings of one. An entry
+# in this array is one complete way to authenticate, and the keys WITHIN an entry
+# are all required together, so the first entry is "a publishable key alone" and
+# the second is "a publishable key and a session token".
+#
+# They are two READ TIERS. The first is served the published snapshot and lists
+# public resources only; the second is served the key's own organization's
+# drafts and lists its private resources too, so a client that omits the session
+# gets a different answer rather than the same answer by a shorter route. Neither
+# reaches another organization's draft. A session naming nobody sits in the
+# second entry and reads as the first, whatever surface it was minted for: it is
+# what a read-only viewer, or a backend satisfying `require_session_token`, hands
+# an anonymous browser, so it is given the bare key's tier rather than its
+# organization's drafts. The tiers are
+# set out in full in info.description, and the SessionToken scheme says the same
+# thing where a reader of the security section will meet it.
+#
+# The rule an organization can turn on (`require_session_token`) narrows this
+# further: with it enabled the first alternative is refused outright. That makes
+# the second conditional on the ORGANIZATION as well as on what the caller wants
+# to read, which is why both are listed and neither is marked optional.
+#
+# Listing both is also what puts a session-token setter in the generated clients.
+# A declared scheme that no requirement mentions is a scheme an SDK has no reason
+# to emit.
+#
+# The `management` operations override this and drop the FIRST alternative,
+# and so does every `studio-embedded` operation: those are the places on either
+# surface where an operation-level `security` narrows rather than widens, and
+# the narrowing is the point. A publishable key is safe to ship in a browser for
+# what it reads alone, which is what its own scheme says about it. The
+# `management` scope reads and writes an organization's account: a third-party
+# provider secret goes in through it, and the setting that decides whether a
+# session token is required at all is changed through it. A `studio-embedded`
+# operation acts as a member, and the member is vouched for by the session
+# token `postSession` minted for that user, so the key that ships in a page
+# cannot write as anybody. A credential written to be public cannot be
+# sufficient on its own for any of them.
+#
+# The read-tier consequence follows from the same fact: with no bare-key
+# alternative those operations always run in the session tier, so they always
+# read the DRAFT. scripts/check-auth-consistency.mjs asks this of every
+# operation carrying the `management` or the `studio-embedded` scope, so the
+# next one is covered on the day it is authored rather than on the day someone
+# compares it with the others.
+security:
+- ApiKey: []
+- ApiKey: []
+  SessionToken: []
+
+# Tags group operations in the rendered reference. They do NOT decide the SDK
+# namespace (`x-sdk-namespace` does, per operation), so the two axes are free to
+# disagree where the reference and a client library want different groupings.
+# postSession is the case worth naming: it opens the reference under `Sessions`
+# because minting a token is the first thing a reader does, while the SDK files
+# it under `admin.sessions` because a secret key is its credential.
+#
+# Every tag an operation carries is declared here, and the order is reading
+# order rather than alphabetical: the credential first, then the catalogs a
+# client resolves slugs against, then the resources it edits, then the account
+# it bills. OpenAPI treats this array as optional metadata, so an operation
+# tagged with a name absent here still renders: it just renders last, which is
+# why the list is kept complete.
+tags:
+- name: Sessions
+  description: |-
+    Exchange a secret key for a short-lived session token, naming the
+    publishable key the session is bound to and, for a page that acts as a
+    member, the user it acts as. A session token is what a browser surface
+    authenticates with, and what decides whether a read is served the draft or
+    the published snapshot; the secret key that minted it never reaches the
+    page. There is no refresh operation: a session lives at most
+    five minutes and a client mints a fresh one.
+- name: Layers
+  description: |-
+    The layer catalog a map draws from: the terrain base maps, satellite among
+    them, the grouped overlays, the itinerary and zone layers, and the
+    elevation raster the terrains are shaded from, with the tile sources and
+    styling each one resolves to. Read this before rendering: it is what tells
+    a client which layers exist and how to register them.
+- name: Activities
+  description: |-
+    The activity catalog (hiking, ski touring, gravel and the rest) grouped by
+    category. Each activity declares what routing is available for it, which
+    is what decides whether a segment can be auto-routed or has to be drawn by
+    hand.
+- name: Itineraries
+  description: |-
+    Routes, end to end: create one, publish it, duplicate it, export it to GPX
+    or KML, and hand it out behind a share link. An itinerary owns its
+    segments and waypoints and carries the totals computed from them.
+- name: Segments
+  description: |-
+    The ordered legs a route is made of. A segment is routed along real trails
+    or drawn freehand, and the operations here are the ones that change the
+    shape of a route: insert, split, merge, reorder, and switch a leg between
+    routed and freehand.
+- name: Waypoints
+  description: |-
+    The named places along a route: a hut, a summit, a water point, a cut-off
+    time. Waypoints are ordered against the route rather than positioned
+    independently, so one that moves keeps its place in the sequence.
+- name: Zones
+  description: |-
+    Areas with something to say about them: an avalanche bulletin, a closure,
+    a permit boundary. A zone carries a severity level and an optional
+    validity window, which the zone tiles filter on when asked for an instant,
+    so a warning that has expired drops off such a map without anybody
+    deleting it. A zone is published as an itinerary is, and what is drawn
+    outside the organization is its last publication.
+- name: Collections
+  description: |-
+    Named groups of itineraries and zones, scoped to an organization. A
+    collection is how a set of routes is handed out together: to an embed, to a
+    share link, or to a client filtering by one id instead of many.
+- name: Collection Itineraries
+  description: |-
+    Which itineraries belong to a collection, and in what order.
+- name: Collection Zones
+  description: |-
+    Which zones belong to a collection.
+- name: Collaboration
+  description: |-
+    The live event stream for a resource being edited: who is present, what
+    they have selected, and what changed. It is what lets two people edit one
+    route without overwriting each other.
+- name: Agent
+  description: |-
+    Conversational route building. Start a run, stream its events, send it
+    further input, and record whether its answer was useful. The agent drives
+    the same operations a person would; it has no privileged surface of its
+    own.
+- name: AI
+  description: |-
+    The AI providers an organization can route agent runs through, and the
+    credentials it has configured for them. There is no default provider: an
+    organization with none configured cannot start a run, and `postAgentRun`
+    answers `409` with `AI_PROVIDER_NOT_CONFIGURED`. Every operation here needs
+    a session token beside the key.
+- name: Organizations
+  description: |-
+    An organization and its settings: the workspace itineraries, zones and
+    collections belong to. `getOrganization` takes a publishable key with the
+    `publishing` scope, or a share token, and `postOrganizationLookup` takes no
+    credential at all; every other operation here needs a session token beside
+    the key.
+- name: Users
+  description: |-
+    The user the session token names, under `/v1/me`: their membership of the
+    key's organization, the display preferences that follow the person into
+    every organization, and the invitations to the key's organization waiting
+    for their answer. No path names a user, so no request reads or answers for
+    anybody else. Every operation here needs a session token naming a user
+    beside the key.
+- name: Organization Members
+  description: |-
+    Who belongs to an organization, what each may do, and who is invited to
+    join it. An invitation is held by an email address until the person it
+    names accepts it under `/v1/me`, declines it, has it withdrawn, or lets it
+    expire, and holds a seat meanwhile. Only the owner grants, revokes or
+    removes `admin`, and only the owner hands ownership on, and only signed in
+    to Mountaya's web application: under a key these acts are a `403` whoever
+    the session names. Every operation here needs a session token beside the
+    key.
+- name: API Keys
+  description: |-
+    The publishable keys an organization issues: what each one is called,
+    which scopes it carries, and when it was last used. A publishable key is
+    meant to be seen, so its value is returned in full on every read. Every
+    operation here needs a session token beside the key.
+- name: Usage
+  description: |-
+    What an organization has used, a day at a time, on the Tile API and the
+    Data API. The figures are split by status class as well as by resource, so
+    the volume that counts toward an allowance or an invoice and the
+    availability are read from the same payload.
+    Every operation here needs a session token beside the key.
+- name: Billing
+  description: |-
+    The account behind the maps: what can be bought, what the organization
+    holds, the card it is charged on, and the invoices it has been sent. Every
+    operation here needs a session token beside the key.
+paths:
+  /v1/activities:
+    $ref: ./paths/v1/activity/activities.yaml
+  /v1/layers:
+    $ref: ./paths/v1/layer/layers.yaml
+
+  /v1/agent/runs:
+    $ref: ./paths/v1/agent/agent_runs.yaml
+  /v1/agent/runs/{run_id}/input:
+    $ref: ./paths/v1/agent/agent_runs_run_id_input.yaml
+  /v1/agent/runs/{run_id}/events:
+    $ref: ./paths/v1/agent/agent_runs_run_id_events.yaml
+  /v1/agent/runs/{run_id}/feedback:
+    $ref: ./paths/v1/agent/agent_runs_run_id_feedback.yaml
+
+  /v1/ai-providers:
+    $ref: ./paths/v1/aiconfig/ai_providers.yaml
+
+  /v1/itineraries:
+    $ref: ./paths/v1/itinerary/itineraries.yaml
+  /v1/itineraries/preview:
+    $ref: ./paths/v1/itinerary/itineraries_preview.yaml
+  /v1/itineraries/import:
+    $ref: ./paths/v1/itinerary/itineraries_import.yaml
+  /v1/itineraries/{itinerary_id}:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id.yaml
+  /v1/itineraries/{itinerary_id}/segments:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segments.yaml
+  /v1/itineraries/{itinerary_id}/segments/{segment_id}:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segments_segment_id.yaml
+  /v1/itineraries/{itinerary_id}/segments/{segment_id}/merge:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segments_segment_id_merge.yaml
+  /v1/itineraries/{itinerary_id}/segments/{segment_id}/convert:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segments_segment_id_convert.yaml
+  /v1/itineraries/{itinerary_id}/segments/{segment_id}/split:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segments_segment_id_split.yaml
+  /v1/itineraries/{itinerary_id}/segment-groups:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segment_groups.yaml
+  /v1/itineraries/{itinerary_id}/segment-groups/{group_id}:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_segment_groups_group_id.yaml
+  /v1/itineraries/{itinerary_id}/waypoints:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_waypoints.yaml
+  /v1/itineraries/{itinerary_id}/waypoints/{waypoint_id}:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_waypoints_waypoint_id.yaml
+  /v1/itineraries/{itinerary_id}/duplicate:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_duplicate.yaml
+  /v1/itineraries/{itinerary_id}/publication:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_publication.yaml
+  /v1/itineraries/{itinerary_id}/export:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_export.yaml
+  /v1/itineraries/{itinerary_id}/pace:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_pace.yaml
+  /v1/itineraries/{itinerary_id}/share-link:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_share_link.yaml
+  /v1/itineraries/{itinerary_id}/share-link/rotate:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_share_link_rotate.yaml
+  /v1/itineraries/{itinerary_id}/events:
+    $ref: ./paths/v1/collab/itineraries_itinerary_id_events.yaml
+  /v1/itineraries/{itinerary_id}/collab:
+    $ref: ./paths/v1/collab/itineraries_itinerary_id_collab.yaml
+
+  /v1/zones:
+    $ref: ./paths/v1/zone/zones.yaml
+  /v1/zones/{zone_id}:
+    $ref: ./paths/v1/zone/zones_zone_id.yaml
+  /v1/zones/{zone_id}/publication:
+    $ref: ./paths/v1/zone/zones_zone_id_publication.yaml
+  /v1/zones/{zone_id}/events:
+    $ref: ./paths/v1/collab/zones_zone_id_events.yaml
+  /v1/zones/{zone_id}/collab:
+    $ref: ./paths/v1/collab/zones_zone_id_collab.yaml
+
+  /v1/collections:
+    $ref: ./paths/v1/collection/collections.yaml
+  /v1/collections/{collection_id}:
+    $ref: ./paths/v1/collection/collections_collection_id.yaml
+  /v1/collections/{collection_id}/itineraries:
+    $ref: ./paths/v1/collection/collections_collection_id_itineraries.yaml
+  /v1/collections/{collection_id}/itineraries/{itinerary_id}:
+    $ref: ./paths/v1/collection/collections_collection_id_itineraries_itinerary_id.yaml
+  /v1/collections/{collection_id}/zones:
+    $ref: ./paths/v1/collection/collections_collection_id_zones.yaml
+  /v1/collections/{collection_id}/zones/{zone_id}:
+    $ref: ./paths/v1/collection/collections_collection_id_zones_zone_id.yaml
+  /v1/collections/{collection_id}/share-link:
+    $ref: ./paths/v1/collection/collections_collection_id_share_link.yaml
+  /v1/collections/{collection_id}/share-link/rotate:
+    $ref: ./paths/v1/collection/collections_collection_id_share_link_rotate.yaml
+
+  /v1/organizations:
+    $ref: ./paths/v1/organization/organizations.yaml
+  /v1/organizations/lookup:
+    $ref: ./paths/v1/organization/organizations_lookup.yaml
+  /v1/organizations/{organization_id}:
+    $ref: ./paths/v1/organization/organizations_organization_id.yaml
+  /v1/organizations/{organization_id}/settings:
+    $ref: ./paths/v1/organization/organizations_organization_id_settings.yaml
+  /v1/organizations/{organization_id}/members:
+    $ref: ./paths/v1/organization/organizations_organization_id_members.yaml
+  /v1/organizations/{organization_id}/members/{user_id}:
+    $ref: ./paths/v1/organization/organizations_organization_id_members_user_id.yaml
+  /v1/organizations/{organization_id}/invitations:
+    $ref: ./paths/v1/organization/organizations_organization_id_invitations.yaml
+  /v1/organizations/{organization_id}/invitations/{invitation_id}:
+    $ref: ./paths/v1/organization/organizations_organization_id_invitations_invitation_id.yaml
+  /v1/organizations/{organization_id}/events:
+    $ref: ./paths/v1/collab/organizations_organization_id_events.yaml
+
+  # The user the session token names, which is who every operation here acts as
+  # and answers about. There is no user identifier in these paths: the session
+  # decides, so no request can name somebody else.
+  /v1/me/organizations:
+    $ref: ./paths/v1/organization/me_organizations.yaml
+  /v1/me/preferences:
+    $ref: ./paths/v1/organization/me_preferences.yaml
+  /v1/me/invitations:
+    $ref: ./paths/v1/organization/me_invitations.yaml
+  /v1/me/invitations/{invitation_id}:
+    $ref: ./paths/v1/organization/me_invitations_invitation_id.yaml
+  /v1/me/invitations/{invitation_id}/accept:
+    $ref: ./paths/v1/organization/me_invitations_invitation_id_accept.yaml
+
+  /v1/organizations/{organization_id}/ai-provider-config:
+    $ref: ./paths/v1/aiconfig/organizations_organization_id_ai_provider_config.yaml
+
+  /v1/organizations/{organization_id}/publishable-keys:
+    $ref: ./paths/v1/apikey/organizations_organization_id_publishable_keys.yaml
+  /v1/organizations/{organization_id}/publishable-keys/{key_id}:
+    $ref: ./paths/v1/apikey/organizations_organization_id_publishable_keys_key_id.yaml
+
+  /v1/organizations/{organization_id}/usage/tiles:
+    $ref: ./paths/v1/usage/organizations_organization_id_usage_tiles.yaml
+  /v1/organizations/{organization_id}/usage/data:
+    $ref: ./paths/v1/usage/organizations_organization_id_usage_data.yaml
+
+  # The catalog is the same for every organization, so it hangs off /v1/billing
+  # rather than under an organization. Everything else here acts on one
+  # organization's account and is reached under its own id.
+  /v1/billing/products:
+    $ref: ./paths/v1/billing/billing_products.yaml
+  /v1/organizations/{organization_id}/billing/provision:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_provision.yaml
+  /v1/organizations/{organization_id}/billing/subscription:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_subscription.yaml
+  /v1/organizations/{organization_id}/billing/info:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_info.yaml
+  /v1/organizations/{organization_id}/billing/invoices:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_invoices.yaml
+  /v1/organizations/{organization_id}/billing/payment-methods:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_payment_methods.yaml
+  /v1/organizations/{organization_id}/billing/payment-methods/setup:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_payment_methods_setup.yaml
+  /v1/organizations/{organization_id}/billing/payment-methods/{payment_method_id}:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_payment_methods_payment_method_id.yaml
+  /v1/organizations/{organization_id}/billing/payment-methods/{payment_method_id}/set-default:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_payment_methods_payment_method_id_set_default.yaml
+  /v1/organizations/{organization_id}/billing/promotion-codes/{code}:
+    $ref: ./paths/v1/billing/organizations_organization_id_billing_promotion_codes_code.yaml
+
+  /v1/sessions:
+    $ref: ./paths/v1/apikey/sessions.yaml

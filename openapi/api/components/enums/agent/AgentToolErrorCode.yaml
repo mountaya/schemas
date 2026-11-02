@@ -1,0 +1,67 @@
+description: |-
+  Machine-readable failure code the browser's tool bus emits alongside `error`
+  when a client tool did not succeed. It lets the model branch on the KIND of
+  failure without parsing a human-readable message, which is what makes a
+  recovery hint actionable.
+
+  This is the closed client-tool vocabulary: a client tool reports a failure
+  using one of these codes and no other.
+type: string
+enum:
+- canceled
+- capability-denied
+- collab-locked
+- confirmation-denied
+- confirmation-timeout
+- conflict
+- draft-open
+- edit-in-progress
+- forbidden
+- internal
+- invalid-input
+- limit-reached
+- not-found
+- rate-limited
+- timeout
+- unavailable
+- unknown-tool
+- upgrade-required
+x-enum-varnames:
+- AgentToolErrorCodeCanceled
+- AgentToolErrorCodeCapabilityDenied
+- AgentToolErrorCodeCollabLocked
+- AgentToolErrorCodeConfirmationDenied
+- AgentToolErrorCodeConfirmationTimeout
+- AgentToolErrorCodeConflict
+- AgentToolErrorCodeDraftOpen
+- AgentToolErrorCodeEditInProgress
+- AgentToolErrorCodeForbidden
+- AgentToolErrorCodeInternal
+- AgentToolErrorCodeInvalidInput
+- AgentToolErrorCodeLimitReached
+- AgentToolErrorCodeNotFound
+- AgentToolErrorCodeRateLimited
+- AgentToolErrorCodeTimeout
+- AgentToolErrorCodeUnavailable
+- AgentToolErrorCodeUnknownTool
+- AgentToolErrorCodeUpgradeRequired
+x-enum-descriptions:
+- "The person the tool works for stopped it before it finished, such as a recording they canceled. Nothing failed, so the call is not repeated unless they ask again."
+- The caller's capability set does not grant this tool, so it was never dispatched.
+- Another collaborator holds the lock on the entity this tool would change.
+- The user was asked to confirm a destructive action and declined.
+- "The user was asked to confirm a destructive action and the window elapsed with no answer. Distinct from `confirmation-denied`: nobody refused, so re-asking is reasonable where re-asking after a refusal is not."
+- The change conflicts with the resource's current state.
+- "A verb that only applies to a persisted itinerary was asked for while an import or suggestion draft owns the editor. Distinct from `edit-in-progress`, which is a geometry session being armed: this one says the thing on screen is a proposal, and a proposal has nothing to publish, copy, or re-shape server-side."
+- An edit is already in progress on this surface and must be settled first.
+- The caller may not act on this resource.
+- The tool failed for a reason with no more specific code; the message carries no internal detail.
+- The arguments did not satisfy the tool's schema; the error restates the accepted shape.
+- "A ceiling of the account or of the organization's agreement was reached, such as the itineraries a personal space keeps, the seats, published itineraries or published zones an agreement allows, or a spent daily bound or monthly allowance more than a minute from lifting, which happens when the next day or calendar month begins in UTC, at the instant the error states. Nothing sent again changes a ceiling, so the call is not retried."
+- The named resource does not exist or is not visible to the caller.
+- "The caller exceeded its per-minute limit on requests, which lifts within the minute, so the call may be retried shortly. A spent monthly allowance is `limit-reached`, except in the last minute of a month, when it too lifts within the minute and is this."
+- "The request outlived the budget its route runs under and was abandoned. Distinct from `rate-limited`: nothing is throttling the caller, so retrying the same call unchanged fails the same way. The work itself has to get smaller."
+- "What the tool needs is not available where it runs, such as a position the device does not give. Distinct from `internal`: nothing broke, and the same call fails the same way until the device or the page offers it, so the model says so rather than retrying."
+- No tool is registered under the name the model used.
+- "The caller's organization does not hold what the call needs, a product its agreement does not grant or, for the Data API, a payment method on file. Every `402` that is not a ceiling is this."
+example: not-found

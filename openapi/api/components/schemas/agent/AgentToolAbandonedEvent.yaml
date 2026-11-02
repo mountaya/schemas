@@ -1,0 +1,35 @@
+description: |-
+  Stream event reporting that an outstanding call was given up on and the run
+  moved on without its answer: a client tool whose result did not arrive, or a
+  destructive server tool whose confirmation got no decision, each within two
+  minutes. The caller clears any pending UI for the call. It is not terminal:
+  the run continues with a synthesized failure in place of the missing answer.
+  For a confirmation, the tool did not run, and a `tool-result` carrying that
+  failure follows for the same tool call id.
+type: object
+required:
+- type
+- tool_call_id
+properties:
+  type:
+    description: |-
+      Always `tool-abandoned` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type an agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  tool_call_id:
+    description: |-
+      The provider's tool-call id that was abandoned.
+    type: string
+  reason:
+    description: |-
+      Why this ONE tool call was given up on. It is a per-call vocabulary rather
+      than a terminal one: the run carries on, and its own ending is reported by
+      `AgentDoneEvent`.
+    allOf:
+    - $ref: ../../enums/agent/AgentToolAbandonedReason.yaml
+example:
+  type: tool-abandoned
+  tool_call_id: call_7f2a9c
+  reason: timeout

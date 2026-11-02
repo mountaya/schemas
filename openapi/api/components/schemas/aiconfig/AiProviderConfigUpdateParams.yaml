@@ -1,0 +1,60 @@
+description: |-
+  A change to an organization's AI provider configuration, merged into what is
+  stored: a field left out keeps its value. The provider is not among the
+  fields: delete the configuration and create one to switch providers. Only
+  owners and admins may submit it.
+type: object
+additionalProperties: false
+properties:
+  model:
+    description: |-
+      The model id to use, one of the provider's models in the catalog
+      `getAiProviders` returns. Optional and not nullable: omit it to keep the
+      current model.
+    type: string
+    minLength: 1
+    maxLength: 200
+  base_url:
+    description: |-
+      A provider API base URL override, held to the rules
+      `AiProviderConfigCreateParams` states for it. Omit it to keep the
+      current one, and send null to clear it, which routes completions to the
+      provider's default endpoint again.
+
+      Requests to this endpoint carry the stored credential, so moving them to
+      a new host is a change only someone holding that credential may make: a
+      URL other than the one stored must come with `credential` in the same
+      request, and without it the update is a `400` with one entry at
+      `["credential"]` and nothing is changed. Null, which sends completions
+      back to the provider's own endpoint, and the URL already stored need no
+      credential.
+    type:
+    - string
+    - "null"
+    format: uri
+    pattern: '^https://'
+    maxLength: 253
+  credential:
+    description: |-
+      A new provider credential, which REPLACES the stored one whole: every
+      field the catalog names for the configured provider is sent, each
+      non-empty, as on a create. Optional and not nullable: omit it to keep
+      the stored credential, so the model can be changed without sending the
+      key again. A `base_url` changed to a new URL is the exception, and
+      requires it. Write-only: never returned by any operation.
+
+      At most eight fields, each named in snake_case and holding at most 4096
+      characters.
+    type: object
+    writeOnly: true
+    maxProperties: 8
+    x-max-bytes: 40960
+    propertyNames:
+      type: string
+      pattern: ^[a-z][a-z0-9_]{0,63}$
+    additionalProperties:
+      type: string
+      minLength: 1
+      maxLength: 4096
+example:
+  model: claude-opus-5

@@ -1,0 +1,164 @@
+{
+  "capability": "geo.profile.pace-clock",
+  "description": "A pace in decimal minutes, as the m:ss clock a reader reads it in and the m.ss number a clock-separated numeric input carries. `format` rounds the pace to whole seconds before it splits it, so a remainder never reads 60, never caps the minutes, and answers the empty string for a pace that is no positive number or that rounds to no second. `parse` reads `m:ss` with two-digit seconds under 60, or a bare positive number of minutes with a dot or a comma decimal, after trimming white space, and answers null for anything else or for no time at all. `toClockNumber` encodes the rounded seconds as hundredths, minutes plus seconds over 100, null where `format` states nothing. `fromClockNumber` decodes it, its hundredths read as seconds that carry into the minutes past 59, null for a number that is no positive number. Each case's name opens with the operation it asks for.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "format-a-pace",
+      "input": {
+        "minutes": 13.333333333333334
+      },
+      "expect": "13:20"
+    },
+    {
+      "name": "format-rounds-the-whole-seconds-before-it-splits",
+      "input": {
+        "minutes": 13.999
+      },
+      "expect": "14:00"
+    },
+    {
+      "name": "format-minutes-past-the-hour",
+      "input": {
+        "minutes": 60
+      },
+      "expect": "60:00"
+    },
+    {
+      "name": "format-under-half-a-second",
+      "input": {
+        "minutes": 0.005
+      },
+      "expect": ""
+    },
+    {
+      "name": "format-no-pace",
+      "input": {
+        "minutes": 0
+      },
+      "expect": ""
+    },
+    {
+      "name": "format-a-negative",
+      "input": {
+        "minutes": -4
+      },
+      "expect": ""
+    },
+    {
+      "name": "parse-a-clock",
+      "input": {
+        "text": "13:20"
+      },
+      "expect": 13.333333333333334
+    },
+    {
+      "name": "parse-one-digit-minutes",
+      "input": {
+        "text": "4:05"
+      },
+      "expect": 4.083333333333333
+    },
+    {
+      "name": "parse-bare-minutes",
+      "input": {
+        "text": "13"
+      },
+      "expect": 13
+    },
+    {
+      "name": "parse-a-comma-decimal",
+      "input": {
+        "text": "6,5"
+      },
+      "expect": 6.5
+    },
+    {
+      "name": "parse-one-digit-seconds-is-ambiguous",
+      "input": {
+        "text": "13:5"
+      },
+      "expect": null
+    },
+    {
+      "name": "parse-sixty-seconds",
+      "input": {
+        "text": "13:60"
+      },
+      "expect": null
+    },
+    {
+      "name": "parse-three-fields",
+      "input": {
+        "text": "1:02:03"
+      },
+      "expect": null
+    },
+    {
+      "name": "parse-a-zero-clock",
+      "input": {
+        "text": "0:00"
+      },
+      "expect": null
+    },
+    {
+      "name": "parse-text",
+      "input": {
+        "text": "fast"
+      },
+      "expect": null
+    },
+    {
+      "name": "parse-surrounding-white-space",
+      "input": {
+        "text": "  7:45 "
+      },
+      "expect": 7.75
+    },
+    {
+      "name": "to-clock-number-a-pace",
+      "input": {
+        "minutes": 13.333333333333334
+      },
+      "expect": 13.2
+    },
+    {
+      "name": "to-clock-number-carries-a-rounded-minute",
+      "input": {
+        "minutes": 13.999
+      },
+      "expect": 14
+    },
+    {
+      "name": "to-clock-number-no-pace",
+      "input": {
+        "minutes": 0
+      },
+      "expect": null
+    },
+    {
+      "name": "from-clock-number-a-clock",
+      "input": {
+        "value": 13.2
+      },
+      "expect": 13.333333333333334
+    },
+    {
+      "name": "from-clock-number-sixty-seconds-carry",
+      "input": {
+        "value": 13.6
+      },
+      "expect": 14
+    },
+    {
+      "name": "from-clock-number-no-pace",
+      "input": {
+        "value": 0
+      },
+      "expect": null
+    }
+  ]
+}

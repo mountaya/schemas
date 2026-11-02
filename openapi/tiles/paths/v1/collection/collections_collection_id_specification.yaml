@@ -1,0 +1,412 @@
+get:
+  operationId: getCollectionSpecification
+  x-idempotent: true
+  x-pkey-scope: tiles
+  x-acting-user: none
+  x-timeout-ms: 30000
+  tags:
+  - Collections
+  summary: Retrieve the tile specification for a collection.
+  description: |-
+    Returns the tile specification (sources and layers) for rendering a
+    collection on a MapLibre GL map. The response includes tile URLs, layer
+    configuration, paint properties, and zoom range constraints needed to add
+    the collection as a vector source.
+
+    Collection tiles carry zone and itinerary layers. Zone layers are painted by
+    zone level (info, warning, danger, resolved); itinerary layers take their
+    color per feature, and a feature that carries none falls back to a fixed
+    default color, the last argument of the `coalesce` in the layer's `paint`.
+
+    The declared layers are narrowed by the resolved `with_zones` and
+    `with_itineraries` toggles, whatever the credential, and on a
+    publishable-key request those toggles are clamped to the organization's
+    safety rules, so the specification never declares a layer the toggles
+    switch off. They are not narrowed by what the credential may see: the tile
+    draws only the members this credential could list, so the zone layer
+    declared to a publishable key without a session token naming a member
+    draws the collection's published public zones alone, and every layer of
+    another organization's collection stays empty.
+
+    The answer also carries `bbox`, the extent of the itineraries the tiles
+    draw for this same credential, the same `surface` and the same
+    `with_itineraries`, so an embed opens on the whole collection: fit the
+    map's camera to it once the sources are registered. Zones do not count
+    toward it, it is not clipped to the organization's geographic boundaries,
+    and it is null when the tiles draw no itinerary. Ask for the
+    specification with the `surface` the tiles are asked for with, so the
+    two agree.
+
+    A publishable key needs the `tiles` scope, or `publishing` on a request from
+    a page on Mountaya's own domain. A share token carries its own authority and
+    needs none.
+  x-codeSamples:
+  - lang: js
+    label: Using specification
+    source: |
+      // A publishable key with the `tiles` scope opens every request below. The
+      // specification is fetched with a header; the tile URLs it returns carry no
+      // credential, and a map library fetches them itself and cannot set one, so
+      // the key rides the query string there.
+      const KEY = "pk_...";
+
+      const response = await fetch(
+        "https://tiles.mountaya.com/v1/collections/0e9788ba-f680-4a74-8354-e7b7fe5ee061/specification",
+        { headers: { "X-API-Key": KEY } }
+      );
+      const body = await response.json();
+
+      for (const source of body.data.sources) {
+        map.addSource(source.id, {
+          "attribution": source.attribution,
+          "type": source.type,
+          "tileSize": source.size,
+          "tiles": source.tiles.map((url) => `${url}${url.includes("?") ? "&" : "?"}publishable_key=${KEY}`),
+        });
+
+        for (const layer of source.layers) {
+          map.addLayer({
+            "id": layer.id,
+            "type": layer.type,
+            "source": layer.source,
+            "source-layer": layer.source_layer,
+            "layout": layer.layout ?? {},
+            "paint": layer.paint ?? {},
+            ...(layer.filter ? { "filter": layer.filter } : {}),
+            "minzoom": layer.zoom_min,
+            "maxzoom": layer.zoom_max,
+          });
+        }
+      }
+
+      // Open on the whole collection. `bbox` spans every itinerary the tiles
+      // draw, and is null when they draw none: the camera then stays put.
+      if (body.data.bbox) {
+        map.fitBounds(body.data.bbox, { padding: 48, duration: 0 });
+      }
+  - lang: curl
+    label: Fetch it directly
+    source: |
+      # The specification is JSON in the usual envelope: register everything under
+      # .data.sources, then the layers inside each source.
+      curl -s "https://tiles.mountaya.com/v1/collections/3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13/specification" \
+        -H "X-API-Key: pk_..." | jq '.data.sources[] | {id, type, tiles, zoom_min, zoom_max}'
+
+  # An API key identifies an account, a share token identifies one resource.
+  # The specification is what a client registers before it can request a tile, so it
+  # travels with getCollectionTile: a COLLECTION token reaches both, an itinerary
+  # token neither.
+  #
+  # Three credentials open this operation, and they are alternatives rather than
+  # a pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot is drawn.
+  # A session naming nobody is in that entry and still draws as the key alone
+  # does.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+
+  responses:
+    "200":
+      description: |-
+        Tile specification: the sources and render-layers to register before the
+        map starts fetching this resource's `{z}/{x}/{y}` tiles, and `bbox`, the
+        extent of the itineraries they draw, to fit the camera to.
+      headers:
+        Cache-Control:
+          description: |-
+            `private`, on every response: a collection has no published
+            snapshot, and what its tiles draw follows the credential. Every
+            response that carries it also carries `Vary` naming `Origin`,
+            `X-API-Key`, `X-Session-Token` and `X-Share-Token`, so a shared
+            cache never hands one credential's answer to another.
+          required: false
+          schema:
+            type: string
+        RateLimit-Policy:
+          $ref: ../../../index.yaml#/components/headers/RateLimitPolicy
+        RateLimit:
+          $ref: ../../../index.yaml#/components/headers/RateLimit
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../../shared/schemas/layer/TileSpecification.yaml
+              required:
+              - data
+          example:
+            data:
+              bbox:
+              - 6.8634
+              - 45.8326
+              - 7.0442
+              - 45.9237
+              sources:
+              - attribution: <a href="https://mountaya.com/" target="_blank">&copy; Mountaya</a>
+                id: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+                zoom_min: 5
+                zoom_max: 18
+                type: vector
+                tiles:
+                - https://tiles.mountaya.com/v1/collections/0e9788ba-f680-4a74-8354-e7b7fe5ee061/{z}/{x}/{y}
+                layers:
+                - id: zones/0e9788ba-f680-4a74-8354-e7b7fe5ee061/fills
+                  layout: null
+                  key: ""
+                  type: fill
+                  source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+                  source_layer: fills
+                  zoom_min: 5
+                  zoom_max: 18
+                  paint:
+                    fill-color:
+                    - match
+                    - - get
+                      - level
+                    - info
+                    - "#1c7ed6"
+                    - warning
+                    - "#f59f00"
+                    - danger
+                    - "#f03e3e"
+                    - resolved
+                    - "#37b24d"
+                    - "#1c7ed6"
+                    fill-opacity: 0.3
+                - id: itineraries/0e9788ba-f680-4a74-8354-e7b7fe5ee061/lines-casing
+                  key: ""
+                  type: line
+                  source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+                  source_layer: itinerary_lines
+                  zoom_min: 5
+                  zoom_max: 18
+                  layout:
+                    line-cap: round
+                    line-join: round
+                  paint:
+                    line-color: "#ffffff"
+                    line-opacity: 0.9
+                    line-width:
+                    - interpolate
+                    - - linear
+                    - - zoom
+                    - 7
+                    - 4
+                    - 10
+                    - 4
+                    - 13
+                    - 5
+                    - 16
+                    - 7
+                - id: itineraries/0e9788ba-f680-4a74-8354-e7b7fe5ee061/lines
+                  key: ""
+                  type: line
+                  source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+                  source_layer: itinerary_lines
+                  zoom_min: 5
+                  zoom_max: 18
+                  filter:
+                  - "!="
+                  - - get
+                    - dashed
+                  - true
+                  layout:
+                    line-cap: round
+                    line-join: round
+                  paint:
+                    line-color:
+                    - coalesce
+                    - - get
+                      - color
+                    - "#1c7ed6"
+                    line-width:
+                    - interpolate
+                    - - linear
+                    - - zoom
+                    - 7
+                    - 2
+                    - 10
+                    - 2
+                    - 13
+                    - 3
+                    - 16
+                    - 5
+                - id: itineraries/0e9788ba-f680-4a74-8354-e7b7fe5ee061/lines-dashed
+                  key: ""
+                  type: line
+                  source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+                  source_layer: itinerary_lines
+                  zoom_min: 5
+                  zoom_max: 18
+                  filter:
+                  - "=="
+                  - - get
+                    - dashed
+                  - true
+                  layout:
+                    line-cap: round
+                    line-join: round
+                  paint:
+                    line-color:
+                    - coalesce
+                    - - get
+                      - color
+                    - "#1c7ed6"
+                    line-dasharray:
+                    - 2
+                    - 2
+                    line-width:
+                    - interpolate
+                    - - linear
+                    - - zoom
+                    - 7
+                    - 2
+                    - 10
+                    - 2
+                    - 13
+                    - 3
+                    - 16
+                    - 5
+                - id: itineraries/0e9788ba-f680-4a74-8354-e7b7fe5ee061/points
+                  paint: null
+                  key: ""
+                  type: symbol
+                  source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+                  source_layer: itinerary_points
+                  zoom_min: 9
+                  zoom_max: 18
+                  layout:
+                    icon-allow-overlap: true
+                    icon-anchor: center
+                    icon-image:
+                    - concat
+                    - section-icon-
+                    - - coalesce
+                      - - get
+                        - icon
+                      - map-pin
+                    - "-"
+                    - - downcase
+                      - - slice
+                        - - coalesce
+                          - - get
+                            - color
+                          - "#3b82f6"
+                        - 1
+                    icon-size: 0.7
+    "400":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    "401":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    "402":
+      description: |-
+        A publishable-key request from an organization whose entitlements do not
+        grant the capability the request needs: `tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain. Both are granted by the
+        organization's agreement with Mountaya, so this clears when the
+        agreement changes rather than when the request does. No tile and no
+        specification is served for it. The capability is checked before the
+        key's scope, so a key that lacks the scope as well is answered this
+        rather than a `403`. It is not a permissions failure and does not
+        clear by changing the request. A share-token request is never answered
+        with this status: a share link is never refused for a capability.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    "403":
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the scope the request needs (`tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain), or the request's page is
+        not an allowed one: under a key, one outside the organization's allowed
+        domains, and under a share token, any page not on Mountaya's own domain.
+        A share token used outside its grant is not refused here: it is a `404`,
+        exactly as a resource that does not exist is.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "405":
+      description: |-
+        The path takes `GET`, `HEAD`, which answers the headers a `GET` would
+        with no body, and `OPTIONS` as a CORS preflight, and nothing else.
+        Every route on this surface reads, so a write method is refused before
+        the credential is even looked at, which is why this answers ahead of
+        `401`. The `Allow` response header names the methods the path does
+        take.
+      headers:
+        Allow:
+          $ref: ../../../index.yaml#/components/headers/Allow
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+    "429":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+    "404":
+      description: |-
+        No collection with that identifier is reachable: either none exists, or
+        this credential does not reach it. The two answer alike, so this status
+        cannot be used to learn which collection ids exist.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    "500":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    "504":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/CollectionIdPath
+- $ref: ../../../index.yaml#/components/parameters/SurfaceQuery
+- name: with_zones
+  in: query
+  required: false
+  description: |-
+    Whether the collection's zones are part of the answer. On this route that
+    is the zone layers the specification declares.
+
+    It declares no `default`, and that is deliberate rather than an omission:
+    the value when the parameter is absent is the organization's own default for
+    this layer, clamped to its safety rules for a publishable-key caller, so
+    there is no one figure this document could publish. For a request from
+    Mountaya's web application, which names no organization of its own, that
+    organization is Mountaya's own, and its default is not clamped. Sending it
+    explicitly is the way to decide it per request, within the rule: on a
+    publishable-key request an explicit `true` is still capped by the
+    organization's safety rule.
+  example: true
+  schema:
+    type: boolean
+- name: with_itineraries
+  in: query
+  required: false
+  description: |-
+    Whether the collection's itineraries are part of the answer. On this route
+    that is the itinerary layers the specification declares, `itinerary_lines`
+    and `itinerary_points`.
+
+    It declares no `default`, and that is deliberate rather than an omission:
+    the value when the parameter is absent is the organization's own default for
+    this layer, clamped to its safety rules for a publishable-key caller, so
+    there is no one figure this document could publish. For a request from
+    Mountaya's web application, which names no organization of its own, that
+    organization is Mountaya's own, and its default is not clamped. Sending it
+    explicitly is the way to decide it per request, within the rule: on a
+    publishable-key request an explicit `true` is still capped by the
+    organization's safety rule.
+  example: true
+  schema:
+    type: boolean
+- $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

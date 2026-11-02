@@ -1,0 +1,66 @@
+description: |-
+  The discount on a subscription. It is read from the subscription itself rather
+  than remembered from the moment the code was given, so a client shows the
+  active discount on every visit and not only on the one where the code was
+  entered. It says how long the discount lasts and, when it stops, when, so a
+  client never presents a discount that is about to lapse as a lasting one.
+  Absent from a subscription carrying no discount.
+type: object
+required:
+- duration
+- ends_at
+- label
+properties:
+  duration:
+    description: |-
+      How long the discount lasts: `once`, `repeating` or `forever`, the same
+      vocabulary the promotion-code preview answers, so a client describes
+      the running discount the way it described the code. A word rather than
+      a number, unlike the `duration` on a segment or a directions step,
+      which is a count of seconds. The vocabulary is the payment provider's,
+      so it is declared as a string rather than as an enum this contract
+      would have to bump a tag to widen.
+    type: string
+  ends_at:
+    description: |-
+      When the discount stops applying, for a `repeating` discount: invoices
+      issued after it carry no discount. Null for a `forever` discount, which
+      never ends, and for a `once` discount, which applies to a single
+      invoice and has no date of its own.
+    type:
+    - string
+    - "null"
+    format: date-time
+  label:
+    # Unbounded, unlike the labels a caller authors: the text comes back from
+    # the payment provider and this contract does not get to set its ceiling.
+    description: |-
+      How to name the discount to the payer, never empty: the discount's own
+      name, else the promotion code it was applied with, else, for an unnamed
+      discount applied without a code, the discount's identifier at the
+      payment provider.
+    type: string
+  percent_off:
+    description: |-
+      The discount as a percentage, so 20 is twenty percent off. Present only
+      when the discount is proportional, in which case `amount_off` is absent.
+    type: number
+    format: double
+    minimum: 0
+    maximum: 100
+  amount_off:
+    description: |-
+      The discount as a fixed sum, in the currency's minor unit. Present only
+      when the discount is a fixed sum, in which case `percent_off` is absent.
+    type: integer
+    format: int64
+  currency:
+    description: |-
+      The ISO 4217 code `amount_off` is denominated in. Present only alongside
+      `amount_off`.
+    type: string
+example:
+  label: Early guide, 20% off
+  percent_off: 20
+  duration: repeating
+  ends_at: '2026-12-01T00:00:00Z'

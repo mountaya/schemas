@@ -1,0 +1,91 @@
+description: |-
+  Parameters for duplicating an itinerary into the key's organization,
+  optionally keeping only part of its content. Omitting both `segment_ids` and
+  `waypoint_ids` copies the itinerary whole, however many segments and
+  waypoints it holds; the lists are for a partial copy.
+
+  Duplication is a pure copy: the selected segments keep their stored geometry
+  and metrics verbatim and are never re-routed, so the copy is byte-identical to
+  what the source shows. The copy is always private, never carries the source's
+  share link, and starts unpublished.
+type: object
+additionalProperties: false
+required:
+- name
+properties:
+  name:
+    description: |-
+      Display name of the new itinerary, 2 to 30 characters as sent. Leading
+      and trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters. Refused with a `409` when another itinerary in the
+      organization already carries it.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization that will own the copy. It must be the
+      key's organization; omitted, it is that organization, whichever
+      organization the source itinerary belongs to.
+    type: string
+    format: uuid
+  segment_ids:
+    description: |-
+      Identifiers of the source segments to copy, for a partial copy. Optional
+      and not nullable: omit it to copy every segment of the source's chain,
+      however many it holds, read from the source as the `surface` parameter
+      describes, so a whole copy of a published snapshot never names ids that
+      change at every publish.
+
+      Sent, the ids must form a contiguous run of the source's chain, which is
+      what keeps the copy a connected route: trimming from either end is
+      allowed, dropping an interior segment is not. At least one is required,
+      so an empty list is a `400` naming `segment_ids`.
+
+      The ids are those of the source as it is read, which the `surface`
+      parameter describes: a published snapshot's segments carry their own ids,
+      which change at every publish. An id that is not a segment of the source
+      as read is a `400` naming its position in the array, not a `404`.
+
+      A source group is carried over only when at least two of its members are
+      kept.
+
+      At most 1,000, the ceiling the import confirm puts on the segments of one
+      request: a list names work bought with one request, so it is bounded,
+      while omitting it copies the chain whole whatever its length. Over it is
+      a validation error, never a truncation.
+
+      A repeated identifier is refused rather than collapsed, because a repeat
+      would make the run read as shorter than it is and let a selection that is
+      not contiguous pass the span check.
+    type: array
+    minItems: 1
+    maxItems: 1000
+    uniqueItems: true
+    items:
+      type: string
+      format: uuid
+  waypoint_ids:
+    description: |-
+      Identifiers of the source waypoints to copy, for a partial copy.
+      Waypoints are standalone markers, so any subset is valid, and an empty
+      list copies none. Optional and not nullable: omit it to copy every
+      waypoint of the source as read, however many it holds. At most 5,000,
+      the ceiling the import confirm puts on the waypoints of one request. As
+      with `segment_ids`, an id that is not a waypoint of the source as read
+      is a `400` naming its position in the array, and a repeated identifier
+      is a `400` naming the repeat, as it is for `segment_ids`.
+    type: array
+    maxItems: 5000
+    uniqueItems: true
+    items:
+      type: string
+      format: uuid
+example:
+  name: "TMB: first three stages"
+  segment_ids:
+  - 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  - 7e1c5a92-4b60-4d38-a7f2-0c9e6b3d854a
+  - 15a9d3c7-8e02-4b6f-9d41-6f7a2c8e0b53
+  waypoint_ids:
+  - 6c0a9e37-2d58-4b16-9f4e-8a1d3c705b92

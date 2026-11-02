@@ -1,0 +1,179 @@
+{
+  "capability": "transport.idempotency.key-in-use",
+  "description": "What a write sent with an `Idempotency-Key` does when the API answers that the key is still in use: a 409 whose one entry is coded `IDEMPOTENCY_KEY_IN_USE`, the first request with that key not yet answered. Every case is a call to a write that declares `Idempotency-Key`, sending the key its caller passes, `constants.idempotencyKey`. Its first `inUse` attempts are answered that 409, each carrying `retryAfterHeader` as its `Retry-After`, left out where they carry none, and the attempt after them is answered 201; `inUse` null is a key that stays in use for as long as the call asks. The retry policy allows `maxRetries` attempts after the first, draws no wait of its own (a schedule whose base is zero) and spends at most `maxWaitMs` on the waits of the call, and `random` is the uniform draw in [0, 1] the client makes before every wait (`transport.retry.backoff`), supplied here so the waits are reproducible. In the expectation, `attempts` is how many requests the call sent, `waitsMs` the wait before each repeat, in milliseconds, `class` the contract's name of the error the call raised, null where it was answered, and `idempotencyKey` the key that error carries, null where it raised none. A repeat of a key in use asks whether the first request with it has finished, and is answered with whatever that request is answered with. It carries the same key, waits the seconds the answer names plus the draw times `constants.retryAfterJitterMs`, as any `Retry-After` is waited, and never less than `constants.minimumWaitMs`, so every repeat spends the budget that bounds it, and it is counted against no ceiling of attempts: `maxRetries` never ends it, and the call's wait budget alone does. A call that stopped asking raises an `IdempotencyKeyInUseError`, a `ConflictError` carrying the key, which its caller sends the same call again with, never a new one: a new key is a second write, made beside the first.",
+  "constants": {
+    "idempotencyKey": "order-7f3a",
+    "minimumWaitMs": 1000,
+    "retryAfterJitterMs": 1000
+  },
+  "cases": [
+    {
+      "name": "repeated-until-the-first-request-is-answered",
+      "input": {
+        "inUse": 2,
+        "maxRetries": 2,
+        "maxWaitMs": 60000,
+        "random": 0,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "attempts": 3,
+        "class": null,
+        "idempotencyKey": null,
+        "waitsMs": [
+          1000,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "repeated-past-the-ceiling-of-attempts",
+      "input": {
+        "inUse": 5,
+        "maxRetries": 2,
+        "maxWaitMs": 60000,
+        "random": 0,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "attempts": 6,
+        "class": null,
+        "idempotencyKey": null,
+        "waitsMs": [
+          1000,
+          1000,
+          1000,
+          1000,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "repeated-with-no-attempt-to-count",
+      "input": {
+        "inUse": 1,
+        "maxRetries": 0,
+        "maxWaitMs": 60000,
+        "random": 0,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "attempts": 2,
+        "class": null,
+        "idempotencyKey": null,
+        "waitsMs": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "the-budget-ends-the-repeats",
+      "input": {
+        "inUse": null,
+        "maxRetries": 2,
+        "maxWaitMs": 3500,
+        "random": 0,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "attempts": 4,
+        "class": "IdempotencyKeyInUseError",
+        "idempotencyKey": "order-7f3a",
+        "waitsMs": [
+          1000,
+          1000,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "the-jitter-counts-against-the-budget",
+      "input": {
+        "inUse": null,
+        "maxRetries": 2,
+        "maxWaitMs": 3500,
+        "random": 0.5,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "attempts": 3,
+        "class": "IdempotencyKeyInUseError",
+        "idempotencyKey": "order-7f3a",
+        "waitsMs": [
+          1500,
+          1500
+        ]
+      }
+    },
+    {
+      "name": "a-longer-wait-is-waited-for",
+      "input": {
+        "inUse": 1,
+        "maxRetries": 2,
+        "maxWaitMs": 60000,
+        "random": 0,
+        "retryAfterHeader": "5"
+      },
+      "expect": {
+        "attempts": 2,
+        "class": null,
+        "idempotencyKey": null,
+        "waitsMs": [
+          5000
+        ]
+      }
+    },
+    {
+      "name": "an-answer-naming-no-wait-still-waits-a-second",
+      "input": {
+        "inUse": 2,
+        "maxRetries": 2,
+        "maxWaitMs": 60000,
+        "random": 0
+      },
+      "expect": {
+        "attempts": 3,
+        "class": null,
+        "idempotencyKey": null,
+        "waitsMs": [
+          1000,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "an-answer-naming-a-wait-of-nothing-still-waits-a-second",
+      "input": {
+        "inUse": 1,
+        "maxRetries": 2,
+        "maxWaitMs": 60000,
+        "random": 0,
+        "retryAfterHeader": "0"
+      },
+      "expect": {
+        "attempts": 2,
+        "class": null,
+        "idempotencyKey": null,
+        "waitsMs": [
+          1000
+        ]
+      }
+    },
+    {
+      "name": "a-budget-of-nothing-repeats-none",
+      "input": {
+        "inUse": 1,
+        "maxRetries": 2,
+        "maxWaitMs": 0,
+        "random": 0,
+        "retryAfterHeader": "1"
+      },
+      "expect": {
+        "attempts": 1,
+        "class": "IdempotencyKeyInUseError",
+        "idempotencyKey": "order-7f3a",
+        "waitsMs": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+description: |-
+  An itinerary organizing one or more segments into a multi-day or multi-stage
+  plan for an outdoor activity.
+type: object
+required:
+- activity_id
+- ascent
+- count
+- created_at
+- created_by
+- description
+- distance
+- id
+- is_private
+- is_verified
+- name
+- organization_id
+- etag
+- revision
+- status
+- updated_at
+properties:
+  activity_id:
+    description: |-
+      Identifier of the activity type for the whole itinerary. Set at creation
+      and immutable; every segment shares this activity.
+    type: string
+    format: uuid
+  ascent:
+    description: |-
+      Total elevation gain across all of the itinerary's segments, in meters
+      (the sum of each segment's ascent). Matches the unit of
+      ItinerarySegment.ascent. Null when no segment contributes an ascent value
+      (e.g. the itinerary has no segments, or none carry elevation data).
+    type:
+    - integer
+    - "null"
+    format: int32
+  count:
+    description: |-
+      How many segments and waypoints the itinerary holds. A summary count, so a
+      client can size a list without fetching the details.
+    allOf:
+    - $ref: ./ItineraryCount.yaml
+  created_at:
+    description: |-
+      Timestamp of the itinerary's creation.
+    type: string
+    format: date-time
+  created_by:
+    description: |-
+      The user who created the itinerary. It is the author rather than the last
+      editor, and it does not move when another member edits the itinerary.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  description:
+    description: |-
+      Free-text description of the itinerary. Null when it has none.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  distance:
+    description: |-
+      Total distance across all of the itinerary's segments, in meters (the sum
+      of each segment's distance). Matches the unit and measurement basis of
+      ItinerarySegment.distance, so segments routed through waypoints and drawn
+      freehand sum to a single comparable quantity. Null when no segment
+      contributes a distance value (e.g. the itinerary has no segments, or none
+      have been computed).
+    type:
+    - number
+    - "null"
+    format: double
+  id:
+    description: |-
+      Unique identifier of the itinerary.
+    type: string
+    format: uuid
+  is_private:
+    description: |-
+      Whether the itinerary is private. A private itinerary is reached only with
+      the key of the organization that owns it, so a private personal itinerary,
+      owned by no organization, is reached by no key. A public itinerary is
+      readable by id, read-only, by any publishable key, as last published, and
+      it is listed only in its own organization's listings. A share token
+      reaches only what its link names, the itinerary or a collection holding
+      it, and reaches it whatever this says. Public never grants editing, which
+      takes a write role in the owning organization. Privacy is read from the
+      draft, so a change takes effect at once rather than at the next publish.
+    type: boolean
+  is_verified:
+    description: |-
+      Whether the itinerary has been verified by the organization.
+    type: boolean
+  name:
+    description: |-
+      Display name of the itinerary.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization that owns this itinerary. Null for a personal
+      itinerary, made from an individual account and owned by no organization.
+    type:
+    - string
+    - "null"
+    format: uuid
+  etag:
+    description: |-
+      The version of everything a read of this itinerary returns, the one
+      the `ETag` of that read carries, opaque and compared whole. Unlike
+      `revision`, it moves on every write that changes the read: the
+      itinerary's own fields, a segment, segment group or waypoint, a merge,
+      split or convert, and a publish or unpublish, so a client holding it
+      knows whether anything it shows is stale. A share link minted or
+      revoked leaves it where it is. A draft read and a read served the
+      published snapshot carry different tags. Send it as `If-Match` to make
+      a write to the itinerary conditional.
+    type: string
+    maxLength: 64
+  revision:
+    description: |-
+      Revision number of the itinerary's own fields: 1 at creation, and raised
+      by every accepted `patchItinerary`, even one that changes nothing. Edits
+      to its segments, waypoints and groups leave it where it is, since each of
+      those carries a `revision` of its own. On a read served the published
+      snapshot it is the publication number instead. A consumer holding an
+      older copy compares it with the `revision` a change frame carries; no
+      request takes it.
+    type: integer
+    format: int32
+  status:
+    description: |-
+      Whether the itinerary is published right now, that is whether it has a
+      live publication. Derived server-side; read-only and never accepted as an
+      input. Taking an itinerary down returns it to `draft`, although its
+      publication number is kept, so a later publish takes the next one. Note
+      this is independent of is_private: a draft is invisible on the public
+      surfaces however public its privacy setting says it is.
+
+      It sits on the itinerary rather than on the detailed read because it is a
+      fact about the resource rather than about the publication serving it. A
+      listing is where a client decides whether to offer withdrawal, and one
+      that had to fetch each itinerary in full to find that out would be making
+      a request per itinerary to render a menu. The other two derived fields
+      (published_at and has_unpublished_changes) describe the publication
+      relative to the draft and stay with the detailed read, which is the one
+      that serves it.
+    allOf:
+    - $ref: ../../enums/itinerary/ItineraryStatus.yaml
+  updated_at:
+    description: |-
+      Timestamp of the itinerary's last change, counting changes to its
+      segments and waypoints. Always present: it equals `created_at` until the
+      itinerary is first changed.
+    type: string
+    format: date-time
+example:
+  id: 8f14e45f-ceea-467a-9ba5-2b6d3a71c9e0
+  name: Tour du Mont-Blanc
+  description: Ten stages from Les Houches, anticlockwise.
+  activity_id: a1c4e7b2-3d59-4f08-8b6a-2e5c9d0f7134
+  organization_id: 2b7d6e5f-4c3a-4918-8f07-6e5d4c3b2a19
+  status: draft
+  is_private: true
+  is_verified: false
+  distance: 169842.5
+  ascent: 9827
+  count:
+    segments: 10
+    waypoints: 24
+    groups: 10
+  revision: 7
+  etag: '"d31"'
+  created_at: 2026-07-04T09:12:41Z
+  updated_at: 2026-07-11T16:03:08Z
+  created_by:
+    id: 4d9a2f13-7c60-4b85-9e12-3a8f6b0c5d74

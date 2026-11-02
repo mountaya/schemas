@@ -1,0 +1,22 @@
+description: |-
+  Counts of the resources a collection contains. A collection holds itineraries
+  and zones, and both are counted, so a caller can size a collection without
+  fetching either listing.
+type: object
+required:
+- itineraries
+- zones
+properties:
+  itineraries:
+    description: |-
+      Number of itineraries tied to the collection.
+    type: integer
+    format: int32
+  zones:
+    description: |-
+      Number of zones tied to the collection.
+    type: integer
+    format: int32
+example:
+  itineraries: 6
+  zones: 2

@@ -1,0 +1,24 @@
+# One declaration of `?surface=`, `$ref`d from both surfaces rather than copied
+# into each: a parameter that means the same thing on every operation that takes
+# it has one wording, and a wording that exists once cannot disagree with itself.
+#
+# The duplicate operation keeps its own copy on purpose. There the parameter
+# narrows what is COPIED rather than what is read, and the difference is worth a
+# reader's attention, so it is spelled out inline rather than hidden behind a
+# shared component that says something slightly different.
+name: surface
+in: query
+required: false
+description: |-
+  Reads the published snapshot rather than the draft. `published` is the only
+  accepted value: there is deliberately no `draft` spelling, because the param
+  only ever narrows what the caller is served. An unrecognized value is rejected
+  with a validation error rather than silently ignored. A read of one itinerary,
+  or of one zone, refuses it with `403` when it is personal, owned by no
+  organization, to the person whose it is: the published surface is what a
+  video and an embed are made of, and a personal itinerary or zone makes
+  neither. Every other caller reads a personal itinerary or zone as published,
+  and since one is never published it is answered as one that does not exist.
+example: published
+schema:
+  $ref: ../../enums/common/ReadSurface.yaml

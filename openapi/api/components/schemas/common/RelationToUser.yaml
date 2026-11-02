@@ -1,0 +1,17 @@
+description: |-
+  A reference to a user by id alone. Resources name their author with this
+  (`created_by`). No operation resolves an arbitrary user id: a display name
+  is found by matching the id against `getOrganizationMembers`, which lists the
+  organization's members with the name each has set, so an author who has
+  since left the organization, or who never set a name, has none to show.
+type: object
+required:
+- id
+properties:
+  id:
+    description: |-
+      Identifier of the user this relation is about.
+    type: string
+    format: uuid
+example:
+  id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607

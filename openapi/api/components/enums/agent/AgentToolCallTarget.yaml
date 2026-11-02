@@ -1,0 +1,14 @@
+description: |-
+  Where an agent tool call runs. It is stated on the wire so a consumer branches
+  on the field rather than inferring from the event type alone.
+
+  Only `client` ever reaches the stream: a server tool executes inside the run
+  and its call is never published as one.
+type: string
+enum:
+- client
+x-enum-varnames:
+- AgentToolCallTargetClient
+x-enum-descriptions:
+- The browser's tool bus executes the call and returns its outcome as a tool-result input.
+example: client

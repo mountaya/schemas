@@ -1,0 +1,708 @@
+{
+  "capability": "geo.search.rows",
+  "description": "The row a search result renders as, worded in English with metric figures. A row's id is the entity's kind and its own identity (`place:`, `poi:` and `way:` followed by the OpenStreetMap type and id; `itinerary:`, `collection:` and `zone:` followed by the id), never a list position. Its title is the entity's name, or, for a place, a POI or a way with none, a name made from its category or tags; its `matched` member lists the runs of the title the query emphasizes (geo.search.highlight), each as the text it covers, and is absent where there is none. A place, a POI and a way whose point names no position are no row (null). The expectation is the row, with every member it does not state absent. A POI's secondary text leads with its category, then its elevation where it is meaningful and otherwise its distance from the search origin; a distance that rounds to zero is left out, and the row reads without it. Worded in metric, a distance under the one that rounds to a kilometre reads in metres to the nearest ten, and from there in kilometres to one decimal, so no row reads 1,000 m.",
+  "cases": [
+    {
+      "expect": {
+        "id": "place:WAY:7",
+        "matched": [
+          "Ann"
+        ],
+        "payload": {
+          "kind": "place",
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Populated place"
+        },
+        "title": "Annecy"
+      },
+      "input": {
+        "kind": "place",
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "label": "",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": {
+            "id": "7",
+            "key": "place",
+            "type": "WAY",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "query": "ann"
+      },
+      "name": "a-place"
+    },
+    {
+      "expect": {
+        "id": "place:NODE:42",
+        "payload": {
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "kind": "place",
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Populated place"
+        },
+        "title": "Annecy"
+      },
+      "input": {
+        "kind": "place",
+        "entity": {
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "category": "POPULATED_PLACE",
+          "label": "Annecy, Haute-Savoie, France",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": {
+            "id": "42",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "query": "zurich"
+      },
+      "name": "a-place-with-bounds"
+    },
+    {
+      "expect": null,
+      "input": {
+        "kind": "place",
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "label": "",
+          "layer": "CITY",
+          "name": "Broken",
+          "osm": {
+            "id": "42",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13
+          ]
+        },
+        "query": ""
+      },
+      "name": "a-place-with-no-centroid-is-no-row"
+    },
+    {
+      "expect": {
+        "id": "poi:NODE:9",
+        "matched": [
+          "Goûter"
+        ],
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Hut"
+        },
+        "title": "Refuge du Goûter"
+      },
+      "input": {
+        "kind": "poi",
+        "entity": {
+          "category": "HUT",
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "9",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "query": "gouter"
+      },
+      "name": "a-poi"
+    },
+    {
+      "expect": {
+        "id": "poi:NODE:42",
+        "payload": {
+          "category": "CAFE",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "title": "Cafe"
+      },
+      "input": {
+        "kind": "poi",
+        "entity": {
+          "category": "CAFE",
+          "name": "",
+          "osm": {
+            "id": "42",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "query": ""
+      },
+      "name": "a-poi-with-no-name"
+    },
+    {
+      "expect": null,
+      "input": {
+        "kind": "poi",
+        "entity": {
+          "category": "CAFE",
+          "name": "X",
+          "osm": {
+            "id": "42",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [],
+          "tags": []
+        },
+        "query": ""
+      },
+      "name": "a-poi-with-no-centroid-is-no-row"
+    },
+    {
+      "expect": {
+        "activities": [
+          "HIKING_AND_TRAIL",
+          "RUNNING"
+        ],
+        "id": "way:WAY:3",
+        "matched": [
+          "GR"
+        ],
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              7,
+              46
+            ]
+          ],
+          "kind": "way"
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Path"
+        },
+        "title": "GR 5"
+      },
+      "input": {
+        "kind": "way",
+        "entity": {
+          "activityCompatible": [
+            "HIKING_AND_TRAIL",
+            "RUNNING"
+          ],
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              7,
+              46
+            ]
+          ],
+          "highway": "path",
+          "name": "GR 5",
+          "osm": {
+            "id": "3",
+            "key": "place",
+            "type": "WAY",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.5
+          ]
+        },
+        "query": "gr"
+      },
+      "name": "a-way"
+    },
+    {
+      "expect": {
+        "id": "way:NODE:42",
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "kind": "way"
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Track"
+        },
+        "title": "Forest road"
+      },
+      "input": {
+        "kind": "way",
+        "entity": {
+          "activityCompatible": [],
+          "highway": "track",
+          "name": "Forest road",
+          "osm": {
+            "id": "42",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.5
+          ]
+        },
+        "query": ""
+      },
+      "name": "a-way-no-activity-takes"
+    },
+    {
+      "expect": {
+        "activities": [
+          "SKI_TOURING"
+        ],
+        "id": "itinerary:it-1",
+        "matched": [
+          "Haute"
+        ],
+        "payload": {
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "itineraryId": "it-1",
+          "kind": "itinerary",
+          "start": [
+            6.1,
+            45.1
+          ]
+        },
+        "secondary": {
+          "ascent": 1450,
+          "distance": 24500,
+          "kind": "metric"
+        },
+        "title": "Haute Route"
+      },
+      "input": {
+        "kind": "itinerary",
+        "entity": {
+          "activitySlug": "SKI_TOURING",
+          "ascent": 1450,
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "distance": 24500,
+          "id": "it-1",
+          "isPrivate": false,
+          "matchedField": "NAME",
+          "name": "Haute Route",
+          "organizationId": "org-1",
+          "score": 1,
+          "start": [
+            6.1,
+            45.1
+          ]
+        },
+        "query": "haute"
+      },
+      "name": "an-itinerary"
+    },
+    {
+      "expect": {
+        "id": "itinerary:it-2",
+        "payload": {
+          "itineraryId": "it-2",
+          "kind": "itinerary"
+        },
+        "secondary": {
+          "ascent": null,
+          "distance": null,
+          "kind": "metric"
+        },
+        "title": "Evening Stroll"
+      },
+      "input": {
+        "kind": "itinerary",
+        "entity": {
+          "id": "it-2",
+          "isPrivate": false,
+          "matchedField": "NAME",
+          "name": "Evening Stroll",
+          "organizationId": null,
+          "score": 1
+        },
+        "query": ""
+      },
+      "name": "an-itinerary-with-no-figures"
+    },
+    {
+      "expect": {
+        "id": "collection:col-1",
+        "matched": [
+          "Classic"
+        ],
+        "payload": {
+          "collectionId": "col-1",
+          "description": "Alpine itineraries",
+          "isPrivate": true,
+          "kind": "collection",
+          "name": "Alpine Classics"
+        },
+        "secondary": {
+          "itineraries": 7,
+          "kind": "count"
+        },
+        "title": "Alpine Classics"
+      },
+      "input": {
+        "kind": "collection",
+        "entity": {
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "count": {
+            "itineraries": 7,
+            "zones": 2
+          },
+          "description": "Alpine itineraries",
+          "id": "col-1",
+          "isPrivate": true,
+          "matchedField": "DESCRIPTION",
+          "name": "Alpine Classics",
+          "organizationId": "org-1",
+          "score": 1
+        },
+        "query": "classic"
+      },
+      "name": "a-collection"
+    },
+    {
+      "expect": {
+        "id": "zone:zone-1",
+        "matched": [
+          "Couloir"
+        ],
+        "payload": {
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "kind": "zone",
+          "point": [
+            6.5,
+            45.5
+          ],
+          "zoneId": "zone-1"
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Wind slab above the couloir"
+        },
+        "title": "Couloir closure"
+      },
+      "input": {
+        "kind": "zone",
+        "entity": {
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "description": "Wind slab above the couloir",
+          "id": "zone-1",
+          "isPrivate": true,
+          "level": "WARNING",
+          "matchedField": "NAME",
+          "mode": "AREA",
+          "name": "Couloir closure",
+          "organizationId": "org-1",
+          "point": [
+            6.5,
+            45.5
+          ],
+          "score": 1
+        },
+        "query": "couloir"
+      },
+      "name": "a-zone"
+    },
+    {
+      "name": "a-poi-states-its-distance-from-the-search-origin",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "distanceMeters": 1200,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "9",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "query": ""
+      },
+      "expect": {
+        "id": "poi:NODE:9",
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Hut · 1.2 km"
+        },
+        "title": "Refuge du Goûter"
+      }
+    },
+    {
+      "name": "a-poi-distance-that-rounds-to-zero-is-left-out",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "distanceMeters": 3,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "9",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "query": ""
+      },
+      "expect": {
+        "id": "poi:NODE:9",
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Hut"
+        },
+        "title": "Refuge du Goûter"
+      }
+    },
+    {
+      "name": "a-poi-distance-under-a-kilometre-reads-in-metres",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "distanceMeters": 850,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "9",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "query": ""
+      },
+      "expect": {
+        "id": "poi:NODE:9",
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Hut · 850 m"
+        },
+        "title": "Refuge du Goûter"
+      }
+    },
+    {
+      "name": "a-poi-distance-in-metres-rounds-to-ten",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "distanceMeters": 994,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "9",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "query": ""
+      },
+      "expect": {
+        "id": "poi:NODE:9",
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Hut · 990 m"
+        },
+        "title": "Refuge du Goûter"
+      }
+    },
+    {
+      "name": "a-poi-distance-that-rounds-to-a-kilometre-reads-in-kilometres",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "distanceMeters": 996,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "9",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.8
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "query": ""
+      },
+      "expect": {
+        "id": "poi:NODE:9",
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.5,
+            45.8
+          ]
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Hut · 1.0 km"
+        },
+        "title": "Refuge du Goûter"
+      }
+    }
+  ]
+}

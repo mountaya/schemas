@@ -1,0 +1,21 @@
+name: payment_method_id
+in: path
+required: true
+description: |-
+  Identifier of the payment method the operation acts on, as returned by
+  `getOrganizationBillingPaymentMethods`. It is an opaque `pm_` identifier
+  rather than a UUID, which is why it carries a pattern instead of a format; a
+  value that does not match the pattern is a 400 before the organization is
+  consulted.
+
+  One naming none of the organization's methods is a 404: another organization's
+  method, one already detached and an identifier the payment provider never
+  issued answer alike, as every resource identifier around it does, so the
+  status cannot be read as confirmation that the identifier names a method
+  somewhere.
+example: pm_1QeChamonix
+schema:
+  type: string
+  pattern: ^pm_[A-Za-z0-9]+$
+  minLength: 4
+  maxLength: 255

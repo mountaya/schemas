@@ -1,0 +1,14 @@
+description: |-
+  What kind of waypoint it is, which decides whether it must be named. The mode
+  is set when the waypoint is created and does not change.
+type: string
+enum:
+- poi
+- point
+x-enum-varnames:
+- WaypointModePoi
+- WaypointModePoint
+x-enum-descriptions:
+- A point of interest, with a name and an icon. It always carries a name.
+- A standalone point marker on the map. It may be unnamed.
+example: poi

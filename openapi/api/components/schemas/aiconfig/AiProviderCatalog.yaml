@@ -1,0 +1,53 @@
+description: |-
+  One provider's entry in the AI provider catalog: the provider id, a display
+  label, the model ids selectable for it, the default among them, and the
+  credential fields it requires. The catalog is the same for every caller and
+  drives the configuration picker.
+type: object
+required:
+- provider
+- label
+- models
+- default_model
+- credential_fields
+properties:
+  provider:
+    description: |-
+      Stable identifier of the provider, and the value `postOrganizationAiProviderConfig`
+      takes.
+    allOf:
+    - $ref: ../../enums/aiconfig/AiProvider.yaml
+  label:
+    description: |-
+      The provider's name as a person reads it. For display only; branch on
+      `provider`.
+    type: string
+    minLength: 1
+    maxLength: 60
+  models:
+    description: |-
+      The allow-list of model ids selectable for this provider.
+    type: array
+    items:
+      type: string
+  default_model:
+    description: |-
+      The model id a fresh configuration seeds to: the one the picker preselects
+      and the co-pilot falls back to. Always one of models.
+    type: string
+  credential_fields:
+    description: |-
+      The credential inputs this provider requires, in display order.
+    type: array
+    items:
+      $ref: ./AiCredentialField.yaml
+example:
+  provider: anthropic
+  label: Anthropic
+  models:
+  - claude-opus-5
+  - claude-sonnet-5
+  default_model: claude-sonnet-5
+  credential_fields:
+  - key: api_key
+    label: API key

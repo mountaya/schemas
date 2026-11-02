@@ -1,0 +1,28 @@
+description: |-
+  Where each of an overlay's optional capabilities is handled. The two sides are
+  declared separately because they are independent: the same capability can be
+  answered in the tile, answered by the client, answered by both, or answered by
+  neither.
+type: object
+required:
+- client
+- server
+properties:
+  client:
+    description: |-
+      Which of the optional behaviours the CLIENT is expected to provide for
+      this overlay, such as restyling data it already holds when the moment
+      changes.
+    allOf:
+    - $ref: ./OverlaySupportedCapabilities.yaml
+  server:
+    description: |-
+      Which of the optional behaviours the SERVER provides for this overlay,
+      such as serving the tile for a requested instant.
+    allOf:
+    - $ref: ./OverlaySupportedCapabilities.yaml
+example:
+  client:
+    timestamp: false
+  server:
+    timestamp: true

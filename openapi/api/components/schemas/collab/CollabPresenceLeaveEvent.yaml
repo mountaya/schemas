@@ -1,0 +1,33 @@
+description: |-
+  Stream frame announcing that a member left the session. It is broadcast when
+  that member's LAST connection closes, so closing one of two tabs announces
+  nothing. Each soft lock the member still held is released behind it, one
+  `lock.released` frame each.
+
+  It only arrives for a clean disconnect. A member whose tab was killed or whose
+  network dropped sends nothing, and their avatar clears instead on the first
+  presence snapshot after their presence lapses, 45 seconds after their stream
+  ends.
+
+  The frame carries no timestamp, deliberately. A departure has no join moment
+  to report, and the field that would have carried one is named for the join.
+type: object
+required:
+- type
+- user_id
+properties:
+  type:
+    description: |-
+      Always `presence.leave` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type a collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  user_id:
+    description: |-
+      Identifier of the member who left.
+    type: string
+    format: uuid
+example:
+  type: presence.leave
+  user_id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

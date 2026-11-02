@@ -1,0 +1,21 @@
+description: |-
+  Why an import preview recommends `linestring` rather than `directions` for a
+  proposed segment. None of them is an error: the linestring candidate always
+  reproduces the file, and each value says why routing it would not.
+type: string
+enum:
+- route-failed
+- directions-unsupported
+- route-deviates
+- off-trail
+x-enum-varnames:
+- ImportRecommendationReasonRouteFailed
+- ImportRecommendationReasonDirectionsUnsupported
+- ImportRecommendationReasonRouteDeviates
+- ImportRecommendationReasonOffTrail
+x-enum-descriptions:
+- No route could be computed along this part of the track, in whole or in part.
+- The itinerary's activity is not routed, so a linestring is the only faithful form and no directions candidate is offered.
+- A route was computed, and it strays too far from the recorded track or differs too much from it in length.
+- The recorded track leaves the routable network for too much of its length, or for too long a stretch at once.
+example: route-deviates

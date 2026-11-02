@@ -1,0 +1,211 @@
+{
+  "capability": "geo.camera.max-bounds-longitudes",
+  "description": "The west and east edges a pan lock is handed to the renderer with, in degrees, as [west, east]. A lock narrower than a turn keeps the width it is written with: its west edge is brought within [-180, 180] by whole turns and its east edge follows, past 180 when the lock crosses the antimeridian. A lock a turn or more wide covers every longitude and is written as the whole world a hair under a turn wide, worldLockHalfSpanDegrees either side of the lock's centre, with the centre brought within [-180, 180] first so the hair survives rounding however many turns out the lock is written. A renderer that wraps both edges into one world before it measures a lock finds the edges of one exactly a turn wide on the same meridian, and measures no width. The tolerance is absolute and finer than the hair, so an answer a whole turn wide fails. An edge at no number places the lock nowhere, both edges NaN, and so does a lock written east first with an edge at an infinity; a west edge at the western infinity or an east edge at the eastern one reaches as far as a lock can, and is written as the whole world.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-11
+  },
+  "constants": {
+    "degreesPerTurn": 360,
+    "worldLockHalfSpanDegrees": 179.9999999999
+  },
+  "cases": [
+    {
+      "name": "narrow-lock",
+      "input": {
+        "east": 7,
+        "west": 5
+      },
+      "expect": [
+        5,
+        7
+      ]
+    },
+    {
+      "name": "across-the-antimeridian",
+      "input": {
+        "east": 180.5,
+        "west": 179.5
+      },
+      "expect": [
+        179.5,
+        180.5
+      ]
+    },
+    {
+      "name": "a-turn-east-of-the-range",
+      "input": {
+        "east": 367,
+        "west": 365
+      },
+      "expect": [
+        5,
+        7
+      ]
+    },
+    {
+      "name": "west-of-the-range",
+      "input": {
+        "east": -179.5,
+        "west": -180.5
+      },
+      "expect": [
+        179.5,
+        180.5
+      ]
+    },
+    {
+      "name": "just-under-a-turn",
+      "input": {
+        "east": 180,
+        "west": -179.5
+      },
+      "expect": [
+        -179.5,
+        180
+      ]
+    },
+    {
+      "name": "the-whole-world",
+      "input": {
+        "east": 180,
+        "west": -180
+      },
+      "expect": [
+        -179.9999999999,
+        179.9999999999
+      ]
+    },
+    {
+      "name": "a-turn-from-the-prime-meridian",
+      "input": {
+        "east": 360,
+        "west": 0
+      },
+      "expect": [
+        1e-10,
+        359.9999999999
+      ]
+    },
+    {
+      "name": "more-than-a-turn",
+      "input": {
+        "east": 200,
+        "west": -200
+      },
+      "expect": [
+        -179.9999999999,
+        179.9999999999
+      ]
+    },
+    {
+      "name": "a-turn-far-from-the-range",
+      "input": {
+        "east": 10000400,
+        "west": 10000000
+      },
+      "expect": [
+        -59.9999999999,
+        299.9999999999
+      ]
+    },
+    {
+      "name": "a-west-edge-at-no-number",
+      "input": {
+        "east": 5,
+        "west": {
+          "$number": "NaN"
+        }
+      },
+      "expect": [
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        }
+      ]
+    },
+    {
+      "name": "an-east-edge-at-no-number",
+      "input": {
+        "east": {
+          "$number": "NaN"
+        },
+        "west": 5
+      },
+      "expect": [
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        }
+      ]
+    },
+    {
+      "name": "a-west-edge-at-the-eastern-infinity",
+      "input": {
+        "east": 5,
+        "west": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": [
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        }
+      ]
+    },
+    {
+      "name": "both-edges-at-the-eastern-infinity",
+      "input": {
+        "east": {
+          "$number": "Infinity"
+        },
+        "west": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": [
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        }
+      ]
+    },
+    {
+      "name": "a-west-edge-at-the-western-infinity",
+      "input": {
+        "east": 5,
+        "west": {
+          "$number": "-Infinity"
+        }
+      },
+      "expect": [
+        -179.9999999999,
+        179.9999999999
+      ]
+    },
+    {
+      "name": "from-the-western-to-the-eastern-infinity",
+      "input": {
+        "east": {
+          "$number": "Infinity"
+        },
+        "west": {
+          "$number": "-Infinity"
+        }
+      },
+      "expect": [
+        -179.9999999999,
+        179.9999999999
+      ]
+    }
+  ]
+}

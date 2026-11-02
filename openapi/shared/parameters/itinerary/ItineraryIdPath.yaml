@@ -1,0 +1,16 @@
+# One declaration of `{itinerary_id}`, `$ref`d from both surfaces rather than
+# copied into each. The path segment means the same thing on each, so it gets
+# one wording: a per-surface copy leaves a caller reading the Map Studio
+# reference and the Tile reference with two descriptions of one path segment and
+# no way to tell whether the difference means anything.
+name: itinerary_id
+in: path
+required: true
+description: |-
+  Identifier of the itinerary the operation acts on. An itinerary this
+  credential does not reach is a 404 rather than a 403, and so is one that does
+  not exist, so the parameter cannot be used to learn which itinerary ids exist.
+example: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+schema:
+  type: string
+  format: uuid

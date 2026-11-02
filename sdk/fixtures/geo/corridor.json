@@ -1,0 +1,82 @@
+{
+  "capability": "geo.corridor.distance-to-segment",
+  "description": "The shortest distance in meters from a point to a line segment, used to decide whether a click landed on a route. Projection is planar over a small span, which is what a corridor test is.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "on-the-segment",
+      "input": {
+        "end": [
+          6.9271,
+          45.9682
+        ],
+        "point": [
+          6.8652,
+          45.9237
+        ],
+        "start": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": 0
+    },
+    {
+      "name": "past-the-end",
+      "input": {
+        "end": [
+          6.9271,
+          45.9682
+        ],
+        "point": [
+          7,
+          46
+        ],
+        "start": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": 0.07953395501293625
+    },
+    {
+      "name": "beside-the-middle",
+      "input": {
+        "end": [
+          6.9271,
+          45.9682
+        ],
+        "point": [
+          6.9,
+          45.9
+        ],
+        "start": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": 0.039556739110611465
+    },
+    {
+      "name": "degenerate-segment",
+      "input": {
+        "end": [
+          6.8652,
+          45.9237
+        ],
+        "point": [
+          6.9271,
+          45.9682
+        ],
+        "start": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": 0.07623555600899513
+    }
+  ]
+}

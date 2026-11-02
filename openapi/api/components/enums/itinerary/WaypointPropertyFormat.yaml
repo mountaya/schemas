@@ -1,0 +1,28 @@
+description: |-
+  How a custom waypoint property's `value` should be rendered. The value is
+  always carried as a string on the wire; this tells a renderer how to interpret
+  and format it, so it never has to guess from the content. Null is equivalent
+  to `text`.
+type: string
+enum:
+- text
+- number
+- duration
+- distance
+- url
+- date
+x-enum-varnames:
+- WaypointPropertyFormatText
+- WaypointPropertyFormatNumber
+- WaypointPropertyFormatDuration
+- WaypointPropertyFormatDistance
+- WaypointPropertyFormatUrl
+- WaypointPropertyFormatDate
+x-enum-descriptions:
+- Plain text, rendered verbatim.
+- A number, rendered with the reader's locale grouping and decimal separator.
+- A duration in seconds, zero or more, rendered as hours and minutes.
+- A distance in meters, zero or more, rendered in the reader's length unit.
+- An absolute URL, rendered as a link.
+- An RFC 3339 date-time, or a bare YYYY-MM-DD date, rendered in the reader's locale.
+example: text

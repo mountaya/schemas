@@ -1,0 +1,19 @@
+name: 'z'
+in: path
+required: true
+description: |-
+  Zoom level. Higher values show more detail over a smaller area. On a
+  publishable-key request for anything but the base map (a terrain's tiles,
+  the tiles of the sources its style draws and the elevation raster's), the
+  organization's zoom-bounds safety rule narrows the accepted range, and a `z`
+  outside it is a 400 naming `z`, so a structurally valid value can still be
+  refused. Each layer's `zoom_min` and `zoom_max` in the specification say
+  where a map should ask for tiles; they are not a refusal. A specification served to a publishable key reports them
+  already narrowed to that rule, so a map that follows it asks only for a `z`
+  the rule accepts.
+example: 12
+schema:
+  type: integer
+  format: int32
+  minimum: 0
+  maximum: 22

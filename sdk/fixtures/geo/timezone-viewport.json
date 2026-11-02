@@ -1,0 +1,204 @@
+{
+  "capability": "geo.timezone.viewport",
+  "description": "The map viewport an IANA time zone opens on. The zone is an ARGUMENT rather than a read of the environment: a probe of the environment is not a geographic fact, and a table this large is only worth having if it can be checked without one. A zone is also answered under the name a runtime reports for it: an older spelling the tz database keeps as a link (`Asia/Calcutta` for `Asia/Kolkata`), and a zone the database merged into a neighbour, which answers the zone that holds it today. A link no runtime reports (`US/Pacific`), a zone of no country (`Etc/UTC`, an Antarctic station) and a name that is no zone answer null; Macquarie Island, filed under Antarctica, answers Australia.",
+  "cases": [
+    {
+      "name": "Europe/Zurich",
+      "input": {
+        "timeZone": "Europe/Zurich"
+      },
+      "expect": {
+        "center": [
+          8.2275,
+          46.8182
+        ],
+        "zoom": 6
+      }
+    },
+    {
+      "name": "Europe/Paris",
+      "input": {
+        "timeZone": "Europe/Paris"
+      },
+      "expect": {
+        "center": [
+          2.3522,
+          46.2276
+        ],
+        "zoom": 5
+      }
+    },
+    {
+      "name": "America/Denver",
+      "input": {
+        "timeZone": "America/Denver"
+      },
+      "expect": {
+        "center": [
+          -104.9903,
+          39.7392
+        ],
+        "zoom": 5
+      }
+    },
+    {
+      "name": "Asia/Tokyo",
+      "input": {
+        "timeZone": "Asia/Tokyo"
+      },
+      "expect": {
+        "center": [
+          138.2529,
+          36.2048
+        ],
+        "zoom": 4
+      }
+    },
+    {
+      "name": "Pacific/Auckland",
+      "input": {
+        "timeZone": "Pacific/Auckland"
+      },
+      "expect": {
+        "center": [
+          174.886,
+          -40.9006
+        ],
+        "zoom": 4
+      }
+    },
+    {
+      "name": "Africa/Nairobi",
+      "input": {
+        "timeZone": "Africa/Nairobi"
+      },
+      "expect": {
+        "center": [
+          37.9062,
+          -0.0236
+        ],
+        "zoom": 5
+      }
+    },
+    {
+      "name": "Not/AZone",
+      "input": {
+        "timeZone": "Not/AZone"
+      },
+      "expect": null
+    },
+    {
+      "name": "empty",
+      "input": {
+        "timeZone": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "Asia/Kolkata",
+      "input": {
+        "timeZone": "Asia/Kolkata"
+      },
+      "expect": {
+        "center": [
+          78.9629,
+          20.5937
+        ],
+        "zoom": 4
+      }
+    },
+    {
+      "name": "a-name-a-runtime-reports-in-another-form",
+      "input": {
+        "timeZone": "Asia/Calcutta"
+      },
+      "expect": {
+        "center": [
+          78.9629,
+          20.5937
+        ],
+        "zoom": 4
+      }
+    },
+    {
+      "name": "another-reported-form",
+      "input": {
+        "timeZone": "Europe/Kiev"
+      },
+      "expect": {
+        "center": [
+          31.1656,
+          48.3794
+        ],
+        "zoom": 4
+      }
+    },
+    {
+      "name": "a-zone-merged-into-a-neighbour",
+      "input": {
+        "timeZone": "Europe/Zaporozhye"
+      },
+      "expect": {
+        "center": [
+          31.1656,
+          48.3794
+        ],
+        "zoom": 4
+      }
+    },
+    {
+      "name": "a-merged-zone-answers-the-zone-that-holds-it",
+      "input": {
+        "timeZone": "America/Montreal"
+      },
+      "expect": {
+        "center": [
+          -79.3832,
+          43.6532
+        ],
+        "zoom": 5
+      }
+    },
+    {
+      "name": "an-antarctic-station-with-no-country",
+      "input": {
+        "timeZone": "Antarctica/Casey"
+      },
+      "expect": null
+    },
+    {
+      "name": "macquarie-island-filed-under-antarctica",
+      "input": {
+        "timeZone": "Antarctica/Macquarie"
+      },
+      "expect": {
+        "center": [
+          133.7751,
+          -25.2744
+        ],
+        "zoom": 3
+      }
+    },
+    {
+      "name": "a-zone-of-no-country",
+      "input": {
+        "timeZone": "Etc/UTC"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-link-name-no-runtime-reports",
+      "input": {
+        "timeZone": "US/Pacific"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-name-every-object-inherits",
+      "input": {
+        "timeZone": "constructor"
+      },
+      "expect": null
+    }
+  ]
+}

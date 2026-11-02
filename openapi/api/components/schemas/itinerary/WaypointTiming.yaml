@@ -1,0 +1,32 @@
+description: |-
+  Timing published for a waypoint: the instant a participant must have left it
+  by, and how long they are expected to spend there. Null when the waypoint
+  carries no timing.
+
+  A cut-off is an absolute instant and nothing else: one spelling of the rule,
+  so no reader has to decide between two.
+type: object
+additionalProperties: false
+properties:
+  cutoff_at:
+    description: |-
+      Absolute wall-clock instant by which this waypoint must be left. Null when
+      the waypoint has no cut-off.
+    type:
+    - string
+    - "null"
+    format: date-time
+  stop_duration:
+    description: |-
+      Time expected to be spent at this waypoint, in seconds: a hut stop, an aid
+      station or a scheduled break, at most thirty days. Null when no stop is
+      planned.
+    type:
+    - integer
+    - "null"
+    format: int32
+    minimum: 0
+    maximum: 2592000
+example:
+  cutoff_at: '2026-08-28T21:30:00Z'
+  stop_duration: 900

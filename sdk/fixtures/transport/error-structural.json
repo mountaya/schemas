@@ -1,0 +1,133 @@
+{
+  "capability": "transport.errors.structural",
+  "description": "How a value is recognised as an error of the family, by the name its type declares as data and never by constructor identity. Each input describes a value built WITHOUT the SDK's own constructors, as a second copy of the SDK would hand one over: `declares` is the contract's name of the type whose declared name the value carries, spelled with whatever prefix the ecosystem puts on its exported symbols, while `name` is a name carried exactly as written. `status` and `errors` are members of the value, each absent where the input leaves it out. `family` is whether the value is an error of the family, `api` whether it is one the API answered, which carries a status and its entries, and `class` the contract's name read off the value, or null where it is none of the family's. A `DataError` is an error the API answered, carrying the success status its envelope came under.",
+  "cases": [
+    {
+      "name": "conflict-from-another-copy",
+      "input": {
+        "declares": "ConflictError",
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "status": 409
+      },
+      "expect": {
+        "api": true,
+        "class": "ConflictError",
+        "family": true
+      }
+    },
+    {
+      "name": "billing-error-from-another-copy",
+      "input": {
+        "declares": "BillingError",
+        "errors": [
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          }
+        ],
+        "status": 402
+      },
+      "expect": {
+        "api": true,
+        "class": "BillingError",
+        "family": true
+      }
+    },
+    {
+      "name": "precondition-failed-from-another-copy",
+      "input": {
+        "declares": "PreconditionFailedError",
+        "errors": [
+          {
+            "extensions": {
+              "code": "PRECONDITION_FAILED"
+            },
+            "message": "The resource has changed since the tag the request named"
+          }
+        ],
+        "status": 412
+      },
+      "expect": {
+        "api": true,
+        "class": "PreconditionFailedError",
+        "family": true
+      }
+    },
+    {
+      "name": "connection-error",
+      "input": {
+        "declares": "ConnectionError"
+      },
+      "expect": {
+        "api": false,
+        "class": "ConnectionError",
+        "family": true
+      }
+    },
+    {
+      "name": "configuration-error",
+      "input": {
+        "declares": "ConfigurationError"
+      },
+      "expect": {
+        "api": false,
+        "class": "ConfigurationError",
+        "family": true
+      }
+    },
+    {
+      "name": "foreign-name-with-a-status",
+      "input": {
+        "errors": [],
+        "name": "TypeError",
+        "status": 409
+      },
+      "expect": {
+        "api": false,
+        "class": null,
+        "family": false
+      }
+    },
+    {
+      "name": "status-with-no-name",
+      "input": {
+        "errors": [],
+        "status": 500
+      },
+      "expect": {
+        "api": false,
+        "class": null,
+        "family": false
+      }
+    },
+    {
+      "name": "data-error-from-another-copy-is-an-api-error",
+      "input": {
+        "declares": "DataError",
+        "errors": [
+          {
+            "extensions": {
+              "code": "VALIDATION_FAILED"
+            },
+            "message": "Limit must be at most 50."
+          }
+        ],
+        "status": 200
+      },
+      "expect": {
+        "api": true,
+        "class": "DataError",
+        "family": true
+      }
+    }
+  ]
+}

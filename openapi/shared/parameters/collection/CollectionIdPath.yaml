@@ -1,0 +1,14 @@
+# One declaration of `{collection_id}`, `$ref`d from both surfaces rather than
+# copied into each, for the reason ItineraryIdPath beside it gives.
+name: collection_id
+in: path
+required: true
+description: |-
+  Identifier of the collection the operation acts on. A collection this
+  credential does not reach is a 404 rather than a 403, and so is one that does
+  not exist, so the parameter cannot be used to learn which collection ids
+  exist.
+example: 3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13
+schema:
+  type: string
+  format: uuid

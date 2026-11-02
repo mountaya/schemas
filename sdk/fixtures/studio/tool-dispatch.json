@@ -1,0 +1,401 @@
+{
+  "capability": "studio.tools.dispatch",
+  "description": "One tool and one dispatch per case. `registered` says whether the bus holds the tool the case dispatches, `capability` is the capability that tool requires and `held` is the set the context holds. `input` is `valid` for an input the tool's schema accepts and `invalid` for one it rejects. `confirmation` is `none` for a tool that asks for no confirmation, dispatched in a context that offers none; every other word is a tool that requires one, met by a context whose confirmation approves (`approve`), declines (`decline`), is not there to ask (`absent`) or fails while it is asked (`throws`). `precondition` is what the tool states it refuses before it asks: `none` for a tool that states nothing, or a check that `refuses` with the code `edit-in-progress`, that `passes` (answers null) or that `throws`. `handler` says whether the tool's function `answers` a success or `throws`. The answer is whether the dispatch succeeded (`ok`), the refusal's code (`code`, null on a success) and whether the tool's function was called (`handlerRan`). Every case is an answer: a dispatch that raises to its caller fails the case, a throwing confirmation, a throwing precondition and a throwing handler included. A case that states two failures at once is the order, since the earlier check answers and the later one is never reached.",
+  "cases": [
+    {
+      "name": "a-name-the-bus-does-not-hold",
+      "input": {
+        "registered": false,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "none",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "unknown-tool",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "an-unknown-name-answers-before-a-missing-capability-and-an-invalid-input",
+      "input": {
+        "registered": false,
+        "capability": "editor",
+        "held": [
+          "authenticated"
+        ],
+        "input": "invalid",
+        "confirmation": "decline",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "unknown-tool",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-capability-the-context-lacks",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated"
+        ],
+        "input": "valid",
+        "confirmation": "none",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "capability-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-missing-capability-answers-before-an-invalid-input",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated"
+        ],
+        "input": "invalid",
+        "confirmation": "none",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "capability-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-missing-capability-answers-before-a-confirmation",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated"
+        ],
+        "input": "valid",
+        "confirmation": "decline",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "capability-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "an-input-the-schema-rejects",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "invalid",
+        "confirmation": "none",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-input",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "an-invalid-input-answers-before-a-confirmation",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "invalid",
+        "confirmation": "decline",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-input",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-confirmation-declined",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "decline",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "confirmation-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-confirmation-with-nobody-to-ask",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "absent",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "confirmation-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-confirmation-that-fails-while-it-is-asked",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "throws",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "confirmation-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-confirmation-approved-runs-the-handler",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "approve",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": true,
+        "code": null,
+        "handlerRan": true
+      }
+    },
+    {
+      "name": "a-tool-that-asks-for-no-confirmation-runs-the-handler",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "none",
+        "handler": "answers",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": true,
+        "code": null,
+        "handlerRan": true
+      }
+    },
+    {
+      "name": "a-handler-that-throws-is-a-result",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "none",
+        "handler": "throws",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "internal",
+        "handlerRan": true
+      }
+    },
+    {
+      "name": "a-handler-that-throws-past-an-approval-is-a-result",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "approve",
+        "handler": "throws",
+        "precondition": "none"
+      },
+      "expect": {
+        "ok": false,
+        "code": "internal",
+        "handlerRan": true
+      }
+    },
+    {
+      "name": "a-precondition-that-refuses-answers-where-the-confirmation-would-approve",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "approve",
+        "handler": "answers",
+        "precondition": "refuses"
+      },
+      "expect": {
+        "ok": false,
+        "code": "edit-in-progress",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-precondition-answers-before-a-confirmation",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "decline",
+        "handler": "answers",
+        "precondition": "refuses"
+      },
+      "expect": {
+        "ok": false,
+        "code": "edit-in-progress",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "an-invalid-input-answers-before-a-precondition",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "invalid",
+        "confirmation": "approve",
+        "handler": "answers",
+        "precondition": "refuses"
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-input",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-missing-capability-answers-before-a-precondition",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated"
+        ],
+        "input": "valid",
+        "confirmation": "approve",
+        "handler": "answers",
+        "precondition": "refuses"
+      },
+      "expect": {
+        "ok": false,
+        "code": "capability-denied",
+        "handlerRan": false
+      }
+    },
+    {
+      "name": "a-precondition-that-refuses-nothing-runs-the-handler",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "approve",
+        "handler": "answers",
+        "precondition": "passes"
+      },
+      "expect": {
+        "ok": true,
+        "code": null,
+        "handlerRan": true
+      }
+    },
+    {
+      "name": "a-precondition-that-throws-is-a-result",
+      "input": {
+        "registered": true,
+        "capability": "editor",
+        "held": [
+          "authenticated",
+          "editor"
+        ],
+        "input": "valid",
+        "confirmation": "approve",
+        "handler": "answers",
+        "precondition": "throws"
+      },
+      "expect": {
+        "ok": false,
+        "code": "internal",
+        "handlerRan": false
+      }
+    }
+  ]
+}

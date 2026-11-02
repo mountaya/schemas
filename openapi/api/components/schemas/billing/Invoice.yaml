@@ -1,0 +1,74 @@
+description: |-
+  An invoice on the organization's billing account, open or already settled.
+  Amounts are in the currency's minor unit, for example cents. The two links
+  are where the payer views and downloads the document, and neither is present
+  while an invoice is still a draft.
+type: object
+required:
+- id
+- created_at
+- total
+- amount_due
+- currency
+- status
+properties:
+  id:
+    description: |-
+      Identifier of the invoice. Opaque, and issued by the payment provider
+      rather than by Mountaya, so do not parse it as a UUID the way every `id`
+      Mountaya issues can be.
+    type: string
+  number:
+    description: |-
+      The invoice number a payer quotes, for example `MTYA-0042`. Absent while
+      the invoice is a draft and has not been numbered.
+    type: string
+  created_at:
+    description: |-
+      When the invoice was raised.
+    type: string
+    format: date-time
+  total:
+    description: |-
+      The invoice total, in the currency's minor unit.
+    type: integer
+    format: int64
+  amount_due:
+    description: |-
+      What is still owed, in the currency's minor unit: zero once the invoice
+      is paid, and on a void invoice, which nobody owes. An uncollectible
+      invoice keeps what was left unpaid, and a draft carries what it will ask
+      for once finalized.
+    type: integer
+    format: int64
+  currency:
+    description: |-
+      The three-letter ISO 4217 code the invoice is denominated in, for
+      example `eur`.
+    type: string
+  status:
+    description: |-
+      Where the invoice stands in its lifecycle.
+    allOf:
+    - $ref: ../../enums/billing/InvoiceStatus.yaml
+  hosted_invoice_url:
+    description: |-
+      A link the payer follows to view and settle the invoice. Absent while the
+      invoice is a draft.
+    type: string
+    format: uri
+  invoice_pdf:
+    description: |-
+      A link to the invoice as a PDF. Absent while the invoice is a draft.
+    type: string
+    format: uri
+example:
+  id: in_1QeChamonix
+  number: MTYA-0042
+  created_at: '2026-08-01T02:14:07Z'
+  total: 5700
+  amount_due: 0
+  currency: eur
+  status: paid
+  hosted_invoice_url: https://invoice.stripe.com/i/acct_1Qe/test_YWNjdF8xUWU
+  invoice_pdf: https://invoice.stripe.com/i/acct_1Qe/test_YWNjdF8xUWU/pdf

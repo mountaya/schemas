@@ -1,0 +1,94 @@
+{
+  "capability": "transport.retry.timeout",
+  "description": "The time budget of one attempt. Every case is one call on a clock the case controls, with no delay between attempts, so `elapsedMs` is exactly the budgets spent. `timeoutMs` is the budget the client is configured with, and a case that leaves it out takes the default; the operation declares no budget of its own and the call names none, so the client's is each attempt's (`transport.timeout.budget` says how a declared one widens it). `idempotent` and `maxRetries` are what the operation declares and the retry policy allows, and `keyed` says the request carries an `Idempotency-Key`, as every write that declares the header does. A case with `answersAfterMs` is answered that long into each attempt; every other attempt is never answered. A case with `abortAfterMs` is cancelled by its caller that long into the call. `attempts` is how many times the request was sent, and `outcome` how the call settled: `answered`, `aborted` where it settled with the caller's own reason, or the contract's name of the error raised. An attempt that exhausts its budget is a `ConnectionError`, a request whose answer never came, repeated where the operation declares itself idempotent or the request carries a key, and the next attempt starts a fresh budget rather than sharing what is left.",
+  "defaults": {
+    "timeoutMs": 30000
+  },
+  "cases": [
+    {
+      "name": "default-budget",
+      "input": {
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 0
+      },
+      "expect": {
+        "attempts": 1,
+        "elapsedMs": 30000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "idempotent-call-spends-a-fresh-budget-per-attempt",
+      "input": {
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "attempts": 3,
+        "elapsedMs": 3000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "non-idempotent-call-is-not-repeated",
+      "input": {
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "attempts": 1,
+        "elapsedMs": 1000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "a-keyed-write-spends-a-fresh-budget-per-attempt",
+      "input": {
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "attempts": 3,
+        "elapsedMs": 3000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "an-answer-inside-the-budget",
+      "input": {
+        "answersAfterMs": 999,
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "attempts": 1,
+        "elapsedMs": 999,
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "a-callers-cancellation-passes-through",
+      "input": {
+        "abortAfterMs": 400,
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "attempts": 1,
+        "elapsedMs": 400,
+        "outcome": "aborted"
+      }
+    }
+  ]
+}

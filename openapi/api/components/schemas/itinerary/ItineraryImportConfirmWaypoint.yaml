@@ -1,0 +1,59 @@
+description: |-
+  One finalized waypoint of a confirmed itinerary import. `mode` and `geojson`
+  are always required, and a `poi` requires `name` and `icon` as well; a
+  `point` may carry neither.
+type: object
+additionalProperties: false
+required:
+- mode
+- geojson
+properties:
+  mode:
+    description: |-
+      Whether the waypoint is a point of interest, which carries a name and an
+      icon, or a standalone point marker, which may be unnamed.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointMode.yaml
+  geojson:
+    description: |-
+      A bare GeoJSON Point representing the waypoint location, the shape a
+      preview proposes it in. Any other geometry, a GeometryCollection holding
+      a Point included, is a 400 naming that waypoint's `geojson`. A position
+      outside the longitude and latitude ranges, or one of more than three
+      numbers, is a 400 naming the position at fault, for example
+      `geojson[0]`.
+    allOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+  name:
+    description: |-
+      Display name of the waypoint, 2 to 30 characters as sent. Leading and
+      trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters. Required when `mode` is `poi`; a `point` may omit it.
+      A `poi` sent without one is a `400` naming `name`.
+    type: string
+    minLength: 2
+    maxLength: 30
+  description:
+    description: |-
+      Free-text description of the waypoint, at most 100 characters as sent,
+      leading and trailing whitespace included; that whitespace is then
+      trimmed. Omit it, or send one that trims to nothing, to create the
+      waypoint without one.
+    type: string
+    maxLength: 100
+  icon:
+    description: |-
+      Icon to draw this waypoint with. Required for a `poi`, which sent without
+      one is a `400` naming `icon`; optional for a `point`, which shows it when
+      set. `flag-start` and `flag-end` are refused on every write (400). Not
+      nullable: omit it for a `point` without one.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointIcon.yaml
+example:
+  mode: poi
+  name: Refuge du Fioux
+  description: Half-board refuge, book ahead in August.
+  icon: hut
+  geojson:
+    type: Point
+    coordinates: [6.7612, 45.8479]

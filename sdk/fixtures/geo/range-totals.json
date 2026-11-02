@@ -1,0 +1,542 @@
+{
+  "capability": "geo.profile.range-totals",
+  "description": "The totals of one stretch of an elevation series, read off one cumulative scan of the whole series. Ascent and descent are differences of the series' cumulative readings at the stretch's two ends, each reading interpolated linearly between the samples either side of it, so the stretches of an itinerary sum to its totals exactly and never restart the noise threshold at a boundary. The distance is the stretch's own length, and the altitude band and the steepest grade are the stretch's own, read on the curve between samples. A range given backwards is read in order. Each case's input is the series and the range; its expectation is the stretch's totals.",
+  "constants": {
+    "elevationNoiseThresholdMeters": 5,
+    "gradeWindowMeters": 100
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "the-whole-itinerary-is-its-totals",
+      "input": {
+        "range": {
+          "from": 0,
+          "to": 7117.508508284167
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 495,
+        "descent": 278,
+        "distance": 7117.508508284167,
+        "elevationMax": 1480,
+        "elevationMin": 1035,
+        "gradeMax": 14.14495057752811
+      }
+    },
+    {
+      "name": "the-first-stretch",
+      "input": {
+        "range": {
+          "from": 0,
+          "to": 3000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 255,
+        "descent": 7.483325928026507,
+        "distance": 3000,
+        "elevationMax": 1290,
+        "elevationMin": 1035,
+        "gradeMax": 10.236746913641827
+      }
+    },
+    {
+      "name": "the-rest-sums-with-the-first-to-the-whole",
+      "input": {
+        "range": {
+          "from": 3000,
+          "to": 7117.508508284167
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 240,
+        "descent": 270.5166740719735,
+        "distance": 4117.508508284167,
+        "elevationMax": 1480,
+        "elevationMin": 1240,
+        "gradeMax": 14.14495057752811
+      }
+    },
+    {
+      "name": "a-stretch-between-two-samples",
+      "input": {
+        "range": {
+          "from": 2000,
+          "to": 2500
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 89.24535157761592,
+        "descent": 0,
+        "distance": 500,
+        "elevationMax": 1225.4458140834251,
+        "elevationMin": 1135.1505171931315,
+        "gradeMax": 10.236746913641827
+      }
+    },
+    {
+      "name": "a-range-given-backwards",
+      "input": {
+        "range": {
+          "from": 5000,
+          "to": 1000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 410,
+        "descent": 73.02376944560483,
+        "distance": 4000,
+        "elevationMax": 1480,
+        "elevationMin": 1118,
+        "gradeMax": 14.14495057752811
+      }
+    },
+    {
+      "name": "a-stretch-past-the-samples",
+      "input": {
+        "range": {
+          "from": 7117.508508284167,
+          "to": 8000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 0,
+        "descent": 0,
+        "distance": 882.491491715833,
+        "elevationMax": 1252,
+        "elevationMin": 1252,
+        "gradeMax": null
+      }
+    }
+  ]
+}

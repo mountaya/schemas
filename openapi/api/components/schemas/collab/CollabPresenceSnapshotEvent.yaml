@@ -1,0 +1,37 @@
+description: |-
+  Stream frame carrying the authoritative set of members present in the session,
+  including the caller. It is written to a connection when it opens and
+  re-written down that same connection every few seconds; it is never broadcast
+  and never replayed. The one written on connect can be up to one interval old,
+  and so can miss the caller's own arrival; the next one is current.
+
+  A consumer replaces its roster wholesale from it. That is what lets the avatar
+  of a peer who vanished without a clean disconnect (a killed tab, a dropped
+  network) disappear once its presence lapses, 45 seconds after its stream
+  ends, which no join or leave frame could ever do on its own.
+type: object
+required:
+- type
+- members
+properties:
+  type:
+    description: |-
+      Always `presence.snapshot` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type a collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  members:
+    description: |-
+      Every member present, one entry each however many tabs they have
+      open. Always an array, empty rather than null when nobody is present.
+    type: array
+    items:
+      $ref: ./CollabMember.yaml
+example:
+  type: presence.snapshot
+  members:
+  - user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+    connected_at: '2026-05-12T09:12:41Z'
+  - user_id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+    connected_at: '2026-05-12T09:14:07Z'

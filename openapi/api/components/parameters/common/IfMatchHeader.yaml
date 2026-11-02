@@ -1,0 +1,25 @@
+# One declaration of `If-Match`, `$ref`d by every write that can be made
+# conditional: the PATCH and DELETE of each resource that answers an `ETag`, and
+# every write that changes what an itinerary or a collection read returns. The
+# rule is one rule, so it is one sentence.
+name: If-Match
+in: header
+required: false
+description: |-
+  Makes the write conditional on the resource still being the version the
+  caller read: the `ETag` an earlier answer carried, which is also that
+  resource's `etag` field, or `*` for any version. When the resource has
+  changed since, the write is refused with `412` `PRECONDITION_FAILED`, nothing
+  is changed, and the answer carries the current `ETag`, so the caller reads
+  the resource again and decides. Omitted, the write is unconditional and the
+  last write wins.
+
+  One strong tag in double quotes, or `*`. A list of tags, a weak tag (`W/`)
+  or any other spelling is a `400` naming the header. A resource the caller
+  cannot see is answered `404` before the condition is asked, so a stale tag
+  never tells a caller anything a read would not.
+example: '"d42"'
+schema:
+  type: string
+  maxLength: 66
+  pattern: ^(\*|"[!#-~]{1,64}")$

@@ -1,0 +1,92 @@
+description: |-
+  Stream frame reporting that a collection was created, updated, or deleted, or
+  that an itinerary or a zone entered or left one. It names what changed, never
+  how, so a consumer refetches the collection rather than patching its copy from
+  the frame.
+
+  It reaches only the watching organization's list stream, for every action: a
+  collection is a folder, with no editing session and no stream of its own, so
+  everything about it (its name, its privacy, what it holds, whether it still
+  exists) is a list concern.
+type: object
+required:
+- type
+- kind
+- action
+- id
+- itinerary_id
+- organization_id
+- revision
+- actor_id
+- occurred_at
+properties:
+  type:
+    description: |-
+      Always `collection.changed` on this frame, and the value of the record's
+      `event:` field. Branch on it to route the frame; the enum carries every
+      type the three collaboration streams publish, not only this one.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  kind:
+    description: |-
+      Always `collection` on this frame. It restates the family already encoded
+      in `type`, so a consumer holding only the decoded payload never has to
+      split the type string to learn what changed.
+    allOf:
+    - $ref: ../../enums/collab/CollabChangeKind.yaml
+  action:
+    description: |-
+      Which mutation happened to the collection. This is the field that varies
+      on this frame: refetch on a create or an update, drop the local copy on a
+      delete.
+    allOf:
+    - $ref: ../../enums/collab/CollabChangeAction.yaml
+  id:
+    description: |-
+      Identifier of the collection that changed. It names the collection even
+      when what moved was one of its members: the consumer refetches the group,
+      so naming the itinerary or zone that entered or left would be both
+      ambiguous and useless.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      The all-zero UUID. A collection has no parent itinerary, and the field is
+      carried by every change frame, so it is filled with zeroes rather than
+      omitted.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization that owns the collection. Always present:
+      a change to a personal collection, made from an individual account and owned
+      by no organization, is not broadcast, so no event carries one.
+    type: string
+    format: uuid
+  revision:
+    description: |-
+      Always 0. A collection is not revisioned, and the field is carried by
+      every change frame, so it is filled with zero rather than omitted.
+    type: integer
+    format: int32
+  actor_id:
+    description: |-
+      Identifier of the member whose action produced the change.
+    type: string
+    format: uuid
+  occurred_at:
+    description: |-
+      When the change occurred, as the server recorded it. A client that
+      receives events out of order sorts on this rather than on arrival.
+    type: string
+    format: date-time
+example:
+  type: collection.changed
+  kind: collection
+  action: updated
+  id: 3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13
+  itinerary_id: 00000000-0000-0000-0000-000000000000
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  revision: 0
+  actor_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  occurred_at: '2026-05-12T09:14:00Z'

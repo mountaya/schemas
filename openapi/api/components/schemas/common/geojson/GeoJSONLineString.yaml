@@ -1,0 +1,45 @@
+description: |-
+  GeoJSON LineString geometry (RFC 7946). `coordinates` is an ordered list of at
+  least two [longitude, latitude] positions (an optional third value carries
+  altitude in meters).
+type: object
+additionalProperties: false
+properties:
+  type:
+    description: |-
+      Discriminator for the geometry type. Always `LineString` for this schema.
+    type: string
+    enum: [LineString]
+  coordinates:
+    description: |-
+      The ordered positions of the line, at least two, each `[longitude,
+      latitude]` with an optional third value carrying altitude in meters. No
+      position carries fewer than two values or more than three. A line holding
+      fewer than two positions is rejected on write, and so is one holding
+      more than 10,000, except the routed line beside a `directions` segment's
+      MultiPoint, which a segment write does not count. The ceiling is stated
+      here rather than declared as `maxItems`, because a bound on an array
+      whose items are themselves arrays generates the wrong element type.
+    type: array
+    items:
+      type: array
+      minItems: 2
+      items:
+        type: number
+        format: double
+required:
+- type
+- coordinates
+# A position is two numbers or three, and why neither that ceiling nor the angle
+# ranges are declared as bounds is set out once, on GeoJSONPoint.yaml.
+#
+# The floor of two positions is stated in the description too, rather than as a
+# `minItems` on the outer array, and that is the same rule one level out: a
+# bound on an array whose items are THEMSELVES arrays wraps the element type one
+# level too deep, so the line generates as a tuple of lists of positions rather
+# than as a list of positions. Only the innermost array here can carry a bound.
+example:
+  type: LineString
+  coordinates:
+  - [6.8694, 45.9237, 2207]
+  - [6.8752, 45.9281, 2318]

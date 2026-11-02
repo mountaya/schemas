@@ -1,0 +1,30 @@
+description: |-
+  A coordinate index range with an associated slope angle in degrees.
+type: object
+required:
+- from_index
+- to_index
+- value
+properties:
+  from_index:
+    description: |-
+      Start index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  to_index:
+    description: |-
+      End index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  value:
+    description: |-
+      Slope angle in degrees. Positive values indicate uphill, negative values
+      indicate downhill.
+    type: number
+    format: double
+example:
+  from_index: 0
+  to_index: 14
+  value: 12.4

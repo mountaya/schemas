@@ -1,0 +1,330 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ItineraryIdPath
+get:
+  operationId: getItineraryEvents
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-sdk-namespace: studio.collab
+  summary: Stream one itinerary's collaboration session over SSE.
+  description: |-
+    Opens a Server-Sent Events (SSE) stream of one itinerary's real-time editing
+    session, so every member with the itinerary open converges on the same view
+    and sees who else is editing. The response Content-Type is
+    `text/event-stream` and the connection stays open until the client
+    disconnects or the credential it was opened with ends.
+
+    The member's access is checked again about every ten seconds while the
+    stream is open. When the member does not reach the itinerary, the stream
+    ends, and reopening it answers 404, or 402 when the organization does not
+    hold Map Studio. A member who holds no write role keeps watching, and any
+    soft lock or uncommitted draft they hold is released and cleared for the
+    other members (`lock.released`, `draft.clear`).
+
+    On connect the server sends, directly to this connection, a
+    `presence.snapshot` of the members currently present and a `lock.snapshot`
+    of every soft lock already held, then broadcasts a `presence.join` to the
+    other members. It then re-sends a fresh `presence.snapshot` and
+    `lock.snapshot` down this connection periodically (every few seconds); the
+    pair sent on connect can be up to one such interval old, and so can miss
+    this connection's own arrival. A peer that disconnects uncleanly, from a
+    killed tab or a dropped network that sends no `presence.leave` or
+    `lock.released`, keeps its entries until they lapse, 45 seconds for its
+    presence and 60 seconds for its locks after its stream ends, so its stale
+    avatar and lock badge clear on the first snapshot after that: within about
+    a minute. Each event is framed as `id: <stream-id>`, `event: <type>`, and
+    `data: <json>`; only the durable change events carry an `id:`, the
+    live-only signals do not.
+
+    The stream ends with its credential. When the session token reaches its
+    expiry, or the key is revoked, loses the `studio-embedded` scope or its
+    organization is canceled, the stream writes a last `reconnect` event,
+    whose `data:` carries `reason` `credential-expired` or
+    `credential-revoked`, and closes. That is not a failure: reopen at once
+    with a fresh session token and `Last-Event-ID`, and the durable changes
+    written in between are replayed. A `401` on the reopen means the
+    credential itself is gone, and the stream ends there. A `HEAD` on this
+    path opens no subscription.
+
+    It also ends when the server cannot keep delivering its events, because
+    the reader fell behind or the server's subscription was lost: it writes a
+    last `reconnect` event whose `reason` is `interrupted`, and closes. Reopen
+    at once with `Last-Event-ID`, and the durable events written in between
+    are replayed.
+
+    The `event:` type is one of:
+
+    - `itinerary.changed`, `segment.changed`, `waypoint.changed`: a durable
+      structural change to the itinerary or one of its segments/waypoints.
+
+    - `presence.snapshot`: the authoritative set of members present, sent on
+      connect and re-sent periodically; a client replaces its roster wholesale
+      from it.
+
+    - `lock.snapshot`: the authoritative full set of held locks, sent on connect
+      and re-sent periodically; a client replaces its lock state wholesale from
+      it, so a lock held by an uncleanly disconnected peer clears once its
+      registry entry lapses.
+
+    - `presence.join`, `presence.leave`: a member joined or left the session.
+    - `selection`: a member's current selection (a segment or waypoint), or
+      null.
+    - `cursor`: a member's cursor position, or null.
+    - `lock.acquired`, `lock.released`: a member took or released the soft edit
+      lock on an entity (a live delta between snapshots).
+
+    - `draft.update`, `draft.clear`: a member's uncommitted draft of an entity,
+      or its clear.
+
+    - `reconnect`: the credential the stream was opened with ended, or the
+      server cannot keep delivering the stream, and the stream closes after
+      it (see above).
+
+    The `event:` type and the shape of the matching `data:` payload are the
+    CollabStreamEvent schema: it is a union discriminated on `type`, so every
+    frame kind this stream can send is stated once and cannot drift from the
+    list above. The union spans all three collaboration streams; the frames
+    named here are the subset this one carries.
+
+    To resume after a dropped connection, the client reconnects with the
+    `Last-Event-ID` request header set to the last `id:` it received; the server
+    replays the durable change events after that id before resuming the live
+    feed. The live-only signals (presence, cursor, lock, draft) are never
+    replayed. Without the header, the server first replays every durable
+    change it still holds for the itinerary, so a fresh connection receives
+    recent changes it may already reflect; applying one again is harmless,
+    since each only names what to refetch. The stream keeps about the last
+    thousand changes, for an hour after the latest one, so a `Last-Event-ID`
+    older than that replays only what remains: after a long disconnect,
+    refetch the itinerary rather than rely on the replay. A `Last-Event-ID`
+    that is not a stream id (two numbers joined by a hyphen, the form of every
+    `id:`) is a **400**, answered before the stream opens.
+
+    While the stream is open the server writes a comment (a line beginning
+    with a colon) every 15 seconds, whatever else the stream carries. A
+    comment is not an event: it has no `id:` and no `data:`, and a client
+    discards it. It keeps the connection, and any proxy in between, from
+    closing a quiet stream as idle.
+
+    Any member of the key's organization may watch, whatever their role;
+    sending any signal through `postItineraryCollab`, a cursor or a selection
+    as much as a lock or a draft, needs a write role. A personal itinerary,
+    owned by no organization, has no collaboration session.
+
+    Opening the stream is limited to 60 opens a minute per user and 1200 a
+    minute per organization, counted across every event stream, and every open
+    is a read made with a session token besides, limited to 1200 requests a
+    minute per user and 6000 a minute per organization; past any of them, the
+    open is refused with **429** and `Retry-After`, and no stream starts. A
+    reopen after a `reconnect` event counts as an open.
+
+    At most 20 streams are held open at once for each user, 50 for each calling
+    address and 1,000 for each organization, counted across every event stream.
+    An open past any of them is a `429` with `Retry-After`, and no stream
+    starts; a stream gives its place back when it ends.
+
+    The `studio-embedded` scope is NOT the scope the resource itself reads
+    under. `getItinerary` takes `publishing`, and holding `publishing` does not
+    grant `studio-embedded`: a key carrying only `publishing` reads the resource
+    and is refused here with a `403`. The stream is scoped to `studio-embedded`
+    because it is the live editing session an embedded studio opens on behalf
+    of a member, not a change feed on a resource.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, a member with any role,
+    whom the request acts as. A publishable key without a session token minted
+    for `studio-embedded` naming a user, a token minted for another surface
+    included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Watch an itinerary, and resume after a drop
+    source: |
+      curl -sN "https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/events" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+
+      # Every durable frame carries an id. Send the last one you handled when you reopen,
+      # after a drop or after a `reconnect` event with a fresh session token, and the
+      # stream replays from just after it, so an edit made in between is not lost.
+      curl -sN "https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/events" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Last-Event-ID: 1778577393417-1"
+  - lang: js
+    label: Converge on the same itinerary, across token renewals
+    source: |
+      const id = "9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245";
+      let lastEventId = null;
+
+      // EventSource cannot send the key and session headers, so the stream is read
+      // with fetch, and the id of the last durable frame goes back by hand on every
+      // reopen: an edit that landed in between is replayed rather than lost.
+      // `sessionToken()` is yours: it returns a token `postSession` minted, a fresh
+      // one once the last has expired.
+      async function watch(apply, sessionToken) {
+        for (;;) {
+          const response = await fetch(`https://api.mountaya.com/v1/itineraries/${id}/events`, {
+            headers: {
+              "X-API-Key": "pk_...",
+              "X-Session-Token": await sessionToken(),
+              ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
+            },
+          });
+          // A 401 on a reopen means the credential itself is gone: stop there.
+          if (!response.ok) return;
+
+          let reopen = false;
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer = "";
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += value;
+            // Records end with a blank line; each carries `id:` (durable frames only),
+            // `event:` and one `data:` line. A line starting with a colon is a comment.
+            let end;
+            while ((end = buffer.indexOf("\n\n")) !== -1) {
+              const record = buffer.slice(0, end);
+              buffer = buffer.slice(end + 2);
+              for (const line of record.split("\n")) {
+                if (line.startsWith("id:")) lastEventId = line.slice(3).trim();
+                if (!line.startsWith("data:")) continue;
+                const event = JSON.parse(line.slice(5));
+                // The credential ended: the stream closes after this, so reopen at once.
+                if (event.type === "reconnect") reopen = true;
+                else apply(event);
+              }
+            }
+          }
+          if (!reopen) return;
+        }
+      }
+
+      // Apply each event to your local copy: lock events say what a colleague is
+      // holding, draft events say what changed, and your own edits come back too.
+      // Holding a lock or pushing a draft goes through postItineraryCollab.
+      watch((event) => render(event), sessionToken);
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names:
+  # `postSession` minted that token for that user, which is what vouches for it.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Collaboration
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/LastEventIdHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        A `text/event-stream` of the itinerary's collaboration session, framed
+        as `id:`/`event:`/`data:` records, open until the client disconnects or
+        the credential ends, when a last `reconnect` event closes it. The
+        schema describes one decoded frame, the `data:` JSON of a single record
+        with the record's `event:` type folded in, not the byte stream as a
+        whole.
+      content:
+        text/event-stream:
+          schema:
+            $ref: ../../../components/schemas/collab/CollabStreamEvent.yaml
+          # Named examples rather than one, because the schema is a discriminated
+          # union and a single example can only ever show one member of it. These
+          # are decoded `data:` frames, what the schema describes, not the
+          # framed stream text.
+          examples:
+            presenceSnapshot:
+              summary: The roster of who else has the itinerary open, sent on connect
+              value:
+                type: presence.snapshot
+                members:
+                - user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+                  connected_at: '2026-05-12T09:12:41Z'
+                - user_id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+                  connected_at: '2026-05-12T09:14:07Z'
+            lockAcquired:
+              summary: A member taking the soft edit lock on a segment
+              value:
+                type: lock.acquired
+                entity:
+                  kind: segment
+                  id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+                user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+            segmentChanged:
+              summary: A durable change, replayed after a reconnect
+              value:
+                type: segment.changed
+                kind: segment
+                action: updated
+                id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+                itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+                organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+                revision: 12
+                actor_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+                occurred_at: '2026-05-12T09:16:33Z'
+            reconnect:
+              summary: The last frame, when the session token reaches its expiry
+              value:
+                type: reconnect
+                reason: credential-expired
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    # Live collaboration is part of Map Studio, which the organization's
+    # agreement grants, so subscribing to this itinerary's collaboration stream is
+    # refused when the organization does not hold it.
+    #
+    # A plain PAYMENT_REQUIRED with no per-entry refinement: it clears when
+    # the agreement changes rather than when the request does, so retrying the
+    # same call is pointless. Reading the itinerary itself is unaffected.
+    #
+    # The product behind the scope is the other cause, and it answers the same
+    # way: the organization does not hold Embedded Studio, which is what a
+    # publishable key needs to act as a member on any `studio-embedded`
+    # operation.
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement, for either of
+        two products the organization does not hold. Embedded Studio is the
+        product the `studio-embedded` scope belongs to and the one a publishable
+        key needs to act as a member; it is checked before the key's scopes, so
+        a key that lacks the scope as well is answered this rather than a `403`.
+        Map Studio is the product every change to an organization's
+        itineraries, collections and zones needs, editing together included,
+        and an organization that does not hold it is refused here as well. Both
+        are granted by the organization's agreement with Mountaya, so the
+        answer is the same for both and clears when the agreement changes rather
+        than when the request does. The reads that take `publishing` are
+        unaffected either way.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names is not a member of the key's organization. The blanket
+        refusal in this document's introduction, an `Origin` or `Referer` the
+        organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No itinerary with that identifier is reachable: either none exists, or
+        this credential cannot view it. The two answer alike, so this status
+        cannot be used to learn which itinerary ids exist. So does another
+        organization's itinerary, public ones included, since a collaboration
+        session is reached only through the organization that owns it, and a
+        personal itinerary, owned by no organization, which has no session.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml

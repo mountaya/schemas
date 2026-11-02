@@ -1,0 +1,91 @@
+{
+  "capability": "studio.waypoints.naming",
+  "description": "The name a waypoint shows when it carries none of its own: its icon's noun, from the studio's copy, and its 1-based occurrence among the waypoints that read the same icon, in the order they are listed, so a second water point reads `Water #2`. A waypoint with no icon reads the default icon, `defaultIcon`, and numbers in one sequence with the waypoints that carry it explicitly. `names` is the icon-to-noun bank the cases read. `icons` are the waypoints' icons in their listed order, null for none. A case whose `rule` is `names` asks the name of every waypoint; one whose `rule` is `nameAt` asks the name of the waypoint at `index` where a form holds the glyph `icon` (null for the default) the list does not yet show, which is numbered after the waypoints before it that read that glyph.",
+  "constants": {
+    "defaultIcon": "map-pin",
+    "names": {
+      "bed": "Hut",
+      "droplet": "Water",
+      "map-pin": "Point"
+    }
+  },
+  "cases": [
+    {
+      "name": "every-name-of-a-list",
+      "input": {
+        "icons": [
+          "droplet",
+          null,
+          "droplet",
+          "map-pin",
+          "bed"
+        ],
+        "rule": "names"
+      },
+      "expect": [
+        "Water #1",
+        "Point #1",
+        "Water #2",
+        "Point #2",
+        "Hut #1"
+      ]
+    },
+    {
+      "name": "no-icon-and-the-default-icon-number-in-one-sequence",
+      "input": {
+        "icons": [
+          "map-pin",
+          null,
+          "map-pin"
+        ],
+        "rule": "names"
+      },
+      "expect": [
+        "Point #1",
+        "Point #2",
+        "Point #3"
+      ]
+    },
+    {
+      "name": "a-name-at-its-own-icon",
+      "input": {
+        "icons": [
+          "droplet",
+          "bed",
+          "droplet"
+        ],
+        "index": 2,
+        "rule": "nameAt"
+      },
+      "expect": "Water #2"
+    },
+    {
+      "name": "a-name-at-a-glyph-the-form-holds",
+      "input": {
+        "icon": "bed",
+        "icons": [
+          "droplet",
+          "bed",
+          "droplet"
+        ],
+        "index": 2,
+        "rule": "nameAt"
+      },
+      "expect": "Hut #2"
+    },
+    {
+      "name": "a-name-at-the-default-glyph-the-form-holds",
+      "input": {
+        "icon": null,
+        "icons": [
+          "droplet",
+          "bed",
+          "droplet"
+        ],
+        "index": 1,
+        "rule": "nameAt"
+      },
+      "expect": "Point #1"
+    }
+  ]
+}

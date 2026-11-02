@@ -1,0 +1,210 @@
+{
+  "capability": "geo.profile.distance-ticks",
+  "description": "The stops a distance axis is labelled at, on the 1, 2, 5 lattice in the reader's distance unit (kilometers for metric, miles for imperial). The step is the range's span in that unit over the stop count asked for (6 where none is), brought to one, two or five times a power of ten: the smallest of those at least the rough step, a normalized step above 5 becoming ten, the next decade up. Every multiple of the step within the range is a stop, each with its value in the display unit, its position in meters, and the fraction digits its label needs, the negated exponent of the step, never under zero. A range of no width, or a stop count under one, has no stops. A metric stop's meters is the same lattice three decades up, so a kilometer stop lands on a whole count of meters.",
+  "constants": {
+    "defaultTarget": 6
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "a-long-itinerary-in-kilometers",
+      "input": {
+        "length": "metric",
+        "range": {
+          "from": 0,
+          "to": 42195
+        }
+      },
+      "expect": [
+        {
+          "fractionDigits": 0,
+          "meters": 0,
+          "value": 0
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 10000,
+          "value": 10
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 20000,
+          "value": 20
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 30000,
+          "value": 30
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 40000,
+          "value": 40
+        }
+      ]
+    },
+    {
+      "name": "a-short-window-in-tenths",
+      "input": {
+        "length": "metric",
+        "range": {
+          "from": 1200,
+          "to": 1900
+        }
+      },
+      "expect": [
+        {
+          "fractionDigits": 1,
+          "meters": 1200,
+          "value": 1.2
+        },
+        {
+          "fractionDigits": 1,
+          "meters": 1400,
+          "value": 1.4
+        },
+        {
+          "fractionDigits": 1,
+          "meters": 1600,
+          "value": 1.6
+        },
+        {
+          "fractionDigits": 1,
+          "meters": 1800,
+          "value": 1.8
+        }
+      ]
+    },
+    {
+      "name": "the-same-itinerary-in-miles",
+      "input": {
+        "length": "imperial",
+        "range": {
+          "from": 0,
+          "to": 42195
+        }
+      },
+      "expect": [
+        {
+          "fractionDigits": 0,
+          "meters": 0,
+          "value": 0
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 8046.72,
+          "value": 5
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 16093.44,
+          "value": 10
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 24140.16,
+          "value": 15
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 32186.88,
+          "value": 20
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 40233.6,
+          "value": 25
+        }
+      ]
+    },
+    {
+      "name": "a-window-given-backwards",
+      "input": {
+        "length": "metric",
+        "range": {
+          "from": 9000,
+          "to": 3000
+        }
+      },
+      "expect": [
+        {
+          "fractionDigits": 0,
+          "meters": 3000,
+          "value": 3
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 4000,
+          "value": 4
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 5000,
+          "value": 5
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 6000,
+          "value": 6
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 7000,
+          "value": 7
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 8000,
+          "value": 8
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 9000,
+          "value": 9
+        }
+      ]
+    },
+    {
+      "name": "fewer-stops-asked",
+      "input": {
+        "length": "metric",
+        "range": {
+          "from": 0,
+          "to": 100000
+        },
+        "target": 3
+      },
+      "expect": [
+        {
+          "fractionDigits": 0,
+          "meters": 0,
+          "value": 0
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 50000,
+          "value": 50
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 100000,
+          "value": 100
+        }
+      ]
+    },
+    {
+      "name": "a-window-of-no-width",
+      "input": {
+        "length": "metric",
+        "range": {
+          "from": 500,
+          "to": 500
+        }
+      },
+      "expect": []
+    }
+  ]
+}

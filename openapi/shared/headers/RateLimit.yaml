@@ -1,0 +1,13 @@
+# The IETF `RateLimit` field, beside `RateLimit-Policy`.
+description: |-
+  Where this request left each limit `RateLimit-Policy` names, as an HTTP
+  structured-field list with one entry per policy, in the same order: `r`, the
+  requests left in the window, and `t`, the seconds until the window resets.
+  The request is counted before it is answered, so a refused request has
+  already spent its place and `r` reads `0` on a `429`. A figure that cannot
+  be read at that moment leaves its entry out rather than guessing. Absent
+  wherever `RateLimit-Policy` is.
+required: false
+schema:
+  type: string
+example: '"minute";r=412;t=23, "month";r=1873540;t=1036800'

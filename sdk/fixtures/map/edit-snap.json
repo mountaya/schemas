@@ -1,0 +1,200 @@
+{
+  "capability": "map.edit.snap",
+  "description": "Where an edit's magnet places a point the pointer holds. `cursor` is the pointer's position and `segments` the lines of the itinerary being edited, each a list of positions; positions are written [longitude, latitude] and read through the map's projection to screen pixels, which this fixture states as the identity (a longitude is an x and a latitude a y, one degree one pixel), so every distance below is in pixels. The magnet finds the point nearest the cursor on any edge of any line, measured on the screen and held to the edge's ends, and snaps to it where it lies within `snapThresholdPx`, the threshold itself included. The expectation is the position the point takes and whether it snapped. A line of one position has no edge to snap onto, and no line at all leaves the cursor where it is.",
+  "constants": {
+    "snapThresholdPx": 40
+  },
+  "cases": [
+    {
+      "name": "a-cursor-near-a-line-snaps-onto-it",
+      "input": {
+        "cursor": [
+          50,
+          40
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          10
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "a-cursor-at-the-threshold-snaps",
+      "input": {
+        "cursor": [
+          50,
+          50
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          10
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "a-cursor-past-the-threshold-stays",
+      "input": {
+        "cursor": [
+          50,
+          51
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          51
+        ],
+        "snapped": false
+      }
+    },
+    {
+      "name": "the-nearest-of-two-lines",
+      "input": {
+        "cursor": [
+          50,
+          25
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ],
+          [
+            [
+              0,
+              30
+            ],
+            [
+              100,
+              30
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          30
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "beyond-an-end-the-end-is-nearest",
+      "input": {
+        "cursor": [
+          120,
+          10
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          100,
+          10
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "a-line-of-one-position-has-no-edge",
+      "input": {
+        "cursor": [
+          0,
+          15
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          0,
+          15
+        ],
+        "snapped": false
+      }
+    },
+    {
+      "name": "no-line-leaves-the-cursor",
+      "input": {
+        "cursor": [
+          50,
+          12
+        ],
+        "segments": []
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          12
+        ],
+        "snapped": false
+      }
+    }
+  ]
+}

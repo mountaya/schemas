@@ -1,0 +1,286 @@
+{
+  "capability": "geo.corridor.meters-to-route",
+  "description": "The shortest distance in meters from a point to any segment of any of a list of lines, the measure a corridor around an itinerary is tested by. Each segment is projected into a local equirectangular plane centred on the point, a degree of latitude the mean sphere's and a degree of longitude that times the cosine of the point's latitude, and measured with the clamped segment distance. A longitude is read as an angle: a segment's first end is placed the short way round from the point and its second the short way round from the first, so a segment stays in one piece, and where it runs past the meridian half a turn from the point its far stretch is measured from the point a turn the other way. A vertex that names no place (short of a longitude or a latitude) ends no segment: the segment runs from the vertex before it that names a place to the next one that does. With no segment to measure to the answer is no distance at all: the expectation is null, where an SDK answers its infinity.",
+  "constants": {
+    "metersPerDegreeMeanSphere": 111194.92664455873
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "beside-the-line",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.88,
+          45.851
+        ]
+      },
+      "expect": 111.1949266442996
+    },
+    {
+      "name": "on-the-line",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": 0
+    },
+    {
+      "name": "past-the-end",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.95,
+          45.85
+        ]
+      },
+      "expect": 3872.581345548356
+    },
+    {
+      "name": "nearest-of-several-lines",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.9
+              ],
+              [
+                6.9,
+                45.9
+              ]
+            ],
+            "type": "LineString"
+          },
+          {
+            "coordinates": [
+              [
+                6.88,
+                45.8505
+              ],
+              [
+                6.89,
+                45.8505
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.885,
+          45.85
+        ]
+      },
+      "expect": 55.59746332175475
+    },
+    {
+      "name": "across-the-antimeridian",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                -179.999,
+                -1
+              ],
+              [
+                -179.999,
+                1
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          179.999,
+          0
+        ]
+      },
+      "expect": 222.38985329017936
+    },
+    {
+      "name": "a-point-counted-past-the-range",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                -170,
+                -1
+              ],
+              [
+                -170,
+                1
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          190,
+          0
+        ]
+      },
+      "expect": 0
+    },
+    {
+      "name": "a-long-segment-nearer-the-other-way-round",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                170,
+                0
+              ],
+              [
+                -20,
+                0
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          0,
+          0
+        ]
+      },
+      "expect": 2223898.5328911766
+    },
+    {
+      "name": "the-same-segment-written-the-other-way",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                -20,
+                0
+              ],
+              [
+                170,
+                0
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          0,
+          0
+        ]
+      },
+      "expect": 2223898.532891175
+    },
+    {
+      "name": "across-a-vertex-that-names-no-place",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.88
+              ],
+              [
+                6.9,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.88,
+          45.851
+        ]
+      },
+      "expect": 111.1949266442996
+    },
+    {
+      "name": "a-line-of-one-vertex",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.88,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.88,
+          45.851
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-line",
+      "input": {
+        "lines": [],
+        "point": [
+          6.88,
+          45.851
+        ]
+      },
+      "expect": null
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+description: |-
+  Which ceiling a refusal coded `LIMIT_REACHED` met, at `extensions.metadata`,
+  with the figures it was read against, so a client can say what is full
+  without a second read.
+type: object
+required:
+- allowed
+- limit
+- used
+properties:
+  limit:
+    description: |-
+      The ceiling that refused the write.
+    allOf:
+    - $ref: ../../enums/organization/LimitKey.yaml
+  allowed:
+    description: |-
+      How many the ceiling allows.
+    type: integer
+    format: int32
+    minimum: 0
+  used:
+    description: |-
+      How many are held now, the count the write would have taken past
+      `allowed`.
+    type: integer
+    format: int32
+    minimum: 0
+example:
+  limit: seats
+  allowed: 10
+  used: 10

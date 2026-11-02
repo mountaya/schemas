@@ -1,0 +1,46 @@
+{
+  "capability": "transport.events.method-refusal",
+  "description": "Whether a request that asks for `text/event-stream` is refused as a buffered call. `accept` is the request's `Accept` header. An operation that answers an event stream is opened as a stream: a stream has no end for a request to read to, so a request whose `Accept` names `text/event-stream` among its media ranges, in any letter case and whatever parameters follow it, is refused with a configuration error naming the stream API before its first attempt, and nothing is sent. The answer is the contract's name of the refusal (null where the request was sent) and whether anything was sent.",
+  "cases": [
+    {
+      "name": "a-request-for-json-is-sent",
+      "input": {
+        "accept": "application/json"
+      },
+      "expect": {
+        "refused": null,
+        "sent": true
+      }
+    },
+    {
+      "name": "a-request-for-an-event-stream-is-refused",
+      "input": {
+        "accept": "text/event-stream"
+      },
+      "expect": {
+        "refused": "ConfigurationError",
+        "sent": false
+      }
+    },
+    {
+      "name": "the-media-type-is-read-in-any-case-and-with-its-parameters",
+      "input": {
+        "accept": "Text/Event-Stream; charset=utf-8"
+      },
+      "expect": {
+        "refused": "ConfigurationError",
+        "sent": false
+      }
+    },
+    {
+      "name": "an-event-stream-among-other-ranges-is-refused",
+      "input": {
+        "accept": "application/json, text/event-stream"
+      },
+      "expect": {
+        "refused": "ConfigurationError",
+        "sent": false
+      }
+    }
+  ]
+}

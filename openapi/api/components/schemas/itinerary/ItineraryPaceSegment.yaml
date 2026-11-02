@@ -1,0 +1,62 @@
+description: |-
+  One segment of an itinerary, re-timed at a requested flat pace. The segment is
+  identified by its own `id`, so a client joins this entry to the segment it
+  already holds rather than trusting array position across two calls.
+
+  `duration` and `speed_info` come out of the same walk over the same geometry,
+  so the total and the per-stretch speeds can never disagree: summing each
+  stretch's length divided by its `value` reproduces `duration`, exactly as it
+  does on `ItinerarySegment`.
+type: object
+required:
+- duration
+- id
+- speed_info
+properties:
+  duration:
+    description: |-
+      Travel duration of the segment in seconds at the requested pace. Always
+      present: turning a pace into a duration is this operation's whole job. A
+      segment with no geometry, or none the model can walk, answers `0` rather
+      than null, and contributes nothing to the itinerary total.
+    type: number
+    format: double
+  id:
+    description: |-
+      Identifier of the segment this entry times. It is the stored segment's own
+      id, unchanged: the re-time computes a duration, it does not create
+      anything. On a re-time of the published snapshot it is the snapshot's id,
+      which differs from the draft's and changes at every publish, so join it to
+      a `getItinerary` read served the same version.
+    type: string
+    format: uuid
+  speed_info:
+    description: |-
+      Resolved travel speed in km/h along the segment geometry at the requested
+      pace. Each entry references a coordinate index range, the same index basis
+      the stored segment's `speed_info` uses. Empty for a segment with no
+      geometry, which is the same case `duration: 0` describes.
+
+      This is the per-stretch speed the duration was integrated over, not the
+      requested pace: the model still slows a climb, speeds a descent, and
+      charges for a coarse surface or a technical trail. Only the flat pace it
+      starts from changed.
+
+      Never null, where the segment's own `speed_info` is. That one is nullable
+      because the metric may never have been computed for the segment; a re-time
+      always ran, so "it ran and found no geometry to walk" is a different
+      answer from "nobody has asked yet" and the two are spelled apart rather
+      than collapsed onto one absent value.
+    type: array
+    items:
+      $ref: ./SpeedInfo.yaml
+example:
+  duration: 11520
+  id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  speed_info:
+  - from_index: 0
+    to_index: 1
+    value: 3.7
+  - from_index: 1
+    to_index: 2
+    value: 7.2

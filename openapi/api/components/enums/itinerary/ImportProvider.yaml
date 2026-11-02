@@ -1,0 +1,27 @@
+description: |-
+  Format of the file an itinerary is imported from, uploaded through
+  `multipart/form-data`. Every member names a file format: an itinerary is
+  imported from a file the caller sends, never fetched from another service.
+type: string
+enum:
+- gpx
+- geojson
+- kml
+- kmz
+- fit
+- tcx
+x-enum-varnames:
+- ImportProviderGpx
+- ImportProviderGeojson
+- ImportProviderKml
+- ImportProviderKmz
+- ImportProviderFit
+- ImportProviderTcx
+x-enum-descriptions:
+- GPS Exchange Format (.gpx) file upload.
+- GeoJSON (.geojson) file upload.
+- Keyhole Markup Language (.kml) file upload.
+- Compressed Keyhole Markup Language (.kmz) file upload.
+- Flexible and Interoperable Data Transfer (.fit) file upload, course or activity.
+- Training Center XML (.tcx) file upload, course or activity.
+example: gpx

@@ -1,0 +1,29 @@
+description: |-
+  A single legend entry pairing a color with the value or bucket it represents.
+type: object
+required:
+- color
+- step
+properties:
+  color:
+    description: |-
+      CSS color the layer paints for this step (e.g. "#1c7ed6"). Matches the
+      color used in the layer's paint expression.
+
+      Case-insensitive, unlike the colors on an itinerary's segments, waypoints
+      and segment groups. Those are values a caller wrote, normalized to the
+      six-digit lowercase form on the
+      way in; this one is read from the layer's own palette and served in
+      whatever case that palette is written in. Compare these case-insensitively
+      rather than by string equality.
+    type: string
+    pattern: '^#[0-9A-Fa-f]{6}$'
+  step:
+    description: |-
+      Label for the value or bucket this color represents, such as a threshold
+      like "20" or a range like "25 - 30". It is the same in every language:
+      the legend's translated text is in its `locales`.
+    type: string
+example:
+  step: "12"
+  color: "#5f8f77"

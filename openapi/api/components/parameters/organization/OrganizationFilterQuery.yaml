@@ -1,0 +1,15 @@
+# The `organization_id` filter every listing of an organization's resources takes,
+# in one wording. A query that scopes a listing and is optional, which is why it is
+# not `OrganizationIdPath`, the required path segment naming the resource acted on.
+name: organization_id
+in: query
+required: false
+description: |-
+  The organization to list for. It can only be the key's organization, which
+  is also what the listing covers when this is omitted; any other identifier
+  is a `403`, whether or not it exists. A personal resource, owned by no
+  organization, is never listed under a key.
+example: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+schema:
+  type: string
+  format: uuid

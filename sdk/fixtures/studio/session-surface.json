@@ -1,0 +1,187 @@
+{
+  "capability": "studio.session-surface",
+  "description": "Whether a studio host runs on the credential its client carries. Every studio host, the editor and its read-only viewer alike, runs on a session token minted for the `studio-embedded` surface, and refuses any other, and a publishable key given no session token, with a configuration error before it sends a request. A `token` case asks of the token alone: it is `sess_`, then its payload as unpadded base64url JSON, a `.` and its signature, and the payload's `surface` member names the surface: a token whose payload names `studio-embedded` exactly is taken, and one naming another surface, naming none (the API reads an absent surface as `api`), or whose payload does not decode to a JSON object, or that has no signature, is refused. The signature is the API's to check and is never read here. A `credential` case asks of the credential a client is built over, as a consumer writes it, beneath a `host` that declares nothing or declares, through its `surface`, that it renders the hosted embed. The hosts Mountaya runs are exempt from the session, each named by what it runs on: a share token (Mountaya's share page), the browser's own session with no key (Mountaya's web application), and a host declaring `embedding` (Mountaya's hosted embed), which reads no token and takes a key with a session minted for any surface or none. `allowed` says only that the host sends what it asks under the credential.",
+  "cases": [
+    {
+      "name": "a-studio-embedded-token-naming-a-member-is-accepted",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoic3R1ZGlvLWVtYmVkZGVkIiwidXNlcl9pZCI6IjdhNGUxYzk4LTNiNTItNGY2MC05ZDgxLWMwNWUyZjdhODNiMSJ9.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "a-studio-embedded-token-naming-nobody-is-accepted",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoic3R1ZGlvLWVtYmVkZGVkIn0.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "a-token-minted-for-api-is-refused",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoiYXBpIiwidXNlcl9pZCI6IjdhNGUxYzk4LTNiNTItNGY2MC05ZDgxLWMwNWUyZjdhODNiMSJ9.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-token-naming-no-surface-reads-as-api-and-is-refused",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJ1c2VyX2lkIjoiN2E0ZTFjOTgtM2I1Mi00ZjYwLTlkODEtYzA1ZTJmN2E4M2IxIn0.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-token-minted-for-mcp-is-refused",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoibWNwIiwidXNlcl9pZCI6IjdhNGUxYzk4LTNiNTItNGY2MC05ZDgxLWMwNWUyZjdhODNiMSJ9.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-surface-is-matched-exactly",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoiU3R1ZGlvLUVtYmVkZGVkIiwidXNlcl9pZCI6IjdhNGUxYzk4LTNiNTItNGY2MC05ZDgxLWMwNWUyZjdhODNiMSJ9.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-payload-that-is-not-json-is-refused",
+      "input": {
+        "token": "sess_c3R1ZGlvLWVtYmVkZGVk.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-payload-that-is-not-an-object-is-refused",
+      "input": {
+        "token": "sess_WyJzdHVkaW8tZW1iZWRkZWQiXQ.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-token-with-no-signature-is-refused",
+      "input": {
+        "token": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoic3R1ZGlvLWVtYmVkZGVkIn0"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-payload-that-is-not-base64url-is-refused",
+      "input": {
+        "token": "sess_not*base64url.9f2c4e1a"
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-publishable-key-alone-is-refused-beneath-a-host-that-declares-nothing",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_conformance_studio"
+        },
+        "host": {}
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-publishable-key-with-a-studio-embedded-token-is-accepted-beneath-a-host-that-declares-nothing",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_conformance_studio",
+          "sessionToken": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoic3R1ZGlvLWVtYmVkZGVkIn0.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+        },
+        "host": {}
+      },
+      "expect": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "a-publishable-key-with-a-token-minted-for-api-is-refused-beneath-a-host-that-declares-nothing",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_conformance_studio",
+          "sessionToken": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoiYXBpIiwidXNlcl9pZCI6IjdhNGUxYzk4LTNiNTItNGY2MC05ZDgxLWMwNWUyZjdhODNiMSJ9.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+        },
+        "host": {}
+      },
+      "expect": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "a-share-token-is-accepted-beneath-a-host-that-declares-nothing",
+      "input": {
+        "credential": {
+          "shareToken": "share_conformance_studio"
+        },
+        "host": {}
+      },
+      "expect": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "the-browsers-own-session-is-accepted-beneath-a-host-that-declares-nothing",
+      "input": {
+        "credential": {
+          "cookie": true
+        },
+        "host": {}
+      },
+      "expect": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "a-publishable-key-alone-is-accepted-beneath-a-host-declaring-embedding",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_conformance_studio"
+        },
+        "host": {
+          "surface": "embedding"
+        }
+      },
+      "expect": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "a-publishable-key-with-a-token-minted-for-api-is-accepted-beneath-a-host-declaring-embedding",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_conformance_studio",
+          "sessionToken": "sess_eyJvcmdhbml6YXRpb25faWQiOiJkNWE4M2UxNy05MmM2LTRiMGYtYTdkMy0xZTY0ODJmOWMwNWIiLCJwdWJsaXNoYWJsZV9rZXlfaWQiOiIzZjZiMmM5ZS0xYTQ3LTRkODUtYjBlMi03YzkxZDRhM2Y1NjgiLCJzdXJmYWNlIjoiYXBpIiwidXNlcl9pZCI6IjdhNGUxYzk4LTNiNTItNGY2MC05ZDgxLWMwNWUyZjdhODNiMSJ9.9f2c4e1a7b3d5f6081a2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+        },
+        "host": {
+          "surface": "embedding"
+        }
+      },
+      "expect": {
+        "allowed": true
+      }
+    }
+  ]
+}

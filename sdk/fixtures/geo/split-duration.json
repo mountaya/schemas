@@ -1,0 +1,159 @@
+{
+  "capability": "geo.profile.split-duration",
+  "description": "A duration in seconds split into the whole hours and the minutes a reader is shown. The total is rounded to whole minutes first, a half minute rounding up, and then split, so a remainder that rounds to sixty is carried into the hours and no case answers sixty minutes. Hours are not carried into days. A duration under thirty seconds splits into no hours and no minutes, which a surface renders as nothing, and a missing, zero, negative or non-finite duration is no duration at all: the expectation is null.",
+  "constants": {
+    "minutesPerHour": 60,
+    "secondsPerMinute": 60
+  },
+  "cases": [
+    {
+      "name": "hours-and-minutes",
+      "input": {
+        "seconds": 9320
+      },
+      "expect": {
+        "hours": 2,
+        "minutes": 35
+      }
+    },
+    {
+      "name": "just-under-the-rollover",
+      "input": {
+        "seconds": 7169
+      },
+      "expect": {
+        "hours": 1,
+        "minutes": 59
+      }
+    },
+    {
+      "name": "rollover-into-the-second-hour",
+      "input": {
+        "seconds": 7170
+      },
+      "expect": {
+        "hours": 2,
+        "minutes": 0
+      }
+    },
+    {
+      "name": "rollover-into-the-first-hour",
+      "input": {
+        "seconds": 3570
+      },
+      "expect": {
+        "hours": 1,
+        "minutes": 0
+      }
+    },
+    {
+      "name": "one-second-under-an-hour",
+      "input": {
+        "seconds": 3599
+      },
+      "expect": {
+        "hours": 1,
+        "minutes": 0
+      }
+    },
+    {
+      "name": "whole-hour",
+      "input": {
+        "seconds": 3600
+      },
+      "expect": {
+        "hours": 1,
+        "minutes": 0
+      }
+    },
+    {
+      "name": "half-minute-rounds-up",
+      "input": {
+        "seconds": 150
+      },
+      "expect": {
+        "hours": 0,
+        "minutes": 3
+      }
+    },
+    {
+      "name": "under-a-minute",
+      "input": {
+        "seconds": 42
+      },
+      "expect": {
+        "hours": 0,
+        "minutes": 1
+      }
+    },
+    {
+      "name": "thirty-seconds",
+      "input": {
+        "seconds": 30
+      },
+      "expect": {
+        "hours": 0,
+        "minutes": 1
+      }
+    },
+    {
+      "name": "under-thirty-seconds",
+      "input": {
+        "seconds": 29
+      },
+      "expect": {
+        "hours": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "name": "a-day-stays-in-hours",
+      "input": {
+        "seconds": 86400
+      },
+      "expect": {
+        "hours": 24,
+        "minutes": 0
+      }
+    },
+    {
+      "name": "zero",
+      "input": {
+        "seconds": 0
+      },
+      "expect": null
+    },
+    {
+      "name": "negative",
+      "input": {
+        "seconds": -60
+      },
+      "expect": null
+    },
+    {
+      "name": "missing",
+      "input": {
+        "seconds": null
+      },
+      "expect": null
+    },
+    {
+      "name": "no-number",
+      "input": {
+        "seconds": {
+          "$number": "NaN"
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "an-infinite-duration",
+      "input": {
+        "seconds": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": null
+    }
+  ]
+}

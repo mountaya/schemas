@@ -1,0 +1,38 @@
+description: |-
+  The display details of a card. Only what a payer needs to recognize which
+  card it is: the brand, the last four digits and the expiry. The card number
+  itself is never carried by this contract.
+type: object
+required:
+- brand
+- last4
+- exp_month
+- exp_year
+properties:
+  brand:
+    description: |-
+      The card brand, for example `visa`, `mastercard` or `amex`.
+    type: string
+  last4:
+    description: |-
+      The last four digits of the card number.
+    type: string
+  exp_month:
+    description: |-
+      The expiry month, 1 through 12.
+    type: integer
+    format: int64
+    minimum: 1
+    maximum: 12
+  exp_year:
+    description: |-
+      The expiry year, four digits.
+    type: integer
+    format: int64
+    minimum: 1000
+    maximum: 9999
+example:
+  brand: visa
+  last4: '4242'
+  exp_month: 11
+  exp_year: 2029

@@ -1,0 +1,115 @@
+{
+  "capability": "geo.camera.normalize-bounding-box",
+  "description": "A box [west, south, east, north] in canonical form: each axis ordered low to high, so a west edge greater than the east one is a box drawn from its east corner and never one crossing the antimeridian; the west edge brought within [-180, 180] by whole turns with the east edge following it, past 180 where the box crosses the antimeridian; a box a turn or more wide written as the whole world, [-180, 180]; and each latitude clamped to the Web Mercator limit.",
+  "constants": {
+    "webMercatorMaxLatitude": 85.051129
+  },
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "already-canonical",
+      "input": {
+        "bounds": [
+          6.86,
+          45.8,
+          6.9,
+          45.92
+        ]
+      },
+      "expect": [
+        6.86,
+        45.8,
+        6.9,
+        45.92
+      ]
+    },
+    {
+      "name": "drawn-from-the-north-east-corner",
+      "input": {
+        "bounds": [
+          6.9,
+          45.92,
+          6.86,
+          45.8
+        ]
+      },
+      "expect": [
+        6.86,
+        45.8,
+        6.9,
+        45.92
+      ]
+    },
+    {
+      "name": "across-the-antimeridian-keeps-its-east-edge-past-180",
+      "input": {
+        "bounds": [
+          179.5,
+          -17,
+          180.5,
+          -16
+        ]
+      },
+      "expect": [
+        179.5,
+        -17,
+        180.5,
+        -16
+      ]
+    },
+    {
+      "name": "a-west-edge-past-the-range-is-brought-back-by-whole-turns",
+      "input": {
+        "bounds": [
+          -180.5,
+          -17,
+          -179.5,
+          -16
+        ]
+      },
+      "expect": [
+        179.5,
+        -17,
+        180.5,
+        -16
+      ]
+    },
+    {
+      "name": "latitudes-clamped-to-the-web-mercator-limit",
+      "input": {
+        "bounds": [
+          -10,
+          -89,
+          10,
+          89
+        ]
+      },
+      "expect": [
+        -10,
+        -85.051129,
+        10,
+        85.051129
+      ]
+    },
+    {
+      "name": "a-turn-or-more-wide-is-the-whole-world",
+      "input": {
+        "bounds": [
+          -200,
+          0,
+          200,
+          10
+        ]
+      },
+      "expect": [
+        -180,
+        0,
+        180,
+        10
+      ]
+    }
+  ]
+}

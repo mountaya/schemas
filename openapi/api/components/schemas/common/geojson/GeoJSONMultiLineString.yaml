@@ -1,0 +1,49 @@
+description: |-
+  GeoJSON MultiLineString geometry (RFC 7946). `coordinates` is a list of
+  LineString coordinate arrays.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description: |-
+      Discriminator for the geometry type. Always `MultiLineString` for this
+      schema.
+    type: string
+    enum: [MultiLineString]
+  coordinates:
+    description: |-
+      One coordinate array per line, each holding the ordered positions of that
+      line, at least two per line. No position carries fewer than two values or
+      more than three. A line holding fewer than two positions is rejected on
+      write. RFC 7946 permits an empty collection of lines, so no `minItems` is
+      declared on the outer array and a client must handle one.
+    type: array
+    # Spelled out rather than $ref'd into GeoJSONLineString's own `coordinates`.
+    # A ref to a sub-path the bundler cannot name makes it invent one
+    # ("coordinates-2"), and invented names become types in a published SDK.
+    items:
+      type: array
+      items:
+        type: array
+        minItems: 2
+        items:
+          type: number
+          format: double
+required:
+- type
+- coordinates
+# A position is two numbers or three, and why neither that ceiling nor the angle
+# ranges are declared as bounds is set out once, on GeoJSONPoint.yaml.
+#
+# The floor of two positions per line is stated in the description too, rather
+# than as a `minItems` on the line, and that is the same rule one level out: a
+# bound on an array whose items are THEMSELVES arrays wraps the element type one
+# level too deep, so a line generates as a tuple of lists of positions rather
+# than as a list of positions. Only the innermost array here can carry a bound.
+example:
+  type: MultiLineString
+  coordinates:
+  - - [6.8694, 45.9237]
+    - [6.8752, 45.9281]
+  - - [6.8810, 45.9302]
+    - [6.8877, 45.9350]

@@ -1,0 +1,26 @@
+description: |-
+  Machine-readable terminal reason recorded on a run's result, describing how
+  the run ended.
+type: string
+enum:
+- completed
+- closed
+- failed
+- budget-exhausted
+- rate-limited
+- looping
+x-enum-varnames:
+- AgentRunReasonCompleted
+- AgentRunReasonClosed
+- AgentRunReasonFailed
+- AgentRunReasonBudgetExhausted
+- AgentRunReasonRateLimited
+- AgentRunReasonLooping
+x-enum-descriptions:
+- The conversation went quiet, no user message arriving within 30 minutes of the run's last answer, and the run completed.
+- The caller asked the run to finish and it ended successfully.
+- A provider error, or an error in another step of the run, survived its retries and failed the run.
+- A per-run ceiling, 24 provider turns or $5.00 of estimated spend, was reached and the run stopped.
+- The provider was rate limited (429) and the run stopped. The run is over; after a short wait start a new run.
+- The model repeated the same tool call with the same arguments after being told to change approach, so the run stopped rather than burning its budget on a loop.
+example: completed

@@ -1,0 +1,63 @@
+{
+  "capability": "studio.viewer.observable",
+  "description": "The seam a studio reads a viewer through is observable rather than a snapshot: subscribe plus a read, which is the contract this tree means by 'a store' and is not a named library. Every member is a FUNCTION so it is read at call time. A host builds its context once and hands the same object to every dispatch, and entitlement is exactly what is not settled then, since membership resolves from a lookup that lands after bootstrap. A surface that captured a value at mount would refuse a member the host already offers. `subscribe` returns its own unsubscribe, and after it is called no further change is reported.",
+  "cases": [
+    {
+      "name": "members",
+      "input": {
+        "ask": "members"
+      },
+      "expect": [
+        "getItineraryLimit",
+        "getPreferences",
+        "getUserId",
+        "hasEntitlement",
+        "setPreferences",
+        "subscribe"
+      ]
+    },
+    {
+      "name": "every-member-is-read-at-call-time",
+      "input": {
+        "ask": "member-kinds"
+      },
+      "expect": {
+        "getItineraryLimit": "function",
+        "getPreferences": "function",
+        "getUserId": "function",
+        "hasEntitlement": "function",
+        "setPreferences": "function",
+        "subscribe": "function"
+      }
+    },
+    {
+      "name": "the-absence-of-a-host-is-total",
+      "input": {
+        "ask": "inert-answers"
+      },
+      "expect": {
+        "getItineraryLimit": null,
+        "getPreferences": null,
+        "getUserId": null,
+        "hasEntitlement": false
+      }
+    },
+    {
+      "name": "a-read-reflects-a-write-that-lands-after-the-seam-was-built",
+      "input": {
+        "ask": "observe"
+      },
+      "expect": {
+        "after": {
+          "length": "metric",
+          "temperature": "celsius"
+        },
+        "before": {
+          "length": "metric"
+        },
+        "notified": 1,
+        "notifiedAfterUnsubscribe": 1
+      }
+    }
+  ]
+}

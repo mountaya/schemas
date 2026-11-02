@@ -1,0 +1,109 @@
+description: |-
+  Icon displayed on a point-of-interest or point waypoint. `flag-start` and
+  `flag-end` are the start and end markers the itinerary's vector tiles draw at
+  the two ends of its route: they appear only in those tiles, never on a
+  waypoint read, and a write that sends either is a 400.
+type: string
+enum:
+- circle-warning
+- megaphone
+- bed
+- apartment-building
+- camper-van
+- circle-check
+- parking-sign
+- medical-cross
+- droplet
+- eye
+- flag
+- flag-start
+- flag-end
+- hut
+- circle-info
+- map-pin
+- camping
+- trophy
+- cutlery
+- bus
+- train
+- cable-car
+- charging-station
+- gate
+- toilet
+- shower
+- trash
+- shop
+- picnic
+- helicopter
+- signal
+- climbing
+- ladder
+x-enum-varnames:
+- WaypointIconCircleWarning
+- WaypointIconMegaphone
+- WaypointIconBed
+- WaypointIconApartmentBuilding
+- WaypointIconCamperVan
+- WaypointIconCircleCheck
+- WaypointIconParkingSign
+- WaypointIconMedicalCross
+- WaypointIconDroplet
+- WaypointIconEye
+- WaypointIconFlag
+- WaypointIconFlagStart
+- WaypointIconFlagEnd
+- WaypointIconHut
+- WaypointIconCircleInfo
+- WaypointIconMapPin
+- WaypointIconCamping
+- WaypointIconTrophy
+- WaypointIconCutlery
+- WaypointIconBus
+- WaypointIconTrain
+- WaypointIconCableCar
+- WaypointIconChargingStation
+- WaypointIconGate
+- WaypointIconToilet
+- WaypointIconShower
+- WaypointIconTrash
+- WaypointIconShop
+- WaypointIconPicnic
+- WaypointIconHelicopter
+- WaypointIconSignal
+- WaypointIconClimbing
+- WaypointIconLadder
+x-enum-descriptions:
+- Warning or alert.
+- Announcement or notice.
+- Accommodation or sleeping place.
+- Building or shelter.
+- Caravan or camper parking.
+- Checkpoint or validation point.
+- Parking area.
+- Medical or first-aid point.
+- Water source or hydration point.
+- Viewpoint or scenic overlook.
+- Flag marker or milestone.
+- Start marker of an itinerary, drawn in its vector tiles only.
+- End marker of an itinerary, drawn in its vector tiles only.
+- Mountain hut or private accommodation.
+- Information point.
+- Generic map pin.
+- Camping or tent area.
+- Summit or achievement point.
+- Food or restaurant.
+- Bus stop serving the route.
+- Railway station serving the route.
+- Cable car, gondola or chairlift.
+- Electric bike or vehicle charging point.
+- Gate or barrier across the route.
+- Public toilets.
+- Showers or washing facilities.
+- Waste disposal point.
+- Shop or resupply point.
+- Picnic or rest area.
+- Helicopter landing or evacuation zone.
+- Emergency call point or mobile coverage note.
+- Climbing or roped technical section.
+- Fixed ladder, cable or via ferrata section.
+example: bed

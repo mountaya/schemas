@@ -1,0 +1,33 @@
+description: |-
+  One line of a subscription: what is being billed, how much of it, and the
+  usage dimension it reports against when it is metered. No line states how
+  often it bills, because there is nothing to choose: the Data API line is
+  metered and billed by the month.
+type: object
+required:
+- price_id
+- quantity
+properties:
+  price_id:
+    description: |-
+      Identifier of the price this line bills at.
+    type: string
+  quantity:
+    description: |-
+      How many units the line bills. On a metered line, which the Data API
+      line is, it says nothing about what was used, which is read from the
+      usage operations; a count of units billed as such is carried only by a
+      line of a subscription Mountaya arranged separately.
+    type: integer
+    format: int32
+  meter:
+    description: |-
+      The usage dimension this line is metered on. Absent on a line billed by
+      a count of units rather than by usage, which only a subscription
+      Mountaya arranged separately carries.
+    allOf:
+    - $ref: ../../enums/billing/MeterDimension.yaml
+example:
+  price_id: price_1QeDataRequests
+  quantity: 1
+  meter: data

@@ -1,0 +1,29 @@
+description: |-
+  Machine-readable tag on an agent run's error event, naming what went wrong so
+  a caller can branch on it rather than on display text.
+
+  It is a per-error vocabulary, not the run's terminal reason: a run whose error
+  code is `ai-provider-not-configured` ends with the `failed` terminal reason.
+type: string
+enum:
+- rate-limited
+- ai-provider-not-configured
+- provider-failed
+- run-failed
+- looping
+- access-revoked
+x-enum-varnames:
+- AgentErrorCodeRateLimited
+- AgentErrorCodeAiProviderNotConfigured
+- AgentErrorCodeProviderFailed
+- AgentErrorCodeRunFailed
+- AgentErrorCodeLooping
+- AgentErrorCodeAccessRevoked
+x-enum-descriptions:
+- The provider rate limited the run (429). The run is over; after a short wait start a new run.
+- The organization has no AI provider credential configured, so no turn can run.
+- A provider call failed with a message safe to show; the run stopped.
+- A fault other than a provider call ended the run; the message is a fixed generic line carrying no internal detail.
+- The model repeated the same tool call with the same arguments after being told to change approach, so the run stopped rather than spending its budget on a loop.
+- The member who started the run holds no write role in the organization it acts in, or that organization does not hold Map Studio, so the run stopped before its next turn.
+example: rate-limited

@@ -1,0 +1,1829 @@
+{
+  "capability": "studio.zones.geometry",
+  "description": "The Polygon a parametric zone is drawn as: a circle, a sector (a pie slice) or a sensor (an annular sector), each one closed ring. `input.kind` names the shape and the other members are its parameters: a `center` written `[longitude, latitude]` within -180 to 180 and -90 to 90, radii in meters, and bearings in degrees clockwise from north. `expect` is the GeoJSON Polygon. Every position of a ring is offset from the center on a sphere of `constants.earthRadiusMeters` by the destination formula: with d the distance over the radius, b the bearing, and the center's latitude p1 and longitude l1 in radians, the latitude is p2 = asin(sin p1 cos d + cos p1 sin d cos b) and the longitude is l1 + atan2(sin b sin d cos p1, cos d - sin p1 sin p2). The longitude is counted on from the center's and is never brought back within -180 to 180, so a ring astride the antimeridian runs past 180, or below -180, and no two neighbours on a ring stand half a turn apart: a planar reader draws the shape, where a ring wrapped position by position jumps across the map and encloses every other longitude. A circle is `segments` positions (`constants.circleSegments` when none is given) at the bearings 0, 360 / segments, twice that and so on, then the first position again. A sweep runs clockwise from `bearingStart` over (bearingEnd - bearingStart) modulo 360 degrees, and over a full turn where that is zero, so equal bearings name the whole circle and an end below its start sweeps through north. A sector is its center as written, then `arcPoints` positions (`constants.arcPoints` when none is given) spaced evenly over the sweep, both ends included, then the center again. A full-turn sector is the circle's ring, in `arcPoints` edges and never fewer than `constants.circleSegmentsFloor`, since a slice of a full turn would run out and back along one radius. A sensor is its outer arc from the start of the sweep to its end, then its inner arc from the end back to the start, then the first position again. A full-turn sensor is built as any other sensor, and so is one ring cut by a slit along the start bearing: the outer circle, in along that radius, the inner circle backwards, and out along the same radius. It is never a Polygon of two rings, since a zone is one ring and a zone editor holds no ring with a hole. A shape whose reach holds a pole is refused, and `expect` is then `{ \"refused\": pole }`, the pole named `north` or `south`. The reach is what the shape sweeps from its center out to its radius: every bearing for a circle, the sweep for a sector, and for a sensor the sweep out to its outer radius, the part nearer than its inner radius included. It holds a pole when the pole is no farther from the center than the reach is long, at 90 - latitude degrees of arc for the North Pole and 90 + latitude for the South on the sphere of `constants.earthRadiusMeters`, and the pole's bearing, 0 for the North Pole and 180 for the South, is within the sweep, both ends included. A shape centred on a pole holds it whatever its sweep, and a reach that holds both poles names the nearer. A ring round a pole runs a whole turn of longitude, so a planar reader draws a band where a cap was meant. An `input.kind` of `drawn` states in `geometry` a Polygon as a drawing editor answers it, on whichever copy of the world its reader dragged it over, and `expect` is the Polygon a studio records and saves. Where every longitude is above 180, each loses the same whole number of turns, the fewest that bring the westernmost to 180 or below. Where every longitude is below -180, each gains the fewest that bring the easternmost to -180 or above. A Polygon that holds or touches the antimeridian, or lies inside the range, is recorded as drawn. The expected values are computed from these sentences, apart from every SDK.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "constants": {
+    "arcPoints": 32,
+    "circleSegments": 64,
+    "circleSegmentsFloor": 8,
+    "earthRadiusMeters": 6371000
+  },
+  "cases": [
+    {
+      "name": "a-circle-is-one-closed-ring-of-evenly-spaced-bearings",
+      "input": {
+        "kind": "circle",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 500,
+        "segments": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5044966080296
+            ],
+            [
+              6.504536623721675,
+              45.50317949224583
+            ],
+            [
+              6.506415392475267,
+              45.49999982044493
+            ],
+            [
+              6.504536111372685,
+              45.49682032819911
+            ],
+            [
+              6.5,
+              45.49550339197041
+            ],
+            [
+              6.495463888627316,
+              45.49682032819911
+            ],
+            [
+              6.493584607524734,
+              45.49999982044493
+            ],
+            [
+              6.495463376278326,
+              45.50317949224583
+            ],
+            [
+              6.5,
+              45.5044966080296
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-circle-given-no-count-has-sixty-four-edges",
+      "input": {
+        "kind": "circle",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 500
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5044966080296
+            ],
+            [
+              6.500628868408258,
+              45.50447495390765
+            ],
+            [
+              6.501251679030306,
+              45.504410200132554
+            ],
+            [
+              6.501862432475073,
+              45.50430297046573
+            ],
+            [
+              6.502455245577251,
+              45.50415429782648
+            ],
+            [
+              6.503024408104441,
+              45.50396561433522
+            ],
+            [
+              6.503564437792783,
+              45.503738737509025
+            ],
+            [
+              6.5040701331794315,
+              45.503475852742845
+            ],
+            [
+              6.504536623721675,
+              45.50317949224583
+            ],
+            [
+              6.50495941671905,
+              45.50285251063604
+            ],
+            [
+              6.505334440585933,
+              45.50249805742961
+            ],
+            [
+              6.505658084057658,
+              45.50211954668973
+            ],
+            [
+              6.505927230952811,
+              45.50172062412873
+            ],
+            [
+              6.5061392901575195,
+              45.50130513198074
+            ],
+            [
+              6.506292220544014,
+              45.50087707198375
+            ],
+            [
+              6.506384550584805,
+              45.500440566828374
+            ],
+            [
+              6.506415392475267,
+              45.49999982044493
+            ],
+            [
+              6.506384450630477,
+              45.49955907751158
+            ],
+            [
+              6.506292024476545,
+              45.499122582573925
+            ],
+            [
+              6.506139005511675,
+              45.4986945391696
+            ],
+            [
+              6.505926868667368,
+              45.49827906935159
+            ],
+            [
+              6.5056576580550445,
+              45.497880173999754
+            ],
+            [
+              6.505333967237189,
+              45.497501694302564
+            ],
+            [
+              6.504958914214702,
+              45.49714727477944
+            ],
+            [
+              6.504536111372685,
+              45.49682032819911
+            ],
+            [
+              6.504069630675083,
+              45.49652400273154
+            ],
+            [
+              6.503563964444036,
+              45.49626115164866
+            ],
+            [
+              6.503023982101822,
+              45.496034305865166
+            ],
+            [
+              6.502454883291803,
+              45.49584564958307
+            ],
+            [
+              6.501862147829223,
+              45.49569699927379
+            ],
+            [
+              6.501251482962834,
+              45.49558978619964
+            ],
+            [
+              6.500628768453927,
+              45.49552504264225
+            ],
+            [
+              6.5,
+              45.49550339197041
+            ],
+            [
+              6.499371231546073,
+              45.49552504264225
+            ],
+            [
+              6.498748517037167,
+              45.49558978619964
+            ],
+            [
+              6.498137852170778,
+              45.49569699927379
+            ],
+            [
+              6.4975451167081975,
+              45.49584564958307
+            ],
+            [
+              6.496976017898179,
+              45.496034305865166
+            ],
+            [
+              6.4964360355559645,
+              45.49626115164866
+            ],
+            [
+              6.495930369324918,
+              45.49652400273154
+            ],
+            [
+              6.495463888627316,
+              45.49682032819911
+            ],
+            [
+              6.4950410857852985,
+              45.49714727477944
+            ],
+            [
+              6.494666032762812,
+              45.497501694302564
+            ],
+            [
+              6.494342341944956,
+              45.497880173999754
+            ],
+            [
+              6.494073131332633,
+              45.49827906935159
+            ],
+            [
+              6.493860994488326,
+              45.4986945391696
+            ],
+            [
+              6.4937079755234555,
+              45.499122582573925
+            ],
+            [
+              6.493615549369524,
+              45.49955907751158
+            ],
+            [
+              6.493584607524734,
+              45.49999982044493
+            ],
+            [
+              6.493615449415196,
+              45.500440566828374
+            ],
+            [
+              6.4937077794559865,
+              45.50087707198375
+            ],
+            [
+              6.4938607098424805,
+              45.50130513198074
+            ],
+            [
+              6.4940727690471896,
+              45.50172062412873
+            ],
+            [
+              6.494341915942343,
+              45.50211954668973
+            ],
+            [
+              6.494665559414068,
+              45.50249805742961
+            ],
+            [
+              6.495040583280951,
+              45.50285251063604
+            ],
+            [
+              6.495463376278326,
+              45.50317949224583
+            ],
+            [
+              6.495929866820569,
+              45.503475852742845
+            ],
+            [
+              6.496435562207218,
+              45.503738737509025
+            ],
+            [
+              6.49697559189556,
+              45.50396561433522
+            ],
+            [
+              6.49754475442275,
+              45.50415429782648
+            ],
+            [
+              6.498137567524928,
+              45.50430297046573
+            ],
+            [
+              6.498748320969695,
+              45.504410200132554
+            ],
+            [
+              6.499371131591743,
+              45.50447495390765
+            ],
+            [
+              6.5,
+              45.5044966080296
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-circle-astride-the-antimeridian-runs-past-180",
+      "input": {
+        "kind": "circle",
+        "center": [
+          179.9,
+          -16.8
+        ],
+        "radiusMeters": 50000,
+        "segments": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              179.9,
+              -16.350339197040636
+            ],
+            [
+              180.23158138802262,
+              -16.481777505546273
+            ],
+            [
+              180.36970730525047,
+              -16.79946727470892
+            ],
+            [
+              180.23269435865154,
+              -17.117689754988817
+            ],
+            [
+              179.9,
+              -17.24966080295937
+            ],
+            [
+              179.56730564134847,
+              -17.117689754988817
+            ],
+            [
+              179.43029269474954,
+              -16.79946727470892
+            ],
+            [
+              179.5684186119774,
+              -16.481777505546273
+            ],
+            [
+              179.9,
+              -16.350339197040636
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-circle-astride-the-antimeridian-from-its-east-runs-below-minus-180",
+      "input": {
+        "kind": "circle",
+        "center": [
+          -179.9,
+          0
+        ],
+        "radiusMeters": 50000,
+        "segments": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -179.9,
+              0.4496608029593653
+            ],
+            [
+              -179.5820385330229,
+              0.31795657101344627
+            ],
+            [
+              -179.45033919704062,
+              2.753350050939909e-17
+            ],
+            [
+              -179.5820385330229,
+              -0.31795657101344627
+            ],
+            [
+              -179.9,
+              -0.4496608029593653
+            ],
+            [
+              -180.2179614669771,
+              -0.3179565710134463
+            ],
+            [
+              -180.3496608029594,
+              -8.260050152819726e-17
+            ],
+            [
+              -180.2179614669771,
+              0.3179565710134462
+            ],
+            [
+              -179.9,
+              0.4496608029593653
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-circle-centred-on-180-counts-on-from-180",
+      "input": {
+        "kind": "circle",
+        "center": [
+          180,
+          0
+        ],
+        "radiusMeters": 50000,
+        "segments": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              180.0,
+              0.4496608029593653
+            ],
+            [
+              180.3179614669771,
+              0.31795657101344627
+            ],
+            [
+              180.4496608029594,
+              2.753350050939909e-17
+            ],
+            [
+              180.3179614669771,
+              -0.31795657101344627
+            ],
+            [
+              180.0,
+              -0.4496608029593653
+            ],
+            [
+              179.6820385330229,
+              -0.3179565710134463
+            ],
+            [
+              179.5503391970406,
+              -8.260050152819726e-17
+            ],
+            [
+              179.6820385330229,
+              0.3179565710134462
+            ],
+            [
+              180.0,
+              0.4496608029593653
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-circle-centred-on-minus-180-counts-on-from-minus-180",
+      "input": {
+        "kind": "circle",
+        "center": [
+          -180,
+          0
+        ],
+        "radiusMeters": 50000,
+        "segments": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -180.0,
+              0.4496608029593653
+            ],
+            [
+              -179.6820385330229,
+              0.31795657101344627
+            ],
+            [
+              -179.5503391970406,
+              2.753350050939909e-17
+            ],
+            [
+              -179.6820385330229,
+              -0.31795657101344627
+            ],
+            [
+              -180.0,
+              -0.4496608029593653
+            ],
+            [
+              -180.3179614669771,
+              -0.3179565710134463
+            ],
+            [
+              -180.4496608029594,
+              -8.260050152819726e-17
+            ],
+            [
+              -180.3179614669771,
+              0.3179565710134462
+            ],
+            [
+              -180.0,
+              0.4496608029593653
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sector-opens-and-closes-on-its-center",
+      "input": {
+        "kind": "sector",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 800,
+        "bearingStart": 45,
+        "bearingEnd": 135,
+        "arcPoints": 4
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5
+            ],
+            [
+              6.507258843917891,
+              45.505087101390146
+            ],
+            [
+              6.509915197132639,
+              45.50186166358596
+            ],
+            [
+              6.509914541325944,
+              45.49813747867493
+            ],
+            [
+              6.507257532304475,
+              45.494912438948845
+            ],
+            [
+              6.5,
+              45.5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sector-whose-end-is-below-its-start-sweeps-through-north",
+      "input": {
+        "kind": "sector",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 1000,
+        "bearingStart": 350,
+        "bearingEnd": 10,
+        "arcPoints": 3
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5
+            ],
+            [
+              6.497771607030901,
+              45.508856567238105
+            ],
+            [
+              6.5,
+              45.50899321605919
+            ],
+            [
+              6.5022283929691,
+              45.508856567238105
+            ],
+            [
+              6.5,
+              45.5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sector-given-no-count-has-thirty-two-arc-positions",
+      "input": {
+        "kind": "sector",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 800,
+        "bearingStart": 45,
+        "bearingEnd": 135
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5
+            ],
+            [
+              6.507258843917891,
+              45.505087101390146
+            ],
+            [
+              6.50761714590546,
+              45.50482287948488
+            ],
+            [
+              6.507955889767765,
+              45.50454627690639
+            ],
+            [
+              6.508274206031757,
+              45.50425800386665
+            ],
+            [
+              6.508571277712472,
+              45.50395880053185
+            ],
+            [
+              6.5088463424089005,
+              45.50364943512066
+            ],
+            [
+              6.509098694259237,
+              45.50333070193049
+            ],
+            [
+              6.509327685750496,
+              45.50300341929689
+            ],
+            [
+              6.509532729377899,
+              45.50266842749132
+            ],
+            [
+              6.509713299149761,
+              45.50232658656277
+            ],
+            [
+              6.5098689319341,
+              45.50197877412865
+            ],
+            [
+              6.509999228643495,
+              45.501625883120795
+            ],
+            [
+              6.510103855255239,
+              45.501268819492246
+            ],
+            [
+              6.51018254366417,
+              45.500908499890805
+            ],
+            [
+              6.510235092366077,
+              45.50054584930529
+            ],
+            [
+              6.51026136696995,
+              45.50018179869056
+            ],
+            [
+              6.510261300537824,
+              45.4998172825774
+            ],
+            [
+              6.510234893751377,
+              45.499453236673375
+            ],
+            [
+              6.510182214904954,
+              45.499090595460906
+            ],
+            [
+              6.51010339972502,
+              45.49873028979867
+            ],
+            [
+              6.50999865101663,
+              45.49837324453247
+            ],
+            [
+              6.509868238137821,
+              45.49802037612167
+            ],
+            [
+              6.509712496303357,
+              45.49767259028746
+            ],
+            [
+              6.50953182571966,
+              45.497330779688696
+            ],
+            [
+              6.509326690553179,
+              45.496995821631586
+            ],
+            [
+              6.509097617734911,
+              45.49666857581879
+            ],
+            [
+              6.508845195604161,
+              45.49634988214395
+            ],
+            [
+              6.508570072395088,
+              45.49604055853713
+            ],
+            [
+              6.508272954569915,
+              45.49574139886679
+            ],
+            [
+              6.5079546050031585,
+              45.495453170903524
+            ],
+            [
+              6.507615841021511,
+              45.49517661435098
+            ],
+            [
+              6.507257532304475,
+              45.494912438948845
+            ],
+            [
+              6.5,
+              45.5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sector-astride-the-antimeridian-keeps-its-center-as-written",
+      "input": {
+        "kind": "sector",
+        "center": [
+          179.9,
+          -16.8
+        ],
+        "radiusMeters": 50000,
+        "bearingStart": 45,
+        "bearingEnd": 135,
+        "arcPoints": 3
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              179.9,
+              -16.8
+            ],
+            [
+              180.23158138802262,
+              -16.481777505546273
+            ],
+            [
+              180.36970730525047,
+              -16.79946727470892
+            ],
+            [
+              180.23269435865154,
+              -17.117689754988817
+            ],
+            [
+              179.9,
+              -16.8
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-full-turn-sector-is-the-circle",
+      "input": {
+        "kind": "sector",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 500,
+        "bearingStart": 0,
+        "bearingEnd": 360,
+        "arcPoints": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5044966080296
+            ],
+            [
+              6.504536623721675,
+              45.50317949224583
+            ],
+            [
+              6.506415392475267,
+              45.49999982044493
+            ],
+            [
+              6.504536111372685,
+              45.49682032819911
+            ],
+            [
+              6.5,
+              45.49550339197041
+            ],
+            [
+              6.495463888627316,
+              45.49682032819911
+            ],
+            [
+              6.493584607524734,
+              45.49999982044493
+            ],
+            [
+              6.495463376278326,
+              45.50317949224583
+            ],
+            [
+              6.5,
+              45.5044966080296
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "equal-bearings-are-a-full-turn",
+      "input": {
+        "kind": "sector",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 500,
+        "bearingStart": 180,
+        "bearingEnd": 180,
+        "arcPoints": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5044966080296
+            ],
+            [
+              6.504536623721675,
+              45.50317949224583
+            ],
+            [
+              6.506415392475267,
+              45.49999982044493
+            ],
+            [
+              6.504536111372685,
+              45.49682032819911
+            ],
+            [
+              6.5,
+              45.49550339197041
+            ],
+            [
+              6.495463888627316,
+              45.49682032819911
+            ],
+            [
+              6.493584607524734,
+              45.49999982044493
+            ],
+            [
+              6.495463376278326,
+              45.50317949224583
+            ],
+            [
+              6.5,
+              45.5044966080296
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-full-turn-sector-has-eight-edges-at-least",
+      "input": {
+        "kind": "sector",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "radiusMeters": 500,
+        "bearingStart": 90,
+        "bearingEnd": 90,
+        "arcPoints": 2
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5,
+              45.5044966080296
+            ],
+            [
+              6.504536623721675,
+              45.50317949224583
+            ],
+            [
+              6.506415392475267,
+              45.49999982044493
+            ],
+            [
+              6.504536111372685,
+              45.49682032819911
+            ],
+            [
+              6.5,
+              45.49550339197041
+            ],
+            [
+              6.495463888627316,
+              45.49682032819911
+            ],
+            [
+              6.493584607524734,
+              45.49999982044493
+            ],
+            [
+              6.495463376278326,
+              45.50317949224583
+            ],
+            [
+              6.5,
+              45.5044966080296
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sensor-runs-its-outer-arc-then-its-inner-arc-back",
+      "input": {
+        "kind": "sensor",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "innerRadiusMeters": 400,
+        "outerRadiusMeters": 1000,
+        "bearingStart": 60,
+        "bearingEnd": 120,
+        "arcPoints": 3
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.5111126731785625,
+              45.5044960693075
+            ],
+            [
+              6.512830784868699,
+              45.4999992817797
+            ],
+            [
+              6.511110898349626,
+              45.49550285336204
+            ],
+            [
+              6.504444572311656,
+              45.498201270605364
+            ],
+            [
+              6.5051323139841415,
+              45.499999885084755
+            ],
+            [
+              6.504444856284289,
+              45.501798557021765
+            ],
+            [
+              6.5111126731785625,
+              45.5044960693075
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sensor-astride-the-antimeridian-runs-past-180",
+      "input": {
+        "kind": "sensor",
+        "center": [
+          179.9,
+          -16.8
+        ],
+        "innerRadiusMeters": 20000,
+        "outerRadiusMeters": 50000,
+        "bearingStart": 45,
+        "bearingEnd": 135,
+        "arcPoints": 3
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              180.23158138802262,
+              -16.481777505546273
+            ],
+            [
+              180.36970730525047,
+              -16.79946727470892
+            ],
+            [
+              180.23269435865154,
+              -17.117689754988817
+            ],
+            [
+              180.03294283178215,
+              -16.927140529754926
+            ],
+            [
+              180.08788321745257,
+              -16.799914763485443
+            ],
+            [
+              180.03276475801698,
+              -16.67277423336767
+            ],
+            [
+              180.23158138802262,
+              -16.481777505546273
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-full-turn-sensor-is-one-ring-slit-along-its-start-bearing",
+      "input": {
+        "kind": "sensor",
+        "center": [
+          6.5,
+          45.5
+        ],
+        "innerRadiusMeters": 400,
+        "outerRadiusMeters": 1000,
+        "bearingStart": 90,
+        "bearingEnd": 90,
+        "arcPoints": 5
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.512830784868698,
+              45.4999992817797
+            ],
+            [
+              6.5,
+              45.491006783940804
+            ],
+            [
+              6.487169215131302,
+              45.4999992817797
+            ],
+            [
+              6.5,
+              45.50899321605919
+            ],
+            [
+              6.512830784868698,
+              45.4999992817797
+            ],
+            [
+              6.5051323139841415,
+              45.499999885084755
+            ],
+            [
+              6.5,
+              45.50359728642368
+            ],
+            [
+              6.494867686015859,
+              45.499999885084755
+            ],
+            [
+              6.5,
+              45.49640271357632
+            ],
+            [
+              6.5051323139841415,
+              45.499999885084755
+            ],
+            [
+              6.512830784868698,
+              45.4999992817797
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-circle-whose-reach-holds-the-north-pole-is-refused",
+      "input": {
+        "kind": "circle",
+        "center": [
+          20,
+          60
+        ],
+        "radiusMeters": 3400000
+      },
+      "expect": {
+        "refused": "north"
+      }
+    },
+    {
+      "name": "a-circle-whose-reach-holds-the-south-pole-is-refused",
+      "input": {
+        "kind": "circle",
+        "center": [
+          20,
+          -60
+        ],
+        "radiusMeters": 3400000
+      },
+      "expect": {
+        "refused": "south"
+      }
+    },
+    {
+      "name": "a-circle-short-of-the-pole-is-built",
+      "input": {
+        "kind": "circle",
+        "center": [
+          20,
+          60
+        ],
+        "radiusMeters": 3300000,
+        "segments": 8
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              20,
+              89.6776129953175
+            ],
+            [
+              89.4544530124714,
+              68.0446710227298
+            ],
+            [
+              68.73661893479009,
+              48.80083895033154
+            ],
+            [
+              45.391077178041506,
+              35.26601777025435
+            ],
+            [
+              20.000000000000004,
+              30.322387004681886
+            ],
+            [
+              -5.391077178041505,
+              35.26601777025435
+            ],
+            [
+              -28.7366189347901,
+              48.80083895033154
+            ],
+            [
+              -49.454453012471404,
+              68.04467102272979
+            ],
+            [
+              20,
+              89.6776129953175
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-reach-that-holds-both-poles-names-the-nearer",
+      "input": {
+        "kind": "circle",
+        "center": [
+          20,
+          10
+        ],
+        "radiusMeters": 19000000
+      },
+      "expect": {
+        "refused": "north"
+      }
+    },
+    {
+      "name": "a-sector-whose-sweep-holds-the-pole-is-refused",
+      "input": {
+        "kind": "sector",
+        "center": [
+          20,
+          60
+        ],
+        "radiusMeters": 3400000,
+        "bearingStart": 315,
+        "bearingEnd": 45
+      },
+      "expect": {
+        "refused": "north"
+      }
+    },
+    {
+      "name": "a-sector-whose-sweep-ends-on-the-poles-bearing-is-refused",
+      "input": {
+        "kind": "sector",
+        "center": [
+          20,
+          -60
+        ],
+        "radiusMeters": 3400000,
+        "bearingStart": 90,
+        "bearingEnd": 180
+      },
+      "expect": {
+        "refused": "south"
+      }
+    },
+    {
+      "name": "a-sector-that-looks-away-from-the-pole-is-built",
+      "input": {
+        "kind": "sector",
+        "center": [
+          20,
+          60
+        ],
+        "radiusMeters": 3400000,
+        "bearingStart": 45,
+        "bearingEnd": 135,
+        "arcPoints": 3
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              20,
+              60
+            ],
+            [
+              91.69959832434496,
+              67.73671231790912
+            ],
+            [
+              69.76106083309948,
+              48.2108210703713
+            ],
+            [
+              45.86333671727217,
+              34.45446353382325
+            ],
+            [
+              20,
+              60
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-sensor-whose-outer-radius-reaches-the-pole-is-refused",
+      "input": {
+        "kind": "sensor",
+        "center": [
+          20,
+          60
+        ],
+        "innerRadiusMeters": 1000000,
+        "outerRadiusMeters": 3400000,
+        "bearingStart": 315,
+        "bearingEnd": 45
+      },
+      "expect": {
+        "refused": "north"
+      }
+    },
+    {
+      "name": "a-sensor-whose-band-lies-beyond-the-pole-is-refused",
+      "input": {
+        "kind": "sensor",
+        "center": [
+          20,
+          60
+        ],
+        "innerRadiusMeters": 3400000,
+        "outerRadiusMeters": 3600000,
+        "bearingStart": 315,
+        "bearingEnd": 45
+      },
+      "expect": {
+        "refused": "north"
+      }
+    },
+    {
+      "name": "a-shape-centred-on-a-pole-is-refused-whatever-its-sweep",
+      "input": {
+        "kind": "sector",
+        "center": [
+          0,
+          -90
+        ],
+        "radiusMeters": 500,
+        "bearingStart": 45,
+        "bearingEnd": 135
+      },
+      "expect": {
+        "refused": "south"
+      }
+    },
+    {
+      "name": "a-drawn-ring-whole-past-180-comes-back-by-one-turn",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                184,
+                -17
+              ],
+              [
+                189,
+                -17
+              ],
+              [
+                189,
+                -16
+              ],
+              [
+                184,
+                -16
+              ],
+              [
+                184,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -176,
+              -17
+            ],
+            [
+              -171,
+              -17
+            ],
+            [
+              -171,
+              -16
+            ],
+            [
+              -176,
+              -16
+            ],
+            [
+              -176,
+              -17
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-drawn-ring-whole-below-minus-180-comes-back-by-one-turn",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -189,
+                -17
+              ],
+              [
+                -184,
+                -17
+              ],
+              [
+                -184,
+                -16
+              ],
+              [
+                -189,
+                -16
+              ],
+              [
+                -189,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              171,
+              -17
+            ],
+            [
+              176,
+              -17
+            ],
+            [
+              176,
+              -16
+            ],
+            [
+              171,
+              -16
+            ],
+            [
+              171,
+              -17
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-drawn-ring-two-turns-past-the-range-comes-back-by-two",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                544,
+                -17
+              ],
+              [
+                549,
+                -17
+              ],
+              [
+                549,
+                -16
+              ],
+              [
+                544,
+                -16
+              ],
+              [
+                544,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -176,
+              -17
+            ],
+            [
+              -171,
+              -17
+            ],
+            [
+              -171,
+              -16
+            ],
+            [
+              -176,
+              -16
+            ],
+            [
+              -176,
+              -17
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-drawn-ring-astride-the-antimeridian-keeps-its-side",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                179.4,
+                -17
+              ],
+              [
+                180.6,
+                -17
+              ],
+              [
+                180.6,
+                -16
+              ],
+              [
+                179.4,
+                -16
+              ],
+              [
+                179.4,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              179.4,
+              -17
+            ],
+            [
+              180.6,
+              -17
+            ],
+            [
+              180.6,
+              -16
+            ],
+            [
+              179.4,
+              -16
+            ],
+            [
+              179.4,
+              -17
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-drawn-ring-astride-the-antimeridian-from-its-east-keeps-its-side",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -180.6,
+                -17
+              ],
+              [
+                -179.4,
+                -17
+              ],
+              [
+                -179.4,
+                -16
+              ],
+              [
+                -180.6,
+                -16
+              ],
+              [
+                -180.6,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -180.6,
+              -17
+            ],
+            [
+              -179.4,
+              -17
+            ],
+            [
+              -179.4,
+              -16
+            ],
+            [
+              -180.6,
+              -16
+            ],
+            [
+              -180.6,
+              -17
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-drawn-ring-that-touches-the-antimeridian-stays-as-drawn",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                180,
+                -17
+              ],
+              [
+                185,
+                -17
+              ],
+              [
+                185,
+                -16
+              ],
+              [
+                180,
+                -16
+              ],
+              [
+                180,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              180,
+              -17
+            ],
+            [
+              185,
+              -17
+            ],
+            [
+              185,
+              -16
+            ],
+            [
+              180,
+              -16
+            ],
+            [
+              180,
+              -17
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-drawn-ring-inside-the-range-stays-as-drawn",
+      "input": {
+        "kind": "drawn",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                6,
+                -17
+              ],
+              [
+                6.1,
+                -17
+              ],
+              [
+                6.1,
+                -16
+              ],
+              [
+                6,
+                -16
+              ],
+              [
+                6,
+                -17
+              ]
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6,
+              -17
+            ],
+            [
+              6.1,
+              -17
+            ],
+            [
+              6.1,
+              -16
+            ],
+            [
+              6,
+              -16
+            ],
+            [
+              6,
+              -17
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

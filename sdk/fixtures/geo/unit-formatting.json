@@ -1,0 +1,391 @@
+{
+  "capability": "geo.profile.unit-formatting",
+  "description": "How a measurement is rendered for a reader. Four preferences are independent (length, pace, slope, temperature), and a formatter reads its OWN field: temperature is never derived from length, so an imperial length beside a Celsius scale renders its temperatures in Celsius. A value that rounds to zero at the precision it is printed to is printed with no sign: `-0°` reads as a descent that is not there.",
+  "constants": {
+    "kilometersPerMile": 1.609344,
+    "metersPerFoot": 0.3048,
+    "metersPerMile": 1609.344,
+    "unitLengths": [
+      "metric",
+      "imperial"
+    ],
+    "unitPaces": [
+      "per-time",
+      "per-distance"
+    ],
+    "unitSlopes": [
+      "degrees",
+      "percentage"
+    ],
+    "unitTemperatures": [
+      "celsius",
+      "fahrenheit"
+    ]
+  },
+  "cases": [
+    {
+      "name": "distance-metric-short",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 850
+      },
+      "expect": "0.9 km"
+    },
+    {
+      "name": "distance-metric-long",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 24300
+      },
+      "expect": "24.3 km"
+    },
+    {
+      "name": "distance-imperial-short",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "fahrenheit"
+        },
+        "value": 850
+      },
+      "expect": "0.5 mi"
+    },
+    {
+      "name": "distance-imperial-long",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "fahrenheit"
+        },
+        "value": 24300
+      },
+      "expect": "15.1 mi"
+    },
+    {
+      "name": "distance-null",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": null
+      },
+      "expect": ""
+    },
+    {
+      "name": "elevation-metric",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 1531
+      },
+      "expect": "1,531 m"
+    },
+    {
+      "name": "elevation-imperial",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "fahrenheit"
+        },
+        "value": 1531
+      },
+      "expect": "5,023 ft"
+    },
+    {
+      "name": "slope-percentage",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 12.5
+      },
+      "expect": "22%"
+    },
+    {
+      "name": "slope-percentage-45-is-100",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 45
+      },
+      "expect": "100%"
+    },
+    {
+      "name": "slope-percentage-descent",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": -12.5
+      },
+      "expect": "-22%"
+    },
+    {
+      "name": "slope-degrees",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "fahrenheit"
+        },
+        "value": 12.5
+      },
+      "expect": "13°"
+    },
+    {
+      "name": "speed-metric-per-time",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 4.5
+      },
+      "expect": "4.5 km/h"
+    },
+    {
+      "name": "speed-imperial-per-distance",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "fahrenheit"
+        },
+        "value": 4.5
+      },
+      "expect": "21:27 min/mi"
+    },
+    {
+      "name": "speed-mixed-imperial-length-per-time-form",
+      "input": {
+        "units": {
+          "language": "fr",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 4.5
+      },
+      "expect": "2,8 mi/h"
+    },
+    {
+      "name": "temperature-celsius",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 4
+      },
+      "expect": "4°C"
+    },
+    {
+      "name": "temperature-fahrenheit",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "fahrenheit"
+        },
+        "value": 4
+      },
+      "expect": "39°F"
+    },
+    {
+      "name": "temperature-mixed-imperial-length-celsius-scale",
+      "input": {
+        "units": {
+          "language": "fr",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 4
+      },
+      "expect": "4 °C"
+    },
+    {
+      "name": "duration",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 9320
+      },
+      "expect": "2h 35m"
+    },
+    {
+      "name": "duration-rollover",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 7170
+      },
+      "expect": "2h"
+    },
+    {
+      "name": "duration-under-a-minute",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 42
+      },
+      "expect": "1m"
+    },
+    {
+      "name": "duration-zero",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 0
+      },
+      "expect": ""
+    },
+    {
+      "name": "slope-degrees-that-rounds-to-zero-has-no-sign",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": -0.3
+      },
+      "expect": "0°"
+    },
+    {
+      "name": "slope-percentage-that-rounds-to-zero-has-no-sign",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": -0.2
+      },
+      "expect": "0%"
+    },
+    {
+      "name": "elevation-that-rounds-to-zero-has-no-sign",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": -0.4
+      },
+      "expect": "0 m"
+    },
+    {
+      "name": "speed-that-rounds-to-zero-has-no-sign",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": -0.04
+      },
+      "expect": "0 km/h"
+    },
+    {
+      "name": "temperature-that-rounds-to-zero-has-no-sign",
+      "input": {
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": -0.4
+      },
+      "expect": "0°C"
+    }
+  ]
+}

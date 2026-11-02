@@ -1,0 +1,53 @@
+description: |-
+  Turn-by-turn maneuver classification for one step of a routed segment: the
+  move a traveller makes where that step begins.
+type: string
+enum:
+- turn-left
+- turn-right
+- sharp-left
+- sharp-right
+- slight-left
+- slight-right
+- continue
+- enter-roundabout
+- exit-roundabout
+- uturn
+- goal
+- depart
+- keep-left
+- keep-right
+- unknown
+x-enum-varnames:
+- ManeuverTypeTurnLeft
+- ManeuverTypeTurnRight
+- ManeuverTypeSharpLeft
+- ManeuverTypeSharpRight
+- ManeuverTypeSlightLeft
+- ManeuverTypeSlightRight
+- ManeuverTypeContinue
+- ManeuverTypeEnterRoundabout
+- ManeuverTypeExitRoundabout
+- ManeuverTypeUturn
+- ManeuverTypeGoal
+- ManeuverTypeDepart
+- ManeuverTypeKeepLeft
+- ManeuverTypeKeepRight
+- ManeuverTypeUnknown
+x-enum-descriptions:
+- Turn left.
+- Turn right.
+- Sharp left.
+- Sharp right.
+- Slight left.
+- Slight right.
+- Continue straight.
+- Enter a roundabout.
+- Exit a roundabout.
+- Make a U-turn.
+- Arrive at the destination.
+- Depart from the start.
+- Keep left.
+- Keep right.
+- Unknown or unclassified maneuver.
+example: turn-left

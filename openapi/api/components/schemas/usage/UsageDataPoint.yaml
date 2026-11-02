@@ -1,0 +1,62 @@
+description: |-
+  One day's data usage, for one operation, on one surface, on one metric, in
+  one status class. A day on which an operation both succeeded and failed yields one
+  point per class rather than one total, so availability is read from the same
+  payload as the volume that counts, which is the `requests` figures of class
+  `2xx` alone, one per root field answered without an error, what a monthly
+  allowance counts and what a self-serve organization is invoiced for (the
+  per-minute limit counts HTTP requests instead): every other metric measures work inside a
+  request and is reported, not counted. A failed request records `requests`
+  alone: the other metrics count work that did not happen. Only the `api` and
+  `mcp` surfaces count; `studio-online` and `studio-embedded` are reported and
+  never counted.
+type: object
+required:
+- date
+- resource_type
+- surface
+- metric
+- status_class
+- value
+properties:
+  date:
+    description: |-
+      The day the figure covers, as a UTC calendar day.
+    type: string
+    format: date
+  resource_type:
+    description: |-
+      Which Data API operation the figure belongs to.
+    allOf:
+    - $ref: ../../enums/usage/UsageDataResourceType.yaml
+  surface:
+    description: |-
+      Where the usage was made: a Data API request from one of the
+      organization's own clients, a request through Mountaya's MCP server, or
+      the work Map Studio in Mountaya's web application or an Embedded Studio
+      did, which is reported and never counted.
+    allOf:
+    - $ref: ../../enums/usage/UsageDataSurface.yaml
+  metric:
+    description: |-
+      What this figure counts, which decides how to read `value`.
+    allOf:
+    - $ref: ../../enums/usage/UsageMetric.yaml
+  status_class:
+    description: |-
+      How the requests ended, so availability is read from the same payload as
+      the volume that counts.
+    allOf:
+    - $ref: ../../enums/usage/UsageStatusClass.yaml
+  value:
+    description: |-
+      How much of the metric this combination covers.
+    type: integer
+    format: int64
+example:
+  date: '2026-08-22'
+  resource_type: directions
+  surface: api
+  metric: requests
+  status_class: 2xx
+  value: 1284

@@ -1,0 +1,29 @@
+description: |-
+  A coordinate index range with an associated surface type.
+type: object
+required:
+- from_index
+- to_index
+- value
+properties:
+  from_index:
+    description: |-
+      Start index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  to_index:
+    description: |-
+      End index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  value:
+    description: |-
+      The surface underfoot over this stretch of the geometry.
+    allOf:
+    - $ref: ../../enums/itinerary/SurfaceType.yaml
+example:
+  from_index: 0
+  to_index: 14
+  value: compacted-gravel

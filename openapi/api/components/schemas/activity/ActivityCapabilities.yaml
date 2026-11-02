@@ -1,0 +1,35 @@
+description: |-
+  Routing capabilities and parameters for an activity. Carries the feature flags
+  indicating which capabilities are available, along with routing parameters
+  such as the default travel speed.
+type: object
+required:
+- analysis
+- default_speed
+- directions
+- linestring
+properties:
+  analysis:
+    description: |-
+      Whether surface and way type analysis is available for this activity.
+    type: boolean
+  default_speed:
+    description: |-
+      Default travel speed in km/h used to seed a segment's speed for this
+      activity.
+    type: number
+    format: double
+    minimum: 0
+  directions:
+    description: |-
+      Whether turn-by-turn routing via the directions engine is available.
+    type: boolean
+  linestring:
+    description: |-
+      Whether freehand line editing is available for this activity.
+    type: boolean
+example:
+  analysis: true
+  default_speed: 4.5
+  directions: true
+  linestring: false

@@ -1,0 +1,38 @@
+description: |-
+  A new publishable key. Both fields are required: a key with no scopes reaches
+  nothing, so there is no useful default to fall back on, and an empty `scopes`
+  list is a 400. The key is given exactly the scopes listed: none is added
+  because another is present.
+type: object
+additionalProperties: false
+required:
+- name
+- scopes
+properties:
+  name:
+    description: |-
+      Display name of the publishable key: 2 to 30 characters as sent, and still
+      at least 2 once leading and trailing whitespace is trimmed, which is the
+      form it is stored in.
+    type: string
+    minLength: 2
+    maxLength: 30
+  scopes:
+    description: |-
+      The scopes to give the key, each at most once. A key carries at least
+      one: an empty list is a `400` naming `scopes`. A scope is granted only
+      while the organization holds its product, so one it does not hold is a
+      `402` naming its position in the list. `management` is carried alone:
+      a list naming it beside another scope is a `400` naming the position of
+      each scope beside it. `studio-embedded` is carried with `tiles` and
+      `data`: a list naming it without one of them is a `400` naming
+      `scopes`, once per missing scope.
+    type: array
+    uniqueItems: true
+    minItems: 1
+    items:
+      $ref: ../../enums/apikey/PublishableKeyScope.yaml
+example:
+  name: Website embed
+  scopes:
+  - publishing

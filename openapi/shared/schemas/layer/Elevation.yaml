@@ -1,0 +1,38 @@
+description: |-
+  The elevation raster a map bakes its relief from: a `raster-dem` source whose
+  pixels encode height rather than colour.
+
+  It is not a layer a caller turns on. Nothing draws it, and a map that adds it
+  as an ordinary source shows a garish false-colour image. It is consumed as the
+  terrain source a renderer reads heights out of, which is what turns a flat base
+  map into a three-dimensional one and what a hillshade or a slope reading is
+  computed against.
+
+  Served through a TileJSON document rather than a tile template, because a
+  renderer needs the encoding, bounds and zoom range before it can decode a
+  single pixel.
+type: object
+required:
+- tile_size
+- url
+properties:
+  tile_size:
+    description: |-
+      The tile size to declare when this source is added to a map. Only one
+      value is served, and declaring a different one offsets every zoom level.
+    allOf:
+    - $ref: ../../enums/layer/ElevationTileSize.yaml
+  url:
+    description: |-
+      URL of the TileJSON document describing the elevation source, ready to
+      hand to a map renderer unmodified. It is the Tile API's
+      `getElevationTileJson`, whose tile template is the Tile API's
+      `getElevationTile`, so the heights are drawn under the credential a map
+      sends there, and no URL carries a credential of Mountaya's. Uncapped,
+      unlike a URL a caller supplies: Mountaya issues this one, so there is no
+      untrusted input for a ceiling to bound.
+    type: string
+    format: uri
+example:
+  tile_size: 512
+  url: https://tiles.mountaya.com/v1/elevation/tiles.json

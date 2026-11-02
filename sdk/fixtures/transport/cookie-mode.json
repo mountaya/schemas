@@ -1,0 +1,89 @@
+{
+  "capability": "transport.browser.cookie-mode",
+  "description": "Whether a request asks the runtime to send its ambient credentials, the cookies a browser holds for the API's origin: `include`, or `omit` for none. `credential` is the client's credential and the other inputs describe the operation, as in `transport.credentials`. A key never asks for cookies, publishable or secret, with a session token naming a user or without, even where the API is reached through the page's own origin, since a cookie's broader session would outrank the key. A share token asks for them only where it says so (`cookie: true`), on every operation that takes a credential, a read that takes no share token included, which then rides the visitor's own session alone. An operation that takes no credential is sent no cookie, whatever the credential asks for.",
+  "cases": [
+    {
+      "name": "a-publishable-key-sends-no-cookie",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_test_abc"
+        },
+        "method": "GET"
+      },
+      "expect": "omit"
+    },
+    {
+      "name": "a-key-with-a-session-naming-a-user-sends-no-cookie",
+      "input": {
+        "credential": {
+          "publishableKey": "pk_test_abc",
+          "sessionToken": {
+            "token": "sess_abc",
+            "userId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+          }
+        },
+        "method": "POST",
+        "actingUser": "required",
+        "requiresSession": true
+      },
+      "expect": "omit"
+    },
+    {
+      "name": "a-secret-key-sends-no-cookie",
+      "input": {
+        "credential": {
+          "secretKey": "sk_test_abc"
+        },
+        "method": "POST",
+        "requiresSecretKey": true
+      },
+      "expect": "omit"
+    },
+    {
+      "name": "a-share-token-sends-no-cookie-unasked",
+      "input": {
+        "credential": {
+          "shareToken": "share_abc"
+        },
+        "method": "GET",
+        "acceptsShareToken": true
+      },
+      "expect": "omit"
+    },
+    {
+      "name": "a-share-token-that-asks-sends-cookies",
+      "input": {
+        "credential": {
+          "cookie": true,
+          "shareToken": "share_abc"
+        },
+        "method": "GET",
+        "acceptsShareToken": true
+      },
+      "expect": "include"
+    },
+    {
+      "name": "a-share-token-that-asks-sends-cookies-on-a-read-that-takes-no-share-token",
+      "input": {
+        "credential": {
+          "cookie": true,
+          "shareToken": "share_abc"
+        },
+        "method": "GET"
+      },
+      "expect": "include"
+    },
+    {
+      "name": "no-cookie-goes-where-the-operation-takes-no-credential",
+      "input": {
+        "credential": {
+          "cookie": true,
+          "shareToken": "share_abc"
+        },
+        "method": "POST",
+        "takesNoCredential": true
+      },
+      "expect": "omit"
+    }
+  ]
+}

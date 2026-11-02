@@ -1,0 +1,80 @@
+description: |-
+  Localized text for a tile legend, keyed by language code. Each language maps
+  to a set of named strings (see LocaleMap); a language is null when no
+  translation is provided for it.
+type: object
+required:
+- de
+- en
+- es
+- fr
+- it
+- ja
+- zh
+properties:
+  de:
+    description: |-
+      The German strings for this legend. Null when the legend carries no German
+      translation, which is the case a client falls back from rather than
+      renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+  en:
+    description: |-
+      The English strings for this legend. Null when the legend carries no
+      English translation, which is the case a client falls back from rather
+      than renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+  es:
+    description: |-
+      The Spanish strings for this legend. Null when the legend carries no
+      Spanish translation, which is the case a client falls back from rather
+      than renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+  fr:
+    description: |-
+      The French strings for this legend. Null when the legend carries no French
+      translation, which is the case a client falls back from rather than
+      renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+  it:
+    description: |-
+      The Italian strings for this legend. Null when the legend carries no
+      Italian translation, which is the case a client falls back from rather
+      than renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+  ja:
+    description: |-
+      The Japanese strings for this legend. Null when the legend carries no
+      Japanese translation, which is the case a client falls back from rather
+      than renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+  zh:
+    description: |-
+      The Chinese strings for this legend. Null when the legend carries no
+      Chinese translation, which is the case a client falls back from rather
+      than renders.
+    oneOf:
+    - $ref: ./LocaleMap.yaml
+    - type: "null"
+example:
+  en:
+    name: Wind
+  fr:
+    name: Vent
+  es: null
+  it: null
+  de: null
+  zh: null
+  ja: null

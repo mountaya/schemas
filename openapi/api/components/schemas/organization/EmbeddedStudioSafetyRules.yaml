@@ -1,0 +1,267 @@
+description: |-
+  The organization's security contract for Map Publishing: the ceilings a
+  visitor of an embed can never exceed, whatever the embed's URL parameters or
+  `default_props` ask for. Every rule here but `with_profile_elevation`, which
+  the embed surface applies, is enforced server-side on every publishable-key
+  request; a request made with a share token is held to `with_overlays` and
+  `with_overlays_control` alone. Read it against `EmbeddedStudioDefaultProps`,
+  which is the opposite kind of object: those are *starting values* a visitor
+  may override, these are *limits* a visitor cannot.
+
+  Where both objects carry the same key (`with_overlays`,
+  `with_overlays_control`, `with_collection_itineraries`,
+  `with_collection_zones`, `with_profile_analysis`, `with_profile_elevation`),
+  the rule wins: the default proposes, the rule caps. A rule set to `false`
+  forces the corresponding default off for embeds even when the default says
+  `true`.
+
+  These are the organization's own settings, with three exceptions that are
+  Mountaya's: `with_overlays` and `with_overlays_control`, on every
+  organization, and `domains`, on an organization covered by an agreement. An
+  owner or an admin writes the rest through
+  `PATCH /v1/organizations/{organization_id}/settings`, under `safety_rules`,
+  and sends those three as they stand. What a
+  *visitor* of an embed cannot do is raise them, which is the guarantee this
+  object exists to make: a URL parameter or a `default_props` value asking for
+  more than a rule allows is capped every time, server-side for every rule but
+  `with_profile_elevation`. Widening a rule is a deliberate act by someone who
+  can already administer the organization, and it takes effect on the next
+  request.
+type: object
+additionalProperties: false
+required:
+- boundaries
+- domains
+- require_session_token
+- with_collection_itineraries
+- with_collection_zones
+- with_overlays
+- with_overlays_control
+- with_profile_analysis
+- with_profile_elevation
+- zoom_max
+- zoom_min
+properties:
+  boundaries:
+    description: |-
+      Named geographic regions outside which tiles are refused. A tile request
+      made with a publishable key whose coordinates fall in none of them is
+      rejected with a validation error, which caps how far an embed can pan. **An EMPTY array means no
+      geographic restriction**, so every tile is in range. That makes this list
+      opt-in, unlike `with_overlays`. The zoom range applies either way. Tiles
+      scoped to a single already-authorized resource skip the boundary check
+      (refusing them would hide nothing the caller cannot already read) but
+      still honour the zoom range.
+    type: array
+    items:
+      $ref: ../common/Boundaries.yaml
+    maxItems: 50
+  domains:
+    description: |-
+      The pages allowed to call the API from a browser with the organization's
+      publishable keys, and the sites allowed to frame Mountaya's hosted embed.
+      A request is compared by its `Origin`, falling back to `Referer`, after
+      normalization, which ignores letter case and a leading `www.`; a match
+      also decides the `Access-Control-Allow-Origin` header that is echoed
+      back. Mountaya's own root domain is always allowed. The list is checked
+      against the page a browser names, and only then: a request naming no page,
+      as a server sends, or as a page sends under a `no-referrer` policy that
+      strips `Referer` from a request that carries no `Origin`, such as an
+      image or a map tile, is not checked against it at all. It is therefore
+      not an access control on the key: it decides which pages may use the
+      key from a browser that names them, while the publishable key and, when
+      required, the session token are what gate a request.
+
+      The API and the hosted embed read an empty list differently. **On the
+      API, an EMPTY array means every origin is allowed**, so a freshly created
+      organization's keys answer from any page before it configures anything;
+      a non-empty list is strictly enforced and every unlisted origin is
+      refused with a `403`. **The hosted embed is framed only by a site this
+      list names**, so an empty array lets no site but Mountaya's own frame
+      it: an organization that embeds lists the sites it embeds on.
+
+      An entry is `host[:port]`: a host name, `localhost`, an IPv4 address or
+      an IPv6 address in brackets, optionally followed by a port, such as
+      `guides.example.com` or `localhost:3000`. A host name is made of letters,
+      digits, hyphens and underscores in dot-separated labels. Anything else is
+      a `400` naming the entry, a scheme, a path, a query, a wildcard and
+      `null` among them: entries are compared whole, so a wildcard such as
+      `*.example.com` would match nothing, and `null` is the origin every
+      sandboxed frame sends. A host with an underscore and an IPv6 address are
+      allowed on the API but cannot frame the hosted embed, because no browser
+      accepts either in the `frame-ancestors` policy that names the sites
+      allowed to frame a page.
+
+      Bounded because this list is walked on every publishable-key request: an
+      unbounded allowlist is per-request work an organization could grant itself
+      once and pay for forever. Thirty origins is well past what a publisher
+      with several sites needs, and an entry is a host name rather than a URL.
+
+      Who sets it depends on how the organization is covered. On a self-serve
+      organization, whose keys serve the Data API, it is its administrators',
+      written with `patchOrganizationSettings`. On an organization covered by
+      an agreement it is set by Mountaya, as the agreement states, and a
+      `patchOrganizationSettings` that changes it is a `403`.
+    type: array
+    maxItems: 30
+    items:
+      type: string
+      minLength: 1
+      maxLength: 253
+  require_session_token:
+    description: |-
+      Whether a publishable-key request that a key alone would otherwise be
+      served must carry a session token, minted by the publisher's backend, in
+      the `X-Session-Token` header, or in the `session_token` query parameter
+      where that form is read: every Tile API and Data API request. When true,
+      a request carrying only the key is
+      refused with a `401`; when false, a valid publishable key plus an allowed
+      origin is enough. A new organization starts with it off, so an
+      organization with no backend can embed, which makes the domain allowlist
+      the only visitor gate in that configuration.
+
+      It decides whether a request may be made, not what it reads. A token
+      naming nobody, which is what a backend mints for a visitor nobody signed
+      in, satisfies it and is served exactly what the key alone would be: the
+      published snapshot, public-only listings and tiles cut from published
+      content. Only a token naming a member reads the organization's drafts.
+
+      Required on every write, with no default: a settings write that left it
+      out would otherwise be read as turning enforcement off.
+
+      What it governs is what a key reaches alone. Every `management` and
+      every `studio-embedded` operation requires a session token whatever this
+      says, and the Data API requires one on every request, so on the Map
+      Studio API it governs the `publishing` reads, and on the Tile API every
+      request a key makes. It is NOT limited to the embed or to the Tile API:
+      with it on, the `publishing` reads are refused without a token too, so
+      turning it on for an embed also changes what a server-to-server
+      integration reading with the same key must send.
+    type: boolean
+  with_collection_itineraries:
+    description: |-
+      Whether an embed may render the itineraries of a collection. A collection
+      tile request picks the itinerary layer with its `with_itineraries` query
+      parameter, and falls back to `default_props.with_collection_itineraries`
+      without one. When this rule is false, a request made with a publishable
+      key has the layer withheld whatever either of those says, and whatever
+      its `itinerary_id` names: the rule can switch the layer off, never on.
+    type: boolean
+  with_collection_zones:
+    description: |-
+      Whether an embed may render the zones of a collection. A collection tile
+      request picks the zone layer with its `with_zones` query parameter, and
+      falls back to `default_props.with_collection_zones` without one. When this
+      rule is false, a request made with a publishable key has the layer
+      withheld whatever either of those says, as with the itinerary layer.
+    type: boolean
+  with_overlays:
+    description: |-
+      Slugs of the terrain overlays an embed may request. **An EMPTY array
+      denies every overlay**, which is the deliberate secure default and the
+      opposite of how `domains` and `boundaries` read an empty list. An entry
+      `"*"`, anywhere in the list, allows all of them. Any other list is an
+      exact-slug allowlist, and an overlay tile for an unlisted slug is refused
+      to a publishable key and to a share link of the organization alike. Note
+      that `EmbeddedStudioDefaultProps.with_overlays` is a *display* list read
+      by the client with the opposite empty-case meaning (empty there means
+      "offer the whole catalog"); this one is the enforced cap.
+
+      An entry is an overlay slug from `GET /v1/layers`, exactly as it is
+      spelled there, or the wildcard `"*"`. Mountaya sets no other entry, so
+      every slug listed draws that overlay; an overlay later withdrawn from
+      the catalog is denied by its entry rather than erroring.
+
+      It is always set by Mountaya, as the organization's agreement states, on
+      every organization: a `patchOrganizationSettings` that changes it is a
+      `403`, and one that sends it as it stands, in any order, changes
+      nothing. It governs what a publishable key and a share link draw. The
+      organization's own members, in Mountaya's studio, are drawn every
+      overlay while the organization holds Map Studio.
+    type: array
+    maxItems: 64
+    items:
+      type: string
+      minLength: 1
+      maxLength: 64
+  with_overlays_control:
+    description: |-
+      Whether an embed visitor may move an overlay's time cursor. When false, a
+      tile of an overlay whose `capabilities.server.timestamp` is true (the
+      weather and snow overlays) asked for an instant more than 15 minutes from
+      the current one is a `403`, a share-token request included, so the
+      visitor sees the present state only and cannot browse history or
+      forecast. An overlay whose tiles do not change with the instant is drawn
+      whatever instant is sent.
+
+      It takes away the time cursor alone: which overlays a visitor may switch
+      on is `with_overlays`, and a false here neither hides the layers control
+      nor refuses an overlay drawn at the present instant. Granting it grants
+      forecast and history beyond 15 minutes, nothing else.
+
+      It is always set by Mountaya, as the organization's agreement states, on
+      every organization: a `patchOrganizationSettings` that changes it is a
+      `403`, and one that sends it as it stands changes nothing.
+    type: boolean
+  with_profile_analysis:
+    description: |-
+      Whether an embed may receive the computed terrain analysis of an
+      itinerary's segments: `surface_info`, `way_type_info` and
+      `trail_difficulty_info`. When false those three are null in the itinerary
+      payload served to embeds: they are removed from the response, not merely
+      hidden by the client. `slope_info`, `speed_info` and the durations are
+      always served. Whether a share-token view receives the three does not
+      depend on this rule.
+    type: boolean
+  with_profile_elevation:
+    description: |-
+      Whether an embed may show the elevation profile chart. Consumed by the
+      embed surface, which forces the corresponding control off and disables it
+      when this is false, so a publisher cannot re-enable it per embed.
+    type: boolean
+  zoom_max:
+    description: |-
+      Highest zoom level for which tiles are served. A request above it is
+      refused, which is the anti-scrape ceiling: it bounds how much detail an
+      embed can pull. Enforced on every tile request made with a publishable
+      key, including for tiles scoped to a single authorized resource; a
+      share-token request is not held to it. The client pulls its camera
+      maximum slightly inside this value to leave headroom for pitch and terrain
+      drift. A new organization starts at 18.
+
+      The bounds are the tile surface's own: `z` is `0..22` on every tile
+      operation, so a ceiling outside that range can never refuse anything a
+      structurally valid request could ask for.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 22
+  zoom_min:
+    description: |-
+      Lowest zoom level for which tiles are served. A request below it is
+      refused, which bounds how far out an embed can zoom. Enforced wherever
+      `zoom_max` is. Set it equal to or near `zoom_max` only deliberately: the
+      client has to widen a degenerate range to keep a valid camera, so a very
+      narrow window is honoured at the tile layer but approximated at the
+      camera. A value above `zoom_max` is a 400 naming `zoom_min`: an inverted
+      range would refuse every tile, which reads to a visitor as a map that
+      never loads. A new organization starts at 8.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 22
+example:
+  boundaries:
+  - name: Massif du Mont-Blanc
+    bbox: [6.6, 45.75, 7.1, 46.0]
+  domains:
+  - guides.example.com
+  require_session_token: true
+  with_collection_itineraries: true
+  with_collection_zones: true
+  with_overlays: []
+  with_overlays_control: false
+  with_profile_analysis: true
+  with_profile_elevation: true
+  zoom_max: 18
+  zoom_min: 8

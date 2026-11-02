@@ -1,0 +1,173 @@
+extend type Query {
+  """
+  Prepare a download of an itinerary in a route file format.
+
+  It returns a short-lived signed URL rather than the file itself. The bytes of a
+  GPX or FIT are of no use to an assistant reading a response, and inlining them
+  would spend the whole reply on a payload nobody reads; a URL can be handed
+  straight to the user or fetched by a client that wants the file.
+
+  What may be exported is what `itinerary` serves. An itinerary of your key's
+  own organization, public or private, is exported as its current draft under
+  a session token naming a member, provided the organization holds Map
+  Publishing: the draft of an organization whose agreement does not include it
+  is refused with PAYMENT_REQUIRED, and no URL is minted. Under a session token
+  naming nobody, such as the one an Embedded Studio's read-only viewer runs
+  on, your own organization's itinerary, public or private, is exported as it
+  was last published instead, never as its draft: one never published or taken
+  down, or whose organization's agreement does not include Map Publishing,
+  answers NOT_FOUND. The token Mountaya's MCP server holds for its own
+  requests is the one exception, and exports the draft.
+  Another organization's public itinerary is exported as it was last
+  published, and one that organization has never published, or has taken down,
+  answers NOT_FOUND, as does one whose organization's agreement does not include
+  Map Publishing. An id no itinerary carries and an itinerary your key may not read
+  both answer NOT_FOUND.
+
+  The URL names one itinerary in one format and nothing else, and stops working
+  ten minutes after it is minted. Every download checks again that the itinerary
+  is still served to the organization the URL was minted for, so a link to
+  another organization's itinerary stops working once that itinerary is made
+  private or taken down, or its organization's agreement stops including Map
+  Publishing. The URL also names the key that minted it, and every download
+  checks again that this key is still active and still of that organization:
+  revoking the key ends every URL it minted. A URL minted under a session token
+  naming a member is downloaded as that member only while they remain one: once
+  they are removed from the organization, the download is served what a URL
+  minted under a session token naming nobody is, the itinerary as it was last
+  published, and 404 when it has no publication. Downloads beyond 60 a
+  minute from one address, an IPv6 address counted by its /64 prefix, answer
+  429, and so do downloads beyond 6,000 a minute of the URLs one organization's
+  keys minted, counted once a link is known to be genuine and before the file
+  is rendered. An expired or altered link, or one whose key has been revoked,
+  answers 404. The refusal a mint gives for the itinerary itself is given again by the
+  download when it has come to apply since, as it is rather than as that 404: a
+  plain 402 PAYMENT_REQUIRED for a draft whose organization does not hold Map
+  Publishing. Nothing is stored: this creates no share and leaves no state behind.
+
+  A personal itinerary, made from an individual account and owned by no
+  organization, is never exported and no URL is minted: your key reads it as
+  published, as it reads another organization's public itinerary, and a personal
+  itinerary is never published, so it answers NOT_FOUND, public or private, like
+  any other itinerary your key may not read.
+
+  An itinerary of more than 500,000 positions, every position of its segments'
+  geometry, the vias of its routed lines included, plus one per waypoint, is
+  more than one answer carries: it is refused with PAYLOAD_TOO_LARGE at
+  ["input"], naming none of its fields, and no URL is minted. The positions are
+  counted over the whole itinerary, after every other refusal, NOT_FOUND
+  included, and the download refuses it the same way, with a 413, once the
+  itinerary has grown past that since the URL was minted.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  exportItinerary(
+    """
+    The itinerary to export, the file format to write, and the variant when the format offers one.
+    """
+    input: ExportItineraryInput!
+  ): ExportItineraryResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Which itinerary to prepare a download for, and in what file format.
+
+The itinerary must be one you can already read; nothing here widens access. Only
+`format` and `variant` shape the file, so the same itinerary can be prepared
+repeatedly in different formats without side effects. `variant` applies to the two
+time-series formats only; supplying it with any other format is refused.
+"""
+input ExportItineraryInput {
+  """
+  Identifier of the itinerary to export, a UUID in its canonical form of 36
+  characters with four hyphens. Any other value, the nil UUID included, is
+  refused with VALIDATION_FAILED at ["input", "id"].
+  Example: "0b6d1a4e-6d3f-4f7a-9c2e-1f0a5b8c3d21".
+  """
+  id: ID!
+
+  "File format to export."
+  format: ExportFormat!
+
+  """
+  File type of a time-series export. Applies to FIT and TCX only: supplying it
+  with any other format is VALIDATION_FAILED at ["input", "variant"] rather than
+  ignored. Defaults to COURSE when omitted with FIT or TCX.
+  """
+  variant: ExportVariant
+}
+
+"""
+A prepared itinerary download.
+"""
+type ExportItineraryResult {
+  """
+  Signed download URL. It is valid for ten minutes, may be fetched once or many
+  times within that window, and requires no further authentication.
+  """
+  url: URL!
+
+  """
+  Suggested file name: the itinerary's name keeping only the letters a to z and A
+  to Z, the accented letters French uses (such as é, è, à, ç and œ), digits,
+  spaces, dots, underscores and hyphens, trimmed, or "export" when nothing is
+  left, followed by the extension for the requested format. A name written in
+  another script, such as Chinese or Japanese, therefore comes out as "export".
+  Example: "Tour du Mont-Blanc.gpx".
+  """
+  filename: String!
+
+  "Format the download is encoded in, echoed from the request."
+  format: ExportFormat!
+
+  """
+  When the URL stops working, ten minutes after it was minted, as an RFC 3339
+  timestamp.
+  Example: "2026-07-28T12:10:00Z".
+  """
+  expiresAt: DateTime!
+}
+
+"""
+File format for a route or itinerary export. `FIT` and `TCX` additionally accept
+an ExportVariant selecting the course or activity file type; supplying one for
+any other format is rejected.
+
+Declared in the same order as `ExportFormat` on the REST surfaces, where the
+same seven values are spelled in lowercase.
+"""
+enum ExportFormat {
+  "GPS Exchange Format (.gpx), compatible with most GPS devices and apps."
+  GPX
+  "GeoJSON FeatureCollection (.geojson), a standard format for geographic data."
+  GEOJSON
+  "Keyhole Markup Language (.kml), the Google Earth and Maps interchange format."
+  KML
+  "Compressed Keyhole Markup Language (.kmz), a zipped KML document."
+  KMZ
+  "Flexible and Interoperable Data Transfer (.fit), the native Garmin, Wahoo and Coros format. Accepts an ExportVariant."
+  FIT
+  "Training Center XML (.tcx), accepted by Garmin Connect, Strava and TrainingPeaks. Accepts an ExportVariant. A course's name is cut to the 15 characters the format allows, and a course point's to 10."
+  TCX
+  "Comma-separated values (.csv), a flat coordinate table for spreadsheets and analysis. Lossy: segments, styling and metadata are not preserved, so a CSV export cannot be imported back. A name beginning with =, +, -, @, a tab or a carriage return, or with the full-width =, +, - or @, is prefixed with a single quote (') so a spreadsheet reads it as text."
+  CSV
+}
+
+"""
+File type of a time-series export, the distinction FIT and TCX draw natively.
+"""
+enum ExportVariant {
+  """
+  A planned route a device can navigate turn by turn. The default when no
+  variant is named.
+  """
+  COURSE
+  """
+  The same geometry as a completed workout, with timestamps synthesized from each
+  segment's planned start and estimated duration. The timeline only moves
+  forward: a segment's planned start is used when it comes after the previous
+  segment's end; otherwise the segment starts one second after it.
+  """
+  ACTIVITY
+}

@@ -1,0 +1,122 @@
+description: |-
+  A single map source to register with `map.addSource()`. Bundles the
+  `{z}/{x}/{y}` tile URL template, the source kind, its zoom bounds, and the
+  render-layers that draw from it.
+type: object
+required:
+- id
+- layers
+- tiles
+- type
+- zoom_max
+- zoom_min
+properties:
+  attribution:
+    description: |-
+      Attribution HTML to display on the map for this source: the credit of
+      whoever supplies its data, Mountaya for a resource source and the data
+      provider for an overlay. Pass through to the `attribution` option of
+      `map.addSource()`.
+    type: string
+  id:
+    description: |-
+      Unique source identifier. Use it as the first argument to
+      `map.addSource()` and as the `source` of every layer that draws from it.
+
+      Declared as a string rather than a UUID so that it stays opaque: a
+      resource source is named by the resource's id, and an overlay or
+      aggregate source by a fixed identifier of its own. Every one of them is
+      spelled as a UUID, but that shape is not part of this contract, so treat
+      it as an opaque string and match it against a layer's `source` rather
+      than parsing it.
+    type: string
+  layers:
+    description: |-
+      Render-layers to draw from this source, in paint order. Each becomes one
+      `map.addLayer()` call.
+    type: array
+    items:
+      $ref: ./TileLayer.yaml
+  size:
+    description: |-
+      Edge length in pixels of one raster tile, for `map.addSource()`'s
+      `tileSize`. Omitted for vector sources, which have no pixel size of their
+      own.
+    allOf:
+    - $ref: ../../enums/layer/TileSourceSize.yaml
+  tiles:
+    description: |-
+      Tile URL templates with `{z}`, `{x}`, and `{y}` placeholders that the map
+      library expands per tile. Usually a single entry pointing at the matching
+      `{z}/{x}/{y}` endpoint. Hand the template to the map library with its
+      placeholders intact: the library substitutes them as it pans and zooms, so
+      a template expanded before it is handed over produces one tile rather
+      than a map. An overlay's template carries the `organization_id` its
+      specification was asked for with, when one was sent, as a query string
+      of its own, so a credential added to such a template joins it with `&`
+      rather than starting a second `?`.
+    type: array
+    example:
+    - https://tiles.mountaya.com/v1/zones/{z}/{x}/{y}
+    items:
+      type: string
+  type:
+    description: |-
+      What kind of data the source serves, which decides how a map library reads
+      its tiles. A `raster-dem` source carries elevation rather than pixels, so
+      it feeds terrain and hillshade rather than being drawn directly.
+    allOf:
+    - $ref: ../../enums/layer/TileSourceType.yaml
+  zoom_max:
+    description: |-
+      Deepest zoom a map library requests this source's tiles at. A layer drawn
+      from the source can reach deeper, and a map overzooms the source's tiles
+      for it. It says where to ask rather than what is refused: a tile asked for
+      deeper is still served, and on a specification served to a publishable
+      key the value is brought within the organization's zoom bounds.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 22
+  zoom_min:
+    description: |-
+      Shallowest zoom a map library requests this source's tiles at. Like
+      `zoom_max`, it says where to ask rather than what is refused, and on a
+      specification served to a publishable key it is brought within the
+      organization's zoom bounds.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 22
+example:
+  id: fc79978a-0e9c-4491-a5e4-b0de35a8b508
+  type: vector
+  attribution: <a href="https://mountaya.com/" target="_blank">&copy; Mountaya</a>
+  tiles:
+  - https://tiles.mountaya.com/v1/zones/{z}/{x}/{y}
+  zoom_min: 5
+  zoom_max: 18
+  layers:
+  - id: zones/fc79978a-0e9c-4491-a5e4-b0de35a8b508/fills
+    key: ''
+    type: fill
+    source: fc79978a-0e9c-4491-a5e4-b0de35a8b508
+    source_layer: fills
+    zoom_min: 5
+    zoom_max: 18
+    layout: null
+    paint:
+      fill-color:
+      - match
+      - - get
+        - level
+      - info
+      - '#1c7ed6'
+      - warning
+      - '#f59f00'
+      - danger
+      - '#f03e3e'
+      - resolved
+      - '#37b24d'
+      - '#1c7ed6'
+      fill-opacity: 0.3

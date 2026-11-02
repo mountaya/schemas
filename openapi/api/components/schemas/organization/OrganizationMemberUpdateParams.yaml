@@ -1,0 +1,20 @@
+description: |-
+  A change to one member's role. The role is the whole of what a membership
+  carries that a caller can change. `owner` cannot be granted here and the
+  owner's own role cannot be changed: ownership moves only in Mountaya's web
+  application. Only the owner grants `admin` or takes it away, and only
+  there: under a key, granting `admin` or changing the role of a member who
+  holds it is a `403`, the owner's own session included.
+type: object
+additionalProperties: false
+required:
+- role
+properties:
+  role:
+    description: |-
+      The role the member holds after the change. `owner` is not among the
+      values: it is never granted here.
+    allOf:
+    - $ref: ../../enums/organization/AssignableOrganizationRole.yaml
+example:
+  role: contributor

@@ -1,0 +1,58 @@
+description: |-
+  An itinerary re-timed at one flat pace: the total, and every segment that made
+  it up. Nothing here is stored. The itinerary's committed speeds are untouched
+  and the next reader without a pace of their own is served the author's
+  figures.
+
+  The requested pace REPLACES every per-segment `speed` and every segment
+  group's `speed` override for the length of this answer. A group override that
+  survived would produce a run whose duration disagreed with the total below, so
+  one pace means one pace: the reader asked how long the line takes at their
+  rate, not at their rate except where the author said otherwise.
+
+  What the pace does not change is the ground. Surfaces, way types and trail
+  difficulty are properties of the line, not of who walks it, so the model still
+  slows a climb, speeds a descent and charges for a coarse surface. Only the
+  flat pace it starts from moved. That is why `speed_info` is the one
+  info-family member returned and the others are not repeated here.
+
+  Neither is `distance`, nor a segment count: neither moves with a pace, both
+  are already carried by `ItineraryWithDetails` and its segments, and a second
+  copy could only disagree with the first.
+type: object
+required:
+- duration
+- segments
+properties:
+  duration:
+    description: |-
+      Total travel duration of the itinerary in seconds at the requested pace.
+      Equal to the sum of `segments[].duration`, so a client may display either
+      without the two disagreeing.
+    type: number
+    format: double
+  segments:
+    description: |-
+      One entry per segment of the itinerary, in itinerary order. Every segment
+      is present, including a segment with no geometry, which answers `0`.
+    type: array
+    items:
+      $ref: ./ItineraryPaceSegment.yaml
+example:
+  duration: 23040
+  segments:
+  - duration: 11520
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+    speed_info:
+    - from_index: 0
+      to_index: 1
+      value: 3.7
+    - from_index: 1
+      to_index: 2
+      value: 7.2
+  - duration: 11520
+    id: 6a05f19b-2b8d-4e73-8c1f-05a24c9d3b7e
+    speed_info:
+    - from_index: 0
+      to_index: 1
+      value: 4.1

@@ -1,0 +1,17 @@
+# The `Retry-After` every `429` on both REST surfaces carries. Required, because a
+# refusal for a limit always knows when the limit lifts, and a client that waits
+# exactly that long is the client every limit here is sized for.
+description: |-
+  The whole seconds until the refusal lifts, rounded up, so it is at least 1.
+  For a per-minute limit it counts to the end of the minute the request was
+  counted in, so it is at most 60; for a daily bound, such as the
+  organizations one user creates or the invitations one organization sends,
+  to the next day in UTC, so it is at most 86400; for a spent monthly
+  allowance, to the next calendar month in UTC. Send the request again once
+  it has passed, with a little jitter of your own; a request sent before then
+  is refused again and counts toward the same window.
+required: true
+schema:
+  type: integer
+  minimum: 1
+example: 17

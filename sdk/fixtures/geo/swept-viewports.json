@@ -1,0 +1,299 @@
+{
+  "capability": "geo.camera.swept-viewports",
+  "description": "Whether a recording captures exactly the viewports its sweep jumped through, frame by frame, so the recorder needs no warm pass of its own. `swept` are the poses the sweep jumped through and `captured` the poses the recorder captures, each a `center` written [longitude, latitude], a `zoom`, a `pitch` and a `bearing` in degrees. The expectation is true only where both hold the same number of frames and every frame holds the same value in every field: a clearance pass that lowered one frame's pitch or zoom shows ground the sweep never framed. Values are compared exactly, with no tolerance.",
+  "cases": [
+    {
+      "name": "the-same-viewports",
+      "input": {
+        "captured": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ],
+        "swept": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "no-frame-on-either-side",
+      "input": {
+        "captured": [],
+        "swept": []
+      },
+      "expect": true
+    },
+    {
+      "name": "a-frame-more",
+      "input": {
+        "captured": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          },
+          {
+            "bearing": 30,
+            "center": [
+              6.88,
+              45.94
+            ],
+            "pitch": 60,
+            "zoom": 12
+          }
+        ],
+        "swept": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "a-frame-whose-pitch-was-lowered",
+      "input": {
+        "captured": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 52,
+            "zoom": 12.5
+          }
+        ],
+        "swept": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "a-frame-whose-zoom-was-lowered",
+      "input": {
+        "captured": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 11.8
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ],
+        "swept": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "a-frame-whose-bearing-differs",
+      "input": {
+        "captured": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 36,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ],
+        "swept": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "a-frame-whose-centre-differs",
+      "input": {
+        "captured": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.931
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ],
+        "swept": [
+          {
+            "bearing": 30,
+            "center": [
+              6.86,
+              45.92
+            ],
+            "pitch": 60,
+            "zoom": 12
+          },
+          {
+            "bearing": 35,
+            "center": [
+              6.87,
+              45.93
+            ],
+            "pitch": 60,
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": false
+    }
+  ]
+}

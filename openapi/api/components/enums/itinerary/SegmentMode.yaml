@@ -1,0 +1,13 @@
+description: |-
+  Mode used to create an itinerary segment.
+type: string
+enum:
+- directions
+- linestring
+x-enum-varnames:
+- SegmentModeDirections
+- SegmentModeLinestring
+x-enum-descriptions:
+- Routed path computed from waypoints via the directions engine.
+- Freehand-drawn line on the map.
+example: directions

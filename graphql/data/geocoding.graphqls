@@ -1,0 +1,327 @@
+extend type Query {
+  """
+  Forward geocode a free-text query into a list of named places. Returns
+  cities, regions, natural features, and addresses ranked by relevance.
+
+  A query the geocoder itself refuses is VALIDATION_FAILED at ["input"], and its
+  message is the geocoder's own, in English whatever the Accept-Language header
+  asks for.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  geocode(
+    """
+    The text to geocode, and the filters that narrow where and what it may match.
+    """
+    input: GeocodeInput!
+  ): GeocodeResult! @pkeyScope(anyOf: [DATA, MCP])
+
+  """
+  Reverse geocode a [longitude, latitude] point into a list of named places.
+  Returns the place closest to the point, optionally constrained by layer or
+  radius. A lookup the geocoder itself refuses is VALIDATION_FAILED at
+  ["input"], with the geocoder's own English message.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  reverseGeocode(
+    """
+    The position to name, and the filters that decide which kinds of place may answer.
+    """
+    input: ReverseGeocodeInput!
+  ): ReverseGeocodeResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for a forward geocoding query.
+"""
+input GeocodeInput {
+  """
+  User-typed search text. Must be between 1 and 200 characters after trimming
+  (VALIDATION_FAILED at ["input", "query"] otherwise).
+  Example: "Chamonix" or "Mont Blanc".
+  """
+  query: String!
+
+  """
+  Language of the returned names. Only EN and FR are localized; any other
+  language reads English. Defaults to English when omitted.
+  """
+  language: Language
+
+  """
+  Maximum number of places to return. Must be between 1 and 50; defaults to 10.
+  Omitting it returns at most the default rather than everything.
+  """
+  limit: Int = 10
+
+  """
+  [longitude, latitude] center used to bias ranking toward nearby results:
+  exactly two numbers, in range. [0, 0] and an empty list both mean no focus.
+  Example: [6.8712, 45.9231] to bias results around Chamonix.
+  """
+  focus: [Float!]
+
+  """
+  [minLongitude, minLatitude, maxLongitude, maxLatitude] bounding box to
+  restrict the search area: exactly four values, each minimum strictly below its
+  maximum, and each axis spanning at most 90 degrees. [0, 0, 0, 0] and an empty
+  list both mean no box.
+  """
+  bbox: [Float!]
+
+  """
+  Layers to restrict results to, at most 10. When omitted, all layers are
+  eligible. Like `categories`, it runs on the places the geocoder returned for
+  `limit`, so it can leave fewer than `limit`, or none, even where more places
+  of those layers exist: POSTCODE does not narrow the geocoder's own search,
+  and POI and NATURAL narrow it only to the one set both belong to. Raise
+  `limit` when a narrow filter leaves too few.
+  """
+  layers: [GeocodeLayer!]
+
+  """
+  Boolean-per-category filter applied to the geocoded place output. When
+  omitted, every category is allowed. It runs on the places the geocoder
+  returned for `limit`, so it can leave fewer than `limit`.
+  """
+  categories: PlaceCategoriesInput
+}
+
+"""
+Result of a forward geocoding query.
+"""
+type GeocodeResult {
+  """
+  Number of places returned: the length of `places`, at most `limit`.
+  """
+  count: Int!
+
+  """
+  List of named places ordered by relevance.
+  """
+  places: [Place!]!
+}
+
+"""
+Input for a reverse geocoding query.
+"""
+input ReverseGeocodeInput {
+  """
+  [longitude, latitude] anchor point to reverse-geocode: exactly two numbers, in
+  range (VALIDATION_FAILED at ["input", "point"] otherwise).
+  Example: [6.8712, 45.9231] for Chamonix.
+  """
+  point: [Float!]!
+
+  """
+  Language of the returned names. Only EN and FR are localized; any other
+  language reads English. Defaults to English when omitted.
+  """
+  language: Language
+
+  """
+  Maximum search radius in meters around the anchor point.
+  Must be between 1 and 5000.
+  """
+  radiusMeters: Int = 500
+
+  """
+  Maximum number of places to return. Must be between 1 and 50; defaults to 1,
+  since a reverse lookup asks which single place a coordinate falls in.
+  """
+  limit: Int = 1
+
+  """
+  Layers to restrict results to, at most 10. When omitted, all layers are
+  eligible. Like `categories`, it runs on the places the geocoder returned for
+  `limit`, so it can leave fewer than `limit`, or none, even where more places
+  of those layers exist: POSTCODE does not narrow the geocoder's own search,
+  and POI and NATURAL narrow it only to the one set both belong to. Raise
+  `limit` when a narrow filter leaves too few.
+  """
+  layers: [GeocodeLayer!]
+
+  """
+  Boolean-per-category filter applied to the geocoded place output. When
+  omitted, every category is allowed. It runs on the places the geocoder
+  returned for `limit`, so it can leave fewer than `limit`.
+  """
+  categories: PlaceCategoriesInput
+}
+
+"""
+Result of a reverse geocoding query.
+"""
+type ReverseGeocodeResult {
+  """
+  Echo of the anchor [longitude, latitude] point used for the lookup.
+  """
+  point: [Float!]!
+
+  """
+  List of named places, in the order the geocoder returns them for the point.
+  """
+  places: [Place!]!
+
+  """
+  Number of places returned: the length of `places`, at most `limit`.
+  """
+  count: Int!
+}
+
+"""
+A single geocoded place result. Coordinates are GeoJSON-shaped arrays
+(longitude before latitude).
+"""
+type Place {
+  """
+  Reference to the underlying OpenStreetMap feature.
+  """
+  osm: OSMRef!
+
+  """
+  Localized display name.
+  """
+  name: String!
+
+  """
+  Single-line label built from the house number and street, the city (or the
+  district when there is no city), the region and the country, in that order,
+  leaving out any the place does not carry.
+  """
+  label: String!
+
+  """
+  Canonical geocoding layer for this place.
+  """
+  layer: GeocodeLayer!
+
+  """
+  Canonical category for this place. Drives category-specific UI and is the
+  dimension along which PlaceCategoriesInput filters geocoding output.
+  """
+  category: PlaceCategory!
+
+  """
+  Centroid as [longitude, latitude].
+  """
+  point: [Float!]!
+
+  """
+  Optional extent as [minLongitude, minLatitude, maxLongitude, maxLatitude].
+  Null when no bounds are known.
+  """
+  bounds: [Float!]
+
+  """
+  ISO 3166-1 alpha-2 country code. Example: "FR".
+  Null when the upstream geocoder did not resolve administrative context for this result.
+  """
+  country: String
+
+  """
+  Localized country display name. Null when the upstream geocoder did not resolve administrative context for this result.
+  """
+  countryName: String
+
+  """
+  Administrative region or state. Null when the upstream geocoder did not resolve administrative context for this result.
+  """
+  region: String
+
+  """
+  Administrative county or department. Null when the upstream geocoder did not resolve administrative context for this result.
+  """
+  county: String
+
+  """
+  City name. Null when the upstream geocoder did not resolve administrative context for this result.
+  """
+  city: String
+
+  """
+  Postal code. Null when the result is coarser than a postcode, or the
+  upstream geocoder did not resolve one.
+  """
+  postcode: String
+
+  """
+  Street name. Null unless the result resolved to a street or an address
+  on one.
+  """
+  street: String
+
+  """
+  Building number on the street. Null unless the result resolved to a
+  specific address.
+  """
+  houseNumber: String
+}
+
+"""
+Reference to an OpenStreetMap feature with the matched tag.
+"""
+type OSMRef {
+  """
+  OpenStreetMap identifier of the feature.
+  """
+  id: ID!
+
+  """
+  Primitive kind of the feature: node, way, or relation.
+  """
+  type: OSMType!
+
+  """
+  Matched OSM tag key. Example: "place" or "highway".
+  """
+  key: String!
+
+  """
+  Matched OSM tag value. Example: "city" or "residential".
+  """
+  value: String!
+}
+
+"""
+A single OpenStreetMap tag attached to a feature.
+"""
+type OSMTag {
+  """
+  OSM tag key. Example: "ele" or "name:fr".
+  """
+  key: String!
+
+  """
+  OSM tag value. Example: "4810" or "Mont Blanc".
+  """
+  value: String!
+}
+
+"""
+Boolean-per-category filter applied to geocoded place output. Each field
+defaults to true, so omitting the input yields raw geocoder results, which is
+useful for agentic workflows and third-party API consumers. An interactive map
+UI flips categories to false to drop ones it does not want surfaced.
+"""
+input PlaceCategoriesInput {
+  "Include populated places like cities, towns, villages, hamlets, and suburbs. Defaults to true."
+  populatedPlace: Boolean = true
+  "Include administrative boundaries like regions, counties, departments, districts, and localities. Defaults to true."
+  administrativeArea: Boolean = true
+  "Include country-level results such as France or Switzerland. Defaults to true."
+  country: Boolean = true
+  "Include natural features like mountain peaks, lakes, glaciers, rivers, and forests. Defaults to true."
+  naturalFeature: Boolean = true
+  "Include transit stations like train stations, bus terminals, airports, and cable car stations. Defaults to true."
+  transitStation: Boolean = true
+  "Include amenities like cafes, restaurants, shops, tourist attractions, and leisure venues. Defaults to true."
+  amenity: Boolean = true
+  "Include addresses like streets, house numbers, and postcodes. Defaults to true."
+  address: Boolean = true
+  "Include the catch-all bucket for places that do not fit any of the other categories. Defaults to true."
+  other: Boolean = true
+}

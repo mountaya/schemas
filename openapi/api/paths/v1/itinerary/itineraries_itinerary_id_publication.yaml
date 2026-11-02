@@ -1,0 +1,505 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ItineraryIdPath
+post:
+  operationId: postItineraryPublication
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.itineraries
+  summary: Publish the itinerary's current draft.
+  description: |-
+    Sets the itinerary's publication to its current draft: the draft's content
+    is frozen into a publication and becomes what the public surfaces serve.
+    Until the first publish, share links and embeds resolve nothing for the
+    itinerary; after it, they serve that snapshot and are unaffected by any
+    further draft edit until the itinerary is published again. The studio
+    always reads and writes the draft, whatever is published.
+
+    The publication is a state the itinerary is set to, so the request is safe
+    to repeat: sent again with nothing changed in between, it leaves what
+    readers are served as it is and returns the itinerary. Sent after the
+    draft has been edited, it publishes the edits.
+
+    Publishing copies content rather than referencing it, so the published
+    version can never be altered or hollowed out by a later draft edit, not even
+    by deleting a segment outright. Each publish creates the next publication
+    and the live one is never rewritten in place.
+
+    One publication is retained: the most recent. Publishing again supersedes
+    the previous one and its content is discarded, so there is no version
+    history to read back. The publication NUMBER is never reissued; it only ever
+    climbs, which is what lets a client tell one publication's cached tiles
+    apart from another's.
+
+    Publication is what every published output of an itinerary hangs off: the
+    embed, the share link, and every export made without a session of the
+    owning organization naming a member all read the live publication this
+    sets. Only that organization's key with a session token naming a member
+    exports the draft instead, unless it passes `surface=published`; a token
+    naming nobody reads as the key alone does. Publishing charges nothing and
+    raises no invoice: how many itineraries an organization may have published
+    at once is set by its agreement with Mountaya.
+
+    Refused with 402 for one of four reasons. The first is the one every
+    `studio-embedded` operation shares: the organization does not hold
+    Embedded Studio. The second is the one every change to an organization's
+    itineraries shares: the organization does not hold Map Studio. The third
+    is publishing's own: the organization does not hold Map Publishing, the
+    product every published output of an itinerary belongs to. All three are
+    a plain `PAYMENT_REQUIRED`. The fourth is the organization's limit, coded
+    `LIMIT_REACHED` at `published-itineraries`: it already has as many
+    itineraries published as its agreement allows, which is none until the
+    agreement names a number, and a higher one is agreed rather than bought.
+    It refuses a FIRST publish only: republishing an itinerary that is already
+    live is never refused by it. It holds for publishes sent at the same moment
+    too: two requests cannot both take the last place. Taking an itinerary down
+    is never refused for any of the last three, so the one 402
+    `deleteItineraryPublication` declares is the first. A personal itinerary,
+    owned by no organization, is never published, and is refused with a
+    `403`.
+
+    Refused with 409 when the itinerary has no segments: there would be
+    nothing to serve, so the itinerary's state forbids the publish until a
+    segment is added. The segments are counted again as the publication is
+    taken, so a last segment deleted while the publish runs is refused with
+    the same `409` rather than published empty. Refused with 409 as well when
+    ANY segment, waypoint, or group of the itinerary is locked in the
+    collaboration session, including by the user the session token names: a
+    held lock means an in-flight edit that has not been committed, and
+    publishing it would freeze a half-finished state.
+    When more than one refusal applies, the missing Embedded Studio product is
+    answered first (`402`), then the missing Map Studio product (`402`), then
+    the missing Map Publishing product (`402`), then an itinerary with no
+    segments (`409`), then the held lock (`409`), then the published-itinerary
+    limit (`402`), and last a stale `If-Match` (`412`). An itinerary with
+    nothing to publish is told so before the limit is asked, and a stale tag is
+    answered only for a publish that would otherwise go through.
+
+    Publishing changes what a read of the itinerary returns, so it moves the
+    itinerary's `etag`. Send the itinerary's `ETag` as `If-Match` to publish
+    only the version you read; a stale tag is refused with `412` and nothing is
+    published.
+
+    Takes no request body. Returns the itinerary with its full segments,
+    waypoints, and groups, with the derived status, published_at, and
+    has_unpublished_changes fields reflecting the new publication.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, a member with a write
+    role, whom the request acts as. A publishable key without a session token
+    minted for `studio-embedded` naming a user, a token minted for another
+    surface included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Publish the current draft
+    source: |
+      # No body. The answer is the itinerary with published_at and
+      # has_unpublished_changes reflecting the new publication.
+      curl -s -X POST https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/publication \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)" | jq '.data.published_at'
+  - lang: js
+    label: Publish, and read what it refused
+    source: |
+      const id = "9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}/publication`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        },
+      );
+
+      if (!response.ok) {
+        const { errors, extensions } = await response.json();
+        // 402: LIMIT_REACHED when the organization is at its published-itineraries
+        // limit, with extensions.metadata saying how many it allows and holds; a
+        // plain PAYMENT_REQUIRED when it does not hold Embedded Studio, Map Studio or
+        // Map Publishing.
+        // 409: the itinerary has no segments yet, or something is locked in the
+        // collaboration session, including by you.
+        if (errors[0].extensions.code === "LIMIT_REACHED") {
+          const { allowed, used } = extensions.metadata;
+          throw new Error(`Published ${used} of ${allowed}: take one down first.`);
+        }
+        throw new Error(errors[0].extensions.code);
+      }
+
+      const { data } = await response.json();
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names:
+  # `postSession` minted that token for that user, which is what vouches for it.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Itineraries
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The itinerary as published, with `status` published and `published_at`
+        set, and its new `ETag`.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/itinerary/ItineraryWithDetails.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    # Three products and one limit answer here: the products as a plain
+    # PAYMENT_REQUIRED, the limit with its entry coded LIMIT_REACHED and the
+    # ceiling named at `extensions.metadata`.
+    # The product behind the scope comes first: Embedded Studio, as on every
+    # `studio-embedded` operation. Then Map Studio, as on every change to an
+    # organization's itineraries. Then Map Publishing, the product a publication
+    # belongs to. Then the organization's published-itineraries limit, which a
+    # first publish may not take it past. DELETE below declares the first alone:
+    # taking an itinerary down is never refused for Map Studio, Map Publishing
+    # or the limit.
+    '402':
+      description: |-
+        A `402`, for one of four reasons. The first is the one every
+        `studio-embedded` operation shares: the organization does not hold
+        Embedded Studio, the product the scope belongs to, checked before
+        the key's scopes and before every refusal below. The second is the one
+        every change to an organization's itineraries shares: the organization
+        does not hold Map Studio. The third is publishing's own: the
+        organization does not hold Map Publishing, the product every published
+        output of an itinerary belongs to, its share links, its hosted embed
+        and its downloads. All three are plain, with no per-entry refinement
+        and no `extensions`.
+
+        The fourth is the organization's limit: it already has as many
+        itineraries published as its agreement allows, which is none until the
+        agreement names a number. That limit refuses only a FIRST publish, so
+        republishing an itinerary that is already live is never refused by it.
+        Its entry carries the code `LIMIT_REACHED` and a `path`,
+        `["request", "params", "itinerary_id"]`, naming the itinerary that
+        could not take a place, and `extensions.metadata` names the ceiling,
+        `published-itineraries`, with how many it allows and how many are
+        published, so a client tells the limit from a missing product by its
+        code and says what is full without a second read.
+
+        The first three clear when the organization's agreement includes the
+        product, and the last by unpublishing something or by agreeing a higher
+        limit. Taking an itinerary down is never refused for any of the last
+        three, so the one 402 `deleteItineraryPublication` declares is the
+        first.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries
+                    that is not the answer itself. Here that is `metadata`, the
+                    ceiling the publish met with its figures, present only on
+                    the entry coded `LIMIT_REACHED`.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataLimitReached.yaml
+                  required:
+                  - metadata
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names is not a member of the key's organization, or holds a role
+        there that reads only, or the itinerary is one this credential can read
+        and not edit, such as another organization's public itinerary while its
+        publication is served, or the itinerary is personal, owned by no
+        organization, which is never published. A user outside the organization
+        and a member without the role answer alike. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No itinerary with that identifier is reachable: either none exists, or
+        this credential cannot view it. The two answer alike, so this status
+        cannot be used to learn which itinerary ids exist. So does an itinerary
+        that has never been published, or has been taken down, or whose
+        organization's agreement does not include Map Publishing, when this
+        credential reads it as published rather than as its draft: a write
+        answers it as a read does.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        Conflict, from one of three causes. Each carries `extensions.code`
+        `CONFLICT`; `extensions.metadata` names a holder on the first alone.
+
+        Carrying a holder: an entity of the itinerary is locked in the
+        collaboration session, so an uncommitted edit is in flight. The holder
+        is at `extensions.metadata.holder.id`.
+
+        The itinerary has no segments, so there is nothing to publish. The
+        entry names no field and no holder, nothing is published, and the same
+        request is refused the same way until a segment is added. It is
+        answered before a held lock and before the published-itinerary limit,
+        so an itinerary with nothing to publish is told so rather than refused
+        for the limit.
+
+        Another writer reached the itinerary first, either publishing it
+        concurrently or committing a draft edit that aborted this publication.
+        Nothing is published; retry against what the itinerary holds at that
+        point. Nothing holds a lock, so there is no holder to name and
+        `extensions` is not required.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata.holder`, the member
+                    holding the soft lock that refused this write, present only when a
+                    lock is what refused it. On the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE`, `metadata` is the first answer the
+                    write was given instead.
+                  type: object
+                  properties:
+                    metadata:
+                      oneOf:
+                      - $ref: ../../../components/schemas/collab/ResponseMetadataLockConflict.yaml
+                      - $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+                  required:
+                  - metadata
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+delete:
+  operationId: deleteItineraryPublication
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.itineraries
+  summary: Take the itinerary's publication down.
+  description: |-
+    Takes the itinerary off the public surfaces. Mountaya stops serving it from
+    the next request: share links and embeds stop resolving it, and Mountaya's
+    own caches stop serving its published tiles: they are not evicted, but
+    nothing reaches them and they age out. An answer a shared cache
+    between a reader and Mountaya already holds is served from there until its
+    lifetime runs out, which taking the itinerary down does not shorten: at
+    most 6 minutes for a published read of the itinerary or its pace
+    (`max-age=300` and `stale-while-revalidate=60`), and 5 for a public tile
+    of it (`max-age=300`).
+
+    It acts on a state, so an itinerary that is not published is answered
+    `200` as well, whether it never was or is already taken down: the request
+    leaves it unpublished either way, and a repeated request is harmless.
+
+    The publication is kept, not deleted. Publishing again therefore creates the
+    NEXT publication rather than reusing the number that was live: a publication
+    number is never reissued, so a client that cached one can always tell the
+    two apart. What unpublishing clears is whether a publication is live, not
+    the publication itself.
+
+    The draft is untouched. The studio reads and writes the draft whatever is
+    published, so unpublishing changes nothing a member sees in the editor; it
+    changes what everyone else sees, which is nothing.
+
+    Unlike publishing, this is never refused for a held collaboration lock.
+    Publishing freezes a state and so cannot run over an in-flight edit;
+    unpublishing freezes nothing.
+
+    Unpublishing frees the itinerary's place under the organization's
+    published-itineraries limit at once. It is never refused for Map Studio,
+    for Map Publishing or for that limit, so an organization whose agreement
+    includes neither can still take its itineraries down, and the one 402 it
+    declares is the one every `studio-embedded` operation shares.
+
+    Taking the publication down changes what a read of the itinerary returns,
+    so it moves the itinerary's `etag`. Send the itinerary's `ETag` as
+    `If-Match` to make it conditional on nobody having changed the itinerary
+    since you read it; a stale tag is refused with `412`.
+
+    Takes no request body. Returns the itinerary with its full segments,
+    waypoints, and groups, with `status` back to draft and `published_at` null.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, a member with a write
+    role, whom the request acts as. A publishable key without a session token
+    minted for `studio-embedded` naming a user, a token minted for another
+    surface included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Take a published itinerary down
+    source: |
+      # Withdraws the live publication. Share links and embeds resolve nothing again;
+      # the draft is untouched, and the itinerary stops counting toward the
+      # organization's published-itineraries limit.
+      curl -s -X DELETE https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/publication \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data.status'
+  - lang: js
+    label: Take a published itinerary down
+    source: |
+      const id = "9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}/publication`,
+        {
+          method: "DELETE",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+          },
+        },
+      );
+
+      const { data } = await response.json();
+      // `data.status` is "draft", whether it was published or not. Publishing again
+      // creates the NEXT publication with a higher number: the one just withdrawn is
+      // not restored.
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names:
+  # `postSession` minted that token for that user, which is what vouches for it.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Itineraries
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The itinerary unpublished, with `status` draft and `published_at` null,
+        and its `ETag`. An itinerary that was not published is answered the
+        same way.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/itinerary/ItineraryWithDetails.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a member. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected.
+
+        It asks for Embedded Studio alone and never for Map Studio or Map
+        Publishing: an act that takes something down is never refused for
+        either, so an organization whose agreement includes neither still takes
+        down what it has.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names is not a member of the key's organization, or holds a role
+        there that reads only, or the itinerary is one this credential can read
+        and not edit, such as another organization's public itinerary while its
+        publication is served. A user outside the organization and a member
+        without the role answer alike. The blanket refusal in this document's
+        introduction, an `Origin` or `Referer` the organization does not allow,
+        answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No itinerary with that identifier is reachable: either none exists, or
+        this credential cannot view it. The two answer alike, so this status
+        cannot be used to learn which itinerary ids exist. So does an itinerary
+        that has never been published, or has been taken down, or whose
+        organization's agreement does not include Map Publishing, when this
+        credential reads it as published rather than as its draft: a write
+        answers it as a read does. An itinerary this credential reads as its
+        draft is never answered here for not being published: that is a `200`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

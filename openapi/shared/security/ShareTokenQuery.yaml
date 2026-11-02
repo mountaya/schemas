@@ -1,0 +1,14 @@
+# The query spelling of the same credential, and the one query channel that IS
+# declared. A share link is followed by a browser with no client library on the
+# other end, so the parameter is the only form reachable there. The key's and
+# the session's query forms are documented in prose on their own schemes instead,
+# because a generated client can always send those as headers.
+type: apiKey
+name: share_token
+in: query
+description: |-
+  The same `share_` credential as `ShareToken`, carried in the query string
+  instead of a header, for a link a browser follows directly. Everything the
+  header form says about scope, methods, published content and failure applies
+  unchanged: the two are one credential with two ways to arrive, and a request
+  sends one or the other. Sent both, the header is the one read.

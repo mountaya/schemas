@@ -1,0 +1,411 @@
+{
+  "capability": "geo.boundaries.select",
+  "description": "Which of an organization's geographic boundaries a map locks its camera to, from the map's center. `boundaries` are the organization's boundaries in the order it lists them, each a `name` and a `bbox` written [west, south, east, north] in degrees; `center` is the map's center, written [longitude, latitude]. The expectation is the name of the first boundary that contains the center, else the first boundary's, else null where there is none to choose from, which a map reads as no lock. A center's longitude and a boundary's edges are read as angles: a boundary contains the center when the center's latitude lies between its south and north edges and its meridian lies east of the west edge by no more than the box is wide, however many turns the center and the edges are written apart, so a box written across the antimeridian, east edge past 180 or west edge below -180, holds a center written on either side. A center on an edge is inside. A center that names no point is contained by none.",
+  "cases": [
+    {
+      "name": "the-boundary-holding-the-center",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -1,
+              42,
+              3,
+              43
+            ],
+            "name": "pyrenees"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "the-first-boundary-where-none-holds-it",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -1,
+              42,
+              3,
+              43
+            ],
+            "name": "pyrenees"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          0,
+          0
+        ]
+      },
+      "expect": "pyrenees"
+    },
+    {
+      "name": "no-boundary-is-no-lock",
+      "input": {
+        "boundaries": [],
+        "center": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-center-a-turn-east",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          },
+          {
+            "bbox": [
+              -161,
+              18,
+              -154,
+              23
+            ],
+            "name": "hawaii"
+          }
+        ],
+        "center": [
+          202.5,
+          21.3
+        ]
+      },
+      "expect": "hawaii"
+    },
+    {
+      "name": "a-center-a-turn-west",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -161,
+              18,
+              -154,
+              23
+            ],
+            "name": "hawaii"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          -353.12,
+          45.85
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-box-across-the-antimeridian-holds-a-center-written-west",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          },
+          {
+            "bbox": [
+              177,
+              -19,
+              182,
+              -16
+            ],
+            "name": "fiji"
+          }
+        ],
+        "center": [
+          -179.5,
+          -17
+        ]
+      },
+      "expect": "fiji"
+    },
+    {
+      "name": "a-box-across-the-antimeridian-holds-a-center-written-east",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          },
+          {
+            "bbox": [
+              177,
+              -19,
+              182,
+              -16
+            ],
+            "name": "fiji"
+          }
+        ],
+        "center": [
+          180.5,
+          -17
+        ]
+      },
+      "expect": "fiji"
+    },
+    {
+      "name": "a-box-written-from-the-east-holds-a-center-past-180",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          },
+          {
+            "bbox": [
+              -185,
+              -19,
+              -175,
+              -16
+            ],
+            "name": "fiji"
+          }
+        ],
+        "center": [
+          182,
+          -17
+        ]
+      },
+      "expect": "fiji"
+    },
+    {
+      "name": "a-box-written-a-turn-out",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -161,
+              18,
+              -154,
+              23
+            ],
+            "name": "hawaii"
+          },
+          {
+            "bbox": [
+              365,
+              44,
+              368,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-center-beside-a-box-written-from-the-east-is-outside",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          },
+          {
+            "bbox": [
+              -185,
+              -19,
+              -175,
+              -16
+            ],
+            "name": "fiji"
+          }
+        ],
+        "center": [
+          170,
+          -17
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-center-on-an-edge-is-inside",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -1,
+              42,
+              3,
+              43
+            ],
+            "name": "pyrenees"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              7.1,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          7.1,
+          47
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-center-on-the-meridians-outside-the-latitudes-is-outside",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "name": "origin"
+          },
+          {
+            "bbox": [
+              175,
+              -19,
+              185,
+              -16
+            ],
+            "name": "fiji"
+          }
+        ],
+        "center": [
+          178,
+          40
+        ]
+      },
+      "expect": "origin"
+    },
+    {
+      "name": "a-center-that-names-no-point",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -161,
+              18,
+              -154,
+              23
+            ],
+            "name": "hawaii"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          {
+            "$number": "NaN"
+          },
+          45
+        ]
+      },
+      "expect": "hawaii"
+    },
+    {
+      "name": "a-center-at-an-infinity",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -161,
+              18,
+              -154,
+              23
+            ],
+            "name": "hawaii"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          {
+            "$number": "Infinity"
+          },
+          45
+        ]
+      },
+      "expect": "hawaii"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "capability": "geo.search.query",
+  "description": "Which rounds a search asks the API for, as a reader types. `queries` are what the reader has typed, each left to settle before the next; `limit` is the cap a round asks for, left out for the API's default. The expectation is whether the search is refused for its cap (`refused`) and, where it is not, the rounds it asked, in order, each the `query` it sent and the `limit` (null where none is sent). A round asks the query trimmed of the white space at its ends, and the trimmed query is the round's identity: one that trims to the query already settled asks nothing, and one that trims to nothing asks nothing and settles an empty search, after which the same query asks again. Letter case is part of the query. A cap is a whole number from 1 to the ceiling `geo.search.viewport-bounds` and the API share, 50; any other is refused before a round is asked.",
+  "constants": {
+    "searchLimitMax": 50
+  },
+  "cases": [
+    {
+      "name": "the-trimmed-query-is-the-round-s-identity",
+      "input": {
+        "queries": [
+          "mont",
+          " mont ",
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": null,
+            "query": "mont"
+          }
+        ]
+      }
+    },
+    {
+      "name": "white-space-asks-nothing",
+      "input": {
+        "queries": [
+          "  "
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": []
+      }
+    },
+    {
+      "name": "a-query-emptied-asks-nothing",
+      "input": {
+        "queries": [
+          "mont",
+          "",
+          "  "
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": null,
+            "query": "mont"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-query-typed-again-after-an-empty-one-asks-again",
+      "input": {
+        "queries": [
+          "mont",
+          "",
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": null,
+            "query": "mont"
+          },
+          {
+            "limit": null,
+            "query": "mont"
+          }
+        ]
+      }
+    },
+    {
+      "name": "letter-case-is-part-of-the-query",
+      "input": {
+        "queries": [
+          "mont blanc",
+          "Mont Blanc",
+          " Mont Blanc"
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": null,
+            "query": "mont blanc"
+          },
+          {
+            "limit": null,
+            "query": "Mont Blanc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-least-cap",
+      "input": {
+        "limit": 1,
+        "queries": [
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": 1,
+            "query": "mont"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-ceiling-cap",
+      "input": {
+        "limit": 50,
+        "queries": [
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": 50,
+            "query": "mont"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-cap-past-the-ceiling-is-refused",
+      "input": {
+        "limit": 51,
+        "queries": [
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rounds": []
+      }
+    },
+    {
+      "name": "a-cap-of-zero-is-refused",
+      "input": {
+        "limit": 0,
+        "queries": [
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rounds": []
+      }
+    },
+    {
+      "name": "a-cap-that-is-no-whole-number-is-refused",
+      "input": {
+        "limit": 2.5,
+        "queries": [
+          "mont"
+        ]
+      },
+      "expect": {
+        "refused": true,
+        "rounds": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+description: |-
+  The per-run budget ceiling an agent run reached. It names which limit was hit,
+  and is distinct from the run's terminal reason, which is always
+  `budget-exhausted` when one of these is reported.
+
+  Every run carries both ceilings: 24 provider turns, and $5.00 of estimated
+  spend on the organization's AI provider. Both are checked before each turn,
+  so the turn that crosses the spend ceiling completes and the run stops before
+  the next one.
+type: string
+enum:
+- turns
+- cost
+x-enum-varnames:
+- AgentBudgetDimensionTurns
+- AgentBudgetDimensionCost
+x-enum-descriptions:
+- The run reached its ceiling of 24 provider turns.
+- The run reached its ceiling of $5.00 of estimated spend, which prices each token bucket (fresh input, both prompt-cache buckets, and output) at its own rate.
+example: turns

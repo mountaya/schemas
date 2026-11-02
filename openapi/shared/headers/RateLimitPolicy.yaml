@@ -1,0 +1,30 @@
+# The IETF `RateLimit-Policy` field, on the answers the Tile API draws under a
+# key or a share token. The Data API sends the same field, which its SDL states in
+# prose because GraphQL has no place to declare a header.
+description: |-
+  The limits this request was counted against, as an HTTP structured-field
+  list: one entry per limit. A request of the organization's own clients,
+  and on the Tile API one of its hosted embed, is counted against
+  `"minute"`, the per-minute limit, and `"month"`, a monthly allowance,
+  which is listed only where the organization's agreement sets one, and, on
+  the Tile API alone, `"address"`, the per-minute bound of one calling
+  address, which a request under a key sent without a session token, or with
+  one naming nobody, is held to. A request of a surface that is never counted is held to bounds of its
+  own instead: on both APIs, a session token minted for `studio-embedded` is
+  counted against `"member"`, the bound of the member it names, or
+  `"address"` for a token naming nobody, and `"studio-embedded"`, the bound
+  every such token of the organization's keys shares; on the Tile API, a
+  share token is counted against `"address"` and `"share"`, the bound every
+  share link of the organization that owns it shares.
+  Each entry carries `q`, the quota, and `w`, the window in seconds. Sent on
+  every answer the limits weighed under a key or a share token, a refusal
+  made after them included; absent on a refusal made before them, on a
+  request from Mountaya's web application, whose bound sends no rate-limit
+  fields, and on an answer a shared cache may store, which is the same for
+  everyone, so the fields would show one organization's figures to every
+  reader; a copy a shared cache serves never reaches Mountaya and counts
+  toward no limit.
+required: false
+schema:
+  type: string
+example: '"minute";q=600;w=60, "month";q=2000000;w=2678400'

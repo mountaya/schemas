@@ -1,0 +1,129 @@
+{
+  "capability": "transport.errors.retry-after",
+  "description": "Parsing the `Retry-After` header. The API sends it as a delay in whole seconds on every 429 of every surface and on a 409 whose key is still in use: on a spent per-minute limit, the seconds left in that fixed minute, from 1 to 60; on a spent monthly allowance, the seconds until the next month begins in UTC; on the Tile API's refusal of an address presenting too many unknown share tokens, the seconds left in the minute; and on a key still in use, 1. Both defined forms are handled because both appear in the wild behind proxies: a delay in seconds, and an HTTP date. The seconds form is digits alone: a sign, a fraction, an exponent, a hex prefix and a blank value are each ignored rather than coerced into a delay, and leading zeros are still digits. The date form is an HTTP date and nothing wider, so an ISO 8601 timestamp is ignored although a lenient date parser reads one. An ignored header is null, and the backoff schedule applies as if none had come. A date in the past clamps to zero rather than producing a negative delay a backoff would read as an error. `nowMs` is the instant the date form subtracts from, supplied here because a rule whose answer moves with the wall clock has no expected value at all.",
+  "cases": [
+    {
+      "name": "30",
+      "input": {
+        "header": "30",
+        "nowMs": 1800000000000
+      },
+      "expect": 30
+    },
+    {
+      "name": "0",
+      "input": {
+        "header": "0",
+        "nowMs": 1800000000000
+      },
+      "expect": 0
+    },
+    {
+      "name": "1",
+      "input": {
+        "header": "1",
+        "nowMs": 1800000000000
+      },
+      "expect": 1
+    },
+    {
+      "name": "60",
+      "input": {
+        "header": "60",
+        "nowMs": 1800000000000
+      },
+      "expect": 60
+    },
+    {
+      "name": "-5",
+      "input": {
+        "header": "-5",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "not-a-number",
+      "input": {
+        "header": "not-a-number",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "http-date-one-minute-ahead",
+      "input": {
+        "header": "Fri, 15 Jan 2027 08:01:00 GMT",
+        "nowMs": 1800000000000
+      },
+      "expect": 60
+    },
+    {
+      "name": "http-date-in-the-past-clamps-to-zero",
+      "input": {
+        "header": "Thu, 14 Jan 2027 08:00:00 GMT",
+        "nowMs": 1800000000000
+      },
+      "expect": 0
+    },
+    {
+      "name": "blank",
+      "input": {
+        "header": " ",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "0x10",
+      "input": {
+        "header": "0x10",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "1e3",
+      "input": {
+        "header": "1e3",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "1.5",
+      "input": {
+        "header": "1.5",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "+30",
+      "input": {
+        "header": "+30",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "030",
+      "input": {
+        "header": "030",
+        "nowMs": 1800000000000
+      },
+      "expect": 30
+    },
+    {
+      "name": "iso-8601-timestamp-is-not-an-http-date",
+      "input": {
+        "header": "2027-01-15T08:01:00Z",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    }
+  ],
+  "constants": {
+    "nowMs": 1800000000000
+  }
+}

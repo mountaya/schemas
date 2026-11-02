@@ -1,0 +1,79 @@
+{
+  "capability": "transport.timeout.budget",
+  "description": "Which time budget an attempt takes. `serverBudgetMs` is the operation's own budget, the most the API spends on it before it answers 504: what a REST operation declares as `x-timeout-ms`, and the 30000 the Data API states for every operation of its own, left out where there is none, as for an event stream. `clientTimeoutMs` is the budget the client is configured with, the default under `defaults` where the case leaves it out, and `callTimeoutMs` the budget the call itself names, left out where it names none. The expected value is the attempt's budget in milliseconds, measured as the time from sending an attempt that is never answered to the `ConnectionError` it settles as. The call's own budget is the attempt's where it names one, so a caller can wait less or more than the API would. Otherwise it is the larger of the client's and the declared budget plus `constants.marginMs`: the margin lets the API's own refusal arrive before the client gives up on it, so a write the API is still running is not abandoned and repeated beside itself, and a client that waits longer than that keeps its own.",
+  "defaults": {
+    "clientTimeoutMs": 30000
+  },
+  "constants": {
+    "marginMs": 5000
+  },
+  "cases": [
+    {
+      "name": "no-declared-budget-takes-the-clients-default",
+      "input": {},
+      "expect": 30000
+    },
+    {
+      "name": "no-declared-budget-takes-the-clients-own",
+      "input": {
+        "clientTimeoutMs": 10000
+      },
+      "expect": 10000
+    },
+    {
+      "name": "a-declared-budget-and-its-margin",
+      "input": {
+        "serverBudgetMs": 30000
+      },
+      "expect": 35000
+    },
+    {
+      "name": "the-longest-declared-budget-and-its-margin",
+      "input": {
+        "serverBudgetMs": 55000
+      },
+      "expect": 60000
+    },
+    {
+      "name": "a-shorter-client-budget-yields-to-the-declared-one",
+      "input": {
+        "clientTimeoutMs": 10000,
+        "serverBudgetMs": 30000
+      },
+      "expect": 35000
+    },
+    {
+      "name": "a-longer-client-budget-stands",
+      "input": {
+        "clientTimeoutMs": 120000,
+        "serverBudgetMs": 30000
+      },
+      "expect": 120000
+    },
+    {
+      "name": "the-calls-own-budget-wins-when-shorter",
+      "input": {
+        "callTimeoutMs": 1000,
+        "serverBudgetMs": 55000
+      },
+      "expect": 1000
+    },
+    {
+      "name": "the-calls-own-budget-wins-when-longer",
+      "input": {
+        "callTimeoutMs": 90000,
+        "clientTimeoutMs": 10000,
+        "serverBudgetMs": 30000
+      },
+      "expect": 90000
+    },
+    {
+      "name": "the-calls-own-budget-wins-with-none-declared",
+      "input": {
+        "callTimeoutMs": 5000,
+        "clientTimeoutMs": 10000
+      },
+      "expect": 5000
+    }
+  ]
+}

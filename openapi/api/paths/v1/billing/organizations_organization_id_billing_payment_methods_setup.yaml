@@ -1,0 +1,176 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+post:
+  operationId: postOrganizationBillingPaymentMethodSetup
+  x-idempotent: false
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Start collecting a card for an organization.
+  description: |-
+    Returns a single-use secret for collecting a card inside the caller's own
+    page rather than sending the payer somewhere else. Hand it to Stripe
+    Elements, which confirms the card in the browser, then name the confirmed
+    setup intent on `postOrganizationBillingPaymentMethod` to save the card
+    against the organization. Each call starts a collection of its own with a
+    secret of its own. Nothing is saved by this operation on its own: a
+    secret that is never confirmed leaves the organization exactly as it was.
+    One that is confirmed is saved even if that call never comes: once the
+    payment provider reports the setup succeeded, the steps
+    `postOrganizationBillingPaymentMethod` describes run shortly after. Where
+    the organization holds no Data API subscription, or only one that has
+    ended, the card opens one, metered and invoiced by the month for what is
+    used, then becomes the default.
+    - Owner or admin only (403 otherwise), and refused for an organization whose
+      billing is settled by its agreement with Mountaya (403).
+    - The organization must already have a billing account, which
+      `postOrganizationBillingProvision` opens. One that does not answers 409.
+
+    The payment provider is asked as the call is made, so it is limited,
+    together with the six other billing writes this document's introduction
+    lists, to 30 a minute per user the token names and then to 300 a minute
+    per organization, an allowance apart from the billing reads'. Past
+    either, the answer is a `429` carrying `Retry-After`, and nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Ask for a collection secret
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/payment-methods/setup \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq -r '.data.client_secret'
+  - lang: js
+    label: Collect the card, then save it
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+        "Content-Type": "application/json",
+      };
+      const base = `https://api.mountaya.com/v1/organizations/${orgId}/billing/payment-methods`;
+
+      const { data } = await fetch(`${base}/setup`, { method: "POST", headers })
+        .then((response) => response.json());
+
+      const { setupIntent } = await stripe.confirmSetup({
+        elements,
+        clientSecret: data.client_secret,
+        redirect: "if_required",
+      });
+
+      // Two steps on purpose: the card is confirmed in the browser, and only the id
+      // of the confirmed intent is sent here. No card detail passes through this API.
+      await fetch(base, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ setup_intent_id: setupIntent.id }),
+      });
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The secret to confirm the card with, single-use and belonging to this
+        organization alone.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/billing/SetupIntentSession.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. It is also refused for an
+        organization whose billing is settled by its agreement with Mountaya.
+        The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The organization has no billing account yet. Open one with
+        `postOrganizationBillingProvision`, then call this again.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata`, the first answer
+                    the write was given, on the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

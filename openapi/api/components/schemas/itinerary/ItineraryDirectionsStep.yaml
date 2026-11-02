@@ -1,0 +1,67 @@
+description: |-
+  A single turn-by-turn direction step along a routed (directions-mode) segment.
+  from_index / to_index reference the segment geometry's coordinate array, the
+  same index basis as slope_info, surface_info, and way_type_info. Steps are
+  computed when the segment is routed and returned with it; a linestring segment
+  has none.
+type: object
+required:
+- distance
+- duration
+- exit_number
+- from_index
+- name
+- to_index
+- type
+properties:
+  distance:
+    description: |-
+      Length of this step in meters.
+    type: number
+    format: double
+  duration:
+    description: |-
+      Estimated duration of this step in seconds.
+    type: number
+    format: double
+  exit_number:
+    description: |-
+      For a roundabout maneuver, the 1-based exit to take. Null for any other
+      maneuver.
+    type:
+    - integer
+    - "null"
+    format: int32
+  from_index:
+    description: |-
+      Start index in the segment coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  name:
+    description: |-
+      Name of the way or street for this step. May be empty or "-" when the way
+      is unnamed.
+    type: string
+  to_index:
+    description: |-
+      End index in the segment coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  type:
+    description: |-
+      The maneuver this step asks for, which is what a turn-by-turn renderer
+      picks its icon and its phrasing from. `unknown` is a real member: a
+      provider that returns a maneuver outside the set lands there rather than
+      dropping the step.
+    allOf:
+    - $ref: ../../enums/itinerary/ManeuverType.yaml
+example:
+  from_index: 0
+  to_index: 14
+  type: depart
+  name: Route des Chavants
+  distance: 8400
+  duration: 7200
+  exit_number: null

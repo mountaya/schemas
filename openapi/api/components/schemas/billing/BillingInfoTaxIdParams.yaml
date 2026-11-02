@@ -1,0 +1,28 @@
+description: |-
+  The tax identifier to write with a billing information update. The type is
+  optional and resolves to `eu_vat` when omitted; any other type the payment
+  provider recognizes is registered as given. An empty value clears whatever
+  tax identifier is on file.
+type: object
+additionalProperties: false
+required:
+- value
+properties:
+  value:
+    description: |-
+      The registration number, for example a VAT number. An empty string
+      clears the tax identifier already on file.
+    type: string
+    maxLength: 64
+  type:
+    description: |-
+      Which register the value belongs to. Optional, and resolves to `eu_vat`
+      when omitted. The vocabulary is the payment provider's rather than this
+      contract's, so what is declared here is the length ceiling; a type the
+      provider does not recognize is refused with a `400`.
+    type: string
+    maxLength: 40
+    default: eu_vat
+example:
+  type: eu_vat
+  value: FR40303265045

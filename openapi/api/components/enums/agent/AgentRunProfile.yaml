@@ -1,0 +1,17 @@
+description: |-
+  Prompt profile a run is seeded with. The agent serves more than one surface,
+  and each needs to be told about the tools it actually holds: seeding a camera
+  director with the studio co-pilot's prompt teaches it a world it cannot act
+  on, which costs tokens and invites it to claim capabilities it lacks. Omitted
+  means the full studio co-pilot.
+type: string
+enum:
+- studio
+- video-director
+x-enum-varnames:
+- AgentRunProfileStudio
+- AgentRunProfileVideoDirector
+x-enum-descriptions:
+- "The full studio co-pilot: itineraries, segments, zones, overlays, and the Data API."
+- A camera director, scoped to the Camera Plan vocabulary.
+example: studio

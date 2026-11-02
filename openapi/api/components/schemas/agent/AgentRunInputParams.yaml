@@ -1,0 +1,19 @@
+description: |-
+  Parameters for an input signal sent into a running agent run. The concrete
+  shape is selected by the `type` discriminator: a follow-up user message, a
+  client tool result, a confirmation decision, a request that the run finish, or
+  a replacement of the run's client-tool manifest.
+oneOf:
+- $ref: ./AgentUserMessageInput.yaml
+- $ref: ./AgentToolResultInput.yaml
+- $ref: ./AgentConfirmInput.yaml
+- $ref: ./AgentCloseInput.yaml
+- $ref: ./AgentManifestUpdateInput.yaml
+discriminator:
+  propertyName: type
+  mapping:
+    user-message: ./AgentUserMessageInput.yaml
+    tool-result: ./AgentToolResultInput.yaml
+    confirm: ./AgentConfirmInput.yaml
+    close: ./AgentCloseInput.yaml
+    manifest-update: ./AgentManifestUpdateInput.yaml

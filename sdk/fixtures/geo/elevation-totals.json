@@ -1,0 +1,120 @@
+{
+  "capability": "geo.profile.totals",
+  "description": "Ascent, descent and the altitude range over an elevation series. A rise or fall under the noise threshold is not counted, which is what stops a GPS jitter becoming a thousand meters of ascent.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "constants": {
+    "elevationNoiseThresholdMeters": 5,
+    "gradeWindowMeters": 100,
+    "maxProfilePoints": 500,
+    "minRangeSpanMeters": 100
+  },
+  "cases": [
+    {
+      "name": "seven-point-climb",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1480,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 952.543779427426,
+              "elevation": 1120,
+              "index": 1,
+              "lngLat": [
+                6.8752,
+                45.9287
+              ]
+            },
+            {
+              "distance": 1905.0309496519576,
+              "elevation": 1118,
+              "index": 2,
+              "lngLat": [
+                6.8852,
+                45.9337
+              ]
+            },
+            {
+              "distance": 2857.4615076298287,
+              "elevation": 1290,
+              "index": 3,
+              "lngLat": [
+                6.8952,
+                45.9387
+              ]
+            },
+            {
+              "distance": 3809.835450319783,
+              "elevation": 1240,
+              "index": 4,
+              "lngLat": [
+                6.9052,
+                45.9437
+              ]
+            },
+            {
+              "distance": 4762.152774680362,
+              "elevation": 1480,
+              "index": 5,
+              "lngLat": [
+                6.9152,
+                45.9487
+              ]
+            },
+            {
+              "distance": 7117.508508284167,
+              "elevation": 1252,
+              "index": 6,
+              "lngLat": [
+                6.9271,
+                45.9682
+              ]
+            }
+          ],
+          "totalDistance": 7117.508508284167
+        }
+      },
+      "expect": {
+        "ascent": 495,
+        "descent": 278,
+        "distance": 7117.508508284167,
+        "elevationMax": 1480,
+        "elevationMin": 1035,
+        "gradeMax": 14.144950577528101
+      }
+    },
+    {
+      "name": "absent",
+      "input": {
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 0
+        }
+      },
+      "expect": {
+        "ascent": null,
+        "descent": null,
+        "distance": 0,
+        "elevationMax": null,
+        "elevationMin": null,
+        "gradeMax": null
+      }
+    }
+  ]
+}

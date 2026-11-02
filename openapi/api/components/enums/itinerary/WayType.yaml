@@ -1,0 +1,41 @@
+description: |-
+  Classification of the kind of way a stretch of route follows: the character of
+  the path itself, rather than what it is paved with.
+type: string
+enum:
+- unknown
+- state-road
+- road
+- street
+- path
+- track
+- cycleway
+- footway
+- steps
+- ferry
+- construction
+x-enum-varnames:
+- WayTypeUnknown
+- WayTypeStateRoad
+- WayTypeRoad
+- WayTypeStreet
+- WayTypePath
+- WayTypeTrack
+- WayTypeCycleway
+- WayTypeFootway
+- WayTypeSteps
+- WayTypeFerry
+- WayTypeConstruction
+x-enum-descriptions:
+- Unknown or unclassified way type.
+- State road or highway.
+- Standard road.
+- Urban street.
+- Walking or hiking path.
+- Unpaved track.
+- Designated cycleway.
+- Pedestrian footway.
+- Stairs or steps.
+- Ferry crossing.
+- Road under construction.
+example: path

@@ -1,0 +1,20 @@
+description: |-
+  Stream event reporting that the run finished a turn and awaits the next user
+  message. The stream stays open: a follow-up message sent to the run's input
+  endpoint resumes the same conversation rather than starting a new run. The
+  run waits 30 minutes for it; with no message by then it completes, sending
+  `done` with the reason `completed`, and a later `user-message` is refused
+  with 409.
+type: object
+required:
+- type
+properties:
+  type:
+    description: |-
+      Always `awaiting-input` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type an agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+example:
+  type: awaiting-input

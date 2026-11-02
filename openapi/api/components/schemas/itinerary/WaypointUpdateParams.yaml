@@ -1,0 +1,130 @@
+description: |-
+  Parameters for updating an existing waypoint. Only provided fields are
+  updated.
+type: object
+additionalProperties: false
+properties:
+  amenities:
+    description: |-
+      Services and facilities available at this waypoint. Replaces the stored
+      list wholesale rather than merging into it. Duplicates are rejected. Omit
+      it to keep the current list; `null` or an empty array clears it.
+    type:
+    - array
+    - "null"
+    maxItems: 30
+    uniqueItems: true
+    items:
+      $ref: ../../enums/itinerary/WaypointAmenity.yaml
+  color:
+    description: |-
+      Hex color code for rendering this waypoint on the map. Both the
+      three-digit and the six-digit forms are accepted, in either case, and
+      either is stored as six lowercase digits (`#F60` and `#FF6600` both as
+      `#ff6600`), which is the form every read returns. Omit it to keep the
+      current value; `null` returns the waypoint to the default activity color.
+    type:
+    - string
+    - "null"
+    pattern: '^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$'
+  contact:
+    description: |-
+      How to reach the place this waypoint marks. Replaces the stored object
+      wholesale rather than merging into it. Omit it to keep the current value;
+      `null`, or an object whose members are all null or absent, clears it.
+    oneOf:
+    - $ref: ./WaypointContact.yaml
+    - type: "null"
+  description:
+    description: |-
+      Free-text description of the waypoint, at most 100 characters as sent,
+      leading and trailing whitespace included; that whitespace is then
+      trimmed. Omit to keep the current value; `null`, or a value that trims to
+      nothing, clears it.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  geojson:
+    description: |-
+      A bare GeoJSON Point representing the waypoint location, the shape a
+      waypoint's `geojson` is read in, so a location read can be sent back as
+      it is. Any other geometry, a GeometryCollection holding a Point
+      included, is a 400 naming `geojson`. Optional and not nullable: omit it
+      to leave the stored location untouched; a `null` is a 400. A position
+      outside the longitude and latitude ranges, or one of more than three
+      numbers, is a 400 naming the position at fault, for example
+      `geojson[0]`.
+    allOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+  icon:
+    description: |-
+      Icon displayed on the waypoint. Required for a `poi`; optional for a
+      `point`, which shows it when set. `flag-start` and `flag-end` are refused
+      on every write (400). Optional and not nullable: omit it to leave the
+      stored icon untouched. Unlike `name`, `description` and `color`, which are
+      nullable here, an icon cannot be cleared through this operation.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointIcon.yaml
+  media:
+    description: |-
+      Photos and external links attached to this waypoint. Replaces the stored
+      object wholesale rather than merging into it. Omit it to keep the current
+      value; `null`, or an object whose members are all null, absent or empty
+      lists, clears it.
+    oneOf:
+    - $ref: ./WaypointMedia.yaml
+    - type: "null"
+  name:
+    description: |-
+      Display name of the waypoint, 2 to 30 characters as sent. Leading and
+      trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters. Omit to keep the current value; `null` clears it. A
+      `poi` requires a name, so clearing a `poi`'s name is a `400` naming
+      `name`; a `point` may be unnamed.
+    type:
+    - string
+    - "null"
+    minLength: 2
+    maxLength: 30
+  position:
+    description: |-
+      Zero-based position of the waypoint within its parent itinerary, stored as
+      given: no other waypoint moves to make room. Optional and not nullable:
+      omit it to keep the current position. Between 0 and 9999.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 9999
+  properties:
+    description: |-
+      Customer-defined fields for this waypoint. Replaces the stored list
+      wholesale rather than merging into it. Keys must be unique within the
+      waypoint. Omit it to keep the current list; `null` or an empty array
+      clears it. At most 20: the server
+      enforces the ceiling, and a list over it is a validation error rather than
+      a truncation.
+    type:
+    - array
+    - "null"
+    maxItems: 20
+    items:
+      $ref: ./WaypointProperty.yaml
+  timing:
+    description: |-
+      Cut-off and expected-arrival timing for this waypoint. Replaces the stored
+      object wholesale rather than merging into it. Omit it to keep the current
+      value; `null`, or an object whose members are all null or absent, clears
+      it.
+    oneOf:
+    - $ref: ./WaypointTiming.yaml
+    - type: "null"
+example:
+  name: Refuge du Fioux
+  description: Half-board, book ahead. Water point at the door.
+  icon: hut
+  position: 1
+  amenities: [water, hot-meal, accommodation, toilets, timing-checkpoint]
+  timing:
+    cutoff_at: '2026-08-28T21:30:00Z'
+    stop_duration: 900

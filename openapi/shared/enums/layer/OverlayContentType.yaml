@@ -1,0 +1,16 @@
+description: |-
+  MIME type of overlay tile content.
+type: string
+enum:
+- image/png
+- application/x-protobuf
+- image/webp
+x-enum-varnames:
+- OverlayContentTypePng
+- OverlayContentTypeProtobuf
+- OverlayContentTypeWebp
+x-enum-descriptions:
+- Raster PNG tile.
+- Vector Mapbox Vector Tile (MVT) in Protocol Buffer format.
+- Raster WebP tile.
+example: image/png

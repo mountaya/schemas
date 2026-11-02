@@ -1,0 +1,21 @@
+# One declaration of the usage window's opening day, `$ref`d by both usage
+# operations. The two report different resources and ask for the range in the
+# same words, so the words belong in one place: a copy per operation is one
+# chance per operation for the default range to be described two ways.
+name: start_at
+in: query
+required: false
+description: |-
+  First day to report, inclusive, as a UTC calendar day. Omitted together with
+  `end_at`, the range is the current month plus the three complete months before
+  it. Sent alone, the range runs from it to the end of the current month, or to
+  the day 365 days after it when that comes first. Sent alone, a `start_at`
+  after the last day of the current month opens no range and is a `400` with
+  one entry, at `start_at`. A range is at most 366 calendar days, both ends
+  included, so `end_at` is at most 365 days after `start_at`. A `start_at`
+  after `end_at` is a `400`, and so is a wider range, with one entry at
+  `start_at` and one at `end_at`.
+example: '2026-08-01'
+schema:
+  type: string
+  format: date

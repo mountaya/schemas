@@ -1,0 +1,46 @@
+description: |-
+  The share link of one itinerary or one collection: the token that opens it
+  and when it was minted. A resource has at most one link at a time.
+
+  The token grants a visitor with no key read-only access to exactly that
+  resource, whether or not it is private: an itinerary's detail, its tiles,
+  its export and its pace re-timed at a speed the visitor names, or a
+  collection's detail and tiles and the itineraries and zones it contains,
+  with what a share view needs to paint them, the organization that owns the
+  resource and the layer and activity catalogs. It never authorizes a write
+  or any other resource. Presented in `X-Share-Token`, or in the reserved
+  `share_token` query parameter, it replaces the key rather than accompanying
+  it. Rotating or removing the link has Mountaya refuse the token from the
+  next request on; an answer a shared cache already holds for it is served
+  until its lifetime runs out, as the rotation and the removal state. While the
+  owning organization's agreement does not include Map Publishing the link
+  resolves to nothing, answering `401` exactly as a removed one does, and it
+  resolves again once the agreement includes Map Publishing.
+
+  Reading, minting, rotating and removing a link all take a write role in the
+  organization that owns the resource: handing a link out and breaking every
+  URL already sent both act on people outside the organization. A member who
+  can only view the resource cannot read its link, and neither can another
+  organization's key that sees the resource only because it is public, so a
+  link never outlives the publisher making it private. Treat the token as a
+  secret: anyone holding it reads what it opens.
+type: object
+required:
+- created_at
+- share_token
+properties:
+  share_token:
+    description: |-
+      The share credential: the literal prefix `share_` followed by 32
+      lowercase hexadecimal characters.
+    type: string
+    pattern: '^share_[0-9a-f]{32}$'
+  created_at:
+    description: |-
+      When this token was minted: when the link was first made, or last
+      rotated.
+    type: string
+    format: date-time
+example:
+  share_token: share_4f9c2a7e15b83d06e4a91c7fb250d83a
+  created_at: '2026-09-14T10:22:05Z'

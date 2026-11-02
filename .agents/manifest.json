@@ -1,0 +1,37 @@
+{
+  "plugins": [
+    "mountaya-typescript"
+  ],
+  "mcp": [],
+  "permissions": {
+    "deny": [
+      "Edit(openapi/api.yaml)",
+      "Edit(openapi/tiles.yaml)"
+    ],
+    "allow": [
+      "Bash(node scripts/check-cross-surface.mjs)",
+      "Bash(node scripts/check-documentation-floor.mjs)",
+      "Bash(node scripts/check-no-internal-references.mjs)",
+      "Bash(node scripts/check-schema-composition.mjs)",
+      "Bash(npm run build)",
+      "Bash(npm run check)",
+      "Bash(npm run check:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run preview)",
+      "Bash(npm run verify)",
+      "Bash(npx @redocly/cli:*)",
+      "Bash(redocly lint:*)",
+      "mcp__plugin_context-mode_context-mode__ctx_batch_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_execute_file",
+      "mcp__plugin_context-mode_context-mode__ctx_search"
+    ]
+  },
+  "setup": [
+    "npm ci"
+  ],
+  "clis": [
+    "redocly",
+    "oasdiff"
+  ]
+}

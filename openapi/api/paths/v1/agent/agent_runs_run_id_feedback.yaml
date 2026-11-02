@@ -1,0 +1,184 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/RunIdPath
+post:
+  operationId: postAgentRunFeedback
+  x-idempotent: false
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: agent.runs
+  summary: Record the user's rating of one assistant message in a run.
+  description: |-
+    Records a thumbs up or thumbs down against one assistant message. It is the
+    explicit outcome label for the run: the tool sequence already implies
+    whether the work was taken up, but only for runs that ended in an edit, and
+    says nothing about a run that ended in an answer.
+
+    The rating is recorded for quality measurement and carries no message
+    content. It is accepted after the run has ended, which is when a user
+    usually presses it, so it is NOT a signal into the run, and for as long as
+    the run stays reachable: 24 hours from its start.
+
+    Every press is recorded, and none replaces another: a rating sent again for
+    the same message is kept beside the earlier ones, so a change of mind stays
+    observable, and the latest press for a message is the rating that counts.
+    A retry carrying the same `Idempotency-Key` is answered the first request's
+    202 and records nothing again, while the same body sent without one is a
+    second press. Recording is best-effort. A run that does not exist, or that
+    the user the session token names did not start, answers 404 and records
+    nothing.
+
+    Ratings are limited to 60 a minute for each user and 600 a minute for each
+    organization; past either, the answer is a **429** with `Retry-After`, and
+    nothing is recorded.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, the member who started
+    the run. The rating is accepted whatever role that member holds in the
+    organization now, and whatever the organization holds beside Embedded
+    Studio, for as long as the run stays reachable: it spends nothing, and
+    reaches none of the organization's data. A publishable key without a
+    session token minted for `studio-embedded` naming a user, a token minted
+    for another surface included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Rate an assistant message
+    source: |
+      # Feedback is per MESSAGE, not per run: message_index picks which assistant turn
+      # the rating is about.
+      curl -s -X POST https://api.mountaya.com/v1/agent/runs/b6f19d02-84ae-4c37-9153-70de2ac8b4f6/feedback \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{
+          "rating": "up",
+          "message_index": 2
+        }'
+  - lang: js
+    label: Rate an assistant message
+    source: |
+      const runId = "b6f19d02-84ae-4c37-9153-70de2ac8b4f6";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/agent/runs/${runId}/feedback`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            rating: "up",
+            message_index: 2,
+          }),
+        },
+      );
+
+      const { data } = await response.json();
+      // `data` is null. The rating is recorded; sending another for the same message
+      // records a second press beside it, and the latest press is the one that counts.
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. An agent run
+  # spends the organization's AI budget, and a key written to be shipped in a browser
+  # cannot be sufficient on its own to start one, or to reach one somebody started.
+  # The same argument as the `management` operations make, arrived at from cost
+  # rather than from what a read exposes, and the one every `studio-embedded`
+  # operation makes besides: the session token names the member the run acts as.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Agent
+  requestBody:
+    description: |-
+      The rating for one assistant message in the run, identified by its
+      zero-based index in the conversation.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/agent/AgentRunFeedbackParams.yaml
+  responses:
+    '202':
+      description: |-
+        Accepted: the rating is recorded beside any this user gave the same
+        message before, and as the latest press it is the one that counts.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/202.yaml
+            - type: object
+              properties:
+                data:
+                  description: |-
+                    Always null: this operation answers with no payload.
+                  type: 'null'
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a member. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected. Map Studio is not asked: a rating changes
+        nothing the organization holds.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope. The membership and role of
+        the user the session token names in the organization are not asked: a
+        run they did not start is the **404**. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No agent run with that identifier is reachable: none exists, or it was
+        started in another organization, or by somebody other than the user the
+        session token names. The three answer alike, so a run id cannot be
+        probed here. A run stays reachable for 24 hours from its start; after
+        that it answers as one that does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The ownership of this run could not be checked, so the rating is neither
+        accepted nor refused, and nothing is recorded. The check runs before
+        anything is stored, so sending the same body again after a short delay
+        records the rating once.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

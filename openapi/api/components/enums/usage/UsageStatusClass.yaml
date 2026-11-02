@@ -1,0 +1,23 @@
+description: |-
+  The status class a request was counted under, and the dimension availability
+  is read from. It is derived from the terminal error a request produced rather
+  than from its status line: a Data API query whose field fails is transported
+  as `200` with an `errors` array, and it is classified here from that entry's
+  `extensions.code`, so a failure upstream of the answer reads `5xx` on both
+  surfaces. Availability is `2xx / (2xx + 5xx)`; `4xx` is excluded, because a
+  malformed request is not an outage.
+type: string
+enum:
+- 2xx
+- 4xx
+- 5xx
+x-enum-varnames:
+- UsageStatusClass2xx
+- UsageStatusClass4xx
+- UsageStatusClass5xx
+x-enum-descriptions:
+- The request succeeded. It is what a monthly allowance counts on the counted surfaces (`api` and `mcp` on the Data API, `api` and `embedding` on the Tile API), and on the Data API what a self-serve organization is invoiced for.
+- >-
+  The request was refused for a reason the caller owns: invalid input, a key outside its scope, an exhausted allowance, or a missing payment method. Not counted against availability.
+- The request failed inside Mountaya or inside something Mountaya depends on. Counted against availability.
+example: "2xx"

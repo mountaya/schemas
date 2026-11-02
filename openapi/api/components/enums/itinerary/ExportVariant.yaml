@@ -1,0 +1,20 @@
+description: |-
+  File type of a time-series export, the distinction FIT and TCX draw natively.
+  `course` encodes a planned route a device can navigate turn by turn;
+  `activity` encodes the same geometry as a completed workout, with timestamps
+  synthesized from each segment's planned start and estimated duration. The
+  timeline only moves forward: a segment's planned start is used when it comes
+  after the previous segment's end; otherwise the segment starts one second
+  after it. Applies to the `fit` and `tcx` export formats only, and defaults to
+  `course` when omitted.
+type: string
+enum:
+- course
+- activity
+x-enum-varnames:
+- ExportVariantCourse
+- ExportVariantActivity
+x-enum-descriptions:
+- A planned route a device can navigate turn by turn. The default when no variant is named.
+- "The same geometry as a completed workout, with timestamps synthesized from each segment's planned start and estimated duration. The timeline only moves forward: a segment's planned start is used when it comes after the previous segment's end; otherwise the segment starts one second after it."
+example: course

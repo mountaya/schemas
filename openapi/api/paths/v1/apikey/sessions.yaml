@@ -1,0 +1,259 @@
+post:
+  operationId: postSession
+  x-idempotent: true
+  x-pkey-scope: none
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.sessions
+  summary: Create a session token using a secret key.
+  description: |-
+    Creates a short-lived session token by exchanging a secret key and a
+    publishable key. The `X-API-Key` header with an `sk_` value is required to
+    authenticate this request. The token accompanies the publishable key it is
+    minted against: every Data API request, every `management` operation and
+    every `studio-embedded` operation require one beside the key.
+
+    Give it `surface` to say what the token is for. Omitted, it is `api`, the
+    surface of your own clients. Every Embedded Studio you mount, the editor
+    and its read-only viewer alike, needs a token minted for
+    `studio-embedded`: it is the only token a `studio-embedded` operation
+    accepts, a token minted for any other surface being a `401` there, and
+    what the studio reaches with it on the Data API and the Tile API is
+    recorded as `studio-embedded` usage and never counted toward the
+    organization's limits, allowances or invoice. Such a token is minted only
+    for a publishable key that reaches the `studio-embedded` scope, and a key
+    that does not is a `403`, and only for an organization that holds
+    Embedded Studio, one that does not being the `402` a `studio-embedded`
+    operation answers. It names a member for the editor, or nobody for a
+    viewer, which acts as nobody and, like every token naming nobody, reads
+    what the publishable key alone does. A viewer that must show drafts takes
+    a token naming the member who looks. A token
+    already minted stays valid for its whole life whatever the organization
+    holds, but what it reaches on the Data API and the Tile API while the
+    organization does not hold Embedded Studio is recorded and counted as
+    `api` usage.
+
+    Give it `user_id` to mint a token naming one user, as your backend asserts
+    after signing that user in to your own product: a member of the key's
+    organization, or a user whose verified email address has a pending
+    invitation to it. The token names that user for its whole life and no
+    header can name anybody else, so a page holding it acts as that user and
+    nobody else. The answer's `user_id` is the user the token names, or null
+    for a token minted without one.
+    - A token naming a user is what acting as a user requires. Every operation
+      whose `x-acting-user` is `required`, which is every `studio-embedded`
+      operation, every `management` write and every operation under `/v1/me`,
+      refuses a token naming no user with a `401`, and acts as the user the
+      token names, answered only while that user holds the role it asks. A
+      user whose invitation is still pending holds no role, and reaches only
+      the operations under `/v1/me` marked `x-pending-invitee`.
+    - The session acts as that member with at most an admin's say over the
+      organization's members. Any admin can create the secret key that mints a
+      session, and the session can name any member, so the owner's own acts,
+      granting, taking away or removing `admin`, inviting an admin, an admin
+      leaving and handing the organization on, are refused under any session
+      with a `403`, a session naming the owner included: the owner makes them
+      signed in to Mountaya's web application.
+    - A token naming no user reads what the publishable key alone does,
+      whatever surface it was minted for: the last published snapshot and
+      never a draft, and public-only listings, and a backend that must read
+      drafts mints for a member. It reaches no operation that acts as a user.
+      Minted for `api` against a key that carries `management`, it reaches
+      every `management` read with no member role asked, so such a token stays
+      on your own backend; a token you hand to an anonymous visitor is minted
+      for a key without `management`. Minted for `studio-embedded`, the
+      `management` reads answer it the `401` a key alone gets.
+    - On a `management` read, a token naming a user is answered only while
+      that user holds the role the read asks of a member of the organization,
+      and is otherwise the `403` a member without that role gets.
+
+    A token is valid for at most five minutes. A token minted moments earlier
+    for the same publishable key, the same surface and the same user, or for
+    the same key and surface and no user, is returned again while it has more
+    than two minutes to run, so read `expires_at` rather than assuming the
+    full lifetime. Sending the same
+    request twice is harmless for that reason: the second is answered the
+    first one's token, or another for the same key and user, and every token
+    stays valid until its own expiry.
+
+    An unknown, revoked or malformed secret key is a `401`, the same answer as
+    sending none, and so is a key of an organization that has been canceled,
+    so this operation cannot be used to learn which secret keys exist.
+
+    Five limits hold this operation, and each is answered `429` with
+    `Retry-After`, the seconds left in the minute:
+    - Each calling address, an IPv6 address counted by its `/64` prefix, may
+      fail 60 times a minute. Only a request that fails counts toward it, so a
+      backend minting tokens for many users from one address is never held to
+      it while its requests succeed.
+    - Each secret key may fail 10 times a minute with a `401`, `403` or `404`.
+      Past that it is refused for the rest of the minute, even on a request
+      that is otherwise correct: a deployment pairing its secret key with a
+      wrong or revoked publishable key locks that secret key out until the
+      minute ends.
+    - A `403` for `user_id` counts toward a limit of its own instead, 10 a
+      minute for that secret key and that `user_id`: a token asked for somebody
+      who has left the organization never locks out the tokens asked for
+      everybody else.
+    - A refusal for `surface` counts toward a limit of its own instead, 10 a
+      minute for that secret key and that surface: the `403` of `mcp`, the
+      `402` of `mcp` that Mountaya's MCP server is answered for an
+      organization that does not hold the Data API, the `402`
+      of `studio-embedded` for an organization that does not hold Embedded
+      Studio and its `403` for a key that does not reach the
+      `studio-embedded` scope. Pages asking for a `studio-embedded` token for
+      an organization whose agreement does not include Embedded Studio never
+      lock out the tokens the same secret key asks for any other surface.
+    - Each secret key mints at most 6000 tokens a minute. Only a token actually
+      minted counts toward it, and a token returned again is free. This
+      ceiling, not the failure limits, is what bounds a secret key that has
+      leaked: its requests succeed, so no failure is counted, and it mints at
+      most 6000 tokens a minute until it is revoked.
+
+    Requires no publishable-key scope of its own: the secret key is the
+    credential, and the publishable key named in the body is the subject of the
+    session rather than the caller. The calling-page refusal in this document's
+    introduction does not apply here.
+  x-codeSamples:
+  - lang: curl
+    label: Mint a session token for a member
+    source: |
+      curl -s https://api.mountaya.com/v1/sessions \
+        -H "X-API-Key: sk_..." \
+        -H "Content-Type: application/json" \
+        -d '{"publishable_key": "pk_...", "user_id": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"}'
+  - lang: curl
+    label: Mint a session token for an Embedded Studio's read-only viewer
+    source: |
+      curl -s https://api.mountaya.com/v1/sessions \
+        -H "X-API-Key: sk_..." \
+        -H "Content-Type: application/json" \
+        -d '{"publishable_key": "pk_...", "surface": "studio-embedded"}'
+  - lang: js
+    label: From your backend, for the member editing in your Embedded Studio
+    source: |
+      // Runs on your server: the secret key must never reach a browser. The user is
+      // the one your own product has signed in, mapped to their Mountaya user id.
+      const response = await fetch("https://api.mountaya.com/v1/sessions", {
+        method: "POST",
+        headers: {
+          "X-API-Key": process.env.MOUNTAYA_SECRET_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          publishable_key: process.env.MOUNTAYA_PUBLISHABLE_KEY,
+          user_id: signedInUser.mountayaUserId,
+          surface: "studio-embedded",
+        }),
+      });
+
+      const { data } = await response.json();
+      // data.token is valid until data.expires_at, at most five minutes away. Mint
+      // the next one before then rather than holding this one. The studio sends it
+      // as X-Session-Token beside the publishable key, and acts as data.user_id.
+  tags:
+  - Sessions
+  # The secret key alone, stated rather than inherited. The document offers two
+  # alternatives, `ApiKey` and `ApiKey + SessionToken`, and inheriting them here
+  # puts "a key and a session token" in every generated client as a way to MINT a
+  # session token. A caller holding one has no reason to ask for another, and a
+  # caller who needs one cannot have it yet.
+  security:
+  - ApiKey: []
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  # `X-API-Key` is not declared as a parameter here. It is the `ApiKey` security
+  # scheme named just above, and declaring it in both places makes a generated
+  # client take the same value twice: once through the client's auth setter and
+  # once as a required `xApiKey` argument on this one method. That this operation
+  # wants the secret rather than the publishable form of the key is a fact about
+  # the value, not about where it travels, so it is stated in the description and
+  # by `x-pkey-scope: none`.
+  requestBody:
+    description: |-
+      The publishable key the session token is minted against, and the user it
+      names, where it names one.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/apikey/SessionCreateParams.yaml
+  responses:
+    '200':
+      description: |-
+        The session token, the user it names, and its expiry. Send the token in
+        `X-Session-Token` beside the publishable key it was minted against. It
+        may be a token minted moments earlier for the same key, surface and
+        user, returned again with less of its lifetime left.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/apikey/Session.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`: `surface` is `studio-embedded` and the
+        organization does not hold Embedded Studio, the product a
+        `studio-embedded` session runs, which its agreement with Mountaya
+        grants. It is the `402` every `studio-embedded` operation answers for
+        the same organization, so a session is not minted for a studio that
+        could not use it. The product is asked before the key's scope, so a
+        key that does not reach the `studio-embedded` scope either is answered
+        this rather than a `403`. Nothing is minted, and the refusal counts
+        toward the limit of that secret key and that surface rather than the
+        secret key's own. It clears when the agreement changes, not when the
+        request does. A session for `api` is never refused this way, and one
+        for `mcp` only when Mountaya's MCP server asks for it, for an
+        organization that does not hold the Data API, the product `mcp`
+        belongs to, by its agreement or by its card; any other caller asking
+        for `mcp` is the `403`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the
+        publishable key named in the body is not one this secret key's
+        organization issued, `surface` is `studio-embedded` and that key does
+        not reach the `studio-embedded` scope, `surface` is `mcp`, which is
+        minted for Mountaya's MCP server alone, or `user_id` names nobody who
+        is a member of that organization or whose verified email address has a
+        pending invitation to it. A `user_id` naming nobody and one naming
+        somebody outside the organization answer alike, so this cannot be used
+        to learn which user ids exist. Nothing is minted. A refusal for `user_id` counts toward the
+        limit of that secret key and that `user_id`, one for `surface` toward
+        the limit of that secret key and that surface, and one for the
+        publishable key toward the secret key's own.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The publishable key named in the body does not exist, or is revoked. A
+        key that exists but belongs to another organization is a 403 rather than
+        this, so this status says the key is unknown and nothing about who owns
+        it.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

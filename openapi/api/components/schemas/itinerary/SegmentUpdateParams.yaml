@@ -1,0 +1,111 @@
+description: |-
+  Parameters for updating an existing segment. Only provided fields are updated.
+  The geometry metrics (distance, duration, elevation, surface, and way type)
+  are computed server-side from the geometry and are not accepted as inputs.
+
+  The segment's mode is not settable here: changing which engine defines a
+  segment re-derives its geometry and can fail routing, so it has its own
+  operation (postItinerarySegmentConvert) with its own failure semantics.
+type: object
+additionalProperties: false
+properties:
+  color:
+    description: |-
+      Hex color code for rendering this segment on the map. Both the three-digit
+      and the six-digit forms are accepted, in either case, and either is stored
+      as six lowercase digits (`#F60` and `#FF6600` both as `#ff6600`), which is
+      the form every read returns. Omit to keep the current value; `null`
+      returns the segment to the default activity color.
+    type:
+    - string
+    - "null"
+    pattern: '^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$'
+  description:
+    description: |-
+      Free-text description of the segment, at most 100 characters as sent,
+      leading and trailing whitespace included; that whitespace is then
+      trimmed. Omit to keep the current value; `null`, or a value that trims to
+      nothing, clears it.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  geojson:
+    description: |-
+      GeoJSON Geometry representing the segment path, read as the segment's
+      mode reads it on creation. In directions mode it is a MultiPoint of 2 to
+      45 waypoints (inclusive), sent bare or inside a GeometryCollection whose
+      MultiPoint alone is read, and the straight line through them must not
+      exceed 100 km. In linestring mode it is a LineString, sent bare or inside
+      a GeometryCollection, kept as drawn rather than routed and simplified and
+      resampled as it is on creation. When that collection also holds a
+      MultiPoint, the MultiPoint is read as the vertices drawn and the
+      LineString only has to hold two positions, so a segment read with its
+      drawn vertices changes path through its MultiPoint, or through a bare
+      LineString sent in its place. Either way the segment's `geojson` as read
+      is accepted back unchanged.
+
+      The geometry holds at most 10,000 positions as sent. In linestring mode
+      they are counted across every member of a collection. In directions
+      mode only the MultiPoint read is counted: the routed LineString a
+      directions segment is read with is not, whatever its length, so it is
+      accepted back beside its MultiPoint, bounded only by the 32 MiB a JSON
+      body may weigh. A linestring path measures at most 500 km. Either one
+      past its ceiling is a 400 naming `geojson`.
+
+      A position the segment's mode reads (in linestring mode every position
+      of every member, in directions mode the MultiPoint's alone) outside the
+      longitude and latitude ranges is a 400 naming it, and so is one of more
+      than three numbers when every position carries the same count. The name
+      runs through the member holding the position: `geojson.coordinates[0]`
+      for the first position of a bare geometry,
+      `geojson.geometries[1].coordinates[0]` for the first waypoint of a
+      directions segment sent back as read. The routed LineString beside a
+      directions MultiPoint is ignored, its positions included. Positions
+      whose counts differ, and a position of fewer than two numbers, are
+      refused in any member, that LineString included, as a 400 naming
+      `geojson`.
+
+      Optional and not nullable, unlike every other field on this operation:
+      omit it to leave the stored geometry untouched. There is no way to clear a
+      segment's geometry through this operation, because a segment without
+      geometry cannot be routed or measured, so a `null` is a 400.
+    allOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+  name:
+    description: |-
+      Display name of the segment. Omit to keep the current value. 2 to 30
+      characters as sent; leading and trailing whitespace is then trimmed, and
+      what remains must still be at least 2 characters.
+    type: string
+    minLength: 2
+    maxLength: 30
+  speed:
+    description: |-
+      Travel speed in km/h used to compute the segment duration. Omit to keep
+      the current value; `null` returns the segment to the default activity
+      speed. At least 0.01 and at most 999.99, and stored rounded to two
+      decimal places.
+
+      A speed at which the segment would take longer than 99,999,999 seconds,
+      a long freehand line drawn at a crawl, is a `400` naming `speed`.
+    type:
+    - number
+    - "null"
+    format: double
+    minimum: 0.01
+    maximum: 999.99
+  start_at:
+    description: |-
+      Planned start date and time for this segment. Omit to keep the current
+      value; `null` clears it.
+    type:
+    - string
+    - "null"
+    format: date-time
+example:
+  name: "Day 1: Bionnassay"
+  description: Shortened to finish at the Bionnassay hut.
+  color: "#eb5757"
+  speed: 4.2
+  start_at: 2026-07-04T08:00:00Z

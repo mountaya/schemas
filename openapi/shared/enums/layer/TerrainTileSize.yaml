@@ -1,0 +1,13 @@
+description: |-
+  Edge length in pixels of one terrain raster tile. Only 512 is served: the
+  terrain sources are published as 512px tiles, and a client that assumed 256
+  would request four times as many tiles for the same ground.
+type: integer
+format: int32
+enum:
+- 512
+x-enum-varnames:
+- TerrainTileSize512
+x-enum-descriptions:
+- A 512 by 512 pixel tile, the only size the terrain sources publish.
+example: 512

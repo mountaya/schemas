@@ -1,0 +1,16 @@
+description: |-
+  Segmentation granularity for an itinerary import. `auto` keeps the semantic
+  split on, which cuts a track where it turns back on itself; `single`
+  suppresses it, leaving only hard boundaries (separate tracks, time gaps, dwell
+  stops). A change in elevation splits nothing under either value.
+type: string
+enum:
+- auto
+- single
+x-enum-varnames:
+- ImportGranularityAuto
+- ImportGranularitySingle
+x-enum-descriptions:
+- Keep the turnaround split on (the default).
+- Suppress the turnaround split; hard boundaries only.
+example: auto

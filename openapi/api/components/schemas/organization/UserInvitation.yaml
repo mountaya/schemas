@@ -1,0 +1,67 @@
+description: |-
+  An invitation as the invited person reads it under `/v1/me/invitations`:
+  which organization it is to, what that organization holds, and the role it
+  grants. It is matched to the person by an address their account has
+  verified, so an invitation to an address the account has not verified is
+  not listed.
+type: object
+required:
+- created_at
+- expires_at
+- id
+- organization_capabilities
+- organization_id
+- organization_name
+- role
+properties:
+  id:
+    description: |-
+      Identifier of the invitation, which `postMyInvitationAccept` and
+      `deleteMyInvitation` take.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization the invitation is to.
+    type: string
+    format: uuid
+  organization_name:
+    description: |-
+      The organization's display name, as it appears to its members.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_capabilities:
+    description: |-
+      The products the organization holds, as `Capability` members, each at
+      most once and sorted alphabetically, so a person sees what an
+      organization offers before answering. Empty when it holds none.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/organization/Capability.yaml
+  role:
+    description: |-
+      The role accepting grants.
+    allOf:
+    - $ref: ../../enums/organization/AssignableOrganizationRole.yaml
+  created_at:
+    description: |-
+      When the invitation was made.
+    type: string
+    format: date-time
+  expires_at:
+    description: |-
+      When the invitation lapses unanswered, thirty days after it was made.
+    type: string
+    format: date-time
+example:
+  id: 3d6f0a2b-4c1e-4f87-9b25-7e0c1d9a6f43
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  organization_name: Compagnie des Guides
+  organization_capabilities:
+  - publishing
+  - studio-online
+  role: contributor
+  created_at: '2026-10-20T09:12:44Z'
+  expires_at: '2026-11-19T09:12:44Z'

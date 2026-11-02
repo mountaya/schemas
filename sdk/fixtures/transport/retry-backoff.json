@@ -1,0 +1,265 @@
+{
+  "capability": "transport.retry.backoff",
+  "description": "How long to wait before the next attempt. Every attempt up to `attempt` is answered 429, so each is repeated, and the answer to `attempt` itself names `retryAfterSeconds` in its `Retry-After`, or nothing where the case leaves it out; the expected value is the wait between that attempt and the next, in milliseconds. `random` is the uniform draw in [0, 1] the implementation makes before every wait, supplied here so the schedule is reproducible; a real client draws it. With no `Retry-After` the wait is the draw times the capped exponential, `min(maxDelayMs, baseDelayMs * 2^attempt)`. A `Retry-After` replaces the schedule: the wait is the seconds it names plus the draw times `constants.retryAfterJitterMs`, so clients refused in the same second do not all return in the same millisecond. Every wait of a call comes out of one budget, `maxWaitMs`, the value under `defaults` where the case leaves it out: a wait is taken only where it and the waits the call took before it fit the budget together. Otherwise the expected value is null, which is not a wait at all: the attempt is not repeated, and the answer that asked for the wait becomes the error its status maps to, which on a 429 carries the seconds it named. `defaults` are the policy a client takes when it names none.",
+  "defaults": {
+    "baseDelayMs": 500,
+    "maxDelayMs": 30000,
+    "maxRetries": 2,
+    "maxWaitMs": 60000
+  },
+  "cases": [
+    {
+      "name": "attempt-0-ceiling",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 500
+    },
+    {
+      "name": "attempt-1-ceiling",
+      "input": {
+        "attempt": 1,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 1000
+    },
+    {
+      "name": "attempt-2-ceiling",
+      "input": {
+        "attempt": 2,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 2000
+    },
+    {
+      "name": "attempt-3-ceiling",
+      "input": {
+        "attempt": 3,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 4000
+    },
+    {
+      "name": "attempt-4-ceiling",
+      "input": {
+        "attempt": 4,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 8000
+    },
+    {
+      "name": "attempt-5-ceiling",
+      "input": {
+        "attempt": 5,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 16000
+    },
+    {
+      "name": "attempt-6-ceiling",
+      "input": {
+        "attempt": 6,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 30000
+    },
+    {
+      "name": "attempt-7-ceiling",
+      "input": {
+        "attempt": 7,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 600000,
+        "random": 1
+      },
+      "expect": 30000
+    },
+    {
+      "name": "floor-is-zero",
+      "input": {
+        "attempt": 3,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0
+      },
+      "expect": 0
+    },
+    {
+      "name": "half-draw",
+      "input": {
+        "attempt": 3,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.5
+      },
+      "expect": 2000
+    },
+    {
+      "name": "the-default-budget-ends-the-schedule-before-its-cap",
+      "input": {
+        "attempt": 6,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 1
+      },
+      "expect": null
+    },
+    {
+      "name": "the-default-budget-holds-the-schedule-below-it",
+      "input": {
+        "attempt": 5,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 1
+      },
+      "expect": 16000
+    },
+    {
+      "name": "retry-after-wins-over-the-schedule",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0,
+        "retryAfterSeconds": 42
+      },
+      "expect": 42000
+    },
+    {
+      "name": "retry-after-adds-a-full-second-at-the-top-of-the-draw",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 1,
+        "retryAfterSeconds": 42
+      },
+      "expect": 43000
+    },
+    {
+      "name": "retry-after-adds-half-a-second-at-the-middle-of-the-draw",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.5,
+        "retryAfterSeconds": 42
+      },
+      "expect": 42500
+    },
+    {
+      "name": "retry-after-of-a-whole-minute-fits-only-with-no-jitter",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0,
+        "retryAfterSeconds": 60
+      },
+      "expect": 60000
+    },
+    {
+      "name": "retry-after-of-a-whole-minute-with-jitter-is-past-the-budget",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.5,
+        "retryAfterSeconds": 60
+      },
+      "expect": null
+    },
+    {
+      "name": "retry-after-past-the-budget-is-not-waited-for",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0,
+        "retryAfterSeconds": 61
+      },
+      "expect": null
+    },
+    {
+      "name": "retry-after-far-past-the-budget-is-not-waited-for",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0,
+        "retryAfterSeconds": 2147484
+      },
+      "expect": null
+    },
+    {
+      "name": "the-budget-counts-the-waits-before-it",
+      "input": {
+        "attempt": 3,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 1,
+        "retryAfterSeconds": 57
+      },
+      "expect": null
+    },
+    {
+      "name": "the-same-wait-fits-on-the-first-attempt",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 1,
+        "retryAfterSeconds": 57
+      },
+      "expect": 58000
+    },
+    {
+      "name": "a-wider-budget-waits-out-a-longer-retry-after",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 300000,
+        "random": 0,
+        "retryAfterSeconds": 120
+      },
+      "expect": 120000
+    },
+    {
+      "name": "a-key-in-use-waits-the-second-it-names",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.25,
+        "retryAfterSeconds": 1
+      },
+      "expect": 1250
+    }
+  ],
+  "constants": {
+    "retryAfterJitterMs": 1000
+  }
+}

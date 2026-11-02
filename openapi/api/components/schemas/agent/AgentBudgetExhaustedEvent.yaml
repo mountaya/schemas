@@ -1,0 +1,27 @@
+description: |-
+  Stream event reporting that a per-run budget was reached and the run will not
+  continue. The terminal `done` event follows it with the `budget-exhausted`
+  reason.
+type: object
+required:
+- type
+- reason
+properties:
+  type:
+    description: |-
+      Always `budget-exhausted` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type an agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  reason:
+    description: |-
+      Which of the run's two budget ceilings was reached, its 24 provider turns
+      or its $5.00 of estimated spend. It is the detail behind this event, not
+      the run's terminal reason: that one is always `budget-exhausted` when
+      this arrives.
+    allOf:
+    - $ref: ../../enums/agent/AgentBudgetDimension.yaml
+example:
+  type: budget-exhausted
+  reason: cost

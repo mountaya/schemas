@@ -1,0 +1,65 @@
+description: |-
+  Classification of the ground surface a stretch of route is carried on: what it
+  is paved with, rather than the character of the way.
+type: string
+enum:
+- unknown
+- paved
+- unpaved
+- asphalt
+- concrete
+- cobblestone
+- metal
+- wood
+- compacted-gravel
+- fine-gravel
+- gravel
+- dirt
+- ground
+- ice
+- paving-stones
+- sand
+- woodchips
+- grass
+- grass-paver
+x-enum-varnames:
+- SurfaceTypeUnknown
+- SurfaceTypePaved
+- SurfaceTypeUnpaved
+- SurfaceTypeAsphalt
+- SurfaceTypeConcrete
+- SurfaceTypeCobblestone
+- SurfaceTypeMetal
+- SurfaceTypeWood
+- SurfaceTypeCompactedGravel
+- SurfaceTypeFineGravel
+- SurfaceTypeGravel
+- SurfaceTypeDirt
+- SurfaceTypeGround
+- SurfaceTypeIce
+- SurfaceTypePavingStones
+- SurfaceTypeSand
+- SurfaceTypeWoodchips
+- SurfaceTypeGrass
+- SurfaceTypeGrassPaver
+x-enum-descriptions:
+- Unknown or unclassified surface.
+- Generic paved surface.
+- Generic unpaved surface.
+- Asphalt surface.
+- Concrete surface.
+- Cobblestone surface.
+- Metal surface.
+- Wooden surface.
+- Compacted gravel surface.
+- Fine gravel surface.
+- Gravel surface.
+- Dirt surface.
+- Natural ground surface.
+- Ice surface.
+- Paving stones surface.
+- Sand surface.
+- Woodchips surface.
+- Grass surface.
+- Grass paver surface.
+example: gravel

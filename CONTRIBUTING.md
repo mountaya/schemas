@@ -1,0 +1,522 @@
+# Contributing
+
+## What is authored, and what is built
+
+Everything is authored here except three files, and knowing which three saves an edit that gets
+undone:
+
+- **`openapi/api/`, `openapi/shared/`, `openapi/tiles/` and `graphql/data/` are authored
+  here.** Edit them here. That includes each surface's `index.yaml`, the barrel that lists
+  its paths and declares its shared components.
+- **`openapi/api.yaml` and `openapi/tiles.yaml` are built.** They are the bundles, produced
+  by `npm run build` from the sources above, and they carry a DO-NOT-EDIT banner saying so.
+- **`sdk/` is authored here and is neither.** It carries the behaviour every Mountaya SDK must
+  reproduce identically and that no bundle can express: the retry schedule, the session-refresh
+  timing, the error ladder, the geodesy, the unit vocabulary, the studio's closed sets. Its own
+  `README.md` says how it is put together, and `npm run check:sdk` holds its registry and its
+  fixtures to each other in both directions.
+- **`sdk/model.json` is built**, the one file in that directory that is. It restates the two
+  bundles and the SDL as one document for the SDK generators, `scripts/build-sdk-model.mjs`
+  derives it, and it carries its own DO-NOT-EDIT line.
+
+An edit to a built file is not rejected on the spot. It is overwritten by the next build, which
+is a worse failure than a rejection because it happens later and to someone else. `npm run
+check` is what turns that into a caught mistake.
+
+## The layout
+
+```
+openapi/api/              Map Studio API sources: index.yaml, paths, components
+openapi/shared/           schemas, enums, parameters and security schemes both OpenAPI surfaces reference
+openapi/tiles/            Tile API sources
+openapi/api.yaml          the built Map Studio bundle
+openapi/tiles.yaml        the built Tile API bundle
+graphql/data/*.graphqls   Data API: the schema, split by the domain each part answers
+sdk/                      the behaviour contract every SDK implements, and its fixtures
+sdk/model.json            the built SDK model: the bundles and the SDL as one document
+redocly.yaml              bundler configuration, and the decorators it applies
+scripts/                  the two builds and the gates; scripts/redocly/ holds the decorators
+VERSION                   the contract tag these artifacts belong to
+```
+
+Inside each OpenAPI surface, every tree is split the same way:
+
+```
+openapi/api/
+  index.yaml                       the barrel: every entry in it is a $ref
+  paths/v1/<domain>/*.yaml         one file per path
+  components/
+    schemas/<domain>/*.yaml        the objects
+    enums/<domain>/*.yaml          the enums, a peer tree rather than a subdirectory
+    parameters/<domain>/*.yaml     the parameters an operation $refs through the barrel
+```
+
+## Where a file goes
+
+Every authored tree is split by the domain that owns the thing, and the same domain names
+are used in all of them: `paths/v1/<domain>/`, `components/schemas/<domain>/`,
+`components/enums/<domain>/`, `components/parameters/<domain>/`. The domains are
+`activity`, `agent`, `aiconfig`, `apikey`, `billing`, `collab`, `collection`, `itinerary`,
+`layer`, `organization`, `usage` and `zone`, plus `common` for what belongs to none of
+them.
+
+Two consequences worth knowing before you add a file:
+
+- **The directory is not part of any name.** A component name is global to its bundle, so
+  two domains cannot both declare `Language`, and moving a schema from one domain to
+  another changes no bundle and no generated client. `check:surfaces` fails a name
+  declared twice, because the second one would be silently unreachable.
+- **`index.yaml` holds no definitions.** Every entry in every `components` bucket is a
+  `$ref`, without exception. A definition written inline there is the one component a
+  reader has to look for in a second place, and the reasoning a parameter or schema
+  carries belongs in the file beside it.
+
+## Getting set up
+
+```bash
+entire repo clone /et/mountaya/schemas
+cd schemas
+sh .agents/setup   # mise, the Node and npm mise.toml pins, npm ci, the git hooks
+```
+
+`mise.toml` is the only place a tool version is written: [mise](https://mise.jdx.dev) installs
+what it names, every run of the gate installs from the same file, and `check:node` holds
+`package.json` to it. `mise run ci` and `mise run ci:quick` run on the pinned tools. Every
+`npm run` below wants a shell mise is activated in, or `mise exec --` in front of it.
+
+`mise install` also installs `oasdiff`, the OpenAPI diff the breaking-change gate runs. `npm ci`
+installs [redocly](https://redocly.com/), plus `graphql` and `js-yaml` for the checks that read
+the documents back. There is no service to run and no second repository to
+check out. The build does need internet access, though: the shared response envelope and
+error shapes are `$ref`d from a pinned tag of `mountayaapp/helix.go`, a public repository
+outside this one, and resolved over HTTPS. They are inlined into the bundles, so a bundle
+itself needs nothing.
+
+## Making a change
+
+```bash
+# edit openapi/** or graphql/data/**
+npm run build      # rebuild openapi/api.yaml, openapi/tiles.yaml and sdk/model.json
+npm run verify     # the gates that read the documents, while iterating
+mise run ci        # every gate, on the Node floor and on the pinned Node, before every push
+```
+
+**CI runs the gate on every push.** Depot CI runs `mise run ci` for every push to Entire
+(`.depot/workflows/ci.yml`), and its result shows as checks on the commit and the trail. Run it
+yourself before you push: it is described under [The gates](#the-gates).
+
+`verify` runs the gates below in order. Run them individually while iterating if you would
+rather see one failure at a time:
+
+```bash
+npm run check             # the bundles and the SDK model still match what they were built from
+npm run lint              # both bundles are valid OpenAPI
+npm run check:leaks       # nothing internal in anything that ships
+npm run check:docs        # every operation carries the documentation a client needs
+npm run check:surfaces    # the three surfaces agree, and with VERSION
+npm run check:composition # each schema composes the way it reads
+npm run check:auth        # the credentials agree with each other
+npm run check:errors      # the documents agree about what a client may be sent
+npm run check:fields      # one property name means one thing everywhere it is declared
+npm run check:http        # every operation uses HTTP the way the introduction says it does
+npm run check:examples    # every example satisfies the schema it sits on
+npm run check:sdk         # the SDK registry and its fixtures describe the same capabilities
+```
+
+Commit the rebuilt bundles and the rebuilt model alongside the source change. They are generated, but they are
+committed: the whole point of publishing them is that a consumer can load one without
+checking this repository out or installing anything.
+
+## What the bundler does to the sources
+
+Five decorators run during `npm run build`, registered in `redocly.yaml`. Each exists because
+the thing it fixes cannot be fixed in the sources: the shared envelope and error components
+are `$ref`d from another repository, and a key written beside a `$ref` is dropped by most
+generators and tools, so the only moment those documents exist to be edited is after they are
+inlined.
+
+| `scripts/redocly/…` | What it does |
+|---|---|
+| `strip-go-extensions` | Removes the `x-go-*` keys the shared response components carry for their own generator, so a bundle carries none |
+| `rewrite-upstream-descriptions` | Restates the envelope's descriptions in terms of what arrives on the wire, rather than the program that produced it |
+| `name-envelope-components` | Renames the components keyed by status code, so `400` becomes `BadRequestResponse`, and exports the list of response names it assigns |
+| `describe-envelope` | Documents the envelope and error shapes the sources cannot annotate, declares `extensions.code` as a closed enum, and exports the list of envelope schemas it documents |
+| `declare-common-headers` | Declares the headers every answer of a kind carries on every such response: `X-Request-Id` on every answer, `WWW-Authenticate` on every `401`, `Allow` on every `405`, and `Idempotent-Replayed` on every answer of an operation that takes `Idempotency-Key` that a repeat of its key can be answered with, each pointing at the header component the surface's barrel registers |
+
+`name-envelope-components` is the one worth knowing about if you generate a client. A schema
+name is a type name in every language, and none of them has a type called `400`, so each
+generator invents its own escape and the same contract ends up with a differently named error
+type in each SDK. Naming them once here means every language agrees. The two lists the last
+two export are what `check:surfaces` reads to tell an envelope component from one the barrel
+forgot to register.
+
+None of the five is a license to let something wrong into a source, and they are not all held
+to that by the same gate. The three that remove or rewrite are covered by `check:leaks`, which
+scans for the internal vocabulary they exist to keep out, so one that silently stops matching
+fails `npm run verify` rather than shipping. `describe-envelope` and `declare-common-headers`
+remove nothing: they only add, and they never overwrite what a source already declares, so
+there is no leaked vocabulary for that check to find; `check:http` asks that every response
+carries the headers the second one declares. What holds it is `npm run check`, which rebuilds the bundles and compares
+them byte for byte against the committed ones, and `check:docs`, the documentation floor those
+descriptions exist to clear.
+
+## The gates
+
+`npm run check` is the one that matters, and it is the one nothing else can stand in for. A
+bundle is a build artifact, so a path or component edited and merged without a rebuild
+leaves `openapi/api.yaml` parsing fine, linting clean, and describing the previous contract
+and every other check passes. The check rebuilds both bundles into a temporary directory and
+compares bytes, so a stale path file fails as loudly as a stale schema. It then rebuilds
+`sdk/model.json` from those bundles and the SDL and compares it the same way: the model is what
+the native SDKs are generated from, so a stale one is a stale client in every language at once.
+
+`mise run ci` is the whole gate, and CI runs it on every push. It runs `npm run ci` twice, each
+from a fresh `npm ci`: first on the floor `engines.node` advertises, through
+`mise exec node@<floor>`, then on the version `mise.toml` pins. The floor is written in the task
+as well as in `engines.node`, because a task that read it from `package.json` would need a
+template mise asks to trust, and `check:node` holds the two to each other. The floor runs first
+and a failure there stops the gate, since a change that breaks the floor is not ready on the pin
+either. Within a run the gates go in the order a failure is cheapest to read: questions about the
+repository first, then the committed artifacts read as they are, then `verify`, then the
+comparison with the previous tag. `mise run ci:quick`, what the pre-commit hook runs, is
+`npm run lint` alone.
+
+```bash
+npm run check:repository  # LICENSE is present; .DS_Store and local agent state are not tracked
+npm run check:version     # VERSION is a contract tag, and CHANGELOG.md has a dated section or [Unreleased] entries for it
+npm run check:node        # mise.toml, its ci task, engines.node and packageManager agree, and this is the floor or the pin
+npm run check:commits     # no commit this branch would push carries an unfinished note in its message
+npm run check:extensions  # both bundles parse and declare OpenAPI; x-pkey-scope, x-sdk-namespace and x-sdk-ignore are well formed
+npm run check:graphql     # the GraphQL files build into one schema with a Query root
+npm run verify            # check, lint and the gates listed under "Making a change"
+npm run check:breaking    # nothing breaks a caller under a bump too small to carry it
+```
+
+Three of them read something outside the working tree, and each says which in its header.
+`check:commits` asks about `@{upstream}..HEAD`, the commits the next push would carry, read
+from the last fetch; with no upstream configured it asks about the head commit alone.
+`check:breaking` compares the bundles and the SDL with the highest `v*` tag the clone holds,
+so fetch tags before you rely on it; with none it fails and names the tag CHANGELOG.md says
+should exist. There is no first release left to excuse: `v0.6.0` belongs at commit `e310679`,
+so a clone without it fetches the tag or creates it there. It also reaches the network for the
+GraphQL diff tool, and it refuses an `oasdiff` binary whose digest is not the one it records for
+the version `mise.toml` pins. `check:node` fails on any Node but the floor and the pin, which is
+why the gate is run through mise rather than on whatever Node a shell has.
+
+The checks past `lint` are there because a document can be well formed and still wrong:
+
+- **`check:leaks`**: this repository is the reference an integrator reads, so a
+  description that explains the contract in terms of the service implementing it, a Go
+  symbol, a database column, a deployment variable, an internal component named as an
+  actor, is a defect in the same way a wrong type is. It checks the built bundles as well as the sources,
+  because some descriptions arrive from the shared response components at bundle time.
+  Prose wraps, so it matches against whitespace-collapsed text rather than line by line.
+  A plain grep for a two-word phrase misses the copies where the line break fell between
+  the two words.
+
+  It runs two sets of rules. **Shape** rules live in the script and always run: they
+  describe the *form* of a leak (a Go selector, storage vocabulary, a component named as
+  an actor, an unfinished note) so they catch the next leak rather than the last one, and
+  they name nothing. **Named** rules are a list of specific words that must not ship, and
+  that list is deliberately *not* in this repository: a deny-list published in a public
+  repository is a published inventory of what it denies. It is a JSON file of
+  `[{ "pattern", "flags", "why", "specsOnly" }]` that the maintainers keep in a private
+  checkout beside this one, and the script reads it from there when it is present
+  (`MAINTAINER_PATTERNS` in the script is the path) and says which file it read.
+  `MOUNTAYA_LEAK_PATTERNS`, a path to such a file, takes its place when it is set.
+
+  Without either, which is the normal case for an outside contributor, the script says so on
+  stderr and runs the shape rules alone. You are not expected to have the named list, and
+  you cannot leak a word you were never given; a maintainer runs the named rules before the
+  change reaches `main`. A copy of the list never belongs in this tree: one that is pointed at
+  here is skipped by the scan and still publishes everything it names the moment it is
+  committed.
+- **`check:docs`**: an undescribed parameter generates a bare argument, and a 2xx
+  described only as `OK` tells a reader nothing the status line did not. Both lint clean.
+- **`check:surfaces`**: a set of enums exists on both the REST and GraphQL surfaces. A value
+  added to one and not the other is a valid document and a schema that builds, so nothing
+  else sees it. The two are compared through the one transform a caller writes: an SDL member
+  lowercased, with each underscore turned into a hyphen, is its REST member, exactly and with
+  no exception. It also holds every REST enum member to kebab-case, inline enums included,
+  except the few whose spelling belongs to someone else (a dotted event name, a media type, a
+  unit symbol, a GeoJSON type, a listing's `sort` key), each listed with its reason.
+  It checks that every component a bundle publishes is registered in its surface's
+  `index.yaml`, and that every registration is referenced: the bundler hoists an
+  unregistered `$ref` under its file name, so a name nobody chose looks like one somebody
+  did, and it drops a registration nothing references without a word. The envelope
+  components are the exception, and the list of them is read from the decorators that name
+  and document them. And it checks that `info.version` tracks `VERSION`, that nothing under
+  `shared/` has been copied into one surface's tree rather than `$ref`d from both, and that
+  no operation invented a fourth SDK namespace group. On the Data API, a field answering
+  GeoJSON that sends its reader to a query taking `coordinates` of exactly two numbers has
+  to say which LineString to take and that its positions are reduced to
+  `[longitude, latitude]`: the value may be a collection and its positions may carry an
+  altitude, and that query refuses both.
+- **`check:composition`**: two shapes that lint clean and still mislead every generated
+  client: a `$ref` with a sibling `description`, which most generators and tools drop
+  without a word, and a
+  `nullable: true` over an `allOf` whose target is not nullable, which reads as "may be null"
+  and validates as "may not be". It also holds the `x-` extensions to a closed allowlist, so
+  an extension a generator reads cannot arrive unregistered. And it catches the other half
+  of the dropped-description defect: a property written as a bare `$ref` can carry no
+  description at all, so where the same property name is documented on a sibling schema, its
+  absence here is drift rather than a decision.
+
+  It holds request bodies closed and responses open: every object a request body reaches
+  declares `additionalProperties: false`, or is an open map bounded by `maxProperties` and
+  `x-max-bytes`, so a field the server does not take is a `400` naming it; a schema only a
+  response reaches never closes, so a field the server adds breaks no generated client. And
+  it asks every operation of both bundles for `x-acting-user`, one of `required`,
+  `optional` and `none`, and every operation but a stream for `x-timeout-ms`, an integer
+  between 1000 and 60000.
+
+  It also refuses a `default` in two places where the server would read it as an
+  instruction nobody gave. The server validates every request against these documents, and
+  its validator writes a property's `default` into a request that omitted it BEFORE it checks
+  `required`: on a required property that turns an omission into the default instead of the
+  promised `400`, which for a switch like `require_session_token` turns enforcement off. In a
+  request body that is not JSON the validator can insert the value and cannot write the body
+  back, so the request the server acts on is not the one that was checked. A form field's
+  default is stated in its description instead.
+
+  And it refuses a property of a request body that is not JSON without a `type` of its own.
+  The validator decodes each form part by the `type` its property declares, so a part that
+  reaches its type only through a `$ref` or an `allOf` decodes to null and its enum refuses
+  it: every such request fails whatever it carried. The `type` goes beside the composition.
+- **`check:auth`**: the half of authentication nothing else can see. An operation-level
+  `security` REPLACES the document-level one, so an override written to ADD a share token
+  silently DROPS the session-token alternative from every generated client, on exactly the
+  operations where a session decides whether the draft or the published snapshot comes back.
+  `redocly lint`'s `security-defined` rule passes on that: it only asks whether a
+  requirement names a scheme that exists. It also refuses a declared scheme no requirement
+  references, which is a credential describable in prose and unreachable from an SDK; any
+  parameter named `X-User-Id`, since the session token names the user a request acts as; an
+  `x-acting-user` that does not follow from the operation's scope, method and path
+  (`required` on every `studio-embedded` operation, every `management` write and every
+  operation under `/v1/me`, `optional` on a `management` read, `none` elsewhere), or one
+  other than `none` on an operation that accepts a credential without a session token; an
+  `x-pending-invitee` other than the bare `true`, or beside anything but
+  `x-acting-user: required` on an operation under `/v1/me`; a
+  write that declares no `400`; an `x-pkey-scope` that is neither `none` nor a member of
+  `PublishableKeyScope` a REST operation can take, the set being read from the enum rather
+  than written a second time; a `publishing` operation that is not a `GET`, since the user a
+  request acts as is what divides the two scopes; an operation behind a scope that has a
+  product and
+  declares no `402`; a name in the enum's `x-pkey-scope-includes` or `x-pkey-scope-needs`
+  that is not a member of it, or an `x-pkey-scope-needs` that does not say `studio-embedded`
+  needs `tiles` and `data`; a `security: []` or an empty requirement, either of which makes an operation callable
+  with no credential at all, outside the operations the script names with the reason each
+  can be; a `management` operation that accepts a bare publishable key; and a security
+  scheme that has drifted between the two bundles.
+
+  No gate can ask the question that comes before all of those, which is whether the
+  operation belongs here at all. The test is the credential: **a resource an API key
+  reaches is published here, and a resource reachable only by signing in to Mountaya's web
+  application is not.** It is a property of how the resource is reached rather than of what
+  it is about, which is why billing, members, keys and usage are on this contract and why
+  nothing reachable only through that sign-in is, whatever it is about. `check:auth`
+  enforces the consequence for the operations that pass the test, not the test itself:
+  every `management` operation requires a session token beside the key, and a session
+  token is minted by `postSession` from a secret key rather than by signing in, so
+  requiring one does not take an operation off the contract.
+- **`check:errors`**: `errors[].extensions.code` is the one value a client branches on, and
+  it is declared three times: as an enum in each REST bundle and as `ErrorCode` in the SDL.
+  The REST enums exist only in the BUNDLES, injected by a decorator, so `check:surfaces`
+  cannot see them. It also asks the one question no OpenAPI tool asks: that every
+  `operationId` a description mentions is an operation that exists, and that each surface's
+  published code table matches the enum beside it.
+- **`check:fields`**: a property name is a promise, and nothing else here asks whether it is
+  kept. `redocly lint` reads each schema on its own; `check:surfaces` and `check:composition`
+  compare documents rather than fields. So a `description` that picks up a different ceiling in
+  a new domain is valid YAML, a clean lint, and a generated client with two types wearing one
+  word. It groups every property written as a bare string, number or array of them, ignoring
+  `$ref`s (whose constraints live on the type) and ignoring required-ness and nullability
+  (which differ between create, update and read by design), and fails on a name with two sets of
+  constraints. Most collisions are one word over two genuinely different things; those are
+  waived by name in the script, each with a sentence saying which two, and the waiver records
+  how many shapes were reasoned about so a NEW divergence on a waived name still fails. It
+  recurses into nested properties, array items and compositions rather than reading only the
+  top level of a file, it counts `enum`, `default` and `const` as constraints (a closed set is
+  the strongest one a field can carry), and it asks the same question of parameters, where a
+  name bounded on the read and unbounded on the write is the same defect one position over. It
+  also fails a parameter written out IDENTICALLY in two or more path files: a parameter that
+  says the same thing in more than one place is a component nobody has made, and the next
+  hand to improve one copy improves one of several.
+
+  A second pass asks the same question one level up: whether each resource kind answers
+  the core fields the way every other kind does. A `name` is 2 to 30 characters and never
+  null, required on a read, a create and a replacement and optional on a merge; a
+  `description` is at most 100 characters with no floor, nullable where it is read or
+  cleared and not nullable where it is created; a timestamp is always present. A caller
+  who has created an itinerary then knows how to name, describe and clear a zone, and a
+  kind that drifts from the template fails rather than teaching a second rule.
+
+  A third pass asks one question of every create: whether it takes `null`. On a create there
+  is nothing to clear, so leaving a field out already says "none" or "the default", and a
+  nullable property would be a second spelling of that instruction which a generated client
+  types as a distinct value. Every body sent to an operation other than a merge, and the
+  create of every resource kind the second pass knows (which reaches the ones nested inside
+  another body),
+  therefore carries no nullable property. A field where `null` were itself the instruction
+  would be waived by name with its reason; there is none, and a waiver nothing needs fails.
+
+  Two more passes close it. Every read of a resource a write can be made conditional on
+  carries a required `etag`, the value a client sends back as `If-Match`. And every value a
+  request body carries is bounded: a string by a `maxLength`, a format, an enum or a
+  pattern; a number by a minimum and a maximum; an array by a `maxItems`, or by being a set
+  of a closed vocabulary that may not repeat. A list of positions, and the numbers inside a
+  position, state their ceiling in prose, because a declared bound generates the wrong type;
+  so does an array whose ceiling is below eight, waived by name with the ceiling it states.
+- **`check:composition`** also asks that every operation declares `x-idempotent`, `false`
+  included. `sdk/SPEC.md` has an SDK repeat a 502, a 503, a 504 or a dropped socket only
+  where the operation says repeating is safe or the request carries an `Idempotency-Key`,
+  and never infer it from the method, so an
+  operation that declares nothing lands in whichever branch a given SDK's `undefined`
+  happens to take. Nothing about a missing extension fails to build, lint or bundle, which
+  is why it is asked here.
+- **`check:examples`**: an example is the part of a reference people copy. `redocly lint`
+  fails on a schema, parameter or named media-type example its schema rejects; this gate
+  fails on every singular `example` in both built bundles that its schema rejects, payloads
+  included, which lint reads through a different path. The failure this exists for arrives with a
+  narrowing: a slug that gains a pattern, a status that becomes an enum, a coordinate that
+  gains a bound. Each makes some example wrong, and a document contradicting itself in the
+  two places a reader looks first is worse than one that constrains nothing.
+- **`check:http`**: the rules the Map Studio introduction states once for every operation,
+  each of which an operation can break while bundling and linting clean. No `PUT`, and no
+  body on a `GET` or a `DELETE`; a `201` only on a `POST`, always with `Location`, and
+  `Location` nowhere else; a `202` only on the agent operations that start work going on
+  after the answer; every `DELETE` answering `200` and declaring `404`; two success statuses
+  of one operation answering one body; typed `data: null` on a write with no payload;
+  `ETag` on every answer returning a resource that carries `etag`, and `If-Match` with its
+  `412` exactly on the writes to those resources; `Idempotency-Key` on every write but the
+  four it names with a reason, each `x-idempotent: true`, optional, and on no read, and a
+  `409` on every write that takes it, declaring `Retry-After` and admitting
+  `ResponseMetadataIdempotentAnswer` at `extensions.metadata`; `Retry-After` required on every
+  `429`, the rate-limit fields on every Tile API `200` and `429`, `X-Request-Id` on every
+  answer, `WWW-Authenticate` on every `401`, `Allow` on every `405`; `Accept-Language` on
+  every operation, and `Last-Event-ID` only on a stream; a `POST` ending in a resource or in
+  an action, each from a closed list with what it is; and paging only by the shared
+  `cursor` and `limit`, reporting `pagination`, with a `sort`, where a listing takes one,
+  that is an enum of keys with a default and belongs to a listing that pages.
+- **`check:sdk`**: `sdk/` is the half of the contract no bundle can express, and it is two
+  documents that have to agree: `registry.yaml` claims each capability and `fixtures/**.json`
+  proves it. A fixture no entry names is a rule that is proven and never claimed, so no port
+  author learns it exists; an entry naming a fixture that is not on disk is a rule every SDK
+  reports conformance against with nothing proving it. Each direction is a
+  failure the other cannot see. It also refuses a file under `sdk/fixtures/` that is not a
+  fixture at all, and a fixture whose cases all expect the same value, which an
+  implementation returning that value unconditionally passes in full.
+
+## Versioning a change
+
+The tag in `VERSION` versions the contract, and the bump rules are in the
+[README](README.md#versioning). The one people expect to be minor and is not: **adding a
+required field is MAJOR**, because an existing caller that omits it starts getting a 400.
+
+From 1.0, a published `operationId` is frozen. It is a method name in every language an SDK
+is generated for, so renaming it breaks every caller in all of them at once. Retirement is
+`deprecated: true` here, with `Deprecation` and `Sunset` headers on its answers, held for at
+least 180 days and two MINOR releases before removal in the next MAJOR. Below 1.0 there is
+no compatibility window: a MINOR tag may remove or rename anything, and the changelog names
+each change.
+
+Record what moved in [CHANGELOG.md](CHANGELOG.md). Name the operation, field or schema; "the
+bundles were rebuilt" is not an entry, because they are rebuilt on every change.
+
+## Before you push
+
+Nothing reviews a change after it is pushed unless a person does, so the commit that carries
+it has to say what a reviewer needs, and the list below is what a reviewer checks first.
+
+The commit message says three things:
+
+- **What moved.** Name the operation, field or schema. "Updated the bundles" is not a
+  description: they are rebuilt on every change.
+- **Why.**
+- **The version bump**, MAJOR, MINOR or PATCH, by the [rules in the README](README.md#versioning).
+  The one people expect to be minor and is not: adding a required field is MAJOR, because an
+  existing caller that omits it starts getting a 400.
+
+And before the push:
+
+- `npm run build` ran, and the rebuilt bundles and model are committed with the source
+  change. `check` fails without them, but only on a run of the gate.
+- `mise run ci` passes. Nothing runs it after the push.
+- [CHANGELOG.md](CHANGELOG.md) names what moved.
+- If the change touches the wire, the bump in `VERSION` reflects it. `check:breaking` fails a
+  breaking change under a bump too small to carry it, and it cannot tell a MINOR from a PATCH.
+
+## Reporting a contract defect
+
+A document here that describes the API wrongly, a wrong type, a missing `required`, a
+nullable that never is, is reported by email to **support@mountaya.com**. There is no issue
+tracker. A useful report says:
+
+- **Which operation, field or schema**, named as the document names it: an `operationId`, a
+  schema name, a field path.
+- **What the contract says.** Quote the line.
+- **What the API actually does.** A request and the response you got back, with the
+  credential redacted.
+- **Which surface.** Map Studio (`openapi/api.yaml`), Tile (`openapi/tiles.yaml`), or Data
+  (`graphql/data/`).
+
+Report it here rather than against an SDK. Every client is generated from these documents, so
+a fix made in an SDK is overwritten on its next release; the defect is almost always in these
+files, and fixing it here fixes it in every language at once. A defect in a generated client
+whose shape is right in these documents belongs to that SDK's repository.
+
+## Documentation
+
+The README carries **no count of anything that grows**. Not how many operations a surface
+has, not how many component files a directory holds, not how many query fields the Data API
+answers. Every one of those is right on the day it is written and wrong forever afterwards,
+and it is exactly the kind of wrong nobody notices: the documents themselves are the list.
+Describe what is there and why, and let the reader count if they need a number.
+
+A number that names a **closed set the same sentence defines** is the exception, because
+changing it rewrites the sentence around it rather than leaving a stale digit behind: the
+six operation extensions, the five tile-coordinate routes. If you cannot point at the gate
+that fails when the number goes wrong, do not write the number.
+
+## Reporting a security issue
+
+Not in a commit, a public message or anything else a reader of this repository can see; see
+[SECURITY.md](SECURITY.md). It goes to the same address as a contract defect, and a report
+that is public is a disclosure.
+
+<!-- mountaya-ai:contributing:begin -->
+<!-- Generated by mountayaapp/ai (scripts/apply.mjs). Edit .agents/manifest.json instead. -->
+
+## Working with an AI agent
+
+Any coding agent is welcome here. `AGENTS.md` is the entry point for all of them: read it, or have your agent read it, before the first change.
+
+| Agent | What it picks up from this repository |
+| --- | --- |
+| Claude Code | `CLAUDE.md`, which imports `AGENTS.md`; `.claude/settings.json` (model, permissions, plugins, MCP servers); rules and skills under `.claude/` |
+| Codex | `AGENTS.md`, `.agents/skills/` |
+| Cursor | `AGENTS.md` |
+| Any other | `AGENTS.md` and `.agents/` |
+
+**Getting the code.** Every Mountaya repository lives on Entire. Install the Entire CLI and log in once per machine, clone this repository, and let `.agents/setup` do the rest. It clones what this repository builds against beside it, `mountayaapp/ai` included, installs the git hooks, turns Entire's recording on for every agent, gives your agents the shared conventions, sets Brain up and installs the toolchain. It asks before each step and does only what is missing, so it is also what to run to update; `--check` reports without changing anything.
+
+```bash
+brew install --cask entireio/tap/entire && entire login   # once per machine (Linux: curl -fsSL https://entire.com/install.sh | bash)
+entire repo clone /et/mountaya/schemas
+cd schemas && sh .agents/setup
+```
+
+**CI runs on Depot.** Every push to Entire runs the gate, `mise run ci` (tests and the build), on Depot CI, and each job shows as a check on the commit in Entire. Run `depot login` once, and `depot ci run list` and `depot ci logs <run>` read its runs from your terminal; `depot ci run --workflow .depot/workflows/ci.yml` runs it on your uncommitted changes, without a push. `pre-commit` runs `mise run ci:quick`: formatting and linting, and `git commit --no-verify` skips it.
+
+**Review happens on trails.** Push a branch and open a trail with `entire trail create --branch <branch>`; `entire review` runs a multi-agent review of the branch first, if you want one. Merge on entire.com or by merging into `main` and pushing it: CI runs the gate either way.
+
+**Rules every agent follows here.**
+
+- Git is read-only for an agent: it reads diffs, logs and status, and a person commits and pushes.
+- Entire's repository, trail, login and setup commands are yours. An agent reads trails, checkpoints and Brain, answers trail findings and records facts with `entire brain remember`; it suggests everything else.
+- `.claude/settings.json`, `.githooks/`, `.depot/workflows/ci.yml` and `.agents/setup` are rendered from `.agents/manifest.json`. Change the manifest and run `node ../ai/scripts/apply.mjs`, never the files themselves.
+- Personal settings go in `.claude/settings.local.json`, which is never committed.
+
+**Recorded sessions.** Entire records your agent sessions as checkpoints on your machine. Until the first release they are not pushed (`push_sessions: false`), so nothing recorded before it reaches a remote; after it, they will be pushed with your commits, where everyone who can read this repository can read them.
+
+<!-- mountaya-ai:contributing:end -->

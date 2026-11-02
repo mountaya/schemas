@@ -1,0 +1,37 @@
+description: |-
+  An agent run that `postAgentRun` started. The run itself happens after the
+  answer: its events are read from `getAgentRunEvents`, which opens on the
+  run's `id`.
+type: object
+required:
+- created_at
+- id
+- organization_id
+- profile
+properties:
+  id:
+    description: |-
+      Identifier of the run, the `run_id` `postAgentRunInput`,
+      `getAgentRunEvents` and `postAgentRunFeedback` take.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      The organization the run belongs to, the one the request named.
+    type: string
+    format: uuid
+  profile:
+    description: |-
+      The prompt profile the run was seeded with, fixed for its whole life.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunProfile.yaml
+  created_at:
+    description: |-
+      When the run was started.
+    type: string
+    format: date-time
+example:
+  id: 5f4e3d2c-1b0a-4998-8776-655443322110
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  profile: studio
+  created_at: '2026-10-23T08:14:52Z'

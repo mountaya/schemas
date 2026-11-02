@@ -1,0 +1,15 @@
+# One wording for the invitation an organization's members read and withdraw and
+# the one the invited person accepts or declines: it is the same invitation.
+name: invitation_id
+in: path
+required: true
+description: |-
+  Identifier of the invitation, the `id` an `OrganizationInvitation` or a
+  `UserInvitation` carries. One that names no invitation this caller may see,
+  an expired one included, is answered as each operation says: a read or an
+  acceptance answers it `404`, and a withdrawal or a decline, which leave it
+  gone either way, answer `200`.
+example: 3d6f0a2b-4c1e-4f87-9b25-7e0c1d9a6f43
+schema:
+  type: string
+  format: uuid

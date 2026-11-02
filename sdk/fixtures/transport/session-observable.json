@@ -1,0 +1,61 @@
+{
+  "capability": "transport.session.observable",
+  "description": "The session engine is read as a store: a subscribe that returns its own unsubscribe, and a read of the current value, which is the contract this tree means by observable and names no framework. `tokens` are the tokens the application's mint hands back, one per mint, in order. `read` asks for the value before anybody subscribes. `observe` subscribes, and reports the token read before and after the first mint lands and whether the subscriber was told. `stable` reports whether two reads with no change between them return the same value, and whether a read after a change returns another. `unsubscribe` subscribes two readers, unsubscribes the first once the first token has landed, and asks for a second mint: the first reader is told nothing more, and the second is told as before.",
+  "cases": [
+    {
+      "name": "a-read-before-any-mint",
+      "input": {
+        "ask": "read",
+        "tokens": [
+          "sess_first"
+        ]
+      },
+      "expect": {
+        "token": null
+      }
+    },
+    {
+      "name": "a-subscriber-is-told-and-a-read-reflects-the-change",
+      "input": {
+        "ask": "observe",
+        "tokens": [
+          "sess_first"
+        ]
+      },
+      "expect": {
+        "after": "sess_first",
+        "before": null,
+        "notified": true
+      }
+    },
+    {
+      "name": "a-read-is-the-same-value-until-something-changes",
+      "input": {
+        "ask": "stable",
+        "tokens": [
+          "sess_first"
+        ]
+      },
+      "expect": {
+        "changedAfterAChange": true,
+        "sameBetweenChanges": true
+      }
+    },
+    {
+      "name": "nothing-is-reported-after-unsubscribe",
+      "input": {
+        "ask": "unsubscribe",
+        "tokens": [
+          "sess_first",
+          "sess_second"
+        ]
+      },
+      "expect": {
+        "after": "sess_second",
+        "notifiedAfterUnsubscribe": false,
+        "notifiedWhileSubscribed": true,
+        "remainingSubscriberNotified": true
+      }
+    }
+  ]
+}

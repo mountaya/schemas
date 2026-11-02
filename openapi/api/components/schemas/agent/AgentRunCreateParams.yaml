@@ -1,0 +1,95 @@
+description: |-
+  Parameters for starting a new agent run. They are read once, when the run is
+  created, and the run keeps them for its whole life: the `id` of the
+  `AgentRun` returned addresses that run on every later call. A start is made
+  at most once per `Idempotency-Key`, which is how a retried start resolves to
+  the run the first one began.
+type: object
+additionalProperties: false
+required:
+- message
+- organization_id
+properties:
+  message:
+    description: |-
+      The user's first message that opens the conversation. It is trimmed before
+      it is validated, so a message of only whitespace is rejected: it would
+      otherwise start a run and spend a provider turn on nothing. The upper
+      bound exists because this message is kept for the run's whole life and
+      replayed on every continuation.
+    type: string
+    minLength: 1
+    maxLength: 4000
+  organization_id:
+    description: |-
+      The organization the run belongs to, which owns the resource the co-pilot
+      is opened on. It must be the key's organization. The user the session
+      token names must hold a write role in it, and its AI provider configuration is
+      what drives the model.
+    type: string
+    format: uuid
+  profile:
+    description: |-
+      Which prompt profile to seed the run with. The agent serves several
+      surfaces and each has to be told which tools it actually holds, so this is
+      chosen at creation and fixed for the life of the run. Omitted, it is
+      `studio`.
+    default: studio
+    allOf:
+    - $ref: ../../enums/agent/AgentRunProfile.yaml
+  client_tools:
+    description: |-
+      The browser's contextual client-tool schemas for this run. Merged with the
+      server tools into the schema list handed to the model; a client tool may
+      not shadow a server tool.
+
+      The bound sits above the whole agent-visible client registry, so no routed
+      set a caller can legitimately build is refused. It exists because the
+      manifest is kept for the run's whole life and replayed on every
+      continuation: an unbounded array here grows without limit for as long as
+      the run lasts. Over the bound is a validation error, never a truncation.
+    type: array
+    maxItems: 256
+    items:
+      $ref: ./AgentClientToolManifest.yaml
+  server_tools:
+    description: |-
+      Names of the server tools the routed surfaces permit for this run.
+      Omitted, the model sees every server tool; present, the schema list handed
+      to the model carries only the named ones. Names that are not server tools
+      are ignored, so the caller may pass its whole routed tool set. Advisory
+      over what the model can SEE, exactly like the client manifest; execution
+      authorization is unchanged.
+
+      It carries the routed name set verbatim rather than the server tools
+      alone, each name in the client tool name's form, at most 64 characters.
+
+      Under a publishable key a run calls no server tool: what a server tool
+      reads and computes is the Data API's, which the key's own `data` scope
+      answers for. A non-empty list is then a `400` naming `server_tools`.
+    type: array
+    maxItems: 256
+    items:
+      type: string
+      maxLength: 64
+      pattern: ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$
+  context:
+    description: |-
+      The caller's point-in-time studio snapshot, captured once by the browser
+      at run start (active itinerary, current selection, enabled overlays,
+      viewport, unit/locale preferences, and the available-overlay catalog). Its
+      inner shape is not typed here (the client that builds it owns that), and
+      it is passed through as sent with one exception: the overlay list at
+      `catalog.overlays` is dropped, since the model can list overlays itself.
+      It is surfaced to the model as a read-only system message seeding the
+      transcript, so the run starts knowing the current UI state. It is never
+      re-read mid-run. At most 32 top-level fields and 32 KiB as sent; over
+      either is a `400` naming `context`.
+    type: object
+    maxProperties: 32
+    x-max-bytes: 32768
+    additionalProperties: true
+example:
+  message: Add a refuge stop on the second day and re-route around the closed pass.
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  profile: studio

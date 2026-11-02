@@ -1,0 +1,27 @@
+description: |-
+  Aggregate counts for an itinerary.
+type: object
+required:
+- groups
+- segments
+- waypoints
+properties:
+  groups:
+    description: |-
+      Total number of segment groups defined on the itinerary.
+    type: integer
+    format: int32
+  segments:
+    description: |-
+      Total number of segments in the itinerary.
+    type: integer
+    format: int32
+  waypoints:
+    description: |-
+      Total number of waypoints in the itinerary.
+    type: integer
+    format: int32
+example:
+  groups: 3
+  segments: 10
+  waypoints: 24

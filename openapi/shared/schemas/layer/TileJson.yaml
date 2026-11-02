@@ -1,0 +1,31 @@
+description: |-
+  A tile source described by a TileJSON document
+  (https://github.com/mapbox/tilejson-spec), ready to hand to a map renderer
+  unmodified: where its tiles are fetched from, its zoom range, its bounds and
+  its attribution. Its `tiles` templates point at this API, so a renderer that
+  registers the source reaches its tiles through this API alone, under the
+  credential it sends here, and no address in it carries a credential of
+  Mountaya's.
+
+  The document is the TileJSON format rather than this contract's, so its
+  members are not declared here, and a member that format adds reaches a
+  client unchanged. It declares its own version in its `tilejson` member: the
+  version the base-map provider's document carries, which Mountaya does not
+  set. The elevation source's document also carries the `encoding` its pixels
+  are decoded with.
+type: object
+# Open on purpose: the format is another specification's, and a member it adds
+# reaches a client unchanged.
+additionalProperties: true
+example:
+  tilejson: 2.0.0
+  tiles:
+  - https://tiles.mountaya.com/v1/terrains/topo/light/{z}/{x}/{y}
+  minzoom: 0
+  maxzoom: 22
+  bounds:
+  - -180
+  - -85.0511
+  - 180
+  - 85.0511
+  attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>

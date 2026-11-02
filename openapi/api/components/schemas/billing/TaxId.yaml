@@ -1,0 +1,27 @@
+description: |-
+  A tax identifier held against the organization's billing account, such as an
+  EU VAT number. It is returned as it was registered: the value is what the
+  organization entered, and the type says which register that value belongs to.
+type: object
+required:
+- type
+- value
+properties:
+  type:
+    description: |-
+      Which register the value belongs to, `eu_vat` for an EU VAT number. When
+      an update supplies a value and no type, the type is `eu_vat` rather than
+      a refusal. The vocabulary is the payment provider's
+      rather than this contract's, so what is declared here is the same length
+      ceiling the update parameter declares.
+    type: string
+    maxLength: 40
+  value:
+    description: |-
+      The registration number, for example a VAT number. The same ceiling the
+      update parameter declares, because it is the same value read back.
+    type: string
+    maxLength: 100
+example:
+  type: eu_vat
+  value: FR40303265045

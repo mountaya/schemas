@@ -1,0 +1,105 @@
+get:
+  operationId: getAiProviders
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.organizations
+  summary: List the AI provider catalog.
+  description: |-
+    Returns the catalog of AI providers an organization may configure for the
+    studio co-pilot: each provider's id, label, selectable model ids, and the
+    credential fields it requires. The catalog is the same for every caller (no
+    per-organization data) and is safe to cache. It asks no member role, so a
+    session token is answered alike whoever it names, or, minted for `api`, with
+    no user at all; one minted for `studio-embedded` naming nobody is a `401`.
+
+    It is the vocabulary `postOrganizationAiProviderConfig` and
+    `patchOrganizationAiProviderConfig` check a configuration against: the
+    model is one of the provider's models, and the credential carries exactly
+    the fields the provider names.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: List the AI providers you may configure
+    source: |
+      # Catalog only. It says which providers exist and what each one needs collected,
+      # never a stored credential.
+      curl -s https://api.mountaya.com/v1/ai-providers \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: List the AI providers you may configure
+    source: |
+      const response = await fetch(
+        "https://api.mountaya.com/v1/ai-providers",
+        {
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+          },
+        },
+      );
+
+      const { data } = await response.json();
+      // Render `credential_fields` as a form, then send the values to
+      // postOrganizationAiProviderConfig.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - AI
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The AI providers an organization may route agent runs through, and the
+        credential fields each one needs.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/aiconfig/AiProviderCatalog.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

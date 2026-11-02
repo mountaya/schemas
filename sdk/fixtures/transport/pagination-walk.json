@@ -1,0 +1,818 @@
+{
+  "capability": "transport.pagination.walk",
+  "description": "A walk over a listing paged by cursor. Each case is a listing whose answers are scripted under `pages`: a request whose `cursor` is a page's `cursor` (none, for the first page, is null) is answered with that page, its rows numbered from `from`, `count` of them, and `next` as `next_cursor` at `extensions.metadata.pagination`, null on the last page. A request whose cursor no page names fails the case. The input's `options` are the walk's own `pageSize` and `maxPages`, each taking the value under `defaults` where the case leaves it out (a `maxPages` of null is no ceiling), and its `query` is what the caller wrote under `query`. A case with `abortAfterRows` is cancelled by its caller once it has read that many rows. Every request carries `limit`, the page size, and the cursor the walk has reached: the caller's own `cursor` on the first request, so a walk resumes where an earlier one stopped, and none where the caller wrote none; after it, the `next_cursor` the latest page named. A `limit` the caller wrote is replaced, and the rest of its `query` is sent on every request. A page may hold fewer rows than it was asked for, or none, and is followed by its cursor all the same: only a null `next_cursor` ends a listing. The walk stops on the first of three: a page whose `next_cursor` is null, the ceiling on requests where the walk has one, and a `next_cursor` the walk has already sent, which it refuses to follow: it raises the base `ApiError`, since following it would read the listing again without end and stopping there would answer part of a listing as if it were the whole. A page size outside 1 to `constants.maxPageSize`, or a ceiling under one request, is a `ConfigurationError` before any request. In the expectation, `limit` is the `limit` every request carried, null where the walk made none; `cursors` is the cursor each request carried, in the order they were made, null for none; `query` is what every request carried under `query` beside its `limit` and its `cursor`; `rows` is how many rows the walk answered where they are the listing's first, in order, and the rows themselves where they are not; and `outcome` is how the walk settled: `ended`, `aborted` where it settled with the caller's own reason, or the contract's name of the error raised.",
+  "defaults": {
+    "maxPages": null,
+    "pageSize": 50
+  },
+  "constants": {
+    "maxPageSize": 100
+  },
+  "cases": [
+    {
+      "name": "follows-next-cursor-to-the-end",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 20,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c50",
+          "c100"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 120
+      }
+    },
+    {
+      "name": "first-page-is-the-whole-listing",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 7,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 7
+      }
+    },
+    {
+      "name": "a-listing-that-holds-nothing",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 0,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 0
+      }
+    },
+    {
+      "name": "a-full-last-page-with-no-cursor-ends-the-walk",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c50"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 100
+      }
+    },
+    {
+      "name": "follows-an-empty-page-that-still-names-a-cursor",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 10,
+            "next": "c60"
+          },
+          {
+            "cursor": "c60",
+            "from": 60,
+            "count": 0,
+            "next": "c60x"
+          },
+          {
+            "cursor": "c60x",
+            "from": 60,
+            "count": 5,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c50",
+          "c60",
+          "c60x"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 65
+      }
+    },
+    {
+      "name": "stops-at-max-pages",
+      "input": {
+        "options": {
+          "maxPages": 2
+        },
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 20,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c50"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 100
+      }
+    },
+    {
+      "name": "asks-for-page-size-rows",
+      "input": {
+        "options": {
+          "pageSize": 2
+        },
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 2,
+            "next": "c2"
+          },
+          {
+            "cursor": "c2",
+            "from": 2,
+            "count": 2,
+            "next": "c4"
+          },
+          {
+            "cursor": "c4",
+            "from": 4,
+            "count": 1,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c2",
+          "c4"
+        ],
+        "limit": 2,
+        "outcome": "ended",
+        "query": {},
+        "rows": 5
+      }
+    },
+    {
+      "name": "a-page-size-of-100-is-the-ceiling",
+      "input": {
+        "options": {
+          "pageSize": 100
+        },
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 100,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 50,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c100"
+        ],
+        "limit": 100,
+        "outcome": "ended",
+        "query": {},
+        "rows": 150
+      }
+    },
+    {
+      "name": "a-short-page-is-followed-by-its-cursor",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 20,
+            "next": "c20"
+          },
+          {
+            "cursor": "c20",
+            "from": 20,
+            "count": 20,
+            "next": "c40"
+          },
+          {
+            "cursor": "c40",
+            "from": 40,
+            "count": 10,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c20",
+          "c40"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 50
+      }
+    },
+    {
+      "name": "no-default-ceiling-reads-to-the-last-cursor",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 1,
+            "next": "c1"
+          },
+          {
+            "cursor": "c1",
+            "from": 1,
+            "count": 1,
+            "next": "c2"
+          },
+          {
+            "cursor": "c2",
+            "from": 2,
+            "count": 1,
+            "next": "c3"
+          },
+          {
+            "cursor": "c3",
+            "from": 3,
+            "count": 1,
+            "next": "c4"
+          },
+          {
+            "cursor": "c4",
+            "from": 4,
+            "count": 1,
+            "next": "c5"
+          },
+          {
+            "cursor": "c5",
+            "from": 5,
+            "count": 1,
+            "next": "c6"
+          },
+          {
+            "cursor": "c6",
+            "from": 6,
+            "count": 1,
+            "next": "c7"
+          },
+          {
+            "cursor": "c7",
+            "from": 7,
+            "count": 1,
+            "next": "c8"
+          },
+          {
+            "cursor": "c8",
+            "from": 8,
+            "count": 1,
+            "next": "c9"
+          },
+          {
+            "cursor": "c9",
+            "from": 9,
+            "count": 1,
+            "next": "c10"
+          },
+          {
+            "cursor": "c10",
+            "from": 10,
+            "count": 1,
+            "next": "c11"
+          },
+          {
+            "cursor": "c11",
+            "from": 11,
+            "count": 1,
+            "next": "c12"
+          },
+          {
+            "cursor": "c12",
+            "from": 12,
+            "count": 1,
+            "next": "c13"
+          },
+          {
+            "cursor": "c13",
+            "from": 13,
+            "count": 1,
+            "next": "c14"
+          },
+          {
+            "cursor": "c14",
+            "from": 14,
+            "count": 1,
+            "next": "c15"
+          },
+          {
+            "cursor": "c15",
+            "from": 15,
+            "count": 1,
+            "next": "c16"
+          },
+          {
+            "cursor": "c16",
+            "from": 16,
+            "count": 1,
+            "next": "c17"
+          },
+          {
+            "cursor": "c17",
+            "from": 17,
+            "count": 1,
+            "next": "c18"
+          },
+          {
+            "cursor": "c18",
+            "from": 18,
+            "count": 1,
+            "next": "c19"
+          },
+          {
+            "cursor": "c19",
+            "from": 19,
+            "count": 1,
+            "next": "c20"
+          },
+          {
+            "cursor": "c20",
+            "from": 20,
+            "count": 1,
+            "next": "c21"
+          },
+          {
+            "cursor": "c21",
+            "from": 21,
+            "count": 1,
+            "next": "c22"
+          },
+          {
+            "cursor": "c22",
+            "from": 22,
+            "count": 1,
+            "next": "c23"
+          },
+          {
+            "cursor": "c23",
+            "from": 23,
+            "count": 1,
+            "next": "c24"
+          },
+          {
+            "cursor": "c24",
+            "from": 24,
+            "count": 1,
+            "next": "c25"
+          },
+          {
+            "cursor": "c25",
+            "from": 25,
+            "count": 1,
+            "next": "c26"
+          },
+          {
+            "cursor": "c26",
+            "from": 26,
+            "count": 1,
+            "next": "c27"
+          },
+          {
+            "cursor": "c27",
+            "from": 27,
+            "count": 1,
+            "next": "c28"
+          },
+          {
+            "cursor": "c28",
+            "from": 28,
+            "count": 1,
+            "next": "c29"
+          },
+          {
+            "cursor": "c29",
+            "from": 29,
+            "count": 1,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c1",
+          "c2",
+          "c3",
+          "c4",
+          "c5",
+          "c6",
+          "c7",
+          "c8",
+          "c9",
+          "c10",
+          "c11",
+          "c12",
+          "c13",
+          "c14",
+          "c15",
+          "c16",
+          "c17",
+          "c18",
+          "c19",
+          "c20",
+          "c21",
+          "c22",
+          "c23",
+          "c24",
+          "c25",
+          "c26",
+          "c27",
+          "c28",
+          "c29"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {},
+        "rows": 30
+      }
+    },
+    {
+      "name": "the-callers-query-is-kept-and-its-limit-replaced",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 10,
+            "next": null
+          }
+        ],
+        "query": {
+          "limit": 3,
+          "role": "admin",
+          "sort": "-joined_at"
+        }
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c50"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {
+          "role": "admin",
+          "sort": "-joined_at"
+        },
+        "rows": 60
+      }
+    },
+    {
+      "name": "a-walk-resumes-from-the-callers-cursor",
+      "input": {
+        "pages": [
+          {
+            "cursor": "c5",
+            "from": 5,
+            "count": 3,
+            "next": "c8"
+          },
+          {
+            "cursor": "c8",
+            "from": 8,
+            "count": 2,
+            "next": null
+          }
+        ],
+        "query": {
+          "cursor": "c5",
+          "role": "admin"
+        }
+      },
+      "expect": {
+        "cursors": [
+          "c5",
+          "c8"
+        ],
+        "limit": 50,
+        "outcome": "ended",
+        "query": {
+          "role": "admin"
+        },
+        "rows": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "name": "a-cursor-named-again-is-refused",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 2,
+            "next": "c2"
+          },
+          {
+            "cursor": "c2",
+            "from": 2,
+            "count": 2,
+            "next": "c2"
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c2"
+        ],
+        "limit": 50,
+        "outcome": "ApiError",
+        "query": {},
+        "rows": 4
+      }
+    },
+    {
+      "name": "a-cursor-repeating-an-earlier-page-is-refused",
+      "input": {
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 2,
+            "next": "c2"
+          },
+          {
+            "cursor": "c2",
+            "from": 2,
+            "count": 2,
+            "next": "c4"
+          },
+          {
+            "cursor": "c4",
+            "from": 4,
+            "count": 2,
+            "next": "c2"
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null,
+          "c2",
+          "c4"
+        ],
+        "limit": 50,
+        "outcome": "ApiError",
+        "query": {},
+        "rows": 6
+      }
+    },
+    {
+      "name": "page-size-over-the-ceiling-is-refused",
+      "input": {
+        "options": {
+          "pageSize": 101
+        },
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 20,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [],
+        "limit": null,
+        "outcome": "ConfigurationError",
+        "query": {},
+        "rows": 0
+      }
+    },
+    {
+      "name": "page-size-of-zero-is-refused",
+      "input": {
+        "options": {
+          "pageSize": 0
+        },
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 20,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [],
+        "limit": null,
+        "outcome": "ConfigurationError",
+        "query": {},
+        "rows": 0
+      }
+    },
+    {
+      "name": "max-pages-of-zero-is-refused",
+      "input": {
+        "options": {
+          "maxPages": 0
+        },
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 20,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [],
+        "limit": null,
+        "outcome": "ConfigurationError",
+        "query": {},
+        "rows": 0
+      }
+    },
+    {
+      "name": "cancelled-between-pages",
+      "input": {
+        "abortAfterRows": 50,
+        "pages": [
+          {
+            "cursor": null,
+            "from": 0,
+            "count": 50,
+            "next": "c50"
+          },
+          {
+            "cursor": "c50",
+            "from": 50,
+            "count": 50,
+            "next": "c100"
+          },
+          {
+            "cursor": "c100",
+            "from": 100,
+            "count": 20,
+            "next": null
+          }
+        ]
+      },
+      "expect": {
+        "cursors": [
+          null
+        ],
+        "limit": 50,
+        "outcome": "aborted",
+        "query": {},
+        "rows": 50
+      }
+    }
+  ]
+}

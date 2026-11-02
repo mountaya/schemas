@@ -1,0 +1,271 @@
+{
+  "capability": "studio.map.poi-visibility",
+  "description": "Whether each render layer of the points-of-interest overlay shows. `constants.overlay` is the slug the manifest holds that overlay under, and `constants.groups` is the table of groups a reader switches on and off, in menu order, each with the layer keys it gathers. `layers` is that overlay's render layers in manifest order, each with its `id` and its grouping `key`, or null when the manifest holds no such overlay, and `activeGroups` is the ids of the groups switched on. The answer names every layer in manifest order with whether it shows. A layer shows when the group that gathers its key is active, and every active group counts, wherever it stands in `activeGroups`. One group can gather several keys and several layers can share one key, so one switch moves all of them together. A layer whose key no group gathers shows always, whichever groups are active: a layer the manifest gains before a switch exists for it would otherwise be hidden with nothing to bring it back.",
+  "constants": {
+    "overlay": "pois",
+    "groups": [
+      {
+        "id": "water",
+        "layerKeys": [
+          "drinking-water"
+        ]
+      },
+      {
+        "id": "toilets",
+        "layerKeys": [
+          "toilets"
+        ]
+      },
+      {
+        "id": "parking",
+        "layerKeys": [
+          "parking"
+        ]
+      },
+      {
+        "id": "health",
+        "layerKeys": [
+          "hospital",
+          "pharmacy"
+        ]
+      },
+      {
+        "id": "lodging",
+        "layerKeys": [
+          "refuges-huts",
+          "accommodation-hotels",
+          "campsite",
+          "caravan-site"
+        ]
+      },
+      {
+        "id": "food",
+        "layerKeys": [
+          "restaurants-cafes"
+        ]
+      },
+      {
+        "id": "viewpoints",
+        "layerKeys": [
+          "viewpoints"
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "an-active-group-shows-every-key-it-gathers",
+      "input": {
+        "layers": [
+          {
+            "id": "water-symbol",
+            "key": "drinking-water"
+          },
+          {
+            "id": "hut-symbol",
+            "key": "refuges-huts"
+          },
+          {
+            "id": "hotel-symbol",
+            "key": "accommodation-hotels"
+          },
+          {
+            "id": "parking-symbol",
+            "key": "parking"
+          },
+          {
+            "id": "campsite-symbol",
+            "key": "campsite"
+          },
+          {
+            "id": "caravan-symbol",
+            "key": "caravan-site"
+          }
+        ],
+        "activeGroups": [
+          "lodging"
+        ]
+      },
+      "expect": [
+        {
+          "layerId": "water-symbol",
+          "visible": false
+        },
+        {
+          "layerId": "hut-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "hotel-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "parking-symbol",
+          "visible": false
+        },
+        {
+          "layerId": "campsite-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "caravan-symbol",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "layers-that-share-a-key-move-together",
+      "input": {
+        "layers": [
+          {
+            "id": "parking-fill",
+            "key": "parking"
+          },
+          {
+            "id": "parking-symbol",
+            "key": "parking"
+          },
+          {
+            "id": "hospital-symbol",
+            "key": "hospital"
+          },
+          {
+            "id": "pharmacy-symbol",
+            "key": "pharmacy"
+          }
+        ],
+        "activeGroups": [
+          "water",
+          "parking"
+        ]
+      },
+      "expect": [
+        {
+          "layerId": "parking-fill",
+          "visible": true
+        },
+        {
+          "layerId": "parking-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "hospital-symbol",
+          "visible": false
+        },
+        {
+          "layerId": "pharmacy-symbol",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "every-active-group-shows-its-layers",
+      "input": {
+        "layers": [
+          {
+            "id": "water-symbol",
+            "key": "drinking-water"
+          },
+          {
+            "id": "parking-symbol",
+            "key": "parking"
+          },
+          {
+            "id": "hut-symbol",
+            "key": "refuges-huts"
+          }
+        ],
+        "activeGroups": [
+          "water",
+          "parking"
+        ]
+      },
+      "expect": [
+        {
+          "layerId": "water-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "parking-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "hut-symbol",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "a-key-no-group-gathers-shows-with-no-group-active",
+      "input": {
+        "layers": [
+          {
+            "id": "water-symbol",
+            "key": "drinking-water"
+          },
+          {
+            "id": "shelter-symbol",
+            "key": "shelters"
+          }
+        ],
+        "activeGroups": []
+      },
+      "expect": [
+        {
+          "layerId": "water-symbol",
+          "visible": false
+        },
+        {
+          "layerId": "shelter-symbol",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "a-key-no-group-gathers-shows-beside-an-active-group",
+      "input": {
+        "layers": [
+          {
+            "id": "shelter-symbol",
+            "key": "shelters"
+          },
+          {
+            "id": "hut-symbol",
+            "key": "refuges-huts"
+          },
+          {
+            "id": "water-symbol",
+            "key": "drinking-water"
+          }
+        ],
+        "activeGroups": [
+          "lodging"
+        ]
+      },
+      "expect": [
+        {
+          "layerId": "shelter-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "hut-symbol",
+          "visible": true
+        },
+        {
+          "layerId": "water-symbol",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "a-manifest-with-no-points-of-interest-overlay-answers-no-layer",
+      "input": {
+        "layers": null,
+        "activeGroups": [
+          "lodging"
+        ]
+      },
+      "expect": []
+    }
+  ]
+}

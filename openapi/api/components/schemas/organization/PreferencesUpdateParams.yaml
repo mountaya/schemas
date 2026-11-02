@@ -1,0 +1,51 @@
+description: |-
+  The preferences to change. Every field is optional and each one is
+  independent: send only what is changing, and the rest is left as it is.
+
+  There is nothing to clear. A preference always has a value, so there is no
+  null and no empty string here; omitting a field is the only way to leave it
+  alone, and sending one is the only way to change it. A value outside a
+  field's closed set is a 400 naming that field, the empty string included,
+  which is not a member of any of the six.
+type: object
+additionalProperties: false
+properties:
+  language:
+    description: |-
+      The language user-facing content is written in. Optional and not
+      nullable: omit it to keep the current language.
+    allOf:
+    - $ref: ../../enums/common/Language.yaml
+  theme:
+    description: |-
+      The color theme the interface is painted in. Optional and not nullable:
+      omit it to keep the current theme.
+    allOf:
+    - $ref: ../../enums/common/Theme.yaml
+  length:
+    description: |-
+      The measurement system distances, elevations and lengths are shown in.
+      Optional and not nullable: omit it to keep the current system.
+    allOf:
+    - $ref: ../../enums/common/UnitLength.yaml
+  pace:
+    description: |-
+      The form a travel rate is shown in, time over distance or distance over
+      time. Optional and not nullable: omit it to keep the current form.
+    allOf:
+    - $ref: ../../enums/common/UnitPace.yaml
+  slope:
+    description: |-
+      The unit a gradient is shown in. Optional and not nullable: omit it to
+      keep the current unit.
+    allOf:
+    - $ref: ../../enums/common/UnitSlope.yaml
+  temperature:
+    description: |-
+      The unit a temperature is shown in. Optional and not nullable: omit it to
+      keep the current unit.
+    allOf:
+    - $ref: ../../enums/common/UnitTemperature.yaml
+example:
+  theme: dark
+  length: imperial

@@ -1,0 +1,13 @@
+description: |-
+  Form a travel rate is expressed in.
+type: string
+enum:
+- per-time
+- per-distance
+x-enum-varnames:
+- UnitPacePerTime
+- UnitPacePerDistance
+x-enum-descriptions:
+- Distance covered per unit of time (km/h with metric, mph with imperial).
+- Time taken per unit of distance (min/km with metric, min/mi with imperial).
+example: per-distance

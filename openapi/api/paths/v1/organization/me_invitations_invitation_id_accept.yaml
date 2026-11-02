@@ -1,0 +1,148 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/InvitationIdPath
+post:
+  operationId: postMyInvitationAccept
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-pending-invitee: true
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.users
+  summary: Accept an invitation.
+  description: |-
+    Accepts an invitation waiting for the user the session token names, which
+    makes them a member of the organization with the role it grants, and
+    answers the membership. The invitation is consumed: it leaves
+    `getMyInvitations` and `getOrganizationInvitations`, and the person is
+    listed by `getOrganizationMembers` from then on.
+    - Only the invited person accepts. An invitation is theirs when it was made
+      to an address their account has verified, and is to the key's
+      organization. Any other identifier is a 404: an invitation to an address
+      the account has not verified, another person's, one already answered,
+      withdrawn or lapsed, and one that names nothing all answer alike.
+    - It takes no seat. The invitation has held its seat since it was made, so
+      accepting is never refused for the organization's seats.
+    - The session token the person used before joining needs no replacing: it
+      acts as the member, in the role granted, from the next request.
+    - Accepting consumes the invitation, so the same request sent again is a
+      404 and changes nothing, unless it carries the first request's
+      `Idempotency-Key`, which answers it with the first one's 200.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, the invited person, whom
+    the request acts as. A publishable key without a session token minted for
+    `studio-embedded` naming a user, a token minted for another surface
+    included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Accept an invitation
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/me/invitations/3d6f0a2b-4c1e-4f87-9b25-7e0c1d9a6f43/accept \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)"
+  - lang: js
+    label: Accept, then act as the new member
+    source: |
+      const invitationId = "3d6f0a2b-4c1e-4f87-9b25-7e0c1d9a6f43";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/me/invitations/${invitationId}/accept`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            // Reused on a retry, so an acceptance whose answer was lost is answered
+            // 200 rather than 404 for the invitation it consumed.
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        },
+      );
+
+      const { data } = await response.json();
+      // data.role is the role granted; the same session token now acts as a member.
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names,
+  # the one `postSession` minted it for.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Users
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The membership the invitation became, with the role it granted and
+        `joined_at` set to the moment of acceptance.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/Membership.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a user. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected.
+
+        It asks for Embedded Studio alone and never for Map Studio. It is never
+        coded `LIMIT_REACHED` for the organization's seats: the invitation has
+        held its seat since it was made, so accepting it takes none.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names has neither joined the key's organization nor an invitation
+        to it waiting, as a user who has been removed or has left, or whose
+        invitation lapsed or was withdrawn, has not. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No invitation with that identifier is waiting for the user the session
+        token names in the key's organization: none was ever made, or it was
+        made to an address their account has not verified, or to somebody
+        else, or to another organization, or it was already accepted, declined
+        or withdrawn, or it lapsed. These answer alike, so this status cannot
+        be used to learn which invitation ids exist. An acceptance sent again
+        with the first request's `Idempotency-Key` is answered with the first
+        one's 200 instead.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

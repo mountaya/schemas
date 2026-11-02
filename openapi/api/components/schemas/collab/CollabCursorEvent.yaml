@@ -1,0 +1,39 @@
+description: |-
+  Stream frame carrying a member's cursor position on the map, so the other
+  members can render a live pointer for their peer. It is the broadcast of a
+  cursor signal, with the sender's identity stamped on by the server rather than
+  taken from what the client sent.
+
+  It is live-only: it carries no stream id and is never replayed. It is also the
+  highest-rate frame on the stream, so a consumer is expected to throttle what
+  it renders rather than to redraw on each one.
+type: object
+required:
+- type
+- user_id
+- position
+properties:
+  type:
+    description: |-
+      Always `cursor` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type a
+      collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  user_id:
+    description: |-
+      Identifier of the member whose cursor this is.
+    type: string
+    format: uuid
+  position:
+    description: |-
+      The member's cursor position, or null when their cursor left the canvas.
+    oneOf:
+    - $ref: ./CollabPosition.yaml
+    - type: "null"
+example:
+  type: cursor
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  position:
+    lng: 6.8712
+    lat: 45.9231

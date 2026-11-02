@@ -1,0 +1,131 @@
+{
+  "capability": "studio.map.enrichment-overlays",
+  "description": "The enrichment overlays a studio's map draws. `manifest` is the overlays the layers manifest holds, in manifest order, each by its `slug`. `active` is the slugs a studio's state holds active, in order, and `overlaysEntitled` is whether the viewer holds `map-overlays`, which a viewer holds through an organization it belongs to. The answer is the slugs to draw. A viewer that does not hold `map-overlays` is drawn none. Otherwise a slug the manifest does not hold is dropped, and what is left keeps the order of `active`, never the manifest's. A slug that is active twice is drawn once, where it first stands: a map mounts an overlay's sources under their ids and cannot mount one id twice. The rule runs before any tile is asked for: an active slug can arrive from a link or a tool call without passing a layers picker, and an overlay the viewer may not draw would otherwise cost a request the API refuses. The slugs are this fixture's own and describe no served manifest.",
+  "cases": [
+    {
+      "name": "a-viewer-outside-an-organization-draws-no-overlay",
+      "input": {
+        "manifest": [
+          {
+            "slug": "slope-angle"
+          },
+          {
+            "slug": "hillshade"
+          }
+        ],
+        "active": [
+          "slope-angle",
+          "contours",
+          "hillshade"
+        ],
+        "overlaysEntitled": false
+      },
+      "expect": []
+    },
+    {
+      "name": "a-member-draws-every-known-slug",
+      "input": {
+        "manifest": [
+          {
+            "slug": "slope-angle"
+          },
+          {
+            "slug": "hillshade"
+          }
+        ],
+        "active": [
+          "slope-angle",
+          "contours",
+          "hillshade"
+        ],
+        "overlaysEntitled": true
+      },
+      "expect": [
+        "slope-angle",
+        "hillshade"
+      ]
+    },
+    {
+      "name": "the-active-order-decides-and-the-manifest-order-does-not",
+      "input": {
+        "manifest": [
+          {
+            "slug": "slope-angle"
+          },
+          {
+            "slug": "hillshade"
+          }
+        ],
+        "active": [
+          "hillshade",
+          "slope-angle"
+        ],
+        "overlaysEntitled": true
+      },
+      "expect": [
+        "hillshade",
+        "slope-angle"
+      ]
+    },
+    {
+      "name": "no-active-enrichment-draws-nothing",
+      "input": {
+        "manifest": [
+          {
+            "slug": "slope-angle"
+          },
+          {
+            "slug": "hillshade"
+          }
+        ],
+        "active": [],
+        "overlaysEntitled": true
+      },
+      "expect": []
+    },
+    {
+      "name": "a-slug-active-twice-is-drawn-once-where-it-first-stands",
+      "input": {
+        "manifest": [
+          {
+            "slug": "slope-angle"
+          },
+          {
+            "slug": "hillshade"
+          }
+        ],
+        "active": [
+          "hillshade",
+          "slope-angle",
+          "hillshade",
+          "slope-angle"
+        ],
+        "overlaysEntitled": true
+      },
+      "expect": [
+        "hillshade",
+        "slope-angle"
+      ]
+    },
+    {
+      "name": "a-viewer-outside-an-organization-draws-nothing-of-a-slug-active-twice",
+      "input": {
+        "manifest": [
+          {
+            "slug": "slope-angle"
+          },
+          {
+            "slug": "hillshade"
+          }
+        ],
+        "active": [
+          "slope-angle",
+          "hillshade",
+          "slope-angle"
+        ],
+        "overlaysEntitled": false
+      },
+      "expect": []
+    }
+  ]
+}

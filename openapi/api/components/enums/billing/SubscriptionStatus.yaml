@@ -1,0 +1,50 @@
+description: |-
+  Lifecycle state of a subscription. It is the value the organization's `data`
+  capability follows, where the organization holds the Data API by its
+  subscription. `canceled`, `unpaid`, `incomplete-expired` and `paused` suspend what
+  the subscription grants, as does a subscription that reads `active` with its
+  `paused` flag set, and a request that needed one of those capabilities
+  answers `402` rather than failing silently. `active`, `trialing` and
+  `incomplete` keep what it grants in force, and so does `past-due` once the
+  subscription has paid an invoice. `past-due` is the window, at most 7 days,
+  in which a failed renewal is retried before the subscription is canceled. A
+  subscription that has never paid an invoice keeps nothing from its first
+  failed payment. No operation in this contract opens a subscription that
+  reads `trialing`, `incomplete` or `incomplete-expired`: the Data API
+  subscription is opened by the organization's first card and reads `active`
+  from that moment, or is not opened at all when that card is refused, or
+  when the customer, or that card, still owes an invoice, which is the `402`
+  and opens nothing, so those three are read only on a subscription Mountaya
+  arranged separately. A status
+  outside these eight, which the payment provider may add, is published in the
+  same kebab-case and suspends what the subscription grants; treat it as
+  unrecognized rather than as an error.
+type: string
+enum:
+- active
+- trialing
+- past-due
+- canceled
+- unpaid
+- incomplete
+- incomplete-expired
+- paused
+x-enum-varnames:
+- SubscriptionStatusActive
+- SubscriptionStatusTrialing
+- SubscriptionStatusPastDue
+- SubscriptionStatusCanceled
+- SubscriptionStatusUnpaid
+- SubscriptionStatusIncomplete
+- SubscriptionStatusIncompleteExpired
+- SubscriptionStatusPaused
+x-enum-descriptions:
+- In force. The Data API subscription opens in this status. It is metered from the first whole day, in UTC, after it opens, so the day it opens is not billed, and each billing period, which runs from the day of the month it opened to the same day of the next, is invoiced at that period's end.
+- On a trial, and in force for as long as it runs. No operation in this contract opens one, so it is read only on a subscription agreed separately.
+- A payment failed and the retry window, at most 7 days before cancellation, is still open.
+- Canceled.
+- An invoice is still unpaid after every retry.
+- The first payment has not succeeded.
+- The first payment was not completed in time and the subscription expired.
+- Paused, and billing nothing for as long as it stays so.
+example: active

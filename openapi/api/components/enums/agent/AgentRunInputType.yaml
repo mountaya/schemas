@@ -1,0 +1,22 @@
+description: |-
+  Discriminator for the kind of input signal sent into a running agent run.
+type: string
+enum:
+- user-message
+- tool-result
+- confirm
+- close
+- manifest-update
+x-enum-varnames:
+- AgentRunInputTypeUserMessage
+- AgentRunInputTypeToolResult
+- AgentRunInputTypeConfirm
+- AgentRunInputTypeClose
+- AgentRunInputTypeManifestUpdate
+x-enum-descriptions:
+- A follow-up user message delivered into the conversation.
+- The outcome of a browser-executed client tool, correlated by tool call id.
+- An approval or rejection of a destructive server tool gated behind a confirmation.
+- A request that the run finish.
+- A replacement of the run's contextual client-tool manifest.
+example: user-message

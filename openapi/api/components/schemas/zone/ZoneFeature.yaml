@@ -1,0 +1,61 @@
+description: |-
+  A zone's area, as a GeoJSON Feature (RFC 7946) whose geometry is a single
+  Polygon. Every zone mode stores one: a circle, a sector or a sensor footprint
+  is the polygon that traces it. A feature carrying any other geometry, a `null`
+  geometry included, is refused with a `400` naming `geojson.geometry`.
+type: object
+additionalProperties: false
+required:
+- type
+- geometry
+- properties
+properties:
+  type:
+    description: |-
+      Discriminator for the GeoJSON object type. Always `Feature`.
+    type: string
+    enum: [Feature]
+  id:
+    description: |-
+      The zone's id. On a read it is always present and equals the zone's own
+      `id`. On a create it is optional: a UUID sent here becomes the zone's id,
+      and the server mints one when it is omitted. A UUID another zone already
+      has is a `409`. On an update it is ignored.
+    type: string
+    format: uuid
+  geometry:
+    description: |-
+      The zone's area. Positions are `[longitude, latitude]`; an optional third
+      value is accepted and not kept, because a zone is a region on the ground.
+
+      Latitude runs from -90 to 90. Longitude runs from -360 to 360, a turn
+      wider than a point's, so that a ring crossing the antimeridian stays one
+      ring: its longitudes are counted on past 180, or below -180, and no two
+      neighbours stand on opposite edges of the map. `[179.5, -17]` followed by
+      `[180.4, -17]` is nine tenths of a degree of ring. Written `[179.5, -17]`
+      then `[-179.6, -17]`, the same two places are joined the other way round
+      the world. The area is stored and returned with the longitudes it was
+      written with.
+    allOf:
+    - $ref: ../common/geojson/GeoJSONPolygon.yaml
+  properties:
+    description: |-
+      Free-form properties. They are accepted and not kept, since a zone's own
+      fields carry what it says about itself, so a read returns an empty object.
+      At most 64 fields and 16 KiB as sent.
+    type: object
+    maxProperties: 64
+    x-max-bytes: 16384
+    additionalProperties: true
+example:
+  type: Feature
+  id: c40f8a25-7e63-4d19-b8a0-9f2e5c31d764
+  properties: {}
+  geometry:
+    type: Polygon
+    coordinates:
+    - - [6.7845, 45.8612]
+      - [6.7961, 45.8612]
+      - [6.7961, 45.8698]
+      - [6.7845, 45.8698]
+      - [6.7845, 45.8612]

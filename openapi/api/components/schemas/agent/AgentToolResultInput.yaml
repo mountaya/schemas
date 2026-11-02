@@ -1,0 +1,66 @@
+description: |-
+  Input signal returning a browser-executed client tool's outcome to the run.
+  The tool call id correlates it with the model's original tool call.
+type: object
+additionalProperties: false
+required:
+- type
+- tool_call_id
+- ok
+properties:
+  type:
+    description: |-
+      Always `tool-result` on this input, and what the server routes the request
+      body on. The enum carries every input an open run accepts.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunInputType.yaml
+  tool_call_id:
+    description: |-
+      The provider's tool-call id this result answers, as the `tool-call`
+      event carried it.
+    type: string
+    minLength: 1
+    maxLength: 128
+    pattern: ^[A-Za-z0-9_.:-]+$
+  ok:
+    description: |-
+      Whether the client tool succeeded.
+    type: boolean
+  result:
+    description: |-
+      The client tool's structured result payload when ok is true, at most 64
+      top-level fields and 64 KiB as sent.
+    type: object
+    maxProperties: 64
+    x-max-bytes: 65536
+    additionalProperties: true
+  error:
+    description: |-
+      The client tool's failure message when ok is false, at most 2000
+      characters.
+    type: string
+    maxLength: 2000
+  recovery:
+    description: |-
+      What the model should do about this specific failure of this specific
+      tool, taken from the tool's playbook entry. It rides the failing result
+      rather than the system prompt so it costs nothing for the failure codes
+      that never fire, and arrives at the one moment it is actionable. Absent
+      when the playbook has no entry for the tool and code pair. At most 2000
+      characters.
+    type: string
+    maxLength: 2000
+  code:
+    description: |-
+      Machine-readable failure code the browser bus emits alongside error when
+      ok is false. The run copies it onto the tool result so the model can
+      branch on the kind of failure without parsing the human-readable message.
+      Omitted on success.
+    allOf:
+    - $ref: ../../enums/agent/AgentToolErrorCode.yaml
+example:
+  type: tool-result
+  tool_call_id: call_7f2a9c
+  ok: true
+  result:
+    segment_id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

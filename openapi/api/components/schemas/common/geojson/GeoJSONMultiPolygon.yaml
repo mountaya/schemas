@@ -1,0 +1,58 @@
+description: |-
+  GeoJSON MultiPolygon geometry (RFC 7946). `coordinates` is a list of Polygon
+  coordinate arrays.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description: |-
+      Discriminator for the geometry type. Always `MultiPolygon` for this
+      schema.
+    type: string
+    enum: [MultiPolygon]
+  coordinates:
+    description: |-
+      One coordinate array per polygon, each holding that polygon's rings with
+      the exterior ring first. Each polygon carries at least one ring, and each
+      ring is CLOSED: at least four positions, the last repeating the first.
+      That closure is the part JSON Schema cannot state, so it is stated here.
+      No position carries fewer than two values or more than three. RFC 7946
+      permits an empty collection of polygons, so no `minItems` is declared on
+      the outer array and a client must handle one.
+    type: array
+    # Spelled out rather than $ref'd into GeoJSONPolygon's own `coordinates`.
+    # A ref to a sub-path the bundler cannot name makes it invent one
+    # ("coordinates-3"), and invented names become types in a published SDK.
+    items:
+      type: array
+      items:
+        type: array
+        items:
+          type: array
+          minItems: 2
+          items:
+            type: number
+            format: double
+required:
+- type
+- coordinates
+# A position is two numbers or three, and why neither that ceiling nor the angle
+# ranges are declared as bounds is set out once, on GeoJSONPoint.yaml.
+#
+# The floor of one ring per polygon and of four positions per ring are stated in
+# the description too, rather than as a `minItems` on either enclosing array,
+# and that is the same rule further out: a bound on an array whose items are
+# THEMSELVES arrays wraps the element type one level too deep, so a polygon
+# generates as a tuple of lists of rings rather than as a list of rings. Only
+# the innermost array here can carry a bound.
+example:
+  type: MultiPolygon
+  coordinates:
+  - - - [6.8694, 45.9237]
+      - [6.8752, 45.9281]
+      - [6.8810, 45.9202]
+      - [6.8694, 45.9237]
+  - - - [6.9012, 45.9401]
+      - [6.9077, 45.9448]
+      - [6.9130, 45.9372]
+      - [6.9012, 45.9401]

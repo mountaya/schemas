@@ -1,0 +1,126 @@
+{
+  "capability": "transport.base-urls",
+  "description": "The origin a request on each public surface goes to. A client built with no override takes each surface's default. `overrides` are the origins a client is built with, by surface, left out where it is built with none: an override moves its own surface and leaves every other on its default. Each case expects the origin a request on its `surface` goes to: the override where `overrides` names that surface, and the surface's default otherwise. A client built with several overrides sends each surface to its own override and to no other's, which the cases that ask about an overridden surface hold one surface at a time.",
+  "cases": [
+    {
+      "name": "data",
+      "input": {
+        "surface": "data"
+      },
+      "expect": "https://data.mountaya.com"
+    },
+    {
+      "name": "rest",
+      "input": {
+        "surface": "rest"
+      },
+      "expect": "https://api.mountaya.com"
+    },
+    {
+      "name": "tiles",
+      "input": {
+        "surface": "tiles"
+      },
+      "expect": "https://tiles.mountaya.com"
+    },
+    {
+      "name": "one-override-leaves-the-others",
+      "input": {
+        "surface": "data",
+        "overrides": {
+          "rest": "https://api.example.test"
+        }
+      },
+      "expect": "https://data.mountaya.com"
+    },
+    {
+      "name": "two-overrides-leave-the-third",
+      "input": {
+        "surface": "tiles",
+        "overrides": {
+          "data": "https://data.example.test",
+          "rest": "https://api.example.test"
+        }
+      },
+      "expect": "https://tiles.mountaya.com"
+    },
+    {
+      "name": "an-override-moves-its-own-surface",
+      "input": {
+        "surface": "rest",
+        "overrides": {
+          "rest": "https://api.example.test"
+        }
+      },
+      "expect": "https://api.example.test"
+    },
+    {
+      "name": "two-overrides-move-the-first-to-its-own-origin",
+      "input": {
+        "surface": "data",
+        "overrides": {
+          "data": "https://data.example.test",
+          "rest": "https://api.example.test"
+        }
+      },
+      "expect": "https://data.example.test"
+    },
+    {
+      "name": "two-overrides-move-the-second-to-its-own-origin",
+      "input": {
+        "surface": "rest",
+        "overrides": {
+          "data": "https://data.example.test",
+          "rest": "https://api.example.test"
+        }
+      },
+      "expect": "https://api.example.test"
+    },
+    {
+      "name": "an-override-moves-the-tile-surface",
+      "input": {
+        "surface": "tiles",
+        "overrides": {
+          "tiles": "https://tiles.example.test"
+        }
+      },
+      "expect": "https://tiles.example.test"
+    },
+    {
+      "name": "three-overrides-move-data-to-its-own-origin",
+      "input": {
+        "surface": "data",
+        "overrides": {
+          "data": "https://data.example.test",
+          "rest": "https://api.example.test",
+          "tiles": "https://tiles.example.test"
+        }
+      },
+      "expect": "https://data.example.test"
+    },
+    {
+      "name": "three-overrides-move-rest-to-its-own-origin",
+      "input": {
+        "surface": "rest",
+        "overrides": {
+          "data": "https://data.example.test",
+          "rest": "https://api.example.test",
+          "tiles": "https://tiles.example.test"
+        }
+      },
+      "expect": "https://api.example.test"
+    },
+    {
+      "name": "three-overrides-move-tiles-to-its-own-origin",
+      "input": {
+        "surface": "tiles",
+        "overrides": {
+          "data": "https://data.example.test",
+          "rest": "https://api.example.test",
+          "tiles": "https://tiles.example.test"
+        }
+      },
+      "expect": "https://tiles.example.test"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# On the answers of every write, added at bundle time by
+# scripts/redocly/declare-common-headers.cjs to each operation that declares
+# `Idempotency-Key`.
+description: |-
+  `true` when this answer is the stored answer to an earlier request carrying
+  the same `Idempotency-Key`, replayed rather than run again. Absent on an
+  answer that ran.
+required: false
+schema:
+  $ref: ../enums/common/IdempotentReplayed.yaml
+example: 'true'

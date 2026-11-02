@@ -1,0 +1,168 @@
+# One description, `$ref`d from both surfaces rather than copied into each. A
+# share token reaches the JSON detail on the Map Studio API and the tiles that
+# draw it on the Tile API, so a per-surface copy can only ever describe half of
+# what one credential does, and the half it omits is the half that surprises a
+# reader.
+type: apiKey
+name: X-Share-Token
+in: header
+description: |-
+  A `share_` link credential, minted for one itinerary or one collection. It is
+  `share_` followed by 32 lowercase hexadecimal characters, 38 in all. It is
+  declared so a generated client can send one; without it the token would be
+  describable in prose only and unreachable from an SDK. Reading, minting,
+  rotating and removing a link are operations of the Map Studio API, each
+  taking a publishable key with the `studio-embedded` scope and a session token
+  naming a member with a write role; this scheme is the other half of the pair,
+  the credential a visitor arrives holding.
+
+  It is RESOURCE-scoped rather than account-scoped, and it replaces the API key
+  rather than accompanying it. An itinerary token reaches exactly the itinerary
+  it was minted for; a collection token reaches that collection plus the
+  itineraries and zones it contains, and nothing else in either case. An
+  itinerary and a zone are served their PUBLISHED snapshot, never the draft,
+  so a link shows what its owner chose to publish and not what they are
+  editing; a collection has no published snapshot and is served as it stands.
+  A request that carries a publishable key as well is read under the key, and
+  the token is ignored.
+
+  The scope is by resource identity, so it decides which OPERATIONS answer and
+  not only which resources they return. The test is direction. An operation
+  that reads the shared resource, or what that resource CONTAINS, is reachable;
+  one that reads OUTWARDS, to a resource the shared one merely belongs to, is
+  not, whatever its method. Read inwards, the grant on Map Studio is these
+  operations: `getItinerary`, `getZone` and `getCollection` read the resource
+  itself, `getItineraryExport` hands the itinerary over as a file,
+  `getItineraryPace` re-times that same itinerary at a pace the visitor names,
+  and `getCollectionItineraries` and `getCollectionZones` enumerate what a
+  shared collection holds, which a collection token names as surely as it names
+  the collection. Read outwards, `getCollections` is out, even filtered to the
+  shared itinerary or zone: a collection the shared resource belongs to is a
+  different resource, and the grant does not reach it. `getItineraryEvents` and
+  `getZoneEvents` are out for a second reason, on top of that one: they carry a
+  live collaboration session, and a share visitor is reading a published
+  snapshot rather than joining one.
+
+  `getOrganization` is in the grant as well, and it is the one exception to
+  the direction rule above. An organization is exactly the kind of resource
+  the rule keeps a token out of: the shared itinerary belongs to it, so reading
+  it is reading outwards. It is in the grant anyway, for a reason that is about
+  rendering rather than about content. A share view is an embed. It paints the
+  same layers an embed paints and needs the same things to do it: the
+  organization's name, its theme, its unit defaults and the safety rules a host
+  page is checked against. A link that could show a route but not the branding
+  around it would be a blank frame with a line in it.
+
+  `getLayers` and `getActivities` are in the grant too. They read no resource
+  at all: they are the catalogs every map is drawn and labelled from, the same
+  for every organization, and a share view reads them as an embed does, to
+  paint the terrain and the overlays under the route and to name what each
+  segment is.
+
+  What a share visitor gets back is the organization as an embed reads it, the same shape a publishable key
+  alone is served, so the exception reveals nothing about the account behind the link beyond what it takes to
+  draw it.
+
+  `getItineraryExport` is the entry worth stating on its own, because handing a
+  visitor the whole published route as a file is a different thing from letting
+  them read it. It returns the same published snapshot the detail read returns,
+  in a format a device can swallow, so a link that can show a route can also
+  hand it over. A collection token reaches the export of each itinerary inside
+  that collection, by the rule above.
+
+  `getItineraryPace` is in the grant for the same reason and answers about the
+  same published snapshot: it computes a duration from geometry the link already
+  shows, reveals nothing the detail read does not, and writes nothing. It is
+  what lets a share view re-time a route at the pace a visitor picks.
+
+  It reaches both halves of a shared resource: the JSON detail on the Map Studio
+  API, and the vector tiles that draw it on the Tile API. A token that reached
+  only the detail would leave the map blank, since a share view paints the same
+  layers an embed does. An itinerary link draws through `getItineraryTile`, a
+  collection link through `getCollectionTile`, which carries the itineraries AND
+  the zones inside that collection. Each pairs with its specification,
+  `getItinerarySpecification` and `getCollectionSpecification`, because a
+  renderer reads the specification before it asks for a tile. There is no
+  per-zone tile route to reach: a shared zone is drawn by the collection tile
+  that shares it.
+
+  The GLOBAL overlay operations, `getOverlayTile` and `getOverlaySpecification`,
+  take the token too, and answer it as they answer the organization's embed: a
+  share link is the organization's, so whoever follows it is served the
+  overlays the organization's overlay allowlist admits and refused every other
+  with a `403`. The overlay time control applies as well: a tile of an overlay
+  that varies with time, asked for an instant more than 15 minutes from the
+  current one, is a `403` unless the organization allows it. Their optional
+  `organization_id` may name only the organization that owns the link, any
+  other being a `403`, and changes nothing but being echoed. The Tile API's
+  layer catalog, `getTileLayers`, takes the token on the same terms and lists
+  only those admitted overlays, so a share view that builds its overlay picker
+  from it offers no overlay its tiles would refuse.
+
+  The base map takes the token as well, so a share view draws its terrain
+  through the Tile API like everything above it: a terrain's style,
+  `getTerrainStyle`, its rendition's TileJSON document and tiles,
+  `getTerrainTileJson` and `getTerrainTile`, the tiles of the sources its
+  style draws, `getTerrainSourceTile`, its sprites and glyphs,
+  `getTerrainSprite` and `getGlyph`, and the elevation raster,
+  `getElevationTileJson` and `getElevationTile`. They read no resource of the
+  organization's, so the token reaches them whatever it was minted for, and
+  what they draw is recorded under the resource type `terrain` and never
+  counted.
+
+  The AGGREGATE tiles, `getItinerariesTile` and `getZonesTile`, stay reachable
+  but always answer EMPTY under a share token, so a link can never sweep an
+  organization; their specifications, `getItinerariesSpecification` and
+  `getZonesSpecification`, are served as they are to any caller, since they
+  describe layers rather than content. The tiles answer rather than refuse
+  because a tile is fetched by a renderer, which can draw an empty tile and can
+  do nothing with a `401`. Their Map Studio counterparts, `getItineraries` and
+  `getZones`, are not in the grant at all.
+
+  A read in the grant's family that asks for a resource outside the grant, an
+  itinerary token sent to `getItinerary` for another itinerary for one, is a
+  `404`, exactly as if the resource did not exist, so a token cannot be used to
+  learn which identifiers exist. `getOrganization` is the one exception: asked
+  for any organization but the one that owns the shared resource, it is a
+  `403`, the same pin a publishable key is held to. An operation that takes no
+  share token at all does not read one, and answers `401` as if no credential
+  were sent.
+
+  It is READ-ONLY. Every operation in the grant is a `GET`, and a write never
+  reaches the share token: on the Map Studio API a write sent with one answers
+  `401`, as one sent with no credential does, and on the Tile API any method
+  but `GET`, `HEAD` and `OPTIONS` is a `405`. It can never read, mint, rotate
+  or remove a link: those take a publishable key with the `studio-embedded`
+  scope and a session token naming a member, and a share visitor resolves to
+  no member.
+
+  A page that sends one must be on Mountaya's own domain: a request whose
+  `Origin`, or failing that `Referer`, names any other page is a `403`,
+  whatever domains the organization allows its keys, and a request with
+  neither header is not domain-checked.
+
+  On the Tile API every tile the token draws is recorded under the `share`
+  surface as Tile API usage of the organization that owns the link; a
+  specification is not recorded. A share link is Mountaya's own page rather
+  than one of the organization's clients, so what it draws is never counted:
+  not toward the organization's per-minute limit and not toward the monthly
+  allowance its agreement may set, and a spent allowance never refuses it.
+  Its requests are held instead to 600 a minute per calling address, a
+  calling address being one client address, an IPv6 address counted by its
+  `/64` prefix, and then to 60,000 a minute per organization that owns the
+  link, across every share link of that organization, and a request over
+  either bound is a `429` carrying `Retry-After`. A share-token request is never asked for a payment method
+  and never answered `402`.
+
+  Malformed, unknown, rotated and disabled tokens are all `401` and
+  indistinguishable from one another by design, and so is the token of an
+  organization that has been canceled, and the token of a personal resource: a
+  share link belongs to an organization, and a resource owned by none has no
+  link that resolves. An itinerary or collection token is a `401` as well while
+  the organization's agreement does not include Map Publishing, so a link never
+  discloses what its owner's agreement includes.
+
+  It may also ride the `share_token` query parameter, for a link a browser
+  follows directly. Sent both ways, the `X-Share-Token` header is the one read. A
+  `share_token` that is present but does not carry the `share_` prefix is a `401`,
+  never read as absent; an empty one counts as absent, as an empty header does.

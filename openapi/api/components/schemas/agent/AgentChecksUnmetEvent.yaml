@@ -1,0 +1,28 @@
+description: |-
+  Stream event reporting that the run answered while success criteria its
+  retrieved skills promised are not backed by the workspace. It is informational
+  and never terminal: the answer stands, and the user decides what to do with
+  it.
+type: object
+required:
+- type
+- unmet
+properties:
+  type:
+    description: |-
+      Always `checks-unmet` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type an agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  unmet:
+    description: |-
+      The authored description of each criterion that did not hold, phrased for
+      the person reading the answer rather than as an internal state name.
+    type: array
+    items:
+      type: string
+example:
+  type: checks-unmet
+  unmet:
+    - The itinerary has no segments to publish.

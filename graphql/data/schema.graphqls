@@ -1,0 +1,326 @@
+"""
+Mountaya Data API: geospatial routing and analysis for outdoor activities.
+
+Compute directions between waypoints, generate route suggestions matching
+distance constraints, analyze surface and slope of existing geometry, compute
+time-distance matrices, and generate reachability isochrones.
+
+All coordinates use [longitude, latitude] (WGS 84). Distances are in meters,
+durations in seconds, elevations in meters above sea level, gradients in degrees.
+
+`speed` is the one exception: it is in km/h, on this surface and on the REST
+surfaces alike, because that is the unit a traveller states a pace in. So it does
+not compose with the other two: `distance / speed` mixes meters with km/h and is
+out by a factor of 3.6. Convert first, or read `duration`, which is already the
+answer that division is reaching for.
+
+A route's distance is the planimetric length of the geometry returned beside it:
+the great-circle sum over that geometry's [longitude, latitude] vertices, with
+elevation ignored. Measuring the geometry yourself reproduces the value, and
+routes computed different ways are directly comparable. Two distances are the
+routing engine's own figures instead: a turn-by-turn step's, which is the
+engine's length for the step rescaled onto the measured route, and a `matrix`
+cell's, which comes with no geometry to measure.
+
+Thirteen enums here also exist on the REST surfaces with the same members:
+ActivitySlug, ExportFormat, ExportVariant, Language, ManeuverType, RangeType,
+SurfaceType, TrailDifficultyType, WaypointAmenity, WaypointPropertyFormat,
+WayType, ZoneLevel and ZoneMode. Each surface spells them idiomatically,
+SCREAMING_SNAKE here and kebab-case there, and one transform maps every member
+of all thirteen: lowercase it and turn each underscore into a hyphen. So
+COMPACTED_GRAVEL is "compacted-gravel" and HIKING_AND_TRAIL is
+"hiking-and-trail" on REST.
+
+Endpoint: POST https://data.mountaya.com/graphql. There is no separate sandbox
+host; a test organization on this host is how you test.
+
+Authentication: every request carries a publishable key (pk_) and a session
+token. Send the key in the X-API-Key header and the token in the
+X-Session-Token header, or, for a request that cannot set headers, in the
+publishable_key and session_token query parameters, the same forms the Tile
+API accepts. The header wins when both are sent, and a query parameter that is
+present but does not carry its credential's prefix (pk_ for the key, sess_ for
+the token) is a 401, never read as absent; an empty one counts as absent, as an
+empty header does. A session token is minted from a SECRET key by the Map Studio
+API's postSession operation (POST https://api.mountaya.com/v1/sessions), is
+accepted only beside the publishable key it was minted for, and is valid for at
+most five minutes: read the `expires_at` postSession returns rather than
+assuming the full five. There is no refresh operation: a long-running client
+mints a fresh token from its own backend rather than holding or renewing one.
+
+Whom the token names decides what your own organization's content is served
+as. A token naming a member of the key's organization is served its
+drafts. A token naming nobody, whatever surface it was minted for, is served
+exactly what a bare publishable key is on the Map Studio API: `itinerary` and
+`exportItinerary` serve your organization's itinerary as it was last
+published, never its draft, and `search` lists only its public itineraries
+and zones, as last published, and its public collections. A token naming a
+user whose invitation is still pending, or a member removed since the token
+was minted, is served exactly what a token naming nobody is. Membership is
+checked again on every request, so a removal takes effect on the next one. A
+backend that must read drafts mints its token for a member.
+The token Mountaya's MCP server holds for its own requests is the one
+exception, and reads drafts while naming nobody.
+
+A request refused before any field runs is answered with the HTTP status its
+code names:
+- 401 UNAUTHORIZED: no publishable key, or a secret key sent in its place; an
+  unknown or revoked key, including any key of a canceled organization; a
+  session token that is malformed, expired or minted for another publishable
+  key; no session token at all.
+- 402 PAYMENT_REQUIRED: the organization does not hold the Data API, or it is
+  billed by card and has no payment method on file. The Data API is held while
+  the metered subscription the organization's first card opens is in force, or
+  by the organization's agreement with Mountaya.
+- 403 FORBIDDEN: the request's Origin, or failing that its Referer, is not
+  among the organization's allowed domains when it lists any (a request
+  carrying neither, as a server sends, is not checked); the key lacks the scope
+  the field needs.
+- 429 TOO_MANY_REQUESTS: the organization's per-minute limit for this API is
+  spent, or its monthly allowance is, or, on a surface that is never counted,
+  the bound that surface is held to; or the key was not resolved moments
+  earlier and the calling address has had too many unknown publishable keys
+  refused within the minute, 60, a key refused again within seconds counted
+  once. A key resolved moments earlier is never refused that way, and that
+  429, answered before any limit is weighed, carries no rate-limit fields.
+  Every 429 carries `Retry-After`, the
+  whole seconds until the limit lifts, rounded up so it is at least 1: the
+  seconds left in the minute for the per-minute limit, and the seconds until
+  the next month begins in UTC for a spent allowance, until which every
+  request of the organization's own clients is refused. Every key of the organization draws on the same
+  per-minute limit, 60 a minute unless the organization's agreement sets
+  another figure, and it counts HTTP requests: one request is one unit
+  however many root fields it asks, and a request carries at most four. The
+  agreement may also set a monthly allowance, which counts something else:
+  root fields answered without an error over the current calendar month in
+  UTC, the MCP server's requests included, so an operation asking two root
+  fields counts two once both are answered, and a field refused counts
+  nothing. The allowance is checked before the per-minute limit, so a request
+  it refuses is not counted against that limit; the per-minute limit counts a
+  request when it arrives, so a request it refuses counts in its window. Only
+  the organization's own clients count toward either: a request made with a
+  session token minted for `api` is recorded as `api` usage, and one made
+  through Mountaya's MCP server as `mcp`. A request made with a session token
+  minted for `studio-embedded`, an Embedded Studio's, is recorded as
+  `studio-embedded` usage, and one from Mountaya's web application, made by a
+  person signed in to it rather than with a key, as `studio-online` usage of
+  the organization the person has open; neither is counted toward either,
+  nor toward an invoice, and each is held to bounds of its own instead,
+  described under "Mountaya's own surfaces" below. Neither is the routing a
+  Map Studio write does, a routed segment, an import or a sourced zone, which
+  is recorded as `studio-embedded` usage under a key and as `studio-online`
+  usage from Mountaya's web application. A session token minted for
+  `studio-embedded` is an Embedded Studio's only while the organization holds
+  Embedded Studio: while it does not, a request made with one is
+  recorded as `api` usage and counted.
+A failure while checking a credential, as opposed to a verdict on it, is an
+opaque 500 INTERNAL_ERROR, never a 401, and so is a failure to read the
+organization's entitlements, never a 402. A request from Mountaya's web
+application whose session cannot be checked yet, because too many sessions
+sent from its address were refused within the minute, is a 503
+SERVICE_UNAVAILABLE with Retry-After, never a 401; no request made with a key
+is answered it. Every 401 carries the same message and a WWW-Authenticate
+header.
+
+Rate-limit fields: every answer the limits weighed under a key carries the IETF
+RateLimit-Policy and RateLimit headers: a 200, a 429, and a refusal made after
+the limits, steps 10 to 13 of the order below. A refusal made before them,
+for the method, the credential, the calling page, the session token, the
+product (402), the key's scope (403) or a missing payment method (402), steps
+1 to 8, carries neither, since no limit was weighed for it. RateLimit-Policy
+names each limit the request was counted against, each with its quota q and
+window w in seconds: for the organization's own clients, "minute" for the
+per-minute limit, counted in requests, and "month" for the monthly allowance
+where the agreement sets one, counted in root fields answered without an
+error; for a session token minted for studio-embedded, "member" for the bound
+of the member it names, or "address" for a token naming nobody, and
+"studio-embedded" for the bound of the organization's Embedded Studios. The
+Tile API sends the same fields with names of its own beside these, "share"
+among them, the bound every share link of one organization shares; a client
+reads a name it does not know as it reads these.
+RateLimit gives, in the same order, what is left r and the seconds until the
+window resets t. A figure that cannot be read at that moment leaves its entry
+out.
+
+Time budget: every operation is answered within 30 seconds. One still running
+then is answered 504 GATEWAY_TIMEOUT, whatever was in flight, with no data. A
+client that waits a little longer than that before it gives up, as Mountaya's
+SDKs do, never gives up on an answer that was coming. The request counts toward
+the per-minute limit as any other, and its root fields toward no allowance.
+
+Mountaya's own surfaces: a request made with a session token minted for
+studio-embedded, which every Embedded Studio runs on, the editor and its
+read-only viewer alike, is held to 300 requests a minute per member the token
+names, or per calling address for a token naming nobody, an IPv6 address
+counted by its /64 prefix, and then to 3,000 a minute per organization across
+every such token of its keys; the first bound refuses before the second
+counts. A request from Mountaya's web application is held to 300 a minute per
+person signed in to it, a bound that carries no rate-limit fields, a 429 of it
+included. Past a bound, the request is a 429 with Retry-After.
+Such a request is otherwise answered as any other: it needs the DATA scope and
+the Data API product, and the surface its session token was minted for
+decides only how it is recorded and bounded.
+
+Request identifier: every answer carries X-Request-Id, the identifier of the
+request, 32 lowercase hexadecimal characters chosen by Mountaya, a 200 and a
+refusal alike. Quote it when reporting a problem.
+
+Browsers: this API answers a CORS preflight, and advertises POST and OPTIONS,
+the only methods it takes.
+
+The scope the key must carry is declared per field by the @pkeyScope directive,
+and every field accepts either of two. A request sent straight to this API needs
+the DATA scope. A request made through Mountaya's MCP server needs MCP instead.
+Which of the two applies is decided by how the request arrives, and a caller
+cannot choose it. Holding one scope never grants the other. DATA and MCP are how
+this schema spells a key's `data` and `mcp` scopes, the same idiomatic spelling
+every shared enum uses here.
+
+Errors follow the GraphQL spec error envelope. Each entry carries:
+- "message": a human-readable string localized by the Accept-Language header. A
+  region tag falls back to its primary language, so fr-CA reads French, and a
+  language this API does not carry reads English. A refusal relayed from the
+  routing engine or the geocoder carries that service's own message, in English,
+  and so does a refusal by the GraphQL protocol itself, described below.
+- "extensions.code": an ErrorCode value, whose description says which of them
+  this API sends.
+- "extensions.path": on every VALIDATION_FAILED entry, the field path within
+  the operation's input (e.g. ["input", "waypoints", 0]), or ["input"] alone
+  when the refusal is about the input as a whole. A field keeps its own name
+  whatever it is called, so `geocode`'s `query` is ["input", "query"]. It sits UNDER extensions here,
+  which is where a GraphQL client reads per-error detail. The REST surfaces carry
+  the same fact on the entry itself, a sibling of "message", and prefix it
+  ["request", ...] instead. Only the position and the prefix are
+  surface-idiomatic; the field it names is the same one.
+- One entry per refused field within a validation stage. An input is checked in
+  stages, and a later stage runs only once the earlier ones pass: the length of a
+  list of positions and the fields beside it are checked before each position in
+  it, so a refused `speed` hides a refused waypoint until it is corrected. Correct
+  what was reported and send again. A 5xx entry is opaque by construction: a
+  generic localized message, no "extensions.path", and the spec "path" of the
+  field that failed.
+
+HTTP status: a request refused before any field runs, as listed under
+Authentication, carries the status its code names, and so do a request sent
+with any method but POST (405 METHOD_NOT_ALLOWED), a body over 32 MiB (413
+PAYLOAD_TOO_LARGE), a request asking to upgrade its connection, a body not
+sent as application/json, or one that does not decode as a JSON object (400
+BAD_REQUEST, which never echoes the body), and a request past its time budget
+(504 GATEWAY_TIMEOUT). The 405 is answered before the
+credential is read, costs no rate-limit unit, and names POST in its Allow
+header. The 413 and the 400 are answered once the credential, the product, the
+key's scope and the per-minute limit have passed, and count against that
+limit. Once fields run, their errors arrive in a 200 response beside
+whatever data resolved.
+
+A few requests are refused by the GraphQL protocol itself, before any field
+runs, with codes outside ErrorCode: GRAPHQL_PARSE_FAILED for a document that
+does not parse and GRAPHQL_VALIDATION_FAILED for one that does not validate
+against this schema, both with status 422, or 400 when the response is
+negotiated as application/graphql-response+json: when the Accept header names
+that type ahead of application/json, application/* and */*, or is present and
+names none of the four. This API supports automatic persisted queries: a
+request carrying only the hash of a document the API does not hold is answered
+PERSISTED_QUERY_NOT_FOUND with status 200, and is sent again with the document.
+A persisted-query request the API refuses for another reason, a
+`persistedQuery` extension it cannot read, one naming a protocol version other
+than 1, or a hash that does not match the document sent beside it, is answered
+BAD_REQUEST with status 200 and a message in English; sending it again
+unchanged gets the same answer. Mountaya's SDKs also recognize
+PERSISTED_QUERY_NOT_SUPPORTED, the answer of a server that declines the
+protocol, which this API never sends.
+
+Every operation is held to a complexity ceiling of 500 before any field runs. A
+field costs one plus what its selection costs, and a root field costs 100 on
+top, so an operation carries at most four root fields, aliases included, however
+small their selections, while any single query of this schema fits with its full
+selection. An operation over the ceiling is refused as a whole: `data` is null
+and the one error carries the code COMPLEXITY_LIMIT_EXCEEDED, outside ErrorCode,
+with a message in English, in a 200 response. Split a larger batch across
+requests.
+
+An enum value sent in the variables must be spelled as this schema spells it.
+One spelled in another case, such as city for CITY or en for EN, passes the
+protocol's validation, which ignores case, and is then refused as a whole:
+`data` is null and the one error carries the code GRAPHQL_VALIDATION_FAILED,
+with the value's place under its variable as its `path`, such as
+["variable", "input", "layers", 0], in a 200 response. An enum value written
+in the document itself is matched exactly by the protocol's validation, and
+refused there as any other document that does not validate is.
+
+Which refusal you get first: a request that is wrong in more than one way is
+answered for the first check it fails, and for that one alone. Fix what the
+answer names and send the request again: the next answer names the next
+problem, if there is one. The checks run in this order.
+1. 405 METHOD_NOT_ALLOWED: any method but POST, before the credential is read.
+   Send a POST.
+2. 429 TOO_MANY_REQUESTS, with Retry-After, for a key not resolved moments
+   earlier when the calling address has had too many unknown publishable keys
+   refused within the minute; then 401 UNAUTHORIZED: no publishable key, a
+   secret key sent in its place, or a key that is unknown or revoked. Send the
+   organization's publishable key.
+3. 401 UNAUTHORIZED: the key's organization has been canceled. Nothing about
+   the request clears it.
+4. 403 FORBIDDEN: the request's Origin, or failing that its Referer, names a
+   page the organization does not allow. Add the page's host to the
+   organization's allowed domains, or call from your backend, which sends
+   neither header.
+5. 401 UNAUTHORIZED: the session token is malformed, expired or minted for
+   another publishable key, or there is none. Mint a fresh one with
+   postSession.
+6. 402 PAYMENT_REQUIRED: the organization does not hold the Data API. It
+   clears when the organization's first card opens the metered subscription,
+   or when its agreement grants the product.
+7. 403 FORBIDDEN: the key does not carry the scope the field needs, DATA, or
+   MCP on a request through Mountaya's MCP server. Give the key that scope.
+8. 402 PAYMENT_REQUIRED: the organization is billed by card and has no payment
+   method on file. Save one.
+9. 429 TOO_MANY_REQUESTS, each with Retry-After: for the organization's own
+   clients, first a spent monthly allowance, then the per-minute limit; for a
+   session token minted for studio-embedded, the bound of its member, or of
+   its calling address for a token naming nobody, then its organization's.
+   Wait as long as it says.
+10. 413 PAYLOAD_TOO_LARGE: a body over 32 MiB. Send a smaller one.
+11. 400 BAD_REQUEST: a request asking to upgrade its connection, a body not
+    sent as application/json, or one that does not decode as a JSON object.
+    Send the operation as a JSON object.
+12. The GraphQL protocol, as described above: the persisted query
+    (PERSISTED_QUERY_NOT_FOUND, or BAD_REQUEST in a 200 response), then the
+    document (GRAPHQL_PARSE_FAILED, GRAPHQL_VALIDATION_FAILED), then the
+    complexity ceiling (COMPLEXITY_LIMIT_EXCEEDED), then an enum value in the
+    variables spelled in another case (GRAPHQL_VALIDATION_FAILED, in a 200
+    response).
+13. The fields: VALIDATION_FAILED, NOT_FOUND and the rest, each entry in a 200
+    response beside whatever data resolved.
+A request through Mountaya's MCP server meets the same checks, with MCP in
+place of DATA at step 7. That server calls this API from its own backend with
+a session it obtains itself, so step 4 never refuses it. Two exceptions. An
+assistant connected over OAuth is refused a key without MCP when it connects,
+with a 403, whether or not the organization holds the Data API, since
+connecting asks for no product; its tool calls then meet step 6 as every
+request does. A client sending its own publishable and secret keys, when the
+two belong to two organizations, is refused with a 403 FORBIDDEN when that
+server obtains its session, before any of these checks. Send two keys of the
+same organization.
+"""
+type Query
+
+"""
+Declares the publishable-key scopes that authorize a field. A caller needs any one
+of them, not all: which one applies is decided by how the request arrives, DATA
+when it is sent straight to this API and MCP when it comes through Mountaya's MCP
+server, so the set is a disjunction rather than a requirement list.
+
+It is documentation, not enforcement: the scope is checked before the field is
+resolved, and this directive exists so that the answer to "what does my key need
+for this field" is readable from the schema rather than only from the error a
+rejected call returns. Every published query carries it. Standard introspection
+does not report a directive applied to a field, so each query's own description
+states the same scopes in words.
+"""
+directive @pkeyScope(
+  """
+  The scopes that authorize this field. A caller needs any one of them, not all.
+  """
+  anyOf: [PkeyScope!]!
+) on FIELD_DEFINITION

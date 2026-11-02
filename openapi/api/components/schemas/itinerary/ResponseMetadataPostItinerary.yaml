@@ -1,0 +1,18 @@
+description: |-
+  Response metadata returned when creating an itinerary results in a name
+  conflict. Carries the identifier of the existing itinerary that conflicts with
+  the requested name.
+type: object
+required:
+- itinerary
+properties:
+  itinerary:
+    description: |-
+      The itinerary whose name conflicted, so a client can read it back and
+      decide what to call the new one rather than guess which one collided.
+      Present on a 409 and on nothing else.
+    allOf:
+    - $ref: ../common/ConflictMetadata.yaml
+example:
+  itinerary:
+    id: 8f14e45f-ceea-467a-9ba5-2b6d3a71c9e0

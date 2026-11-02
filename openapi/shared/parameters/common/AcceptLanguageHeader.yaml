@@ -1,0 +1,20 @@
+# One declaration of `Accept-Language`, `$ref`d by every operation on both REST
+# surfaces. It selects the language of every error `message` and of the localized
+# names a read returns, so it is a property of the request rather than of any one
+# operation, and a per-operation copy would be one more sentence per file that can
+# disagree with the others about what an unsupported language does.
+name: Accept-Language
+in: header
+required: false
+description: |-
+  The languages the caller reads, as an HTTP language preference list. It
+  selects the language of each error `message`, and of the names a read
+  localizes, from the languages Mountaya translates into; a language it does
+  not translate into, or no header at all, is answered in English. It never
+  changes a shape, an identifier or a code, so a client branches on
+  `extensions.code` whatever it asks for. An SDK sets it once for the client
+  rather than taking it on each call.
+example: fr-CH, fr;q=0.9, en;q=0.8
+schema:
+  type: string
+  maxLength: 255

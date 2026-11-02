@@ -1,0 +1,12 @@
+name: organization_id
+in: path
+required: true
+description: |-
+  Identifier of the organization the operation acts on. A publishable key
+  reaches only its own organization: any other identifier is a 403, whether or
+  not it exists, so the parameter cannot be used to probe which organization ids
+  exist.
+example: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+schema:
+  type: string
+  format: uuid

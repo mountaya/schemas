@@ -1,0 +1,13 @@
+# The name search every listing of named resources takes, in one wording.
+name: q
+in: query
+required: false
+description: |-
+  Lists only the items whose `name` contains this text, compared without
+  regard to case. 1 to 100 characters; leading and trailing whitespace is
+  ignored.
+example: blanc
+schema:
+  type: string
+  minLength: 1
+  maxLength: 100

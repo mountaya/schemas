@@ -1,0 +1,16 @@
+description: |-
+  The index of a terrain's sprite sheet, in the sprite format of the MapLibre
+  Style Specification: one entry per icon, keyed by the icon's name, giving
+  where the icon sits on the sheet `getTerrainSprite` serves beside it as a
+  PNG. A map renderer reads it on its own; a client never needs to.
+type: object
+# Open on purpose: the format is another specification's, and a member it adds
+# reaches a client unchanged.
+additionalProperties: true
+example:
+  mountain_peak:
+    x: 0
+    y: 0
+    width: 15
+    height: 15
+    pixelRatio: 1

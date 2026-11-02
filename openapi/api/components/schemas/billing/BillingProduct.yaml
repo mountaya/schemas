@@ -1,0 +1,64 @@
+description: |-
+  One entry in the billing catalog. There is one product per unit of access an
+  organization can buy, and each carries the capabilities it grants, how it is
+  quantified, and the price it is sold on. The Data API is the one
+  product sold this way. What an agreement with Mountaya grants is not in the
+  catalog.
+type: object
+required:
+- key
+- label
+- granted_capabilities
+- unit_kind
+- contact_sales_only
+- prices
+properties:
+  key:
+    description: |-
+      Stable identifier of the product. It is what a client keys on; the label
+      beside it is what a client shows.
+    type: string
+  label:
+    description: |-
+      The product's name, as it reads to a buyer. Unbounded, unlike the labels
+      a caller authors on a waypoint or an AI credential field, because a
+      caller never writes it.
+    type: string
+  granted_capabilities:
+    description: |-
+      The capabilities the organization holds once this product is bought.
+    type: array
+    items:
+      $ref: ../../enums/organization/Capability.yaml
+  unit_kind:
+    description: |-
+      How the product is counted.
+    allOf:
+    - $ref: ../../enums/billing/BillingUnitKind.yaml
+  contact_sales_only:
+    description: |-
+      Whether the product is agreed rather than bought: it is granted by the
+      organization's agreement with Mountaya, and no card opens it.
+    type: boolean
+  prices:
+    description: |-
+      The prices the product is sold on, one entry each. The Data API is sold
+      on one metered price, billed by the month. A price whose display figure
+      could not be resolved is left out rather than sent empty, so a product
+      where none resolved carries an empty list and a reader shows it without
+      an amount rather than failing the whole catalog.
+    type: array
+    items:
+      $ref: ./BillingPricing.yaml
+example:
+  key: data
+  label: Data API
+  granted_capabilities:
+  - data
+  unit_kind: per-request
+  contact_sales_only: false
+  prices:
+  - unit_amount: null
+    currency: eur
+    interval: month
+    metered: true

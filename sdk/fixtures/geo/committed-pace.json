@@ -1,0 +1,133 @@
+{
+  "capability": "geo.profile.committed-pace",
+  "description": "An itinerary's committed effective pace, in km/h, from its segments' stored `distance` (meters) and `duration` (seconds): the total distance over the total duration, which is the pace that reproduces the duration the segments state. It is weighted by duration, so it is not the mean of each segment's own pace. A segment is left out unless its distance is a finite number of zero or more and its duration a finite number above zero: one with no timing is not counted as instant, and a negative or non-finite figure never reaches the total. The expectation is null where no segment is left to derive a pace from, none at all included.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-09
+  },
+  "cases": [
+    {
+      "name": "two-segments-of-an-hour",
+      "input": {
+        "segments": [
+          {
+            "distance": 10000,
+            "duration": 3600
+          },
+          {
+            "distance": 5000,
+            "duration": 3600
+          }
+        ]
+      },
+      "expect": 7.5
+    },
+    {
+      "name": "weighted-by-duration-not-by-segment",
+      "input": {
+        "segments": [
+          {
+            "distance": 9000,
+            "duration": 3600
+          },
+          {
+            "distance": 1000,
+            "duration": 1800
+          }
+        ]
+      },
+      "expect": 6.666666666666667
+    },
+    {
+      "name": "a-segment-with-no-timing-is-left-out",
+      "input": {
+        "segments": [
+          {
+            "distance": 10000,
+            "duration": 3600
+          },
+          {
+            "distance": 5000,
+            "duration": null
+          },
+          {
+            "distance": null,
+            "duration": 1800
+          },
+          {
+            "distance": 2000,
+            "duration": 0
+          }
+        ]
+      },
+      "expect": 10
+    },
+    {
+      "name": "a-segment-with-no-usable-figure-is-left-out",
+      "input": {
+        "segments": [
+          {
+            "distance": 10000,
+            "duration": 3600
+          },
+          {
+            "distance": -5000,
+            "duration": 3600
+          },
+          {
+            "distance": {
+              "$number": "NaN"
+            },
+            "duration": 1800
+          },
+          {
+            "distance": {
+              "$number": "Infinity"
+            },
+            "duration": 1800
+          },
+          {
+            "distance": 3000,
+            "duration": {
+              "$number": "Infinity"
+            }
+          }
+        ]
+      },
+      "expect": 10
+    },
+    {
+      "name": "no-segment-with-timing",
+      "input": {
+        "segments": [
+          {
+            "distance": 1000,
+            "duration": null
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-segment-with-a-usable-figure",
+      "input": {
+        "segments": [
+          {
+            "distance": {
+              "$number": "NaN"
+            },
+            "duration": 3600
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-segment-at-all",
+      "input": {
+        "segments": []
+      },
+      "expect": null
+    }
+  ]
+}

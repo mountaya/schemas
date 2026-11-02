@@ -1,0 +1,55 @@
+description: |-
+  Legend describing how to read a layer's symbology: the localized title, the
+  measurement unit, and the ordered color steps. Used to render a map legend UI;
+  not consumed by the map style itself.
+type: object
+required:
+- locales
+properties:
+  kind:
+    description: |-
+      How the legend is laid out: `row` draws the steps below as an ordered row
+      of color swatches, and `compass` as a compass dial, for a directional
+      overlay such as aspect/slope.
+    allOf:
+    - $ref: ../../enums/layer/TileLegendKind.yaml
+  locales:
+    description: |-
+      The legend's title and step labels per language. A language absent here is
+      null rather than missing, which is the case to fall back from.
+    allOf:
+    - $ref: ../common/Locales.yaml
+  steps:
+    description: |-
+      Ordered color stops mapping a value (or bucket) to the color the layer
+      paints for it, from low to high. Drives a graduated or categorical legend.
+    type: array
+    items:
+      $ref: ./TileLegendStep.yaml
+  unit:
+    description: |-
+      The unit the step values are measured in, for the suffix a legend prints
+      beside each one. Absent when the steps are categories rather than
+      quantities.
+    allOf:
+    - $ref: ../../enums/common/UnitLegend.yaml
+example:
+  kind: row
+  unit: km/h
+  locales:
+    en:
+      name: Wind speed
+    fr:
+      name: Vitesse du vent
+    es: null
+    it: null
+    de: null
+    zh: null
+    ja: null
+  steps:
+  - step: "0"
+    color: "#8383b1"
+  - step: "12"
+    color: "#5f8f77"
+  - step: "40"
+    color: "#fbf3cf"

@@ -1,0 +1,75 @@
+description: |-
+  A customer-defined fact about a waypoint, carried as a labelled key-value
+  pair.
+
+  The shape is fixed even though the vocabulary is not: `key` identifies the
+  field across waypoints so it can be read programmatically, `label` is what a
+  reader sees, and `format` tells a renderer how to present `value` without
+  inspecting it. This is deliberately not an open JSON object: a closed shape
+  stays typed in every generated client and queryable through the Data API.
+type: object
+additionalProperties: false
+required:
+- key
+- label
+- value
+properties:
+  format:
+    description: |-
+      How `value` should be rendered. Null is equivalent to `text`, and is what
+      a client sends when it has no opinion.
+    oneOf:
+    - $ref: ../../enums/itinerary/WaypointPropertyFormat.yaml
+    - type: "null"
+  key:
+    description: |-
+      Stable machine-readable identifier for this field, as a lowercase slug.
+      Unique within a waypoint. Reuse the same key across waypoints so readers
+      can line the field up into a column.
+    type: string
+    minLength: 1
+    maxLength: 40
+    pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+  label:
+    description: |-
+      Human-readable name of this field, shown to readers. Trimmed of leading
+      and trailing whitespace, and refused with a 400 when nothing is left.
+    type: string
+    minLength: 1
+    maxLength: 60
+  value:
+    description: |-
+      The field's value, always carried as a string.
+
+      `format` says how to interpret it, and IS ENFORCED: a value declared
+      `number` must parse as a finite number written in base ten, one declared
+      `distance` or `duration` as such a number of zero or more, since no
+      length or span is negative, one declared `date` must be an RFC 3339
+      instant, and one declared `url` must be an absolute `http` or `https`
+      address. A renderer links that last one,
+      so the same scheme rule the contact URLs keep applies here. `text` accepts
+      anything within the length ceiling. An empty value passes whatever the
+      format.
+
+      A `date` carries a TIME as well as a day, like every other instant on this
+      API, and is written as a full `date-time`. A bare `YYYY-MM-DD` is accepted
+      on write too, because it is a well-formed RFC 3339 date; a renderer reads
+      one as midnight.
+
+      The two measured formats carry the same BASE UNITS every other measure on
+      this API does, so a reader formats them into the units their audience
+      prefers rather than guessing: `distance` is METERS and `duration` is
+      SECONDS. A field declared `distance` with the value `12000` is twelve
+      kilometers.
+
+      A value that does not match the format it declares is refused rather than
+      coerced: a renderer told the field is a distance and handed `soon` has no
+      honest way to draw it, and silently printing the text makes the format a
+      suggestion.
+    type: string
+    maxLength: 500
+example:
+  key: bib-check
+  label: Bib check
+  value: Mandatory, both sides
+  format: text

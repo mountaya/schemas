@@ -1,0 +1,138 @@
+{
+  "capability": "transport.data.selection",
+  "description": "How a caller's selection becomes a GraphQL document. An absent selection sends the generated full document unchanged; a present one is built from the generated field tree, so a field outside the tree is a compile error rather than a server round trip. The document's order is the tree's and never the caller's, so two selections naming the same fields in different orders send the same bytes and the same persisted-query digest.",
+  "cases": [
+    {
+      "name": "absent-selection-sends-the-generated-document",
+      "input": {
+        "fields": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true,
+            "duration": true,
+            "geometry": true
+          }
+        },
+        "select": null
+      },
+      "expect": "FULL"
+    },
+    {
+      "name": "two-scalars",
+      "input": {
+        "fields": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true,
+            "duration": true,
+            "geometry": true
+          }
+        },
+        "select": {
+          "routes": {
+            "distance": true,
+            "duration": true
+          }
+        }
+      },
+      "expect": "query Directions($input: DirectionsInput!) {\n  directions(input: $input) {\n    routes {\n      distance\n      duration\n    }\n  }\n}\n"
+    },
+    {
+      "name": "nested",
+      "input": {
+        "fields": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true,
+            "duration": true,
+            "geometry": true
+          }
+        },
+        "select": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true
+          }
+        }
+      },
+      "expect": "query Directions($input: DirectionsInput!) {\n  directions(input: $input) {\n    routes {\n      analysis {\n        elevations\n      }\n      distance\n    }\n  }\n}\n"
+    },
+    {
+      "name": "two-scalars-named-out-of-tree-order",
+      "input": {
+        "fields": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true,
+            "duration": true,
+            "geometry": true
+          }
+        },
+        "select": {
+          "routes": {
+            "duration": true,
+            "distance": true
+          }
+        }
+      },
+      "expect": "query Directions($input: DirectionsInput!) {\n  directions(input: $input) {\n    routes {\n      distance\n      duration\n    }\n  }\n}\n"
+    },
+    {
+      "name": "nested-named-out-of-tree-order",
+      "input": {
+        "fields": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true,
+            "duration": true,
+            "geometry": true
+          }
+        },
+        "select": {
+          "routes": {
+            "distance": true,
+            "analysis": {
+              "elevations": true
+            }
+          }
+        }
+      },
+      "expect": "query Directions($input: DirectionsInput!) {\n  directions(input: $input) {\n    routes {\n      analysis {\n        elevations\n      }\n      distance\n    }\n  }\n}\n"
+    },
+    {
+      "name": "field-outside-the-tree-is-refused",
+      "input": {
+        "fields": {
+          "routes": {
+            "analysis": {
+              "elevations": true
+            },
+            "distance": true,
+            "duration": true,
+            "geometry": true
+          }
+        },
+        "select": {
+          "routes": {
+            "nope": true
+          }
+        }
+      },
+      "expect": {
+        "refused": "SelectionError"
+      }
+    }
+  ]
+}

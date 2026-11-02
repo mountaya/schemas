@@ -1,0 +1,26 @@
+description: |-
+  What a write that created a part of an itinerary created, at
+  `extensions.metadata` of its `201`. The answer's `data` is the whole
+  itinerary, as every write to one answers it, so this is how a client finds
+  the part it just made without searching for it; `Location` names the same
+  part.
+type: object
+required:
+- created
+properties:
+  created:
+    description: |-
+      The part created.
+    type: object
+    required:
+    - id
+    properties:
+      id:
+        description: |-
+          Identifier of the segment, segment group or waypoint created. On a
+          split, the second of the two segments, the one the split made.
+        type: string
+        format: uuid
+example:
+  created:
+    id: 2c8e5f13-7a94-4b06-8d21-9e3f0a6c7b58

@@ -1,0 +1,16 @@
+description: |-
+  Asks the run to finish; the run ends successfully with a `done` terminal
+  event.
+type: object
+additionalProperties: false
+required:
+- type
+properties:
+  type:
+    description: |-
+      Always `close` on this input, and what the server routes the request body
+      on. The enum carries every input an open run accepts.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunInputType.yaml
+example:
+  type: close

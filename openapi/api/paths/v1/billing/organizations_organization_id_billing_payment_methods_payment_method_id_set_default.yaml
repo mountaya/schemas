@@ -1,0 +1,154 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- $ref: ../../../index.yaml#/components/parameters/PaymentMethodIdPath
+post:
+  operationId: postOrganizationBillingPaymentMethodSetDefault
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Choose which payment method an organization is charged on.
+  description: |-
+    Makes one saved payment method the one invoices and subscriptions charge,
+    and returns it. At most one is the default at a time, so this both sets
+    the new one and unsets the old.
+    - Owner or admin only (403 otherwise), and refused for an organization whose
+      billing is settled by its agreement with Mountaya (403).
+    - The method must belong to this organization: an identifier naming none of
+      its methods is a 404, whether it names another organization's method or
+      nothing at all, and the two answer alike.
+    - The organization must already have a billing account, which
+      `postOrganizationBillingProvision` opens. One that does not answers 404.
+    - Every subscription that is charged automatically and has not ended moves
+      onto this method, and the invoices such a subscription still has
+      outstanding are charged to it at once. A charge the issuer refuses does
+      not undo the choice: the answer is still 200, the method is the default,
+      and that invoice stays open.
+    - It opens no subscription. An organization with no Data API subscription
+      in force that makes a saved method its default has a default and still
+      no subscription: opening one takes a card saved through
+      `postOrganizationBillingPaymentMethod`, or
+      `postOrganizationBillingSubscription`, which opens one on the default
+      payment method.
+    - Setting the same default twice changes nothing the second time, and is
+      answered with the method as it stands.
+
+    The payment provider is asked as the call is made, so it is limited,
+    together with the six other billing writes this document's introduction
+    lists, to 30 a minute per user the token names and then to 300 a minute
+    per organization, an allowance apart from the billing reads'. Past
+    either, the answer is a `429` carrying `Retry-After`, and nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Charge a different card
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/payment-methods/pm_1QeChamonix/set-default \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Charge a different card
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/billing/payment-methods/pm_1QeChamonix/set-default`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+          },
+        },
+      );
+
+      // data is the method, is_default true. The previous default stays saved; it is
+      // simply not the one charged.
+      const { data } = await response.json();
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The method is the one that gets charged from here on: `data` is the
+        method, as `getOrganizationBillingPaymentMethods` lists it, with
+        `is_default` true. The previous default stays saved with `is_default`
+        false.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/billing/PaymentMethod.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. It is also refused for an
+        organization whose billing is settled by its agreement with Mountaya.
+        The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered for a payment method that is none of the organization's:
+        another organization's method, one already detached and an identifier
+        naming nothing answer alike, so the path cannot be used to learn which
+        methods exist. Answered as well for an organization with no billing
+        account yet: open one with `postOrganizationBillingProvision`. The path
+        names the key's own organization, so another organization is a 403
+        rather than this.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The change did not run, because another billing change for this
+        organization was still running, or it could not be established that
+        none was. The default was not changed and nothing was charged, so the
+        same request can be sent again after a short delay.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

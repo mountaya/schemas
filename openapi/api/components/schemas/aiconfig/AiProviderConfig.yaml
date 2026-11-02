@@ -1,0 +1,59 @@
+description: |-
+  The masked read view of an organization's AI provider configuration for the
+  studio co-pilot. It never contains the credential: it carries the provider,
+  the model, the base URL override if one is set, and a non-sensitive hint
+  (the last four characters of the key) so an admin can recognize which key is
+  in place. An organization with none configured reads `null` rather than this
+  object, and cannot start an agent run.
+type: object
+required:
+- base_url
+- credential_hint
+- etag
+- model
+- provider
+properties:
+  provider:
+    description: |-
+      The configured provider. It cannot be changed in place: delete the
+      configuration and create one to switch providers.
+    allOf:
+    - $ref: ../../enums/aiconfig/AiProvider.yaml
+  model:
+    description: |-
+      The configured model id, one of the provider's models in the catalog
+      `getAiProviders` returns.
+    type: string
+    minLength: 1
+    maxLength: 200
+  base_url:
+    description: |-
+      The provider API base URL override, an absolute `https` URL, or null
+      when completions go to the provider's default endpoint.
+    type:
+    - string
+    - "null"
+    format: uri
+    pattern: '^https://'
+    maxLength: 253
+  credential_hint:
+    description: |-
+      A non-sensitive fragment of the configured credential, the last four
+      characters of the provider key, shown so an admin can recognize the key
+      without revealing it.
+    type: string
+    maxLength: 4
+  etag:
+    description: |-
+      The version of the configuration, the one the `ETag` of a read of it
+      carries, opaque and compared whole. Send it as `If-Match` to make
+      `patchOrganizationAiProviderConfig` or
+      `deleteOrganizationAiProviderConfig` conditional.
+    type: string
+    maxLength: 64
+example:
+  provider: anthropic
+  model: claude-sonnet-5
+  base_url: null
+  credential_hint: IjkL
+  etag: '"d2"'

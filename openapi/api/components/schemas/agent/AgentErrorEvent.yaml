@@ -1,0 +1,39 @@
+description: |-
+  Stream event carrying a turn-level error surfaced to the caller. The message
+  is safe for display and carries no internal detail.
+
+  It is published only as the run ends: the terminal `done` follows it, with
+  the reason `rate-limited`, `looping` or `failed`. A client shows the message
+  and reads how the run ended from that `done`.
+type: object
+required:
+- type
+- message
+- code
+properties:
+  type:
+    description: |-
+      Always `error` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type an
+      agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  message:
+    description: |-
+      Display-safe description of what went wrong.
+
+      Unbounded, and not the same kind of value as the 1..4000 `message` a
+      caller sends to open a run: that one is a prompt this bounds before it
+      is paid for, this one is a fault report written by the server. Render it
+      and branch on `code`.
+    type: string
+  code:
+    description: |-
+      Machine-readable error tag the caller branches on. Always present: an
+      error with no more specific tag carries `run-failed`.
+    allOf:
+    - $ref: ../../enums/agent/AgentErrorCode.yaml
+example:
+  type: error
+  message: The routing provider did not answer in time.
+  code: provider-failed

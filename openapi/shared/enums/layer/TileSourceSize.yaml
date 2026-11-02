@@ -1,0 +1,25 @@
+description: |-
+  Edge length in pixels of one raster tile. Pass it to the `tileSize` option of
+  `map.addSource()`. Omitted for vector sources, which have no pixel size of
+  their own.
+
+  These two values are the only ones a source can carry, and the raster
+  overlay sources all carry 512, so a client may switch on them exhaustively
+  rather than treating this as an open integer. Declaring a size
+  the source does not serve offsets every zoom level rather than failing, which
+  is why the set is closed: read it off the source instead of assuming one.
+
+  The terrain sources publish 512 alone, which `TerrainTileSize` declares on its
+  own for the variant that carries nothing else.
+type: integer
+format: int32
+enum:
+- 256
+- 512
+x-enum-varnames:
+- TileSourceSize256
+- TileSourceSize512
+x-enum-descriptions:
+- A 256 by 256 pixel tile, the classic web-map size.
+- A 512 by 512 pixel tile, covering the same ground as four 256px tiles at one zoom deeper.
+example: 512

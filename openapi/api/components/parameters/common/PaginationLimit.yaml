@@ -1,0 +1,17 @@
+# One declaration of `limit`, `$ref`d by every paged listing beside `cursor`.
+name: limit
+in: query
+required: false
+description: |-
+  How many items one page holds, between 1 and 100; 50 when omitted, on every
+  listing that pages. `extensions.metadata.pagination.limit` reports the size
+  the page was served at. A page shorter than `limit` is not how the end is
+  told: the end is a `next_cursor` of `null`. The page is cut after
+  authorization, so it never widens what a caller can read.
+example: 50
+schema:
+  type: integer
+  format: int32
+  minimum: 1
+  maximum: 100
+  default: 50

@@ -1,0 +1,39 @@
+description: |-
+  Stream frame announcing that a member dropped their uncommitted draft of an
+  entity, so the other members stop previewing it. It is the broadcast of a
+  draft clear signal from the member holding that entity's soft lock, with the
+  sender's identity stamped on by the server rather than taken from what the
+  client sent.
+
+  It is live-only: it carries no stream id and is never replayed. Clearing a
+  draft says nothing about whether the edit was saved; a change frame is what
+  reports that.
+type: object
+required:
+- type
+- entity
+- user_id
+properties:
+  type:
+    description: |-
+      Always `draft.clear` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type a
+      collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  entity:
+    description: |-
+      Which entity's draft was cleared, by kind and identifier.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+  user_id:
+    description: |-
+      Identifier of the member whose draft was cleared.
+    type: string
+    format: uuid
+example:
+  type: draft.clear
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1

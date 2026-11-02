@@ -1,0 +1,9 @@
+# On every `201`, and on nothing else.
+description: |-
+  The path of what the request created, relative to this host. A part of an
+  itinerary is addressed under its itinerary, so a new segment's is
+  `/v1/itineraries/{itinerary_id}/segments/{segment_id}`.
+required: true
+schema:
+  type: string
+example: /v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245

@@ -1,0 +1,24 @@
+description: |-
+  A selected collaboration entity: its kind (segment or waypoint) and its
+  identifier. Null when the collaborator has nothing selected.
+type: object
+additionalProperties: false
+required:
+- kind
+- id
+properties:
+  kind:
+    description: |-
+      Which kind of resource `id` names. A selection reaches segments and
+      waypoints only, which is why this is narrower than the entity kind a lock
+      carries.
+    allOf:
+    - $ref: ../../enums/collab/CollabSelectionKind.yaml
+  id:
+    description: |-
+      Identifier of the selected entity.
+    type: string
+    format: uuid
+example:
+  kind: segment
+  id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

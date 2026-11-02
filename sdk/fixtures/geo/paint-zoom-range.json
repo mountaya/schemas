@@ -1,0 +1,96 @@
+{
+  "capability": "geo.layers.paint-zoom-range",
+  "description": "The zoom window a tile specification paints across: from the lowest `zoom_min` to the highest `zoom_max` of every layer of every source. A source's own zoom range says where its tiles are served and bounds nothing here, since a layer keeps painting past it on overzoomed tiles. Sources that hold no layer paint at no zoom, and the expectation is then null; otherwise it is the window as `minzoom` and `maxzoom`.",
+  "cases": [
+    {
+      "expect": {
+        "maxzoom": 22,
+        "minzoom": 8
+      },
+      "input": {
+        "sources": [
+          {
+            "layers": [
+              {
+                "zoom_max": 22,
+                "zoom_min": 8
+              }
+            ]
+          }
+        ]
+      },
+      "name": "one-layer"
+    },
+    {
+      "expect": {
+        "maxzoom": 22,
+        "minzoom": 6
+      },
+      "input": {
+        "sources": [
+          {
+            "layers": [
+              {
+                "zoom_max": 14,
+                "zoom_min": 10
+              },
+              {
+                "zoom_max": 22,
+                "zoom_min": 12
+              }
+            ]
+          },
+          {
+            "layers": [
+              {
+                "zoom_max": 16,
+                "zoom_min": 6
+              }
+            ]
+          }
+        ]
+      },
+      "name": "the-widest-window-across-every-layer-of-every-source"
+    },
+    {
+      "expect": {
+        "maxzoom": 18,
+        "minzoom": 9
+      },
+      "input": {
+        "sources": [
+          {
+            "layers": []
+          },
+          {
+            "layers": [
+              {
+                "zoom_max": 18,
+                "zoom_min": 9
+              }
+            ]
+          }
+        ]
+      },
+      "name": "a-source-holding-no-layer-bounds-nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "sources": [
+          {
+            "layers": []
+          }
+        ]
+      },
+      "name": "no-layer-paints-at-no-zoom"
+    },
+    {
+      "expect": null,
+      "input": {
+        "sources": []
+      },
+      "name": "no-source"
+    }
+  ]
+}

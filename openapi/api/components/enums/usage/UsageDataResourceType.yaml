@@ -1,0 +1,70 @@
+description: |-
+  Which Data API operation a usage figure belongs to, as the usage report
+  groups it. Each value is the Data API field it counts, spelled in kebab
+  case as every enum published here is: lowercase, with a hyphen before each
+  capital, so the field `reverseGeocode` is reported as `reverse-geocode` and
+  `terrainProfile` as `terrain-profile`.
+type: string
+enum:
+- search
+- geocode
+- reverse-geocode
+- pois
+- directions
+- suggestions
+- matrix
+- isochrones
+- analyze-geometry
+- terrain-samples
+- terrain-profile
+- terrain-grid
+- itinerary
+- export-itinerary
+- unknown
+x-enum-varnames:
+- UsageDataResourceTypeSearch
+- UsageDataResourceTypeGeocode
+- UsageDataResourceTypeReverseGeocode
+- UsageDataResourceTypePois
+- UsageDataResourceTypeDirections
+- UsageDataResourceTypeSuggestions
+- UsageDataResourceTypeMatrix
+- UsageDataResourceTypeIsochrones
+- UsageDataResourceTypeAnalyzeGeometry
+- UsageDataResourceTypeTerrainSamples
+- UsageDataResourceTypeTerrainProfile
+- UsageDataResourceTypeTerrainGrid
+- UsageDataResourceTypeItinerary
+- UsageDataResourceTypeExportItinerary
+- UsageDataResourceTypeUnknown
+x-enum-descriptions:
+- Unified search across several targets at once.
+- Forward geocoding, from a place name to coordinates.
+- Reverse geocoding, from coordinates to a place name.
+- Points of interest.
+- Directions between waypoints.
+- Route suggestions.
+- Time-distance matrix.
+- Isochrones, the polygons reachable within a budget.
+- Geometry analysis, which reads an elevation and surface profile off a line you supply.
+- Elevation read at the points you name.
+- Elevation sampled along a line, as a profile.
+- Elevation sampled over a bounding box, as a grid.
+- One itinerary read in full.
+- One itinerary rendered into a file format.
+- >-
+  Nothing was resolved. The request was refused, or failed, before any operation ran, so the
+  count records the refusal rather than what it would have served. That is a refusal in the
+  checks that run before any operation, on the products the organization holds, the key's scope,
+  a missing payment method, the rate limit or the session token every Data API request needs; a
+  body over 32 MiB, the `413`; a request asking to upgrade its connection, a body not sent as
+  `application/json` or one that does not decode as a JSON object, the `400`; and a refusal by
+  the GraphQL protocol itself, of a document that does not parse or validate, of a
+  persisted-query request answered `BAD_REQUEST`, or of an operation over the complexity
+  ceiling, the last two in a `200`. A refusal answered in a `200` is counted as a `4xx`, since
+  nothing was served. A persisted-query miss, `PERSISTED_QUERY_NOT_FOUND`, is not counted: the
+  client sends the document straight after it, and that request is the one counted. A request
+  refused earlier, for its key, for a session token that does not verify or that the
+  organization's `require_session_token` rule asks for, or for its calling page, is counted
+  nowhere.
+example: directions

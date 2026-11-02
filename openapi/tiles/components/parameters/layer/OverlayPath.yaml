@@ -1,0 +1,22 @@
+name: overlay
+in: path
+required: true
+description: |-
+  Overlay slug, such as `wind` or `snowdepth`. It is the `slug` this API's
+  `getTileLayers`, and the Map Studio API's `getLayers`, report for each
+  overlay, and it carries that field's shape
+  exactly: lowercase letters, digits and single hyphens. Which overlays a
+  publishable key or a share token may draw is set by the organization's
+  overlay allowlist safety rule, and an overlay outside it answers 403 rather
+  than 404. The allowlist starts empty on a new organization, which admits no
+  overlay, so every slug answers 403 under a key until the allowlist names
+  slugs or `*`, which Mountaya sets as the organization's agreement states.
+  From Mountaya's web application the studio scope `organization_id` names
+  decides instead, and an overlay outside it answers 403 as well. Read the
+  matching specification endpoint for the ones it serves.
+example: wind
+schema:
+  type: string
+  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+  minLength: 1
+  maxLength: 64

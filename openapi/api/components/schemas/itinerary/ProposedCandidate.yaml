@@ -1,0 +1,190 @@
+description: |-
+  One server-computed mode option for a proposed import segment: either the
+  routed (directions) reproduction or the faithful (linestring) reproduction of
+  a source sub-track. Carries the defining geometry plus every geometry-derived
+  metric, mirroring the persisted segment shape so a reviewer sees what a
+  confirmed segment would carry. The confirm step recomputes every metric
+  itself, and routes a `directions` segment again, whether or not the
+  recommendation was accepted unchanged.
+type: object
+required:
+- mode
+- geojson
+properties:
+  mode:
+    description: |-
+      How the segment's path is defined, which decides what `geojson` must
+      carry: `directions` routes between the waypoints of a MultiPoint,
+      `linestring` keeps the drawn line rather than routing it.
+    allOf:
+    - $ref: ../../enums/itinerary/SegmentMode.yaml
+  geojson:
+    description: |-
+      GeoJSON Geometry for this candidate. For directions it is the canonical
+      GeometryCollection of the routed LineString plus the waypoint MultiPoint;
+      for linestring it is the source's line, simplified to remove GPS jitter
+      and resampled for its elevation profile, and it is a GeometryCollection
+      holding that LineString and the source's own vertices as a MultiPoint
+      when the resampling added points and those vertices number fewer than
+      the line's sample budget `ItinerarySegment.geojson` states. Any other
+      line, a dense recorded track among them, is the bare resampled
+      LineString.
+    allOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+  distance:
+    description: |-
+      Candidate distance in meters. Null when not computed.
+    type:
+    - number
+    - "null"
+    format: double
+  duration:
+    description: |-
+      Candidate duration in seconds, computed from the geometry at the
+      segment's `speed` when the source's timestamps gave one, and at the
+      activity's default speed otherwise. Null when not computed.
+    type:
+    - number
+    - "null"
+    format: double
+  ascent:
+    description: |-
+      Total elevation gain along the candidate, in meters. Null when the
+      geometry has no elevation data (2D) or the metric was not computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  descent:
+    description: |-
+      Total elevation loss along the candidate, in meters. Null when the
+      geometry has no elevation data (2D) or the metric was not computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  altitude_min:
+    description: |-
+      Lowest altitude reached on the candidate, in meters above sea level. Null
+      when the geometry has no elevation data (2D) or the metric was not
+      computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  altitude_max:
+    description: |-
+      Highest altitude reached on the candidate, in meters above sea level. Null
+      when the geometry has no elevation data (2D) or the metric was not
+      computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  gradient_min:
+    description: |-
+      Steepest descending gradient on the candidate, in degrees (negative). Null
+      when the geometry has no elevation data (2D) or the metric was not
+      computed. Bounded the way `gradient_max` is, and for the same reason.
+    type:
+    - number
+    - "null"
+    format: double
+    exclusiveMinimum: -90
+    exclusiveMaximum: 90
+  gradient_max:
+    description: |-
+      Steepest ascending gradient on the candidate, in degrees (positive). Null
+      when the geometry has no elevation data (2D) or the metric was not
+      computed. Degrees rather than a percentage, so the range is open at both
+      ends of the vertical: 90 would be a cliff face and no terrain reaches it.
+    type:
+    - number
+    - "null"
+    format: double
+    exclusiveMinimum: -90
+    exclusiveMaximum: 90
+  slope_info:
+    description: |-
+      Slope angle stretches along the candidate geometry in degrees. Each entry
+      references a coordinate index range. Null when the metric was not
+      computed, which is the case for a candidate with no elevation data. Never
+      an empty array, matching how a persisted segment reports the same metric.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./SlopeInfo.yaml
+  surface_info:
+    description: |-
+      Surface type stretches along the candidate geometry. Each entry references
+      a coordinate index range. Null when the routing graph carries no surface
+      data or the metric was not computed. Never an empty array, matching how a
+      persisted segment reports the same metric.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./SurfaceInfo.yaml
+  trail_difficulty_info:
+    description: |-
+      Trail difficulty stretches along the candidate geometry, graded on the SAC
+      hiking scale for walking activities and the mountain-biking scale for
+      cycling ones. Each entry references a coordinate index range. Null when
+      the routing graph carries no trail-difficulty data or the metric was not
+      computed. Never an empty array, matching how a persisted segment reports
+      the same metric.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./TrailDifficultyInfo.yaml
+  way_type_info:
+    description: |-
+      Way type stretches along the candidate geometry. Each entry references a
+      coordinate index range. Null when the routing graph carries no way-type
+      data or the metric was not computed. Never an empty array, matching how a
+      persisted segment reports the same metric.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./WayTypeInfo.yaml
+example:
+  mode: directions
+  geojson:
+    type: GeometryCollection
+    geometries:
+    - type: LineString
+      coordinates:
+      - [6.7986, 45.8918]
+      - [6.7621, 45.8842]
+      - [6.7280, 45.8215]
+    - type: MultiPoint
+      coordinates:
+      - [6.7986, 45.8918]
+      - [6.7280, 45.8215]
+  distance: 17400
+  duration: 14760
+  ascent: 1080
+  descent: 720
+  altitude_min: 942
+  altitude_max: 1653
+  gradient_min: -18.4
+  gradient_max: 21.7
+  slope_info:
+  - from_index: 0
+    to_index: 1
+    value: 12.4
+  surface_info:
+  - from_index: 0
+    to_index: 1
+    value: compacted-gravel
+  way_type_info:
+  - from_index: 0
+    to_index: 2
+    value: path
+  trail_difficulty_info:
+  - from_index: 0
+    to_index: 2
+    value: mountain-hiking

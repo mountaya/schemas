@@ -1,0 +1,31 @@
+description: |-
+  Identifiers of the zones to add to a collection. Adding a zone that is already
+  a member is a no-op rather than a conflict.
+type: object
+additionalProperties: false
+required:
+- zone_ids
+properties:
+  zone_ids:
+    description: |-
+      The zones to file into the collection. Every one is resolved and
+      authorized before any membership is written, so the call succeeds or fails
+      as a whole. A repeated identifier is collapsed rather than refused, which
+      is the same answer as naming one that is already a member, and an empty
+      array is a successful call that changes nothing.
+
+      The bound sits far above any set a person can select in the studio, and
+      matches the itinerary twin. It exists because each identifier costs an
+      authorization lookup and a membership write, so an unbounded array is an
+      unbounded amount of work bought with one request. Over the bound is a
+      validation error, never a truncation: silently dropping identifiers would
+      report a collection the caller does not have.
+    type: array
+    maxItems: 256
+    items:
+      type: string
+      format: uuid
+example:
+  zone_ids:
+  - 5e8c3a91-7b24-4f0d-9c68-1a5e2d7b3f90
+  - 0d6f2b47-9e13-4c8a-b5f0-7a2c4e8d1b39

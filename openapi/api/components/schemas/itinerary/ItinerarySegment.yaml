@@ -1,0 +1,413 @@
+description: |-
+  A segment within an itinerary, representing a single routed or freehand path.
+  Carries its schedule, geometry, and all geometry-derived metrics. The activity
+  is shared by the whole itinerary; segments form a connected chain ordered by
+  their zero-based position.
+type: object
+required:
+- altitude_max
+- altitude_min
+- ascent
+- color
+- created_at
+- created_by
+- descent
+- description
+- distance
+- duration
+- geojson
+- gradient_max
+- gradient_min
+- group_id
+- id
+- itinerary_id
+- mode
+- name
+- position
+- revision
+- slope_info
+- speed
+- speed_info
+- start_at
+- steps
+- surface_info
+- trail_difficulty_info
+- way_type_info
+properties:
+  altitude_max:
+    description: |-
+      Highest altitude reached on the segment, in meters above sea level. Null
+      when the segment geometry has no elevation data (2D) or when the metric
+      was not computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  altitude_min:
+    description: |-
+      Lowest altitude reached on the segment, in meters above sea level. Null
+      when the segment geometry has no elevation data (2D) or when the metric
+      was not computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  ascent:
+    description: |-
+      Total elevation gain along the segment, in meters. Null when the segment
+      geometry has no elevation data (2D) or when the metric was not computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  color:
+    description: |-
+      Hex color code for rendering this segment on the map. Always the six-digit
+      lowercase form, whichever form was written. Null when using the default
+      activity color.
+    type:
+    - string
+    - "null"
+    pattern: '^#[0-9a-f]{6}$'
+  created_at:
+    description: |-
+      Timestamp of the segment's creation.
+    type: string
+    format: date-time
+  created_by:
+    description: |-
+      The user who created the segment. It is the author rather than the last
+      editor, and it does not move when another member edits the segment.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  descent:
+    description: |-
+      Total elevation loss along the segment, in meters. Null when the segment
+      geometry has no elevation data (2D) or when the metric was not computed.
+    type:
+    - integer
+    - "null"
+    format: int32
+  description:
+    description: |-
+      Free-text description of the segment. Null when it has none.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  distance:
+    description: |-
+      Total distance of the segment in meters, measured as the planimetric
+      great-circle length of the geojson geometry. Elevation is ignored, and
+      routed and freehand segments are measured identically, so summing the
+      geometry's vertices independently reproduces this value. Null when not
+      computed.
+    type:
+    - number
+    - "null"
+    format: double
+  duration:
+    description: |-
+      Estimated travel duration of the segment in seconds, computed from the
+      geometry and speed. Null when not computed.
+    type:
+    - number
+    - "null"
+    format: double
+  geojson:
+    description: |-
+      GeoJSON Geometry object representing the segment path. A `directions`
+      segment is a GeometryCollection holding the routed LineString and a
+      MultiPoint of the waypoints it was routed through. A `linestring` segment
+      is the bare LineString as kept, simplified and resampled, unless
+      resampling added positions between the vertices drawn and those vertices
+      number fewer than the line's sample budget: one position per 50 m of its
+      `distance`, plus two, never fewer than 400 and never more than 4,000.
+      Then it is a GeometryCollection holding that LineString and a MultiPoint
+      of the vertices drawn. A dense recorded track, drawn with as many
+      vertices as its budget or more, is therefore the bare resampled
+      LineString even where resampling filled a gap in it: a bare LineString
+      does not say the line was never resampled. A geometry is never sent as a
+      collection of one member.
+      Every shape read here is one the segment writes accept, and each write
+      reads it the way its `geojson` describes. A `directions` segment's
+      routed LineString is stored at the full length the route was computed
+      at, whatever its number of positions: a write reads and counts only the
+      MultiPoint beside it, so the 10,000 positions a write takes never
+      refuse a routed segment sent back as read. The indexes in `slope_info`,
+      `speed_info`, `surface_info`, `trail_difficulty_info` and
+      `way_type_info` count positions of the LineString. Null when the segment
+      has no geometry yet.
+    oneOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+    - type: "null"
+  gradient_max:
+    description: |-
+      Steepest ascending gradient on the segment, in degrees (positive). Null
+      when the segment geometry has no elevation data (2D) or when the metric
+      was not computed. Degrees rather than a percentage, so the range is open
+      at both ends of the vertical: 90 would be a cliff face and no terrain
+      reaches it.
+    type:
+    - number
+    - "null"
+    format: double
+    exclusiveMinimum: -90
+    exclusiveMaximum: 90
+  gradient_min:
+    description: |-
+      Steepest descending gradient on the segment, in degrees (negative). Null
+      when the segment geometry has no elevation data (2D) or when the metric
+      was not computed. Bounded the way `gradient_max` is, and for the same
+      reason.
+    type:
+    - number
+    - "null"
+    format: double
+    exclusiveMinimum: -90
+    exclusiveMaximum: 90
+  group_id:
+    description: |-
+      Identifier of the segment group this segment belongs to, or null when it
+      belongs to none. A group is presentation only: it overrides the name,
+      color, and speed shown for a contiguous run of segments on the elevation
+      profile, and never changes the segments themselves. Resolve it against the
+      itinerary's groups array.
+    type:
+    - string
+    - "null"
+    format: uuid
+  id:
+    description: |-
+      Unique identifier of the segment.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the parent itinerary.
+    type: string
+    format: uuid
+  mode:
+    description: |-
+      How the segment's path is defined, which decides what `geojson` must
+      carry: `directions` routes between the waypoints of a MultiPoint,
+      `linestring` keeps the drawn line rather than routing it.
+    allOf:
+    - $ref: ../../enums/itinerary/SegmentMode.yaml
+  name:
+    description: |-
+      Display name of the segment.
+    type: string
+    minLength: 2
+    maxLength: 30
+  position:
+    description: |-
+      Zero-based position of the segment within its parent itinerary's chain.
+      Always server-assigned and never accepted as an input: creating,
+      inserting, merging, splitting, or deleting a segment renumbers the whole
+      chain so positions stay consecutive from zero.
+    # Declared, not only described. `readOnly` is what tells a generator to
+    # return this field and leave it off the request type, so the "never
+    # accepted as an input" above becomes a fact about the generated client
+    # rather than a sentence a reader has to notice. It is the mirror of the
+    # `writeOnly` on AiProviderConfigParams.credential, and the argument is the
+    # same one.
+    readOnly: true
+    type: integer
+    format: int32
+    minimum: 0
+  revision:
+    description: |-
+      Revision number of the segment, incremented on each change written to it.
+      Dissolving a group writes none: when a group is deleted, or dissolved
+      because a merge or a delete left it with one member, each former member's
+      `group_id` becomes null while its `revision` stays. A consumer holding an
+      older copy compares it with the `revision` a change frame carries; no
+      request takes it.
+    type: integer
+    format: int32
+  slope_info:
+    description: |-
+      Slope angle segments along the segment geometry in degrees. Each entry
+      references a coordinate index range. Positive values indicate uphill,
+      negative values indicate downhill. Null when the metric was never
+      computed, which is the case for a segment with no geometry or no elevation
+      data. Never an empty array.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./SlopeInfo.yaml
+  speed:
+    description: |-
+      Travel speed in km/h ASKED FOR on level ground: the flat pace the
+      travel-time model starts from, not the speed actually travelled anywhere
+      on the segment. Stored rounded to two decimal places, and at most
+      999.99. Null when using the activity's default. See speed_info for the
+      speed the model resolved along the line.
+    type:
+    - number
+    - "null"
+    format: double
+    exclusiveMinimum: 0
+    maximum: 999.99
+  speed_info:
+    description: |-
+      Resolved travel speed in km/h along the segment geometry. Each entry
+      references a coordinate index range. This is the per-stretch speed the
+      duration was integrated over, so summing each stretch's length divided by
+      its value reproduces duration exactly: it is what the segment actually
+      travels at there, where speed is only the flat pace it started from. The
+      model slows a climb, speeds a descent, and charges for a coarse surface or
+      a technical trail. Null when the metric was never computed, which is the
+      case for a segment with no geometry or no elevation data. Never an empty
+      array; `ItineraryPaceSegment.speed_info` is the other way round, and says
+      why.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./SpeedInfo.yaml
+  start_at:
+    description: |-
+      Planned start date and time for this segment. Null when not set.
+    type:
+    - string
+    - "null"
+    format: date-time
+  steps:
+    description: |-
+      Turn-by-turn direction steps along the segment geometry, in travel order.
+      Carried only by directions-mode segments; null for a linestring segment,
+      which has no routed maneuvers. Also null on a directions segment whose
+      geometry was never routed. Never an empty array.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./ItineraryDirectionsStep.yaml
+  surface_info:
+    description: |-
+      Surface type analysis segments along the segment geometry. Each entry
+      references a coordinate index range. Null when the metric was never
+      computed, and also null for a reader not entitled to the terrain analysis:
+      a request made with a share token, and one made with a publishable key of
+      an organization whose safety rules disable profile analysis. Never an
+      empty array.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./SurfaceInfo.yaml
+  trail_difficulty_info:
+    description: |-
+      Trail difficulty analysis segments along the segment geometry, graded on
+      the SAC hiking scale for walking activities and the mountain-biking scale
+      for cycling ones. Each entry references a coordinate index range. Null
+      when the routing graph carries no trail-difficulty data or the metric was
+      never computed, and also null for a reader not entitled to the terrain
+      analysis: a request made with a share token, and one made with a
+      publishable key of an organization whose safety rules disable profile
+      analysis. Never an empty array.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./TrailDifficultyInfo.yaml
+  way_type_info:
+    description: |-
+      Way type analysis segments along the segment geometry. Each entry
+      references a coordinate index range. Null when the metric was never
+      computed, and also null for a reader not entitled to the terrain analysis:
+      a request made with a share token, and one made with a publishable key of
+      an organization whose safety rules disable profile analysis. Never an
+      empty array.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./WayTypeInfo.yaml
+example:
+  id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+  group_id: 5c6e2a71-3f84-4b9d-90e5-8a1c7b4f6d23
+  name: "Day 1: Col de Voza"
+  description: From Les Houches over the Col de Voza, down the Bon Nant valley.
+  mode: directions
+  position: 0
+  color: '#2f80ed'
+  speed: 4.5
+  start_at: '2026-07-04T07:30:00Z'
+  distance: 17400
+  duration: 14760
+  ascent: 1080
+  descent: 720
+  altitude_min: 942
+  altitude_max: 1653
+  gradient_min: -18.4
+  gradient_max: 21.7
+  geojson:
+    type: GeometryCollection
+    geometries:
+    - type: LineString
+      coordinates:
+      - - 6.7986
+        - 45.8918
+      - - 6.7621
+        - 45.8842
+      - - 6.728
+        - 45.8215
+    - type: MultiPoint
+      coordinates:
+      - - 6.7986
+        - 45.8918
+      - - 6.728
+        - 45.8215
+  slope_info:
+  - from_index: 0
+    to_index: 1
+    value: 12.4
+  - from_index: 1
+    to_index: 2
+    value: -8.1
+  speed_info:
+  - from_index: 0
+    to_index: 1
+    value: 2.9
+  - from_index: 1
+    to_index: 2
+    value: 5.6
+  surface_info:
+  - from_index: 0
+    to_index: 1
+    value: compacted-gravel
+  - from_index: 1
+    to_index: 2
+    value: dirt
+  way_type_info:
+  - from_index: 0
+    to_index: 2
+    value: path
+  trail_difficulty_info:
+  - from_index: 0
+    to_index: 2
+    value: mountain-hiking
+  steps:
+  - from_index: 0
+    to_index: 1
+    type: depart
+    name: Route des Chavants
+    distance: 8400
+    duration: 7200
+    exit_number: null
+  - from_index: 1
+    to_index: 2
+    type: goal
+    name: '-'
+    distance: 9000
+    duration: 7560
+    exit_number: null
+  revision: 7
+  created_by:
+    id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+  created_at: '2026-05-12T09:14:00Z'

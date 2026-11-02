@@ -1,0 +1,18 @@
+description: |-
+  How a subscription is paid for. It is what tells a reader whether adding a
+  card changes anything: a subscription collected by invoice is settled outside
+  the card on file, and one charged automatically is not. The Data API
+  subscription, the one an operation in this contract opens, is charged
+  automatically; one collected by invoice is one Mountaya arranged
+  separately.
+type: string
+enum:
+- charge-automatically
+- send-invoice
+x-enum-varnames:
+- SubscriptionCollectionMethodChargeAutomatically
+- SubscriptionCollectionMethodSendInvoice
+x-enum-descriptions:
+- Charged automatically to the card on file.
+- Billed by invoice and settled separately.
+example: charge-automatically

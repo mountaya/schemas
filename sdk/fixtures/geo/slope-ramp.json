@@ -1,0 +1,188 @@
+{
+  "capability": "geo.profile.slope-ramp",
+  "description": "The colour a slope in degrees paints on a curve. Ascent and descent read two ramps; zero reads the first ascent stop. Colours are lowercase hex.",
+  "constants": {
+    "ascentRampStops": [
+      {
+        "color": "#66BB6A",
+        "degrees": 0
+      },
+      {
+        "color": "#66BB6A",
+        "degrees": 2
+      },
+      {
+        "color": "#FFEB3B",
+        "degrees": 3
+      },
+      {
+        "color": "#FF9800",
+        "degrees": 6
+      },
+      {
+        "color": "#F44336",
+        "degrees": 11
+      },
+      {
+        "color": "#B71C1C",
+        "degrees": 22
+      }
+    ],
+    "descentRampStops": [
+      {
+        "color": "#66BB6A",
+        "degrees": 0
+      },
+      {
+        "color": "#64B5F6",
+        "degrees": 2
+      },
+      {
+        "color": "#29B6F6",
+        "degrees": 3
+      },
+      {
+        "color": "#1E88E5",
+        "degrees": 6
+      },
+      {
+        "color": "#1565C0",
+        "degrees": 11
+      },
+      {
+        "color": "#0D47A1",
+        "degrees": 22
+      }
+    ],
+    "steepnessOverlaySlug": "steepness",
+    "steepnessThresholds": [
+      25,
+      30,
+      35,
+      40,
+      45
+    ]
+  },
+  "cases": [
+    {
+      "name": "-45deg",
+      "input": {
+        "degrees": -45
+      },
+      "expect": {
+        "color": "#0d47a1",
+        "steepness": null
+      }
+    },
+    {
+      "name": "-30deg",
+      "input": {
+        "degrees": -30
+      },
+      "expect": {
+        "color": "#0d47a1",
+        "steepness": null
+      }
+    },
+    {
+      "name": "-15deg",
+      "input": {
+        "degrees": -15
+      },
+      "expect": {
+        "color": "#125ab5",
+        "steepness": null
+      }
+    },
+    {
+      "name": "-5deg",
+      "input": {
+        "degrees": -5
+      },
+      "expect": {
+        "color": "#2297eb",
+        "steepness": null
+      }
+    },
+    {
+      "name": "-1deg",
+      "input": {
+        "degrees": -1
+      },
+      "expect": {
+        "color": "#65b8b0",
+        "steepness": null
+      }
+    },
+    {
+      "name": "0deg",
+      "input": {
+        "degrees": 0
+      },
+      "expect": {
+        "color": "#66bb6a",
+        "steepness": null
+      }
+    },
+    {
+      "name": "1deg",
+      "input": {
+        "degrees": 1
+      },
+      "expect": {
+        "color": "#66bb6a",
+        "steepness": null
+      }
+    },
+    {
+      "name": "5deg",
+      "input": {
+        "degrees": 5
+      },
+      "expect": {
+        "color": "#ffb414",
+        "steepness": null
+      }
+    },
+    {
+      "name": "15deg",
+      "input": {
+        "degrees": 15
+      },
+      "expect": {
+        "color": "#de352d",
+        "steepness": null
+      }
+    },
+    {
+      "name": "30deg",
+      "input": {
+        "degrees": 30
+      },
+      "expect": {
+        "color": "#b71c1c",
+        "steepness": "30-35"
+      }
+    },
+    {
+      "name": "45deg",
+      "input": {
+        "degrees": 45
+      },
+      "expect": {
+        "color": "#b71c1c",
+        "steepness": "45+"
+      }
+    },
+    {
+      "name": "60deg",
+      "input": {
+        "degrees": 60
+      },
+      "expect": {
+        "color": "#b71c1c",
+        "steepness": "45+"
+      }
+    }
+  ]
+}

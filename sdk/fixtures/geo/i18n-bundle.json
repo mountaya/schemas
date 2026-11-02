@@ -1,0 +1,540 @@
+{
+  "capability": "geo.i18n.bundle-resolution",
+  "description": "How a bundle of words resolves for a language. Three layers fold, innermost first: the base translation for the language, one the host handed over among `translations` ahead of one the bundle carries, and English where neither stands; the bundle's partial layer for that language; the consumer's override. An override is keyed by section, applying to whichever language is selected, or keyed by language, applying only to that language; one that names a language and a section together is refused, and the expectation is then the word refused. A word is a leaf and replaces; two sections merge; a word written as null is a word left out. The input's language is absent where none is named, and the expectation is the resolved words.",
+  "cases": [
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out"
+        },
+        "title": "Map"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        }
+      },
+      "name": "english-when-no-language-is-named"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Carte"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr"
+      },
+      "name": "a-translated-language"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out"
+        },
+        "title": "Map"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "de"
+      },
+      "name": "an-untranslated-language-reads-english"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Vergrößern",
+          "zoomOut": "Zoom out"
+        },
+        "title": "Map"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          },
+          "partial": {
+            "de": {
+              "controls": {
+                "zoomIn": "Vergrößern"
+              }
+            }
+          }
+        },
+        "language": "de"
+      },
+      "name": "a-partial-layer-folds-over-english"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Carte"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          },
+          "partial": {
+            "de": {
+              "controls": {
+                "zoomIn": "Vergrößern"
+              }
+            }
+          }
+        },
+        "language": "fr"
+      },
+      "name": "a-partial-layer-of-another-language-folds-nothing"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Plus près",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Carte"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "controls": {
+            "zoomIn": "Plus près"
+          }
+        }
+      },
+      "name": "an-override-by-section-applies-to-the-selected-language"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Carte"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "en": {
+            "title": "Chart"
+          }
+        }
+      },
+      "name": "an-override-per-language-for-another-language-folds-nothing"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Plan"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "fr": {
+            "title": "Plan"
+          }
+        }
+      },
+      "name": "an-override-per-language-for-the-selected-language"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Vergrößern",
+          "zoomOut": "Verkleinern"
+        },
+        "title": "Karte"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          },
+          "partial": {
+            "de": {
+              "controls": {
+                "zoomIn": "Vergrößern"
+              }
+            }
+          }
+        },
+        "language": "de",
+        "overrides": {
+          "de": {
+            "controls": {
+              "zoomOut": "Verkleinern"
+            },
+            "title": "Karte"
+          }
+        }
+      },
+      "name": "an-override-folds-over-the-partial-layer"
+    },
+    {
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Plan"
+      },
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "controls": {
+            "zoomIn": null
+          },
+          "title": "Plan"
+        }
+      },
+      "name": "a-null-word-is-a-word-left-out"
+    },
+    {
+      "expect": "refused",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "fr": {
+            "title": "Plan"
+          },
+          "title": "Chart"
+        }
+      },
+      "name": "an-override-naming-a-language-and-a-section-is-refused"
+    },
+    {
+      "name": "a-handed-over-translation-is-read",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            }
+          }
+        },
+        "language": "de",
+        "translations": {
+          "de": {
+            "controls": {
+              "zoomIn": "Vergrößern",
+              "zoomOut": "Verkleinern"
+            },
+            "title": "Karte"
+          }
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Vergrößern",
+          "zoomOut": "Verkleinern"
+        },
+        "title": "Karte"
+      }
+    },
+    {
+      "name": "a-handed-over-translation-stands-ahead-of-the-bundle-s-own",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "translations": {
+          "fr": {
+            "controls": {
+              "zoomIn": "Zoom avant",
+              "zoomOut": "Zoom arrière"
+            },
+            "title": "Plan"
+          }
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Plan"
+      }
+    },
+    {
+      "name": "a-translation-handed-over-for-another-language-reads-english",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            }
+          }
+        },
+        "language": "fr",
+        "translations": {
+          "de": {
+            "controls": {
+              "zoomIn": "Vergrößern",
+              "zoomOut": "Verkleinern"
+            },
+            "title": "Karte"
+          }
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out"
+        },
+        "title": "Map"
+      }
+    },
+    {
+      "name": "the-partial-layer-folds-over-a-handed-over-translation",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            }
+          },
+          "partial": {
+            "de": {
+              "title": "Landkarte"
+            }
+          }
+        },
+        "language": "de",
+        "translations": {
+          "de": {
+            "controls": {
+              "zoomIn": "Vergrößern",
+              "zoomOut": "Verkleinern"
+            },
+            "title": "Karte"
+          }
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Vergrößern",
+          "zoomOut": "Verkleinern"
+        },
+        "title": "Landkarte"
+      }
+    }
+  ]
+}

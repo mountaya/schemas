@@ -1,0 +1,24 @@
+description: |-
+  One held soft edit lock: the locked entity and the member holding it. It is
+  the entry shape inside a lock snapshot, so a client can badge the entities
+  somebody else is already editing.
+type: object
+required:
+- entity
+- user_id
+properties:
+  entity:
+    description: |-
+      Which entity this lock is held on, by kind and identifier.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+  user_id:
+    description: |-
+      Identifier of the member holding the lock.
+    type: string
+    format: uuid
+example:
+  entity:
+    kind: segment
+    id: 3c2b1a09-8d7e-4f65-b4a3-1c0d9e8f7a6b
+  user_id: 4d9a2f13-7c60-4b85-9e12-3a8f6b0c5d74

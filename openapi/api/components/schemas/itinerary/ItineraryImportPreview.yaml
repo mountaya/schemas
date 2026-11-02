@@ -1,0 +1,131 @@
+description: |-
+  Non-persisted result of an itinerary import preview: the proposed itinerary
+  draft a user reviews before confirming. Carries the proposed segments (each
+  with its candidate modes and recommendation), the parsed waypoints, the
+  best-effort name and activity, and any non-fatal warnings. No itinerary, segment, or waypoint is written.
+type: object
+required:
+- name
+- activity_id
+- segments
+- waypoints
+- warnings
+properties:
+  name:
+    description: |-
+      Best-effort itinerary name parsed from the source.
+
+      Unbounded here, unlike every other name in this contract, and for the
+      reason ItineraryImportPreview.description gives: the value is copied out
+      of an uploaded file and is not validated until the draft is confirmed.
+      POST /v1/itineraries/import applies the ceiling, so editing this into
+      range is part of reviewing the draft rather than something the preview
+      already did.
+    type: string
+  description:
+    description: |-
+      Best-effort itinerary description parsed from the source. Absent when the
+      source carries none.
+
+      Unbounded here, unlike every other description in this contract. The value
+      is copied out of an uploaded file and is not validated until the draft is
+      confirmed, so a source carrying more than 100 characters produces a preview
+      carrying them too. POST /v1/itineraries/import applies the 100-character
+      ceiling, which is why editing this down is part of reviewing the draft
+      rather than something the preview already did.
+    type:
+    - string
+    - "null"
+  activity_id:
+    description: |-
+      Activity resolved for the import: the request's `activity_id`, which an
+      upload always carries.
+    type: string
+    format: uuid
+  segments:
+    description: |-
+      The proposed segments, in the order they would be chained. Nothing is
+      persisted until `postItineraryImport` confirms them.
+    type: array
+    items:
+      $ref: ./ProposedSegment.yaml
+  waypoints:
+    description: |-
+      The proposed waypoints that belong to the itinerary rather than to any one
+      segment, in the order the source gives them.
+
+      At most 5,000, the most `postItineraryImport` persists in one request, so
+      the draft confirms as it stands: a source carrying more proposes its first
+      5,000 and reports `waypoints-truncated` in `warnings`.
+    type: array
+    maxItems: 5000
+    items:
+      $ref: ./ProposedWaypoint.yaml
+  warnings:
+    description: |-
+      File-level observations reported without refusing the file, one entry
+      per occurrence. Empty when there is nothing to report.
+    type: array
+    items:
+      $ref: ../../enums/itinerary/ImportWarning.yaml
+example:
+  name: Tour du Mont-Blanc
+  description: Ten stages from Les Houches, anticlockwise.
+  activity_id: a1c4e7b2-3d59-4f08-8b6a-2e5c9d0f7134
+  segments:
+  - name: "Segment #1"
+    color: ''
+    recommendation: directions
+    recommendation_reason: null
+    linestring:
+      mode: linestring
+      geojson:
+        type: LineString
+        coordinates:
+        - - 6.7986
+          - 45.8918
+        - - 6.7621
+          - 45.8842
+        - - 6.728
+          - 45.8215
+      distance: 17600
+      duration: 15100
+      ascent: 1080
+      descent: 720
+      altitude_min: 942
+      altitude_max: 1653
+    directions:
+      mode: directions
+      geojson:
+        type: GeometryCollection
+        geometries:
+        - type: LineString
+          coordinates:
+          - - 6.7986
+            - 45.8918
+          - - 6.7621
+            - 45.8842
+          - - 6.728
+            - 45.8215
+        - type: MultiPoint
+          coordinates:
+          - - 6.7986
+            - 45.8918
+          - - 6.728
+            - 45.8215
+      distance: 17400
+      duration: 14760
+      ascent: 1080
+      descent: 720
+      altitude_min: 942
+      altitude_max: 1653
+  waypoints:
+  - mode: poi
+    name: Refuge du Fioux
+    icon: hut
+    geojson:
+      type: Point
+      coordinates:
+      - 6.7612
+      - 45.8479
+  warnings: []

@@ -1,0 +1,46 @@
+description: |-
+  Parameters for updating an existing itinerary. Every field is optional: this
+  is a patch, so an omitted field keeps its current value rather than being
+  cleared. Send null to clear the description; an itinerary always carries a
+  name, so a name cannot be cleared.
+type: object
+additionalProperties: false
+properties:
+  description:
+    description: |-
+      Free-text description of the itinerary, at most 100 characters as sent,
+      leading and trailing whitespace included; that whitespace is then
+      trimmed. Omit to keep the current value; `null`, or a value that trims to
+      nothing, clears it.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  is_private:
+    description: |-
+      Whether the itinerary is private. A private itinerary is reached only with
+      the key of the organization that owns it, so a private personal itinerary,
+      owned by no organization, is reached by no key. A public itinerary is
+      readable by id, read-only, by any publishable key, as last published, and
+      it is listed only in its own organization's listings. A share token
+      reaches only what its link names, the itinerary or a collection holding
+      it, and reaches it whatever this says. Public never grants editing, which
+      takes a write role in the owning organization. Privacy is read from the
+      draft, so a change takes effect at once rather than at the next publish.
+      Omit to keep the current value.
+    type: boolean
+  name:
+    description: |-
+      Display name of the itinerary, 2 to 30 characters as sent. Leading and
+      trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters. Omit to keep the current value. Refused with a `409`
+      when another itinerary in the organization already carries it, names
+      compared exactly after trimming, case included; sending its current name
+      again is not a conflict.
+    type: string
+    minLength: 2
+    maxLength: 30
+example:
+  name: Tour du Mont-Blanc
+  description: Ten stages from Les Houches, anticlockwise. Updated for the 2026 season.
+  is_private: false

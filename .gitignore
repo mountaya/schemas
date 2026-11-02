@@ -1,0 +1,22 @@
+node_modules/
+.npmrc
+# The rendered references. `npm run preview` writes api.html; the tiles one is a
+# direct redocly invocation. Neither is an artifact this repository publishes:
+# the bundles are, and the rendering is something a reader does with them.
+*.html
+*.log
+
+# >>> mountaya-ai: local agent state, rendered by ai/scripts/apply.mjs
+.claude/settings.local.json
+.claude/worktrees/
+.claude/.flags/
+.claude/.logs/
+.entire/agent-guide.md
+.playwright-mcp/
+.DS_Store
+.env
+.env.*
+!.env.example
+.claude/scheduled_tasks.lock
+/*/**/.claude/
+# <<< mountaya-ai

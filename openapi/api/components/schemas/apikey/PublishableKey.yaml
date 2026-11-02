@@ -1,0 +1,96 @@
+description: |-
+  A publishable key: the credential a browser presents. It is safe to ship in
+  a page, which is why what it reaches is narrowed by its scopes and why a
+  `management` scope is never enough on its own.
+type: object
+required:
+- created_at
+- etag
+- id
+- key
+- name
+- organization_id
+- scopes
+properties:
+  created_at:
+    description: |-
+      Timestamp of the publishable key's creation.
+    type: string
+    format: date-time
+  etag:
+    description: |-
+      The version of the key, the one the `ETag` of a read of it carries,
+      opaque and compared whole. It moves on every change to the key's name
+      or scopes and when it is revoked. Send it as `If-Match` to make
+      `patchOrganizationPublishableKey` or `deleteOrganizationPublishableKey`
+      conditional.
+    type: string
+    maxLength: 64
+  id:
+    description: |-
+      Identifier of the key. It is what names the key on an update or a
+      revocation, and is not the key itself.
+    type: string
+    format: uuid
+  key:
+    description: |-
+      The key value, the `pk_` token a client sends as `X-API-Key`. Always the
+      `pk_` prefix followed by 32 lowercase hexadecimal characters, 35 in all,
+      the shape every key is minted with. It is returned in full on every read,
+      because a publishable key is meant to be seen.
+    type: string
+    # The same three constraints the create parameter declares, on the read
+    # model that answers it. A read model that drops the shape its own write
+    # model states is two descriptions of one value, and the generated type a
+    # caller holds after a create then differs from the one a list hands back.
+    pattern: '^pk_[0-9a-f]{32}$'
+    minLength: 35
+    maxLength: 35
+  last_used_at:
+    description: |-
+      Timestamp of the last request that presented this key, recorded at most
+      once a minute, so it may trail the latest use by up to a minute. Absent on
+      a key never used.
+    type: string
+    format: date-time
+  name:
+    description: |-
+      Display name of the publishable key.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization the key belongs to.
+    type: string
+    format: uuid
+  revoked_at:
+    description: |-
+      Timestamp of the key's revocation. Absent on a key still in force.
+    type: string
+    format: date-time
+  scopes:
+    description: |-
+      The scopes the key carries, each at most once, in the order
+      `PublishableKeyScope` declares them whatever order they were sent in.
+      A key in force carries at least one, and one carrying `management`
+      carries no other. A revoked key lists what it carried
+      when it was revoked, which can be none.
+      The list is what the key was given and nothing more, so no scope appears
+      because another is present. A scope stays listed when its product is
+      later switched off for the organization, and answers `402` where it is
+      used until the product returns.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/apikey/PublishableKeyScope.yaml
+example:
+  id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Website embed
+  key: pk_9f3c2a71b845d0e4c7a6b3f180d92e5a
+  created_at: '2026-02-03T11:45:02Z'
+  etag: '"d3"'
+  last_used_at: '2026-08-22T18:07:44Z'
+  scopes:
+  - publishing

@@ -1,0 +1,382 @@
+{
+  "capability": "studio.map.preview-ownership",
+  "description": "Which source owns the one read-only preview overlay a studio's map has. `zoneBands` is the count of reachability bands the zone panel's preview holds, or null with no preview up. `draft` is whether an import's or a suggestion's draft is active, `suggestion` is whether a suggest session is open, `itinerary` is whether an itinerary is open, and `tiled` is whether this studio's writes reach the tile server. `empty`, where a case states it, names the open sources that hold nothing to show: a suggest session (`suggestion`) with no endpoint placed and no candidate picked, a draft (`draft`) with no segment and no waypoint. A source a case opens and does not name there holds something to show. The answer names the `owner` (`zone-bands`, `draft`, `suggestion`, `itinerary`, or null when the overlay is cleared), whether the camera is `framed` on what the overlay paints, and whether the open itinerary's tile copy is suppressed while the overlay stands in for it (`excludesTiles`). The first source in that order with something to show owns the overlay, alone as beside the sources after it, so two of them never contend for it. A zone preview with no band has nothing to show, and one band is enough to own the overlay. A suggest session and a draft that hold nothing have nothing to show either, so neither owns the overlay and the next source in the order does: an open suggest panel beside an untiled itinerary would otherwise take that itinerary off the map until the reader placed a start. An open itinerary is a source only when `tiled` is false: a write that never reaches the tile server is never in a tile, so the studio paints its own copy and suppresses the tile copy whole. Every other source owns the overlay whatever `tiled` is. Only a draft is framed, because bands and candidates are computed around a point the reader just placed and are in view already.",
+  "cases": [
+    {
+      "name": "zone-bands-own-the-overlay-over-every-other-source",
+      "input": {
+        "zoneBands": 2,
+        "draft": true,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "zone-bands",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "zone-bands-alone-own-the-overlay",
+      "input": {
+        "zoneBands": 3,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "zone-bands",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-zone-preview-with-no-band-leaves-the-overlay-to-a-draft",
+      "input": {
+        "zoneBands": 0,
+        "draft": true,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": true
+      },
+      "expect": {
+        "owner": "draft",
+        "framed": true,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-zone-preview-with-no-band-leaves-the-overlay-to-a-suggestion",
+      "input": {
+        "zoneBands": 0,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": false,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "suggestion",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-zone-preview-with-no-band-leaves-an-untiled-itinerary-painted",
+      "input": {
+        "zoneBands": 0,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": true,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "itinerary",
+        "framed": false,
+        "excludesTiles": true
+      }
+    },
+    {
+      "name": "a-zone-preview-with-no-band-alone-clears-the-overlay",
+      "input": {
+        "zoneBands": 0,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": false
+      },
+      "expect": {
+        "owner": null,
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "one-band-owns-the-overlay-in-a-tiled-studio",
+      "input": {
+        "zoneBands": 1,
+        "draft": true,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": true
+      },
+      "expect": {
+        "owner": "zone-bands",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-draft-owns-the-overlay-over-a-suggestion-and-an-untiled-itinerary",
+      "input": {
+        "zoneBands": null,
+        "draft": true,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "draft",
+        "framed": true,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-draft-alone-owns-the-overlay",
+      "input": {
+        "zoneBands": null,
+        "draft": true,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "draft",
+        "framed": true,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-suggestion-owns-the-overlay-over-an-untiled-itinerary",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "suggestion",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-suggestion-owns-the-overlay-in-a-tiled-studio",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": true
+      },
+      "expect": {
+        "owner": "suggestion",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-suggestion-alone-owns-the-overlay",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": false,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "suggestion",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "an-untiled-itinerary-is-painted-and-its-tile-copy-suppressed",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": true,
+        "tiled": false
+      },
+      "expect": {
+        "owner": "itinerary",
+        "framed": false,
+        "excludesTiles": true
+      }
+    },
+    {
+      "name": "a-tiled-itinerary-is-left-to-its-tiles",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": true,
+        "tiled": true
+      },
+      "expect": {
+        "owner": null,
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "nothing-to-preview-clears-the-overlay",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": false
+      },
+      "expect": {
+        "owner": null,
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "zone-bands-alone-own-the-overlay-in-a-tiled-studio",
+      "input": {
+        "zoneBands": 2,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": false,
+        "tiled": true
+      },
+      "expect": {
+        "owner": "zone-bands",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-draft-owns-the-overlay-beside-a-tiled-itinerary",
+      "input": {
+        "zoneBands": null,
+        "draft": true,
+        "suggestion": false,
+        "itinerary": true,
+        "tiled": true
+      },
+      "expect": {
+        "owner": "draft",
+        "framed": true,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-suggestion-alone-owns-the-overlay-in-a-tiled-studio",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": false,
+        "tiled": true
+      },
+      "expect": {
+        "owner": "suggestion",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-zone-preview-with-no-band-leaves-a-tiled-itinerary-to-its-tiles",
+      "input": {
+        "zoneBands": 0,
+        "draft": false,
+        "suggestion": false,
+        "itinerary": true,
+        "tiled": true
+      },
+      "expect": {
+        "owner": null,
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-suggest-session-that-holds-nothing-leaves-an-untiled-itinerary-painted",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": false,
+        "empty": [
+          "suggestion"
+        ]
+      },
+      "expect": {
+        "owner": "itinerary",
+        "framed": false,
+        "excludesTiles": true
+      }
+    },
+    {
+      "name": "a-suggest-session-that-holds-nothing-leaves-a-tiled-itinerary-to-its-tiles",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": true,
+        "empty": [
+          "suggestion"
+        ]
+      },
+      "expect": {
+        "owner": null,
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-suggest-session-that-holds-nothing-alone-clears-the-overlay",
+      "input": {
+        "zoneBands": null,
+        "draft": false,
+        "suggestion": true,
+        "itinerary": false,
+        "tiled": false,
+        "empty": [
+          "suggestion"
+        ]
+      },
+      "expect": {
+        "owner": null,
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-draft-that-holds-nothing-leaves-the-overlay-to-a-suggestion",
+      "input": {
+        "zoneBands": null,
+        "draft": true,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": false,
+        "empty": [
+          "draft"
+        ]
+      },
+      "expect": {
+        "owner": "suggestion",
+        "framed": false,
+        "excludesTiles": false
+      }
+    },
+    {
+      "name": "a-draft-and-a-suggest-session-that-hold-nothing-leave-an-untiled-itinerary-painted",
+      "input": {
+        "zoneBands": 0,
+        "draft": true,
+        "suggestion": true,
+        "itinerary": true,
+        "tiled": false,
+        "empty": [
+          "draft",
+          "suggestion"
+        ]
+      },
+      "expect": {
+        "owner": "itinerary",
+        "framed": false,
+        "excludesTiles": true
+      }
+    }
+  ]
+}

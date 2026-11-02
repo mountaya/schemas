@@ -1,0 +1,13 @@
+description: |-
+  A file-level observation an import preview reports without refusing the file.
+type: string
+enum:
+- track-empty
+- waypoints-truncated
+x-enum-varnames:
+- ImportWarningTrackEmpty
+- ImportWarningWaypointsTruncated
+x-enum-descriptions:
+- A track in the file carried nothing usable once cleaned, and was skipped.
+- The file carried more than 5,000 waypoints, the most `postItineraryImport` persists in one request, so the preview proposes the first 5,000 in the order the file gives them and leaves the rest out. Reported once, whatever the number left out.
+example: track-empty

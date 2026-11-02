@@ -1,0 +1,273 @@
+description: |-
+  The organization's starting configuration for Map Publishing: which controls
+  and panels a visitor of an embed sees, and which units, theme and language
+  they see them in. These are *proposals*, not limits. Resolution runs URL query
+  parameter, then this object, then the Mountaya default, so most fields here
+  can be overridden per embed by the same-named query parameter
+  (`with_directions_control=false`, `terrain=...`, and so on). Two have no
+  same-named embed parameter: `with_collection_itineraries` and
+  `with_collection_zones`, which decide what a collection embed draws. They
+  are the defaults the Tile API's collection tile falls back to, and a tile
+  request overrides them with its own `with_itineraries` and `with_zones`
+  query parameters.
+
+  What a visitor cannot do is exceed `EmbeddedStudioSafetyRules`. Where both
+  objects carry the same key, the rule caps the default: a rule set to `false`
+  forces the matching default off for embeds regardless of what is set here.
+  Everything in this object but those two collection defaults is applied by
+  the client, which is why capability decisions that must hold against a
+  hostile caller live in the safety rules instead.
+type: object
+additionalProperties: false
+required:
+- preferred_language
+- preferred_theme
+- preferred_unit_length
+- preferred_unit_pace
+- preferred_unit_slope
+- preferred_unit_temperature
+- segments_color
+- terrain
+- terrain_variant
+- with_collection_itineraries
+- with_collection_zones
+- with_directions_control
+- with_download_control
+- with_navigation_control
+- with_overlays
+- with_overlays_control
+- with_preferences_control
+- with_profile_analysis
+- with_profile_characteristics
+- with_profile_elevation
+- with_profile_pace_control
+- with_streetview_control
+- with_terrains
+properties:
+  preferred_language:
+    description: |-
+      Language an embed's interface and place names start in.
+    allOf:
+    - $ref: ../../enums/common/Language.yaml
+  preferred_theme:
+    description: |-
+      Color theme an embed starts in. `auto` follows the visitor's
+      operating-system preference.
+    allOf:
+    - $ref: ../../enums/common/Theme.yaml
+  preferred_unit_length:
+    description: |-
+      Unit distances and elevations are displayed in.
+    allOf:
+    - $ref: ../../enums/common/UnitLength.yaml
+  preferred_unit_pace:
+    description: |-
+      Form travel rates are expressed in. `per-time` renders a speed (km/h with
+      metric, mph with imperial); `per-distance` renders a pace, the reciprocal
+      (min/km with metric, min/mi with imperial). The unit *system* still comes
+      from `preferred_unit_length`; this chooses only the form.
+    allOf:
+    - $ref: ../../enums/common/UnitPace.yaml
+  preferred_unit_slope:
+    description: |-
+      Unit gradients are displayed in, on both the elevation profile and the
+      segment readouts.
+    allOf:
+    - $ref: ../../enums/common/UnitSlope.yaml
+  preferred_unit_temperature:
+    description: |-
+      Unit temperatures are displayed in.
+    allOf:
+    - $ref: ../../enums/common/UnitTemperature.yaml
+  segments_color:
+    description: |-
+      Single color every itinerary segment is painted in on an embed, on both
+      the map lines and the elevation profile bands. An empty string means each
+      segment keeps its own color. Applies to an embed only, never to a shared
+      itinerary view.
+
+      A hex code with a leading hash, in three-digit or six-digit form; a
+      three-digit value is stored expanded to six digits and lowercased, so
+      `#F00` is accepted and read back as `#ff0000`. The empty string is the
+      only other accepted value. Anything else is a 400.
+    type: string
+    example: '#3a4bdd'
+    pattern: '^$|^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$'
+  terrain:
+    description: |-
+      Slug of the terrain an embed loads first, drawn from the terrain
+      catalog the tiles API's layers manifest publishes. Only the
+      initial selection: a visitor may switch to any terrain `with_terrains`
+      permits. A slug absent from the manifest leaves the map on the Mountaya
+      default terrain.
+    type: string
+    maxLength: 64
+  terrain_variant:
+    description: |-
+      Visual style the terrain starts in, for terrains that publish both a light
+      and a dark rendering.
+    allOf:
+    - $ref: ../../../../shared/enums/layer/TerrainVariant.yaml
+  with_collection_itineraries:
+    description: |-
+      Whether a collection embed draws the itineraries the collection contains.
+      It is the default a collection tile request without `with_itineraries`
+      falls back to. Capped by `safety_rules.with_collection_itineraries`,
+      which withholds the layer server-side when false.
+    type: boolean
+  with_collection_zones:
+    description: |-
+      Whether a collection embed draws the zones the collection contains,
+      which are its published public zones, each as last published, since the
+      embed reads as the public does. It is the default a collection tile
+      request without `with_zones` falls back to.
+      Capped by `safety_rules.with_collection_zones`, which withholds the layer
+      server-side when false.
+    type: boolean
+  with_directions_control:
+    description: |-
+      Whether the directions control is offered, opening the turn-by-turn
+      directions of the itinerary's routed segments as they were stored, to
+      read, print or download as a PDF. It computes no route: a visitor never
+      routes between points of their own. No safety rule governs it.
+    type: boolean
+  with_download_control:
+    description: |-
+      Whether the export control is offered, letting a visitor download an
+      itinerary in any of the export formats (GPX, FIT, TCX, GeoJSON, KML, KMZ
+      and CSV). No safety rule governs it.
+    type: boolean
+  with_navigation_control:
+    description: |-
+      Whether the map navigation controls, the zoom and compass buttons, are
+      shown. An embed never offers geolocation, whatever this says, because it
+      never asks a visitor for their location. No safety rule governs it; the
+      zoom range a visitor can actually reach is set by
+      `safety_rules.zoom_min` and `safety_rules.zoom_max`.
+    type: boolean
+  with_overlays:
+    description: |-
+      Slugs of the terrain overlays offered in the overlay picker. **An empty
+      array, or one holding the entry `"*"` anywhere, offers the whole
+      catalog**; any other
+      list narrows the picker to those slugs and drops a category left with
+      nothing to show. Note that this is a display list only and its empty case
+      reads the OPPOSITE way from `safety_rules.with_overlays`, where an empty
+      array denies every overlay. An overlay offered here but absent from the
+      safety rule renders no tiles.
+    type: array
+    maxItems: 64
+    items:
+      type: string
+      minLength: 1
+      maxLength: 64
+  with_overlays_control:
+    description: |-
+      Whether the overlay time cursor is offered, letting a visitor move an
+      overlay backwards or forwards in time. Capped by
+      `safety_rules.with_overlays_control`, which, when false, refuses a tile
+      asked for more than 15 minutes from the current instant on every overlay
+      the server draws per instant.
+
+      It governs the time cursor alone. It neither offers nor hides the layers
+      control: which overlays a visitor may switch on and off is
+      `with_overlays`, capped by `safety_rules.with_overlays`, and which
+      terrains the switcher offers is `with_terrains`, so an embed whose
+      overlays are drawn only at the present instant still offers every overlay
+      its cap admits.
+    type: boolean
+  with_preferences_control:
+    description: |-
+      Whether the preferences control is offered, letting a visitor change the
+      units (distance, travel rate, slope and temperature) and the interface
+      language for their visit. The theme is not among them: an embed keeps
+      the publisher's `preferred_theme`. No safety rule governs it; it never
+      persists anything to the organization.
+    type: boolean
+  with_profile_analysis:
+    description: |-
+      Whether the profile's computed terrain analysis is shown: the surface
+      and way-type bars under the elevation chart, and the surface, way type,
+      trail difficulty, slope and aspect readings of its hover readout. Capped by
+      `safety_rules.with_profile_analysis`, which strips the analysis from the
+      payload server-side when false, so turning this on against a false rule
+      shows nothing.
+
+      Read AGAINST `with_profile_elevation`: on a pointer device the bars are
+      revealed by hovering the elevation curve and are aligned to its distance
+      axis, so the analysis shows nothing while the chart is off.
+    type: boolean
+  with_profile_characteristics:
+    description: |-
+      Whether the itinerary's summary characteristics (distance, ascent,
+      descent, duration) are shown alongside the profile. No safety rule governs
+      it.
+    type: boolean
+  with_profile_elevation:
+    description: |-
+      Whether the elevation profile chart is shown. Capped by
+      `safety_rules.with_profile_elevation`, which forces the control off and
+      disables it when false.
+    type: boolean
+  with_profile_pace_control:
+    description: |-
+      Whether the pace control is offered on the elevation profile, letting a
+      visitor enter their own travel rate and read the itinerary re-timed for
+      it. Resolution runs URL query parameter, then this object, then the
+      Mountaya default, like the rest of this object. The override is
+      session-local and persists nothing: the itinerary's committed speeds are
+      untouched, every other visitor reads the author's figures, and clearing
+      the field restores them. No safety rule governs it; the re-time reveals
+      nothing a visitor cannot already read.
+
+      Requires BOTH `with_profile_elevation` and `with_profile_characteristics`,
+      for two different reasons. The chart, because the rate is read against the
+      curve it re-times. The characteristics row, because that row is WHERE the
+      field renders, beside the segment chooser. With either of them off the
+      field is withheld however the embed is configured.
+    type: boolean
+  with_streetview_control:
+    description: |-
+      Whether the street-level imagery control is offered. No safety rule
+      governs it.
+    type: boolean
+  with_terrains:
+    description: |-
+      Slugs of the terrains offered in the terrain switcher. **An empty array,
+      or one holding the entry `"*"` anywhere, offers every terrain in the
+      manifest**; any
+      other list narrows the switcher to those slugs. This is the one allowlist
+      with no safety rule behind it. Enforcement is client-side only, which is
+      why it sits here rather than on `EmbeddedStudioSafetyRules`: terrain tiles
+      carry no organization-private data, so restricting the switcher is a
+      presentation choice, not a security boundary. Treat it accordingly.
+    type: array
+    maxItems: 32
+    items:
+      type: string
+      minLength: 1
+      maxLength: 64
+example:
+  preferred_language: en
+  preferred_theme: light
+  preferred_unit_length: metric
+  preferred_unit_pace: per-time
+  preferred_unit_slope: degrees
+  preferred_unit_temperature: celsius
+  segments_color: ''
+  terrain: topo
+  terrain_variant: light
+  with_collection_itineraries: true
+  with_collection_zones: true
+  with_directions_control: false
+  with_download_control: false
+  with_navigation_control: true
+  with_overlays: []
+  with_overlays_control: false
+  with_preferences_control: true
+  with_profile_analysis: true
+  with_profile_characteristics: true
+  with_profile_elevation: true
+  with_profile_pace_control: true
+  with_streetview_control: false
+  with_terrains: []

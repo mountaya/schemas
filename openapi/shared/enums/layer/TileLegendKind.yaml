@@ -1,0 +1,15 @@
+description: |-
+  Layout hint for rendering a tile legend: a horizontal/vertical row of color
+  steps, or a compass dial (used for directional overlays such as
+  aspect/slope).
+type: string
+enum:
+- row
+- compass
+x-enum-varnames:
+- TileLegendKindRow
+- TileLegendKindCompass
+x-enum-descriptions:
+- Render the legend as an ordered row of color steps.
+- Render the legend as a compass dial for directional (bearing) data.
+example: row

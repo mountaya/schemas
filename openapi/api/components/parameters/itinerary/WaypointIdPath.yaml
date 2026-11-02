@@ -1,0 +1,10 @@
+name: waypoint_id
+in: path
+required: true
+description: |-
+  Identifier of the waypoint within the itinerary named by `itinerary_id`.
+  A waypoint belonging to another itinerary is a 404.
+example: e8b1d740-2a96-4c53-b7f8-15d0a3c69e42
+schema:
+  type: string
+  format: uuid

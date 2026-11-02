@@ -1,0 +1,134 @@
+{
+  "capability": "studio.waypoints.property-format",
+  "description": "Whether a waypoint's custom field value is the kind of thing the format it declares says it is, as the API reads it on write, so a studio refuses before it sends what the API would answer with a 400. `value` is the field's value as written and `format` its declared format; the expectation is whether the value passes. White space at either end is no part of the value, and an empty value passes whatever the format, since emptiness is how a field says it has no value yet. A `number` is a finite number written in base ten: an optional sign, digits with an optional fraction, and an optional exponent, so a value in another base, an infinity or no number at all fails. A `distance` (meters) or a `duration` (seconds) is such a number of zero or more, since no length or span is negative. A `url` is an absolute `http` or `https` address the web address rule takes. A `date` is a calendar day that exists, written `YYYY-MM-DD`, or an RFC 3339 instant on such a day with its seconds and its offset. `text` is anything.",
+  "cases": [
+    {
+      "name": "an-empty-value-passes-every-format",
+      "input": {
+        "format": "distance",
+        "value": "  "
+      },
+      "expect": true
+    },
+    {
+      "name": "a-number-in-base-ten",
+      "input": {
+        "format": "number",
+        "value": "-3.5e2"
+      },
+      "expect": true
+    },
+    {
+      "name": "a-number-in-another-base-is-none",
+      "input": {
+        "format": "number",
+        "value": "0x1A"
+      },
+      "expect": false
+    },
+    {
+      "name": "a-number-past-what-a-double-holds-is-none",
+      "input": {
+        "format": "number",
+        "value": "1e999"
+      },
+      "expect": false
+    },
+    {
+      "name": "text-that-is-no-number",
+      "input": {
+        "format": "number",
+        "value": "soon"
+      },
+      "expect": false
+    },
+    {
+      "name": "a-distance-in-meters",
+      "input": {
+        "format": "distance",
+        "value": "12000"
+      },
+      "expect": true
+    },
+    {
+      "name": "a-distance-of-zero",
+      "input": {
+        "format": "distance",
+        "value": "0"
+      },
+      "expect": true
+    },
+    {
+      "name": "a-negative-distance-is-refused",
+      "input": {
+        "format": "distance",
+        "value": "-5"
+      },
+      "expect": false
+    },
+    {
+      "name": "a-duration-in-seconds",
+      "input": {
+        "format": "duration",
+        "value": "5400"
+      },
+      "expect": true
+    },
+    {
+      "name": "a-negative-duration-is-refused",
+      "input": {
+        "format": "duration",
+        "value": "-60"
+      },
+      "expect": false
+    },
+    {
+      "name": "a-day-that-exists",
+      "input": {
+        "format": "date",
+        "value": "2024-02-29"
+      },
+      "expect": true
+    },
+    {
+      "name": "a-day-that-does-not-exist",
+      "input": {
+        "format": "date",
+        "value": "2023-02-29"
+      },
+      "expect": false
+    },
+    {
+      "name": "an-instant-with-its-offset",
+      "input": {
+        "format": "date",
+        "value": "2026-07-01T08:30:00+02:00"
+      },
+      "expect": true
+    },
+    {
+      "name": "an-https-address",
+      "input": {
+        "format": "url",
+        "value": "https://example.com/hut"
+      },
+      "expect": true
+    },
+    {
+      "name": "an-address-of-another-scheme",
+      "input": {
+        "format": "url",
+        "value": "ftp://example.com/hut"
+      },
+      "expect": false
+    },
+    {
+      "name": "text-is-anything",
+      "input": {
+        "format": "text",
+        "value": "-5"
+      },
+      "expect": true
+    }
+  ]
+}

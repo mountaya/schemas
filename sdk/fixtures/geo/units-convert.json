@@ -1,0 +1,371 @@
+{
+  "capability": "geo.units.convert",
+  "description": "A value converts between two units of one quantity through the exact factors that define them: a foot is 0.3048 m, an inch 2.54 cm, a mile 1,609.344 m and a day 86,400 s, and a Fahrenheit reading is nine fifths of the Celsius reading plus 32. A rate converts to a pace as its reciprocal, in decimal minutes. An angle converts through pi over 180. An amount of data converts through eight bits to a byte, with decimal prefixes under the kilo and mega names, so a kilobyte is 1,000 bytes and a megabit 1,000,000 bits, and binary prefixes under the kibi and mebi names, so a kibibyte is 1,024 bytes and a mebibyte 1,024 kibibytes, the unit this contract states its body ceilings in. A proportion converts through a hundred percent to the ratio of one, and nothing is clamped. Unit ids are ECMA-402 identifiers, apart from radian, kibibyte and mebibyte, which ECMA-402 does not name (the last two are the IEC names), and ratio, the bare number.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-12
+  },
+  "constants": {
+    "bitsPerByte": 8,
+    "bitsPerKilobit": 1000,
+    "bitsPerMegabit": 1000000,
+    "bytesPerKibibyte": 1024,
+    "degreesPerRadian": 57.29577951308232,
+    "fahrenheitOffset": 32,
+    "fahrenheitPerCelsius": 1.8,
+    "hoursPerDay": 24,
+    "kibibytesPerMebibyte": 1024,
+    "metersPerCentimeter": 0.01,
+    "metersPerFoot": 0.3048,
+    "metersPerInch": 0.0254,
+    "metersPerKilometer": 1000,
+    "metersPerMile": 1609.344,
+    "millisecondsPerSecond": 1000,
+    "minutesPerHour": 60,
+    "percentPerRatio": 100,
+    "secondsPerHour": 3600,
+    "secondsPerMinute": 60
+  },
+  "cases": [
+    {
+      "name": "length-mile-to-foot",
+      "input": {
+        "from": "mile",
+        "quantity": "length",
+        "to": "foot",
+        "value": 1
+      },
+      "expect": 5280
+    },
+    {
+      "name": "length-mile-to-meter",
+      "input": {
+        "from": "mile",
+        "quantity": "length",
+        "to": "meter",
+        "value": 1
+      },
+      "expect": 1609.344
+    },
+    {
+      "name": "length-foot-to-meter",
+      "input": {
+        "from": "foot",
+        "quantity": "length",
+        "to": "meter",
+        "value": 1
+      },
+      "expect": 0.3048
+    },
+    {
+      "name": "length-inch-to-centimeter",
+      "input": {
+        "from": "inch",
+        "quantity": "length",
+        "to": "centimeter",
+        "value": 1
+      },
+      "expect": 2.54
+    },
+    {
+      "name": "length-kilometer-to-mile",
+      "input": {
+        "from": "kilometer",
+        "quantity": "length",
+        "to": "mile",
+        "value": 1.609344
+      },
+      "expect": 1
+    },
+    {
+      "name": "length-identity",
+      "input": {
+        "from": "meter",
+        "quantity": "length",
+        "to": "meter",
+        "value": 42
+      },
+      "expect": 42
+    },
+    {
+      "name": "speed-kmh-to-mps",
+      "input": {
+        "from": "kilometer-per-hour",
+        "quantity": "speed",
+        "to": "meter-per-second",
+        "value": 36
+      },
+      "expect": 10
+    },
+    {
+      "name": "speed-mph-to-kmh",
+      "input": {
+        "from": "mile-per-hour",
+        "quantity": "speed",
+        "to": "kilometer-per-hour",
+        "value": 1
+      },
+      "expect": 1.609344
+    },
+    {
+      "name": "speed-kmh-to-min-per-km",
+      "input": {
+        "from": "kilometer-per-hour",
+        "quantity": "speed",
+        "to": "minute-per-kilometer",
+        "value": 4.5
+      },
+      "expect": 13.333333333333334
+    },
+    {
+      "name": "speed-kmh-to-min-per-mi",
+      "input": {
+        "from": "kilometer-per-hour",
+        "quantity": "speed",
+        "to": "minute-per-mile",
+        "value": 4.5
+      },
+      "expect": 21.45792
+    },
+    {
+      "name": "speed-pace-to-kmh",
+      "input": {
+        "from": "minute-per-kilometer",
+        "quantity": "speed",
+        "to": "kilometer-per-hour",
+        "value": 13.333333333333334
+      },
+      "expect": 4.5
+    },
+    {
+      "name": "duration-hour-to-second",
+      "input": {
+        "from": "hour",
+        "quantity": "duration",
+        "to": "second",
+        "value": 1
+      },
+      "expect": 3600
+    },
+    {
+      "name": "duration-day-to-millisecond",
+      "input": {
+        "from": "day",
+        "quantity": "duration",
+        "to": "millisecond",
+        "value": 1
+      },
+      "expect": 86400000
+    },
+    {
+      "name": "temperature-freezing",
+      "input": {
+        "from": "celsius",
+        "quantity": "temperature",
+        "to": "fahrenheit",
+        "value": 0
+      },
+      "expect": 32
+    },
+    {
+      "name": "temperature-boiling",
+      "input": {
+        "from": "celsius",
+        "quantity": "temperature",
+        "to": "fahrenheit",
+        "value": 100
+      },
+      "expect": 212
+    },
+    {
+      "name": "temperature-crossover",
+      "input": {
+        "from": "celsius",
+        "quantity": "temperature",
+        "to": "fahrenheit",
+        "value": -40
+      },
+      "expect": -40
+    },
+    {
+      "name": "temperature-body",
+      "input": {
+        "from": "fahrenheit",
+        "quantity": "temperature",
+        "to": "celsius",
+        "value": 98.6
+      },
+      "expect": 37
+    },
+    {
+      "name": "angle-half-turn",
+      "input": {
+        "from": "degree",
+        "quantity": "angle",
+        "to": "radian",
+        "value": 180
+      },
+      "expect": 3.141592653589793
+    },
+    {
+      "name": "angle-one-radian",
+      "input": {
+        "from": "radian",
+        "quantity": "angle",
+        "to": "degree",
+        "value": 1
+      },
+      "expect": 57.29577951308232
+    },
+    {
+      "name": "data-byte-to-bit",
+      "input": {
+        "from": "byte",
+        "quantity": "data",
+        "to": "bit",
+        "value": 1
+      },
+      "expect": 8
+    },
+    {
+      "name": "data-megabit-to-bit",
+      "input": {
+        "from": "megabit",
+        "quantity": "data",
+        "to": "bit",
+        "value": 1
+      },
+      "expect": 1000000
+    },
+    {
+      "name": "data-megabits-to-megabytes",
+      "input": {
+        "from": "megabit",
+        "quantity": "data",
+        "to": "megabyte",
+        "value": 240
+      },
+      "expect": 30
+    },
+    {
+      "name": "data-kilobyte-to-byte",
+      "input": {
+        "from": "kilobyte",
+        "quantity": "data",
+        "to": "byte",
+        "value": 1
+      },
+      "expect": 1000
+    },
+    {
+      "name": "data-kilobyte-to-megabit",
+      "input": {
+        "from": "kilobyte",
+        "quantity": "data",
+        "to": "megabit",
+        "value": 1
+      },
+      "expect": 0.008
+    },
+    {
+      "name": "data-mebibyte-to-byte",
+      "input": {
+        "from": "mebibyte",
+        "quantity": "data",
+        "to": "byte",
+        "value": 25
+      },
+      "expect": 26214400
+    },
+    {
+      "name": "data-kibibyte-to-byte",
+      "input": {
+        "from": "kibibyte",
+        "quantity": "data",
+        "to": "byte",
+        "value": 4
+      },
+      "expect": 4096
+    },
+    {
+      "name": "data-megabyte-to-mebibyte",
+      "input": {
+        "from": "megabyte",
+        "quantity": "data",
+        "to": "mebibyte",
+        "value": 1
+      },
+      "expect": 0.95367431640625
+    },
+    {
+      "name": "data-mebibyte-to-megabyte",
+      "input": {
+        "from": "mebibyte",
+        "quantity": "data",
+        "to": "megabyte",
+        "value": 1
+      },
+      "expect": 1.048576
+    },
+    {
+      "name": "data-identity",
+      "input": {
+        "from": "megabyte",
+        "quantity": "data",
+        "to": "megabyte",
+        "value": 42
+      },
+      "expect": 42
+    },
+    {
+      "name": "proportion-half-to-percent",
+      "input": {
+        "from": "ratio",
+        "quantity": "proportion",
+        "to": "percent",
+        "value": 0.5
+      },
+      "expect": 50
+    },
+    {
+      "name": "proportion-whole-to-percent",
+      "input": {
+        "from": "ratio",
+        "quantity": "proportion",
+        "to": "percent",
+        "value": 1
+      },
+      "expect": 100
+    },
+    {
+      "name": "proportion-percent-to-ratio",
+      "input": {
+        "from": "percent",
+        "quantity": "proportion",
+        "to": "ratio",
+        "value": 7
+      },
+      "expect": 0.07
+    },
+    {
+      "name": "proportion-past-the-whole",
+      "input": {
+        "from": "ratio",
+        "quantity": "proportion",
+        "to": "percent",
+        "value": 2.5
+      },
+      "expect": 250
+    },
+    {
+      "name": "proportion-zero",
+      "input": {
+        "from": "ratio",
+        "quantity": "proportion",
+        "to": "percent",
+        "value": 0
+      },
+      "expect": 0
+    }
+  ]
+}

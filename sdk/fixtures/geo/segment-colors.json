@@ -1,0 +1,164 @@
+{
+  "capability": "geo.style.segment-colors",
+  "description": "Which colour a segment paints. `segmentColorAt` is positional and wraps the palette; `assignDistinctColors` spreads a batch across the remaining hues and is deterministic, so regenerating a batch that keeps some candidates does not reshuffle the rest. `segmentColorAt` always answers a colour of the palette it reads, `livelyPalette` where the case names none: a position before the first wraps back from the last, a fraction reads the position it is past, a number that is none reads the first, and a palette that lists no colour is read as `livelyPalette`.",
+  "constants": {
+    "defaultSegmentColor": "#868e96",
+    "livelyPalette": [
+      "#fa5252",
+      "#e64980",
+      "#be4bdb",
+      "#7950f2",
+      "#4c6ef5",
+      "#228be6",
+      "#15aabf",
+      "#12b886",
+      "#40c057",
+      "#82c91e",
+      "#fab005",
+      "#fd7e14"
+    ]
+  },
+  "cases": [
+    {
+      "name": "at-0",
+      "input": {
+        "index": 0
+      },
+      "expect": "#fa5252"
+    },
+    {
+      "name": "at-1",
+      "input": {
+        "index": 1
+      },
+      "expect": "#e64980"
+    },
+    {
+      "name": "at-5",
+      "input": {
+        "index": 5
+      },
+      "expect": "#228be6"
+    },
+    {
+      "name": "at-11",
+      "input": {
+        "index": 11
+      },
+      "expect": "#fd7e14"
+    },
+    {
+      "name": "at-12",
+      "input": {
+        "index": 12
+      },
+      "expect": "#fa5252"
+    },
+    {
+      "name": "at-37",
+      "input": {
+        "index": 37
+      },
+      "expect": "#e64980"
+    },
+    {
+      "name": "distinct-three-none-reserved",
+      "input": {
+        "count": 3,
+        "reserved": []
+      },
+      "expect": [
+        "#fa5252",
+        "#4c6ef5",
+        "#40c057"
+      ]
+    },
+    {
+      "name": "distinct-three-two-reserved",
+      "input": {
+        "count": 3,
+        "reserved": [
+          "#fa5252",
+          "#e64980"
+        ]
+      },
+      "expect": [
+        "#be4bdb",
+        "#228be6",
+        "#40c057"
+      ]
+    },
+    {
+      "name": "distinct-more-than-the-palette",
+      "input": {
+        "count": 14,
+        "reserved": []
+      },
+      "expect": [
+        "#fa5252",
+        "#e64980",
+        "#be4bdb",
+        "#7950f2",
+        "#4c6ef5",
+        "#228be6",
+        "#15aabf",
+        "#12b886",
+        "#40c057",
+        "#82c91e",
+        "#fab005",
+        "#fd7e14",
+        "#fa5252",
+        "#e64980"
+      ]
+    },
+    {
+      "name": "before-the-first-wraps-from-the-last",
+      "input": {
+        "index": -1
+      },
+      "expect": "#fd7e14"
+    },
+    {
+      "name": "a-turn-before-the-first",
+      "input": {
+        "index": -13
+      },
+      "expect": "#fd7e14"
+    },
+    {
+      "name": "a-fraction-reads-the-position-it-is-past",
+      "input": {
+        "index": 2.7
+      },
+      "expect": "#be4bdb"
+    },
+    {
+      "name": "no-number-reads-the-first",
+      "input": {
+        "index": {
+          "$number": "NaN"
+        }
+      },
+      "expect": "#fa5252"
+    },
+    {
+      "name": "a-palette-of-its-own",
+      "input": {
+        "index": 3,
+        "palette": [
+          "#000000",
+          "#ffffff"
+        ]
+      },
+      "expect": "#ffffff"
+    },
+    {
+      "name": "a-palette-that-lists-no-colour-reads-the-lively-one",
+      "input": {
+        "index": 3,
+        "palette": []
+      },
+      "expect": "#7950f2"
+    }
+  ]
+}

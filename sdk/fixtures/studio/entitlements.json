@@ -1,0 +1,22 @@
+{
+  "capability": "studio.entitlements",
+  "description": "Every entitlement the studio reads off a viewer, the members of the contract's `StudioEntitlement`, each spelled in kebab case as every REST enum member is. Each names a FEATURE rather than a tier: a host does not hold `pro`, a host holds an agreement and memberships, and what a gate needs from them is whether THIS person may reach THIS surface. The studio decides none of them: it reads them from its host's viewer, and a viewer on Mountaya answers each from what Mountaya resolves per membership, `Membership.studio_entitlements`.",
+  "cases": [
+    {
+      "name": "entitlements",
+      "input": {},
+      "expect": [
+        "context-menu-insights",
+        "copilot",
+        "embed",
+        "map-overlays",
+        "map-pois",
+        "profile-insights",
+        "publish",
+        "video-export",
+        "video-organization-modes",
+        "white-label"
+      ]
+    }
+  ]
+}

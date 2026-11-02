@@ -1,0 +1,146 @@
+description: |-
+  An organization: the workspace itineraries, zones and collections belong to,
+  together with the settings that shape its embeds. What the organization's
+  agreement entitles it to is not part of it: the products a person's
+  organizations hold are read as `organization_capabilities` on
+  `getMyOrganizations`, and the one entitlement an embed paints by is
+  `white_label`, which every read carries.
+type: object
+required:
+- awaiting_agreement
+- created_at
+- etag
+- id
+- name
+- settings
+- updated_at
+- white_label
+properties:
+  created_at:
+    description: |-
+      Timestamp of the organization's creation.
+    type: string
+    format: date-time
+  etag:
+    description: |-
+      The version of the organization's own fields, the one the `ETag` of a
+      read of it carries, opaque and compared whole. Send it as `If-Match` to
+      make `patchOrganization` conditional. A change to the settings moves
+      the settings' own `etag` and not this one, so a rename and a settings
+      edit made at the same moment never refuse each other.
+    type: string
+    maxLength: 64
+  id:
+    description: |-
+      Identifier of the organization, and the value every `{organization_id}`
+      path takes.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      Display name of the organization.
+    type: string
+    minLength: 2
+    maxLength: 30
+  awaiting_agreement:
+    description: |-
+      Whether the organization was created to be covered by an agreement with
+      Mountaya, which `agreement_requested` on `postOrganization` asks for,
+      and no agreement has been set for it. It reads false again once one is.
+      It never grants anything: an organization awaiting its agreement holds
+      no product, and it is the agreement, once set, that grants the products
+      it names. It tells a client to wait for the agreement rather than to ask
+      for a card.
+    type: boolean
+  settings:
+    description: |-
+      The settings that shape the organization's embeds. They are changed
+      through `patchOrganizationSettings` rather than through an organization
+      update.
+    allOf:
+    - $ref: ./OrganizationSettings.yaml
+  updated_at:
+    description: |-
+      Timestamp of the organization's last change. Always present: it equals
+      `created_at` until the organization is first changed.
+    type: string
+    format: date-time
+  white_label:
+    description: |-
+      Whether the organization may suppress the Mountaya mark on its embedded
+      maps and exported video, which its agreement decides. It is the one
+      entitlement this contract returns on the organization, so an embed
+      decides whether to paint the mark from the read it already makes. When
+      it cannot be read at that moment it reads `false`, which paints the
+      mark.
+
+      It never suppresses tile attribution. MapTiler, OpenStreetMap and
+      meteoblue credits are a licence obligation and stay on every map,
+      whatever the organization holds.
+    type: boolean
+example:
+  id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Compagnie des Guides
+  etag: '"d7"'
+  white_label: false
+  awaiting_agreement: false
+  created_at: '2026-01-14T09:20:11Z'
+  updated_at: '2026-08-01T02:14:07Z'
+  settings:
+    etag: '"d3"'
+    default_props:
+      preferred_language: en
+      preferred_theme: light
+      preferred_unit_length: metric
+      preferred_unit_pace: per-time
+      preferred_unit_slope: degrees
+      preferred_unit_temperature: celsius
+      segments_color: ''
+      terrain: topo
+      terrain_variant: light
+      with_collection_itineraries: true
+      with_collection_zones: true
+      with_directions_control: false
+      with_download_control: false
+      with_navigation_control: true
+      with_overlays: []
+      with_overlays_control: false
+      with_preferences_control: true
+      with_profile_analysis: true
+      with_profile_characteristics: true
+      with_profile_elevation: true
+      with_profile_pace_control: true
+      with_streetview_control: false
+      with_terrains: []
+    safety_rules:
+      boundaries:
+      - name: Massif du Mont-Blanc
+        bbox:
+        - 6.6
+        - 45.75
+        - 7.1
+        - 46.0
+      domains:
+      - guides.example.com
+      require_session_token: true
+      with_collection_itineraries: true
+      with_collection_zones: true
+      with_overlays: []
+      with_overlays_control: false
+      with_profile_analysis: true
+      with_profile_elevation: true
+      zoom_max: 18
+      zoom_min: 8
+    theme:
+      colors:
+        ui:
+        - '#ecefff'
+        - '#d5dafb'
+        - '#a9b1f1'
+        - '#7a87e9'
+        - '#5362e1'
+        - '#3a4bdd'
+        - '#2c40dc'
+        - '#1f32c4'
+        - '#182cb0'
+        - '#0a259c'

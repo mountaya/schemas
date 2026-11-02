@@ -1,0 +1,11 @@
+description: |-
+  The value of the `Idempotent-Replayed` response header: `true` on an answer
+  replayed from an earlier request carrying the same `Idempotency-Key`.
+type: string
+enum:
+- 'true'
+x-enum-varnames:
+- IdempotentReplayedTrue
+x-enum-descriptions:
+- The answer is the stored answer to an earlier request with the same key.
+example: 'true'

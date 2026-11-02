@@ -1,0 +1,31 @@
+description: |-
+  The page a listing served, reported at `extensions.metadata.pagination` on
+  every listing that pages. A listing pages by cursor: the next page is asked
+  for with `next_cursor`, and the last page reports none.
+type: object
+required:
+- limit
+- next_cursor
+properties:
+  limit:
+    description: |-
+      The page size the listing was served at: the `limit` sent, or 50 when
+      none was.
+    type: integer
+    format: int32
+    minimum: 1
+    maximum: 100
+  next_cursor:
+    description: |-
+      The `cursor` that asks for the page after this one, with the same
+      filters and `sort`, or null when this page is the last. A page that is
+      not the last may hold fewer than `limit` items; the end is told by this
+      field alone.
+    type:
+    - string
+    - "null"
+    maxLength: 1024
+    pattern: ^[A-Za-z0-9_-]+$
+example:
+  limit: 50
+  next_cursor: eyJ2IjoxLCJzIjoiLXVwZGF0ZWRfYXQifQ

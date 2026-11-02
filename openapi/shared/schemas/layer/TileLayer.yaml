@@ -1,0 +1,140 @@
+description: |-
+  A single render-layer to add with `map.addLayer()`. Carries the style type,
+  paint and layout objects, the source it draws from, the vector `source_layer`
+  to pull, the zoom bounds, and an optional legend.
+type: object
+required:
+- id
+- key
+- layout
+- paint
+- source_layer
+- type
+- zoom_max
+- zoom_min
+properties:
+  filter:
+    description: |-
+      Optional MapLibre/Mapbox filter expression restricting which features the
+      layer renders. Pass through to the `filter` option of `map.addLayer()`.
+      Omitted when no filter applies; never null and never an empty array.
+    type: array
+    items: {}
+  id:
+    description: |-
+      Unique layer identifier. Use it as the first argument to `map.addLayer()`.
+
+      A composite path rather than a UUID, for example
+      `itineraries/<itinerary_id>/lines`. Treat it as an opaque string: the
+      shape is a rendering detail and is free to change, and it is the only
+      kind of `id` on this surface that a UUID parser would reject.
+    type: string
+  key:
+    description: |-
+      Stable, human-readable concept slug grouping render-layers that depict the
+      same map concept (e.g. "parking", "hillshade"). Unlike `id`, which is the
+      per-layer unique identifier, `key` MAY repeat across several layers of the
+      same overlay when one concept is rendered with multiple layers (a fill
+      plus a symbol, for instance). Clients group and toggle layers by `key`;
+      `id` remains the uniqueness guarantee.
+
+      The empty string is a real value, and means this layer belongs to no
+      named concept: an itinerary's own line layers carry it. Group by `key`
+      only after discarding the empty ones, or every unnamed layer collapses
+      into one group.
+    type: string
+    maxLength: 40
+    pattern: '^$|^[a-z0-9]+(?:-[a-z0-9]+)*$'
+  layout:
+    description: |-
+      MapLibre/Mapbox layout properties for this layer (e.g. `visibility`,
+      symbol placement). Pass through to the `layout` option of
+      `map.addLayer()`. Null when the layer needs no layout overrides.
+    type:
+    - object
+    - "null"
+    additionalProperties: true
+  legend:
+    description: |-
+      Optional legend describing how to read the layer's colors or scale. Drives
+      the map UI legend; not consumed by `map.addLayer()`. Omitted when the
+      layer has no legend; never null.
+    allOf:
+    - $ref: ./TileLegend.yaml
+  paint:
+    description: |-
+      MapLibre/Mapbox paint properties for this layer (colors, opacity, widths,
+      data-driven expressions). Pass through to the `paint` option of
+      `map.addLayer()`. Null when the layer relies on style defaults.
+    type:
+    - object
+    - "null"
+    additionalProperties: true
+  source:
+    description: |-
+      Identifier of the source this layer draws from. Matches the `id` of the
+      enclosing tile source.
+    type: string
+  source_layer:
+    description: |-
+      Name of the layer within a vector tile to render (e.g. "fills", "points",
+      "lines"). Pass through to the `source-layer` option of `map.addLayer()`.
+      Only meaningful for vector sources.
+    type: string
+  type:
+    description: |-
+      How this layer draws, and what `paint` may carry: a map library maps it
+      onto its own layer type, so pass it through rather than inferring one from
+      the source.
+    allOf:
+    - $ref: ../../enums/layer/TileLayerType.yaml
+  zoom_max:
+    description: |-
+      Highest zoom level at which the layer is drawn. Pass to the `maxzoom`
+      option of `map.addLayer()`.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 22
+  zoom_min:
+    description: |-
+      Lowest zoom level at which the layer is drawn. Pass to the `minzoom`
+      option of `map.addLayer()`.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 22
+example:
+  id: itineraries/0e9788ba-f680-4a74-8354-e7b7fe5ee061/lines
+  key: ''
+  type: line
+  source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+  source_layer: itinerary_lines
+  zoom_min: 5
+  zoom_max: 18
+  filter:
+  - '!='
+  - - get
+    - dashed
+  - true
+  layout:
+    line-cap: round
+    line-join: round
+  paint:
+    line-color:
+    - coalesce
+    - - get
+      - color
+    - '#1c7ed6'
+    line-width:
+    - interpolate
+    - - linear
+    - - zoom
+    - 7
+    - 2
+    - 10
+    - 2
+    - 13
+    - 3
+    - 16
+    - 5

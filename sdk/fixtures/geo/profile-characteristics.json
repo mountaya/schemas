@@ -1,0 +1,308 @@
+{
+  "capability": "geo.profile.characteristics",
+  "description": "The summary an itinerary's profile states, folded from its segments' stored metrics and its waypoints. Distance, duration, ascent and descent are summed, the altitude band and the slope range (gradient_min to gradient_max) are the extremes, and each stays null until a segment states it. durationPartial is true where some segments state a duration and others do not. The trail-difficulty range is the easiest and the hardest stretch by the rank of each grade within its scale, a grade ranked null (unknown) taking no place on it. stopDuration sums the waypoints' planned stops, null where none states one. Each case's input lists the segments and the waypoints, each holding the wire's fields.",
+  "constants": {
+    "trailDifficultyRank": {
+      "alpine-hiking": 4,
+      "demanding-alpine-hiking": 5,
+      "demanding-mountain-hiking": 3,
+      "difficult-alpine-hiking": 6,
+      "hiking": 1,
+      "mountain-hiking": 2,
+      "mtb-0": 0,
+      "mtb-1": 1,
+      "mtb-2": 2,
+      "mtb-3": 3,
+      "mtb-4": 4,
+      "mtb-5": 5,
+      "mtb-6": 6,
+      "unknown": null
+    }
+  },
+  "cases": [
+    {
+      "name": "two-segments-sum-and-take-the-extremes",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": 1480,
+            "altitude_min": 1035,
+            "ascent": 495,
+            "descent": 278,
+            "distance": 7117,
+            "duration": 9000,
+            "gradient_max": 14,
+            "gradient_min": -9,
+            "trail_difficulty_info": [
+              {
+                "from_index": 0,
+                "to_index": 4,
+                "value": "hiking"
+              },
+              {
+                "from_index": 4,
+                "to_index": 9,
+                "value": "mountain-hiking"
+              }
+            ]
+          },
+          {
+            "altitude_max": 2100,
+            "altitude_min": 1252,
+            "ascent": 850,
+            "descent": 2,
+            "distance": 5200,
+            "duration": 7200,
+            "gradient_max": 22,
+            "gradient_min": -4,
+            "trail_difficulty_info": [
+              {
+                "from_index": 0,
+                "to_index": 6,
+                "value": "alpine-hiking"
+              }
+            ]
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "altitudeMax": 2100,
+        "altitudeMin": 1035,
+        "ascent": 1345,
+        "descent": 280,
+        "distance": 12317,
+        "duration": 16200,
+        "durationPartial": false,
+        "slopeMax": 22,
+        "slopeMin": -9,
+        "stopDuration": null,
+        "trailDifficultyMax": "alpine-hiking",
+        "trailDifficultyMin": "hiking"
+      }
+    },
+    {
+      "name": "a-duration-some-segments-lack-is-partial",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": 1000,
+            "duration": 600,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": []
+          },
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": 2000,
+            "duration": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": []
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "altitudeMax": null,
+        "altitudeMin": null,
+        "ascent": null,
+        "descent": null,
+        "distance": 3000,
+        "duration": 600,
+        "durationPartial": true,
+        "slopeMax": null,
+        "slopeMin": null,
+        "stopDuration": null,
+        "trailDifficultyMax": null,
+        "trailDifficultyMin": null
+      }
+    },
+    {
+      "name": "no-segment-states-anything",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": null,
+            "duration": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": []
+          },
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": null,
+            "duration": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": []
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "altitudeMax": null,
+        "altitudeMin": null,
+        "ascent": null,
+        "descent": null,
+        "distance": null,
+        "duration": null,
+        "durationPartial": false,
+        "slopeMax": null,
+        "slopeMin": null,
+        "stopDuration": null,
+        "trailDifficultyMax": null,
+        "trailDifficultyMin": null
+      }
+    },
+    {
+      "name": "an-unknown-difficulty-takes-no-place-on-the-scale",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": null,
+            "duration": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": [
+              {
+                "from_index": 0,
+                "to_index": 3,
+                "value": "unknown"
+              },
+              {
+                "from_index": 3,
+                "to_index": 6,
+                "value": "mtb-2"
+              },
+              {
+                "from_index": 6,
+                "to_index": 9,
+                "value": "unknown"
+              }
+            ]
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "altitudeMax": null,
+        "altitudeMin": null,
+        "ascent": null,
+        "descent": null,
+        "distance": null,
+        "duration": null,
+        "durationPartial": false,
+        "slopeMax": null,
+        "slopeMin": null,
+        "stopDuration": null,
+        "trailDifficultyMax": "mtb-2",
+        "trailDifficultyMin": "mtb-2"
+      }
+    },
+    {
+      "name": "every-difficulty-unknown-is-no-range",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": null,
+            "duration": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": [
+              {
+                "from_index": 0,
+                "to_index": 3,
+                "value": "unknown"
+              }
+            ]
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "altitudeMax": null,
+        "altitudeMin": null,
+        "ascent": null,
+        "descent": null,
+        "distance": null,
+        "duration": null,
+        "durationPartial": false,
+        "slopeMax": null,
+        "slopeMin": null,
+        "stopDuration": null,
+        "trailDifficultyMax": null,
+        "trailDifficultyMin": null
+      }
+    },
+    {
+      "name": "the-stops-are-summed-from-the-waypoints",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": 1000,
+            "duration": 600,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": []
+          }
+        ],
+        "waypoints": [
+          {
+            "timing": {
+              "stop_duration": 900
+            }
+          },
+          {
+            "timing": null
+          },
+          {
+            "timing": {
+              "stop_duration": 300
+            }
+          }
+        ]
+      },
+      "expect": {
+        "altitudeMax": null,
+        "altitudeMin": null,
+        "ascent": null,
+        "descent": null,
+        "distance": 1000,
+        "duration": 600,
+        "durationPartial": false,
+        "slopeMax": null,
+        "slopeMin": null,
+        "stopDuration": 1200,
+        "trailDifficultyMax": null,
+        "trailDifficultyMin": null
+      }
+    }
+  ]
+}

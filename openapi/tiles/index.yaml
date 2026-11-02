@@ -1,0 +1,808 @@
+openapi: 3.1.1
+
+info:
+  title: Mountaya Tile API
+  # Tracks the contract tag in VERSION, without its leading `v`. Both surfaces
+  # carry the same number, because they are versioned together.
+  version: "0.7.0"
+  termsOfService: https://mountaya.com/terms
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  contact:
+    name: Mountaya Support
+    email: support@mountaya.com
+    url: https://mountaya.com
+  description: |-
+    Access Mountaya's geospatial tile layers for overlays, collections,
+    itineraries, and zones.
+
+    ## Integration flow
+
+    1. Call the **specification** endpoint once when initializing your map.
+    2. Iterate the `sources` array and call `map.addSource()` for each.
+    3. Iterate the `layers` array within each source and call `map.addLayer()` for each.
+    4. Your map library fetches **tile** data automatically from the `{z}/{x}/{y}` endpoint.
+
+    All specification responses share the same structure: `sources` → `layers` → `paint`/`legend`.
+    Tile coordinates follow the Web Mercator / Slippy Map convention.
+
+    The base map is served here too. A terrain's style document,
+    `getTerrainStyle`, is handed to a map renderer as it is, and every address
+    in it, its sources' tiles, its sprites and its glyphs, is this API's, as are
+    the TileJSON documents of a terrain rendition and of the elevation raster:
+    a map draws the whole base map under the credential it sends here, and no
+    answer carries a credential of Mountaya's. The layer catalog answers those
+    addresses.
+
+    Which terrains and overlays there are, by slug, is the layer catalog,
+    `GET /v1/tile-layers` (`getTileLayers`), read under the same `tiles` scope
+    as every tile: under a key or a share token it lists the overlays the
+    organization's overlay allowlist admits and no other, so a picker built
+    from it offers only overlays this API draws.
+
+    ## Resource types
+
+    | Resource | Description | Layer zoom |
+    |----------|-------------|------------|
+    | **Terrains** | The base maps, their sources, sprites and glyphs, and the elevation raster | as each TileJSON document or style source declares |
+    | **Overlays** | Weather (wind, snow depth, temperature), terrain (hillshade, aspect/slope, slope steepness), POIs | 7-22 |
+    | **Itineraries** | Multi-segment trips with waypoint markers | 5-18 |
+    | **Collections** | Composite: zones + itineraries | 5-18 |
+    | **Zones** | Areas an organization marks, drawn as polygons | 5-18 |
+
+    The zoom column is the range each family's layers declare, which the
+    matching `/specification` reports under `sources[].layers[].zoom_min` and
+    `sources[].layers[].zoom_max`: where each layer is drawn. A source's own
+    `zoom_min` and `zoom_max` say which of its tiles a map library requests, and
+    a source can stop short of its layers, as the terrain analyses do at 14 and
+    the points of interest at 15: a map overzooms that source's deepest tiles
+    for the layers drawn past it. A specification served to a publishable key
+    reports every one of those ranges already brought within the organization's
+    zoom-bounds safety rule, so a map that follows it asks only for tiles the
+    rule serves. No range is the bound on the `z` path parameter: that accepts
+    the whole Web Mercator range, 0 to 22, and these ranges say where a map
+    should ask for tiles rather than what is refused. What refuses a
+    structurally valid `z` is the organization's zoom-bounds safety rule, with a
+    `400`, on a publishable-key request.
+
+    ## Authentication
+
+    A request carries a publishable key (`pk_`) in the `X-API-Key` header or
+    the `publishable_key` query parameter, or a share token (`share_`) in the
+    `X-Share-Token` header or the `share_token` query parameter. A request
+    carrying no credential is a `401`, and one carrying a key and a share token
+    is read under the key. The header wins over the query parameter for each
+    credential, and a query parameter that is present but does not carry its
+    credential's prefix (`pk_`, `sess_` or `share_`) is a `401`, never read as
+    absent.
+
+    The key must carry the `tiles` scope, except when Mountaya's own hosted
+    embed is drawing the map: that request is checked against the key's
+    `publishing` scope instead, which a key carrying `studio-embedded` satisfies
+    as well, and against Map Publishing whichever of the two it carries, and
+    it is recorded under the surface `embedding`, the hosted embed's. A key
+    carrying `tiles` alone is therefore refused there, and a key meant for the
+    hosted embed needs `publishing` and no other scope. No scope brings another
+    with it, so a map drawn from your own pages needs `tiles` whatever else its
+    key carries.
+
+    Which of the two a request is checked against follows its `Origin`, or
+    failing that its `Referer`: a request naming a page on Mountaya's own domain
+    is taken for the hosted embed's, and every other one is checked against
+    `tiles`. A browser sets those headers and a page cannot change them, but a
+    client that is not a browser sends whatever it likes, so the distinction
+    holds for browsers alone: a server-side caller that names Mountaya's domain
+    is checked as the hosted embed is, and its tiles are recorded as the hosted
+    embed's, under `embedding`, and counted as the hosted embed's are, toward
+    the organization's per-minute limit and its monthly allowance, as "What is
+    counted" states. A request carrying a session token minted for
+    `studio-embedded` is the exception: it is an Embedded Studio's whatever page
+    sends it, Mountaya's own included, so it is checked against `tiles` and the
+    Tile API, never `publishing` or Map Publishing, and recorded under
+    `studio-embedded`, or under `api` while the organization does not hold
+    Embedded Studio. It is never the hosted embed's.
+
+    Every identifier here, in a path or in the `itinerary_id` query parameter,
+    is a UUID in its canonical form of 36 characters with four hyphens, in
+    either case. A value in any other spelling (braced,
+    prefixed with `urn:uuid:`, or without its hyphens) is a `400` naming the
+    parameter, and so is the nil UUID, `00000000-0000-0000-0000-000000000000`,
+    which names nothing.
+
+    A publishable key may be accompanied by a session token in the
+    `X-Session-Token` header or the `session_token` query parameter, the header
+    winning when both are sent. When the organization has the
+    `require_session_token` safety rule enabled it MUST be, and a bare
+    publishable key is a `401`; a token naming nobody satisfies the rule and
+    draws what the key alone does. That rule is not specific to this surface: it
+    applies on the Map Studio API too, to the `publishing` reads, every other
+    operation there requiring a session token whatever the rule says. A session
+    token that is unknown, expired or minted for another key is a `401`, never a
+    quiet fall back to what the key alone would draw. A tile is drawn for the
+    organization, never for a member, so which member a token names changes
+    nothing about what is drawn. Whether it names a member of the key's
+    organization does: a token naming nobody, whatever surface it was minted
+    for, draws what the key alone does, and so does one naming a user whose
+    invitation is still pending or a member removed since it was minted,
+    membership being checked again on every request, as the read tiers below set
+    out. The surface a token was minted for changes only how its tiles are
+    recorded and bounded, as "What is counted" states: a token minted for
+    `studio-embedded` is an Embedded Studio's while the organization holds
+    Embedded Studio.
+
+    A key or share token whose organization has been canceled is a `401`. A
+    request whose `Origin`, or failing that `Referer`, names a page is checked
+    against it, with a `403` when the page is not allowed: under a key it must
+    be Mountaya's own domain or one of the organization's allowed domains (an
+    organization that lists none accepts every page), and under a share token
+    it must be Mountaya's own domain. A request with neither header is not
+    domain-checked. Only the APIs read an empty list that way: Mountaya's
+    hosted embed is framed only by a site the organization lists, so with none
+    listed no site but Mountaya's own frames it, and a listed host with an
+    underscore, or an IPv6 address, passes here but cannot frame it, as
+    `domains` on the organization's safety rules says. A failure to resolve a credential, as opposed to a
+    credential that does not resolve, is an opaque `500`, and never a `401`,
+    and so is a failure to read the organization's entitlements, never a
+    `402`. The one exception is a share token whose organization's agreement
+    cannot be read at that moment: it is answered `401`, as a disabled link
+    is, because a link must never disclose its owner's agreement, and it
+    resolves again once the agreement can be read.
+
+    ## Read tiers
+
+    Which credential a request carries decides which resources its tiles draw,
+    and whether they are cut from the draft or from the last published snapshot.
+    It is the same model the Map Studio API answers a read with, applied to
+    tiles.
+
+    | What the request carries | An aggregate tile draws | A single-resource tile draws | Content |
+    |---|---|---|---|
+    | A share token | nothing: the aggregate tiles answer empty, while their specifications are served as to any caller | the itinerary or collection the token names, and under a collection token each itinerary and zone that collection contains | published |
+    | A publishable key alone | your organization's public itineraries and zones | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | published |
+    | A publishable key and a session token naming a member | your organization's itineraries and zones, public or private | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | your organization's draft; another organization's published snapshot |
+    | A publishable key and a session token naming nobody, an invitee, or a member since removed | your organization's public itineraries and zones | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | published |
+
+    Your organization is the one the publishable key belongs to. So a map that
+    must show your organization's unpublished work sends a session token
+    naming a member with the key; one that shows what the public sees
+    does not. A session token naming a user whose invitation is still pending,
+    or a member removed since the token was minted, draws what the key alone
+    does, and membership is checked again on every request, so a removal takes
+    effect on the next one.
+
+    A session token naming nobody draws exactly what the key alone does,
+    whatever surface it was minted for: it is what an Embedded Studio's
+    read-only viewer runs on for a visitor nobody signed in, and what a backend
+    mints to satisfy `require_session_token` for one, so it is what an
+    anonymous browser holds. Its tiles are cut from published content, never from a
+    draft, with no private itinerary or zone in an aggregate tile. A map that
+    must draw your drafts runs on a token minted for a member.
+
+    No credential draws another organization's draft: its public itinerary is
+    drawn as it was last published, and one it has never published draws
+    nothing, its own tile and specification answering `404`. Zones are published as itineraries are, and drawn by the same
+    rule: the zone tiles draw your own organization's public zones as last
+    published under a key alone or with a session token naming nobody, and
+    its zones as drafts, public or private, when a session naming a member
+    accompanies the key, so a zone never published draws nothing outside
+    your organization. The overlay layers are outside this model entirely: an overlay is ground
+    rather than an owned resource, so every credential that reaches it draws
+    the same one.
+
+    A collection tile draws the members of the collection that the same
+    credential could list, not every member the collection holds. Under a key
+    alone, and under a key with a session token naming nobody, that is your
+    organization's public itineraries and zones, each as last published, so a
+    member never published draws nothing; with a session token naming a member
+    it is every member your organization owns, as drafts; under a collection
+    share token it is the itineraries and zones that collection contains, each
+    as last published. Another organization's
+    public collection is therefore reachable, and its specification is served,
+    but its tile draws nothing.
+
+    An organization whose agreement does not include Map Publishing has its
+    published content withdrawn rather than refused: its tiles drawn from
+    published snapshots are empty, and a share token for one of its
+    itineraries or collections is a `401`, so a share link does not disclose
+    what its agreement includes. What a key may call is a different question:
+    a request needs the `tiles` capability, or `publishing` on a request from a
+    page on Mountaya's own domain, the hosted embed's, and each is granted by
+    the organization's agreement with Mountaya, so while the agreement does not
+    grant it the request is a `402`, the hosted embed's tiles included.
+
+    ## What is counted
+
+    Tile API requests are recorded under the surface they come from, so the
+    organization sees each apart with `getOrganizationUsageTiles`, and two of
+    them count. A tile drawn under a publishable key by one of your own pages
+    or servers, with no session token or with one minted for `api`, is `api`
+    usage, and one drawn inside Mountaya's own hosted embed, under one of your
+    keys, is `embedding` usage: both count toward the organization's per-minute
+    limit and its monthly allowance, one per tile served, whatever page asked
+    for it. Every other surface is Mountaya's own drawing for the
+    organization, recorded so the organization can see it and never counted
+    toward either: a tile drawn with a session token minted for
+    `studio-embedded` is `studio-embedded`, one drawn through a share link is
+    `share`, under the organization that owns the link, and one drawn by Map
+    Studio in Mountaya's web application, for a person signed in to it, is
+    `studio-online`. A token minted for `studio-embedded` is an Embedded
+    Studio's only while the organization holds Embedded Studio: while it does
+    not, a tile drawn with one is recorded and counted as `api`. The base map,
+    every terrain route's answer, is recorded under the resource type
+    `terrain` on whichever surface asked for it and never counted toward
+    either, on any surface. A
+    specification is never recorded, whether it is served or refused, and
+    neither is a `HEAD`, which serves no tile. Tile API usage is part of the
+    organization's agreement with Mountaya, and no Tile API request asks for
+    a payment method, under a key or a share token.
+
+    Rate limiting is a separate question from counting: an abuse bound rather
+    than a meter. Each surface is held to bounds of its own, each counted per
+    minute, a calling address being one client address, an IPv6 address
+    counted by its `/64` prefix. The policy is the name `RateLimit-Policy`
+    gives the bound, below.
+
+    | Surface | Bounds, in the order they are checked |
+    |---|---|
+    | `api`, `embedding` | under a key sent without a session token, or with one naming nobody, the larger of 120 a minute and a quarter of the organization's per-minute limit per calling address, policy `"address"`; then 600 a minute per organization across all of its keys and its hosted embed together unless its agreement sets another figure, policy `"minute"`. A key sent with a session token naming a user is not held per address; one naming nobody is held per address as a bare key is. An organization whose agreement leaves the per-minute limit unlimited holds its keys' addresses to no bound either |
+    | `studio-embedded` | 6,000 a minute per member the session names, policy `"member"`, or per calling address for a session naming nobody, policy `"address"`; then 60,000 a minute per organization across every `studio-embedded` session of its keys, policy `"studio-embedded"` |
+    | `share` | 600 a minute per calling address, policy `"address"`; then 60,000 a minute per organization that owns the link, across every share link of that organization, policy `"share"` |
+    | `studio-online` | 6,000 a minute per person signed in to Mountaya's web application |
+
+    A request the first bound of a row refuses spends nothing of the next, so
+    one address or one member cannot spend what every other draws on. The
+    `"share"` bound is not the organization's per-minute limit: it holds every
+    link of one organization together, and a tile it admits is still never
+    counted. A bound
+    counts a specification, a `HEAD` and a request the route itself then
+    refuses (a `400`, an overlay `403`, a `404`); a request refused for its
+    credential, its page, its product, its key's scope or a spent monthly
+    allowance counts toward none. A bound counts a request when it arrives,
+    before it is answered, so a refused request counts in its window as well.
+
+    The base map is held apart from that table. Every terrain route, the
+    style, the TileJSON documents, the tiles, the sprites, the source tiles,
+    the glyphs and the elevation raster's, is held on every surface to one
+    bound of its own and to no other: 6,000 a minute per calling address,
+    reported as policy `"address"` under a key or a share token, and with no
+    rate-limit fields from Mountaya's web application. That holds whatever
+    the organization's agreement sets, and a base-map request spends nothing
+    of the bounds the table gives its surface, so a page panning its base map
+    never spends what its other layers are drawn with.
+
+    An organization's agreement may also set a monthly allowance on the Tile
+    API, and none applies unless it names one. It counts the `api` and
+    `embedding` tiles served in the current calendar month, in UTC, which is
+    the usage counted above: a refused request is not part of it, and neither
+    is a tile of any other surface or of the base map. Once it is spent, every
+    request of the organization's own clients and of its hosted embed,
+    specifications included and the base map's excepted, is a `429` carrying
+    `Retry-After`, the whole seconds, rounded up, until the next month begins
+    in UTC; a request of any other surface is never refused for it, and a
+    terrain route is never refused for it on any surface. It is checked before the
+    per-minute limits, so a request it refuses is not counted against them
+    either. The figures an agreement sets are not returned by any read on this
+    contract: size your concurrency from the standard ceilings and treat a
+    `429` as the signal, not a budget to count down.
+
+    Every `429` carries `Retry-After`, the whole seconds until the limit lifts:
+    the seconds left in the minute for a per-minute limit, at most 60, and the
+    seconds until the next month begins in UTC for a spent monthly allowance.
+    Every answer the limits weighed, under a key or a share token, also
+    carries the IETF rate-limit fields, so a client sees a limit coming rather
+    than meeting it: a success, a `429`, and a refusal made after the limits,
+    a `400`, an overlay `403` or a `404`. A refusal made before them, for the
+    credential, the calling page, the product (`402`) or the key's scope
+    (`403`), carries neither field, since no limit was weighed for it.
+    `RateLimit-Policy` names each limit the request was counted against, by
+    the policy names above, `"address"`, `"member"`, `"studio-embedded"`,
+    `"share"` and `"minute"`, and `"month"` where the agreement sets an
+    allowance, each
+    with its quota `q` and window `w` in seconds; `RateLimit` gives, in the
+    same order, the requests left `r` and the seconds until the window resets
+    `t`. A base-map answer names `"address"` alone, never `"minute"` or
+    `"month"`. Neither is sent on a tile a shared cache may store, which is the
+    same for every caller, so the fields would show one organization's
+    figures to everyone; a copy a shared cache serves never reaches Mountaya
+    and counts toward no limit. A figure
+    that cannot be read at that moment leaves its entry out.
+
+    Every answer carries `X-Request-Id`, the identifier of the request, 32
+    lowercase hexadecimal characters chosen by Mountaya: quote it when
+    reporting a problem.
+
+    ## Organization safety rules
+
+    Publishable-key requests are held to the organization's tile safety rules.
+    The zoom bounds and the geographic boundaries answer `400`, the first
+    naming `z` and the second naming no field; a single-itinerary tile is held
+    to the zoom bounds alone, and the base map, every terrain route, to
+    neither. The overlay allowlist answers `403`, and it starts
+    empty on a new organization, which admits no overlay: every overlay is a
+    `403` under a key until the allowlist names slugs or `*`, which Mountaya
+    sets as the organization's agreement states. The overlay time control,
+    also set by Mountaya, answers `403` too, refusing a tile of an overlay that
+    varies with time asked for an instant more than 15 minutes from the
+    current one. A
+    share-token request is held to the overlay allowlist and the overlay time
+    control, as the organization's embed is, and to neither the zoom bounds nor
+    the geographic boundaries: the resource it may reach is already fixed by
+    the token. See your organization
+    settings for details.
+
+    The two overlay routes take an `organization_id` query parameter, the
+    studio scope a map draws its overlays for. Under a key or a share token it
+    may name only the credential's own organization, any other being a `403`,
+    and it changes nothing but being echoed: the specification carries it in
+    every URL template it returns, and the overlays served are the ones the
+    allowlist admits, as above. Mountaya's web application sends it to choose
+    between a person's own space and an organization they are a member of; the
+    parameter's description states what each draws.
+
+    ## Errors
+
+    A tile or specification request that fails answers with the GraphQL-spec
+    error envelope as JSON, never a partial tile. The envelope is a top-level
+    `errors` array whose every entry carries a localized `message` (selected by
+    the `Accept-Language` header) and an `extensions.code`. Field-level entries
+    also carry `path`, which sits on the entry itself as a sibling of `message`
+    and not under `extensions`, naming the offending input: `["request",
+    "params", ...]` for a path parameter such as `z`/`x`/`y`, and `["request",
+    "query", ...]` for a query parameter; an entry about the request as a
+    whole, such as a tile outside the organization's boundaries, carries none.
+    The Data API carries the same fact at `errors[].extensions.path` instead,
+    under `extensions` and prefixed `["input", ...]`, so a client reading both
+    surfaces reads two positions for one field path.
+
+    `extensions.code` is one of:
+
+    | Code | Status | Emitted when |
+    |------|--------|--------------|
+    | `BAD_REQUEST` | 400 | A path parameter, including the tile coordinates, or a query parameter is malformed or out of range, or a publishable-key request asks for a tile outside the organization's zoom bounds or geographic boundaries |
+    | `VALIDATION_FAILED` | 400 | Per-entry variant of `BAD_REQUEST`, one entry per rejected input |
+    | `UNAUTHORIZED` | 401 | No credential, or one that does not resolve: an unknown or revoked key, a key or share token of a canceled organization, an unknown, rotated or disabled share token, or a session token that is unknown, expired, minted for another key or held by Mountaya's MCP server for its own requests, or required and absent |
+    | `PAYMENT_REQUIRED` | 402 | A publishable-key request from an organization whose entitlements do not grant the capability it needs: `tiles`, or `publishing` for a request from Mountaya's own domain, each granted by the organization's agreement. The capability is checked before the key's scope, so a key that lacks the scope as well is answered this rather than a `403`. A share-token request is never answered `402` |
+    | `FORBIDDEN` | 403 | The key lacks the scope the request needs, the page is not an allowed one, the overlay allowlist or the overlay time control refuses the request, `organization_id` names an organization other than the credential's own, or, from Mountaya's web application, the overlay is outside the studio scope `organization_id` names, or `getItineraryTile`'s `surface=published` names a personal itinerary, one owned by no organization |
+    | `NOT_FOUND` | 404 | The addressed overlay, itinerary or collection does not exist, or this credential cannot view it, which includes a share token used outside its grant; the two answer alike. On the base map, no terrain, style source or font stack is published under that name, or the source holds no tile at those coordinates. From Mountaya's web application, also an `organization_id` naming an organization the person is not a member of, or none at all |
+    | `METHOD_NOT_ALLOWED` | 405 | The request used a method other than `GET` or `HEAD`, or an `OPTIONS` that is not a CORS preflight. This surface reads, so a write method is refused by the surface rather than by any one operation, before the credential is read, and the `Allow` response header names the methods the path takes |
+    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, a key sent without a session token or with one naming nobody its calling address's bound, or the organization's monthly allowance; for an Embedded Studio, its member's or calling address's bound or its organization's; for a share link, its calling address's bound or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields; and for the base map, on any surface, its calling address's bound alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the next month begins in UTC. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the calling address has presented too many unknown share tokens within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the calling address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for their calling address's bound, which is why all of them declare 429 |
+    | `INTERNAL_ERROR` | 500 | Unexpected server-side failure, including a tile that could not read what it draws, whether zones, an itinerary, an overlay an upstream provider serves or the base map |
+    | `GATEWAY_TIMEOUT` | 504 | The request's own time budget expired before an answer was written |
+
+    That table is CLOSED for this surface, and it is the set declared as the
+    enum of `errors[].extensions.code` here, so a generated client switches on
+    exactly these codes and a `default` branch over them is unreachable.
+
+    Where the two surfaces differ. This table is a SUBSET of the vocabulary the
+    Map Studio API documents, and the codes it leaves out are left out one at a
+    time. `PAYLOAD_TOO_LARGE`: this surface takes no request body, so nothing
+    here can be too large. `CONFLICT`: it reads and never writes, so it holds no
+    state a request can conflict with. `AI_PROVIDER_NOT_CONFIGURED`: it starts
+    no agent run, the one thing that code refuses. `IDEMPOTENCY_KEY_IN_USE`,
+    `IDEMPOTENCY_ANSWER_UNAVAILABLE` and `PRECONDITION_FAILED`: it takes no
+    write, so it takes no `Idempotency-Key` and no `If-Match`. `LIMIT_REACHED`: none of
+    the ceilings that code names is reached here, since each is a count a
+    write meets, and this surface's
+    monthly allowance is told by its `429` and its `Retry-After`.
+    `NOT_IMPLEMENTED`: every route it publishes is implemented.
+    `BAD_GATEWAY`: a tile that cannot read what it draws, from an overlay's
+    upstream provider or the base map's included, answers `INTERNAL_ERROR`, so
+    no operation on this surface answers it.
+    `SERVICE_UNAVAILABLE`: no operation on this surface answers it.
+
+    `METHOD_NOT_ALLOWED` is on this surface for a reason worth reading once. Each
+    path here publishes exactly one operation, so no OPERATION has another
+    method to refuse, and the refusal is the surface's rather than any
+    operation's: a write method is answered 405 before the credential is read,
+    which is why every operation declares it and why it sits ahead of `401` in
+    what a client can receive. Every path takes `HEAD` beside `GET`, answered
+    with the headers the `GET` would carry and no body, limited as the `GET`
+    is and never counted as usage. An `OPTIONS` request is answered as a CORS preflight; one
+    that is not a preflight has its credential read like any request and is
+    then answered `405`. Every `405` carries `Allow`.
+
+    A path written other than in its canonical form, with a trailing slash or
+    an empty or dot segment, is answered `308` to the canonical path, query
+    string kept, for `GET` and `HEAD`, before the credential is read; the `308`
+    carries a `Location` header and no error envelope. No path here takes
+    another method, so any other method is answered as it is on the canonical
+    path: a write `405` before the credential is read, and an `OPTIONS` that is
+    not a preflight `405` after it.
+
+    A client that reads both surfaces reads two enums, not one. Switch on each
+    surface's own set rather than on the union: a value this surface omits is
+    one it cannot send, so handling it here is dead code, and the Map Studio
+    API's wider set is the one to switch on there.
+
+    `GATEWAY_TIMEOUT` replaces whichever 5xx was in flight when the request's
+    own time budget expired. Every Tile API operation runs under such a budget,
+    so every one of them declares 504. It is not a per-operation decision:
+    nothing an operation does raises `GATEWAY_TIMEOUT`, and no operation can opt
+    in or out of it. It replaces whatever error was in flight when the budget
+    ran out. Declaring it says what a client must be ready to receive, not where
+    it comes from. The one shape of operation that legitimately carries no 504,
+    a streaming response held open with no deadline, does not exist on this
+    surface, so there is no exception here.
+
+    `INTERNAL_ERROR` and `GATEWAY_TIMEOUT` are opaque by construction: one
+    entry, a generic localized message, no field path, no metadata.
+
+    ### Which refusal you get first
+
+    A request that is wrong in more than one way is answered for the first
+    check it fails, and for that one alone. Fix what the answer names and send
+    the request again: the next answer names the next problem, if there is
+    one. The checks run in this order.
+
+    Under a publishable key, with a session token or without one:
+
+    1. The method and the path: `405` `METHOD_NOT_ALLOWED` for any method but
+       `GET`, `HEAD` and `OPTIONS`, with `Allow`; a path not in its canonical
+       form is a `308` to it for `GET` and `HEAD`. Both before the credential
+       is read. Send a `GET` to the canonical path.
+    2. The key: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for a key not
+       resolved moments earlier when the calling address has had too many
+       unknown publishable keys refused within the minute; then `401`
+       `UNAUTHORIZED` for no credential, or a key that is unknown, revoked or
+       not a publishable key. Send the organization's publishable key, in
+       `X-API-Key` or `publishable_key`.
+    3. The organization's standing: `401` `UNAUTHORIZED` for a key whose
+       organization has been canceled. Nothing about the request clears it.
+    4. The calling page: `403` `FORBIDDEN` when the `Origin`, or failing that
+       the `Referer`, names a page the organization does not allow. Add the
+       page's host to the organization's allowed domains, or call from your
+       backend, which sends neither header.
+    5. The session token: `401` `UNAUTHORIZED` for a token that is unknown,
+       expired, minted for another key or held by Mountaya's MCP server for
+       its own requests, and for no token while the organization's
+       `require_session_token` safety rule is on. Mint a fresh token with
+       `postSession`.
+    6. The product: `402` `PAYMENT_REQUIRED` when the organization does not
+       hold the Tile API, or Map Publishing for a request from a page on
+       Mountaya's own domain carrying no session token minted for
+       `studio-embedded`. It clears when the organization's agreement
+       changes, not when the request does.
+    7. The scope: `403` `FORBIDDEN` when the key does not carry `tiles`, or,
+       for a request from a page on Mountaya's own domain carrying no session
+       token minted for `studio-embedded`, `publishing` or `studio-embedded`.
+       Give the key that scope.
+    8. The limits: `429` `TOO_MANY_REQUESTS`, each with `Retry-After`. For
+       the organization's own clients and its hosted embed, first for a
+       spent monthly allowance, then, for a key sent without a session
+       token or with one naming nobody, for its calling address's bound, then
+       for the per-minute limit;
+       for a token minted for `studio-embedded`, for its member's bound, or
+       its calling address's for a token naming nobody, then for its
+       organization's; for the base map, with or without a session token, for
+       its calling address's bound alone, which a spent monthly allowance
+       never reaches.
+       Wait as long as it says. Every answer from this step
+       on carries the rate-limit fields; none before it does.
+    9. The path: a path this reference does not publish is a `404`
+       `NOT_FOUND`, and an `OPTIONS` that is not a CORS preflight is a `405`
+       `METHOD_NOT_ALLOWED`. Fix the URL.
+    10. The parameters: `400`, its entries coded `VALIDATION_FAILED` where
+        they name a malformed or out-of-range parameter at `path`, and
+        `BAD_REQUEST` otherwise. Fix what the entries name.
+    11. The operation's own checks, which its description and its responses
+        state: the zoom bounds and the geographic boundaries (`400`), the
+        overlay allowlist, the overlay time control and `organization_id`
+        (`403`), and a resource this credential cannot view (`404`).
+
+    Under a share token, which replaces the key, step 1 is the same, and the
+    rest are:
+
+    2. The token: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for a token
+       not resolved moments earlier when the calling address has presented
+       too many unknown share tokens within the minute, then `401`
+       `UNAUTHORIZED` for a token that is malformed, unknown, rotated or
+       disabled, for the token of a personal resource, and for one whose
+       organization has been canceled or whose agreement does not include
+       Map Publishing. Ask the link's owner for a working link.
+    3. The calling page: `403` `FORBIDDEN` for any page outside Mountaya's
+       own domain, whatever domains the organization allows its keys.
+    4. The limits: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for the
+       calling address's bound, then for the bound of the organization that
+       owns the link; for the base map, for its calling address's own bound
+       alone. A share link is never counted toward the organization's
+       per-minute limit or its monthly allowance, so neither refuses it.
+    5. The path, the parameters and the operation's own checks, as steps 9
+       to 11 give them above, except the zoom bounds and the geographic
+       boundaries, which a share token is not held to. A resource outside the
+       token's grant is a `404`, and an aggregate tile answers empty.
+
+    A credential that could not be checked at all is the opaque `500`
+    `INTERNAL_ERROR`, or the `504` `GATEWAY_TIMEOUT` once the time budget has
+    run out, and never a `401` or a `402`.
+
+    For a full guide on keys and tokens, see the
+    [Authentication documentation](https://mountaya.com/en/authentication/).
+
+servers:
+- url: https://tiles.mountaya.com
+  description: |-
+    Production. There is no separate sandbox host; a test organization on this
+    host is how you test.
+
+components:
+  securitySchemes:
+    # The four credentials, written once under openapi/shared/security/ and
+    # referenced from both surfaces. One key opens both, so a reader who opens
+    # either reference must meet the same sentence about it: a $ref makes a
+    # difference between the two impossible rather than merely noticeable.
+    ApiKey:
+      $ref: ../shared/security/ApiKey.yaml
+    SessionToken:
+      $ref: ../shared/security/SessionToken.yaml
+    ShareTokenQuery:
+      $ref: ../shared/security/ShareTokenQuery.yaml
+    ShareToken:
+      $ref: ../shared/security/ShareToken.yaml
+
+  # The parameters that mean the same thing on every route that takes one.
+  # Written once here and $ref'd, because a per-file copy is one chance per file
+  # to drift. `z`, `x` and `y` are shared by all eight coordinate routes, the
+  # three base-map ones included; the overlay route states its per-overlay zoom
+  # ceilings in its own description rather than in the parameter's.
+  #
+  # `timestamp`, `with_zones` and `with_itineraries` are not here because each
+  # site genuinely says something different: what a timestamp selects on a
+  # forecast overlay is not what it selects on a zone. `itinerary_id` is here as
+  # ItineraryIdPath for the two routes that address an itinerary, which share
+  # one sentence; the collection tile route keeps its own, because there the
+  # parameter is a query that filters a collection down to one itinerary rather
+  # than a path naming the resource.
+  parameters:
+    # Every entry is a $ref, as everywhere else in this barrel, and the order is
+    # the one the bundle carries. The reasoning a parameter holds belongs beside
+    # it rather than in the index that gathers them; the file path says which
+    # domain owns it, and the three tile coordinates are filed under `common`
+    # because every route on this surface takes all three, whatever it draws.
+    #
+    # `SurfaceQuery`, `ItineraryIdPath` and `CollectionIdPath` reach across to
+    # shared/, because each means the same thing here and on the Map Studio API,
+    # and a parameter that means one thing has one wording. A per-surface copy
+    # would leave a caller reading both references with two descriptions of one
+    # path segment and nothing to tell them whether the difference meant
+    # anything.
+    ItineraryIdPath:
+      $ref: ../shared/parameters/itinerary/ItineraryIdPath.yaml
+    ZPath:
+      $ref: ./components/parameters/common/ZPath.yaml
+    XPath:
+      $ref: ./components/parameters/common/XPath.yaml
+    YPath:
+      $ref: ./components/parameters/common/YPath.yaml
+    SurfaceQuery:
+      $ref: ../shared/parameters/common/SurfaceQuery.yaml
+    CollectionIdPath:
+      $ref: ../shared/parameters/collection/CollectionIdPath.yaml
+    OverlayPath:
+      $ref: ./components/parameters/layer/OverlayPath.yaml
+    # The base map's own path segments: a terrain and its rendition, a source
+    # its style draws, a sprite file and a glyph range, each as a map renderer
+    # writes it into the address the style or the catalog hands it.
+    TerrainPath:
+      $ref: ./components/parameters/layer/TerrainPath.yaml
+    TerrainVariantPath:
+      $ref: ./components/parameters/layer/TerrainVariantPath.yaml
+    TerrainSpriteFilePath:
+      $ref: ./components/parameters/layer/TerrainSpriteFilePath.yaml
+    TerrainSourcePath:
+      $ref: ./components/parameters/layer/TerrainSourcePath.yaml
+    GlyphFontstackPath:
+      $ref: ./components/parameters/layer/GlyphFontstackPath.yaml
+    GlyphRangePath:
+      $ref: ./components/parameters/layer/GlyphRangePath.yaml
+    # The studio scope the two overlay routes draw for, in the wording the
+    # layer catalog on the Map Studio API takes it in.
+    OrganizationIdQuery:
+      $ref: ../shared/parameters/organization/OrganizationIdQuery.yaml
+    # The language of every error `message`, in the words the Map Studio API takes
+    # it in.
+    AcceptLanguageHeader:
+      $ref: ../shared/parameters/common/AcceptLanguageHeader.yaml
+
+  # The response headers, each written once under shared/ in the words the Map
+  # Studio API uses for the same header. `XRequestId`, `WWWAuthenticate` and
+  # `Allow` are declared on the responses that carry them by
+  # scripts/redocly/declare-common-headers.cjs at bundle time; the rate-limit
+  # fields are $ref'd by the responses that carry them.
+  headers:
+    XRequestId:
+      $ref: ../shared/headers/XRequestId.yaml
+    WWWAuthenticate:
+      $ref: ../shared/headers/WWWAuthenticate.yaml
+    Allow:
+      $ref: ../shared/headers/Allow.yaml
+    RetryAfter:
+      $ref: ../shared/headers/RetryAfter.yaml
+    RateLimitPolicy:
+      $ref: ../shared/headers/RateLimitPolicy.yaml
+    RateLimit:
+      $ref: ../shared/headers/RateLimit.yaml
+
+  # One response, and only one. Every other shared error response is $ref'd at
+  # the pinned tag by the operation that declares it, 504 with the rest, for the
+  # reason the Map Studio barrel gives at the same place, and the bundler hoists
+  # them into this document under the names
+  # scripts/redocly/name-envelope-components.cjs gives them.
+  #
+  # The 429 is the exception because it is not the shared response here: it sends
+  # `Retry-After` and the rate-limit fields, which the shared one cannot declare,
+  # and every operation on this surface answers it in the same words, so it is
+  # written once rather than once per operation. It keeps the name the shared one would
+  # have been hoisted under, so a client names the error the same on both
+  # surfaces.
+  responses:
+    TooManyRequests:
+      $ref: ./components/responses/common/TooManyRequests.yaml
+
+  schemas:
+    ReadSurface:
+      $ref: ../shared/enums/common/ReadSurface.yaml
+    TileSpecification:
+      $ref: ../shared/schemas/layer/TileSpecification.yaml
+    TileSource:
+      $ref: ../shared/schemas/layer/TileSource.yaml
+    TileSourceSize:
+      $ref: ../shared/enums/layer/TileSourceSize.yaml
+    TileSourceType:
+      $ref: ../shared/enums/layer/TileSourceType.yaml
+    TileLayer:
+      $ref: ../shared/schemas/layer/TileLayer.yaml
+    TileLayerType:
+      $ref: ../shared/enums/layer/TileLayerType.yaml
+    TileLegend:
+      $ref: ../shared/schemas/layer/TileLegend.yaml
+    TileLegendStep:
+      $ref: ../shared/schemas/layer/TileLegendStep.yaml
+    TileLegendKind:
+      $ref: ../shared/enums/layer/TileLegendKind.yaml
+    Locales:
+      $ref: ../shared/schemas/common/Locales.yaml
+    LocaleMap:
+      $ref: ../shared/schemas/common/LocaleMap.yaml
+    UnitLegend:
+      $ref: ../shared/enums/common/UnitLegend.yaml
+    # The layer catalog getTileLayers answers, in the shape the Map Studio API's
+    # getLayers answers it, so both surfaces reach it under shared/.
+    Layers:
+      $ref: ../shared/schemas/layer/Layers.yaml
+    CategoryOverlays:
+      $ref: ../shared/schemas/layer/CategoryOverlays.yaml
+    Elevation:
+      $ref: ../shared/schemas/layer/Elevation.yaml
+    ElevationTileSize:
+      $ref: ../shared/enums/layer/ElevationTileSize.yaml
+    Overlay:
+      $ref: ../shared/schemas/layer/Overlay.yaml
+    OverlayCapabilities:
+      $ref: ../shared/schemas/layer/OverlayCapabilities.yaml
+    OverlayContentType:
+      $ref: ../shared/enums/layer/OverlayContentType.yaml
+    OverlaySupportedCapabilities:
+      $ref: ../shared/schemas/layer/OverlaySupportedCapabilities.yaml
+    Terrain:
+      $ref: ../shared/schemas/layer/Terrain.yaml
+    TerrainTileSize:
+      $ref: ../shared/enums/layer/TerrainTileSize.yaml
+    TerrainVariantConfig:
+      $ref: ../shared/schemas/layer/TerrainVariantConfig.yaml
+    TerrainVariantAsStyle:
+      $ref: ../shared/schemas/layer/TerrainVariantAsStyle.yaml
+    TerrainVariantAsTiles:
+      $ref: ../shared/schemas/layer/TerrainVariantAsTiles.yaml
+    TerrainVariants:
+      $ref: ../shared/schemas/layer/TerrainVariants.yaml
+    TerrainVariant:
+      $ref: ../shared/enums/layer/TerrainVariant.yaml
+    # The documents the base-map routes answer as they are, outside the
+    # envelope, because a map renderer reads each one as it arrives.
+    TerrainStyle:
+      $ref: ../shared/schemas/layer/TerrainStyle.yaml
+    TerrainSpriteIndex:
+      $ref: ../shared/schemas/layer/TerrainSpriteIndex.yaml
+    TileJson:
+      $ref: ../shared/schemas/layer/TileJson.yaml
+
+# The document-level default, which every operation on this surface overrides,
+# because every one of them also accepts a share token and an operation-level
+# `security` REPLACES this rather than adding to it.
+#
+# It is still declared, and not as a formality. It is the answer for an
+# operation added without a `security` of its own: inheriting "a publishable key,
+# optionally with a session token" is the safe default, where inheriting nothing
+# would publish an operation that needs no credential at all.
+#
+# Two alternatives, not two requirements. An entry in this array is one complete
+# way to authenticate and the keys WITHIN an entry are required together, so the
+# first entry is "a publishable key alone" and the second is "a publishable key
+# and a session token". They are two READ TIERS: the first draws the published
+# snapshot and the public resources only, the second draws the key's own
+# organization's drafts and its private resources too. A session naming nobody
+# sits in the second entry and draws as the first, whatever surface it was
+# minted for, since a read-only viewer, or a backend satisfying
+# `require_session_token`, hands it to anonymous browsers. info.description sets
+# them out in full.
+security:
+- ApiKey: []
+- ApiKey: []
+  SessionToken: []
+
+tags:
+- name: Layers
+  description: |-
+    The layer catalog: the terrains, the elevation raster, the overlays and the
+    itinerary and zone layers, each by its slug with the tile sources it
+    resolves to.
+- name: Terrains
+  description: |-
+    The base maps, their sources, sprites and glyphs, and the elevation raster,
+    served through this API so a map draws its base map under the credential
+    it sends here. Each route is an address a map renderer is handed and
+    fetches on its own.
+- name: Overlays
+  description: |-
+    Raster and vector overlays (slope, aspect, weather, points of interest) as
+    tiles and as the specification a client needs to style and read them.
+- name: Itineraries
+  description: |-
+    Routes as vector tiles, drawn from the published snapshot or, when a
+    session token naming a member accompanies the key, from the key's own
+    organization's drafts, so a map draws a whole set of them without fetching
+    each one's geometry.
+- name: Collections
+  description: |-
+    A collection's itineraries and zones as tiles, addressed by the collection
+    rather than one resource at a time.
+- name: Zones
+  description: |-
+    Zones as vector tiles, carrying each zone's name, severity and validity
+    window, which a client labels and styles them by.
+paths:
+  /v1/tile-layers:
+    $ref: ./paths/v1/layer/tile_layers.yaml
+
+  /v1/terrains/{terrain}/{variant}/style:
+    $ref: ./paths/v1/layer/terrains_terrain_variant_style.yaml
+  /v1/terrains/{terrain}/{variant}/tiles.json:
+    $ref: ./paths/v1/layer/terrains_terrain_variant_tiles_json.yaml
+  /v1/terrains/{terrain}/{variant}/{z}/{x}/{y}:
+    $ref: ./paths/v1/layer/terrains_terrain_variant_z_x_y.yaml
+  /v1/terrains/{terrain}/{variant}/sprites/{sprite_file}:
+    $ref: ./paths/v1/layer/terrains_terrain_variant_sprites_sprite_file.yaml
+  /v1/terrain-sources/{terrain_source}/{z}/{x}/{y}:
+    $ref: ./paths/v1/layer/terrain_sources_terrain_source_z_x_y.yaml
+  /v1/glyphs/{fontstack}/{glyph_range}:
+    $ref: ./paths/v1/layer/glyphs_fontstack_glyph_range.yaml
+  /v1/elevation/tiles.json:
+    $ref: ./paths/v1/layer/elevation_tiles_json.yaml
+  /v1/elevation/{z}/{x}/{y}:
+    $ref: ./paths/v1/layer/elevation_z_x_y.yaml
+
+  /v1/overlays/{overlay}/specification:
+    $ref: ./paths/v1/layer/overlays_overlay_specification.yaml
+  /v1/overlays/{overlay}/{z}/{x}/{y}:
+    $ref: ./paths/v1/layer/overlays_overlay_z_x_y.yaml
+
+  /v1/itineraries/specification:
+    $ref: ./paths/v1/itinerary/itineraries_specification.yaml
+  /v1/itineraries/{z}/{x}/{y}:
+    $ref: ./paths/v1/itinerary/itineraries_z_x_y.yaml
+
+  /v1/itineraries/{itinerary_id}/specification:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_specification.yaml
+  /v1/itineraries/{itinerary_id}/{z}/{x}/{y}:
+    $ref: ./paths/v1/itinerary/itineraries_itinerary_id_z_x_y.yaml
+
+  /v1/collections/{collection_id}/specification:
+    $ref: ./paths/v1/collection/collections_collection_id_specification.yaml
+  /v1/collections/{collection_id}/{z}/{x}/{y}:
+    $ref: ./paths/v1/collection/collections_collection_id_z_x_y.yaml
+
+  /v1/zones/specification:
+    $ref: ./paths/v1/zone/zones_specification.yaml
+  /v1/zones/{z}/{x}/{y}:
+    $ref: ./paths/v1/zone/zones_z_x_y.yaml

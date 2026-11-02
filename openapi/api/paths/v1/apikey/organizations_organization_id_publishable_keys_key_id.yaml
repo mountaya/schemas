@@ -1,0 +1,508 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- $ref: ../../../index.yaml#/components/parameters/KeyIdPath
+get:
+  operationId: getOrganizationPublishableKey
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.keys
+  summary: Retrieve a publishable key.
+  description: |-
+    Returns one of the organization's publishable keys, as
+    `getOrganizationPublishableKeys` lists it: its scopes, when it was created,
+    when a request last presented it, and `revoked_at` once it is revoked. A
+    revoked key is still returned, so the key a `Location` or an audit names
+    can always be read back. The key value itself is returned in full, as on
+    every read.
+    - A session token minted for `api` without a user is asked for no member
+      role on this read; one minted for `studio-embedded` without a user is the
+      `401` a key alone gets. One that names a user is answered only while that
+      user holds the owner or admin role in the organization, and is a 403
+      otherwise.
+    - The answer's `ETag` is the key's `etag`. Send it as `If-Match` on
+      `patchOrganizationPublishableKey` or `deleteOrganizationPublishableKey`
+      to make the change conditional on nobody having changed the key since.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read a key
+    source: |
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/publishable-keys/3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Check whether a key is still in force
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const keyId = "3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/publishable-keys/${keyId}`,
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      // A revoked key is still returned, carrying revoked_at.
+      const inForce = data.revoked_at === undefined;
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - API Keys
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The key, revoked or not, with the scopes it carries.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/apikey/PublishableKey.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without the owner or admin role in the organization. A
+        session token minted for `api` without a user is asked for no role: it
+        IS the organization's own backend's credential, minted server-side from
+        its secret key, so it authorizes the read without a member behind it.
+        One minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no publishable key with the identifier given. A
+        key of another organization answers the same way, so a key id cannot
+        be probed here. A revoked key is not this: it is returned.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+patch:
+  operationId: patchOrganizationPublishableKey
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.keys
+  summary: Update a publishable key's name or scopes.
+  description: |-
+    Changes what a key is called, what it reaches, or both. Each field is
+    optional and an omitted one is left alone, but `scopes` is replaced whole
+    rather than merged: a request that sends it lists every scope the key is to
+    keep, and a scope left out is removed. Mountaya answers the key's next
+    request by its new scopes, so a page still holding it starts getting 403
+    on what it stops reaching. An answer a shared cache already holds for the
+    key is served from there until its lifetime runs out: at most 5 minutes
+    for a public tile, 6 for a published itinerary read or its pace
+    (`max-age=300` and `stale-while-revalidate=60`), and 25 hours for the
+    layer catalog (`max-age=86400` and `stale-while-revalidate=3600`).
+    - Owner or admin only (403 otherwise).
+    - A key carrying `management` carries no other scope. A `scopes` list
+      naming `management` beside another scope is a `400` and nothing is
+      changed, the name included: the answer carries one `VALIDATION_FAILED`
+      entry per scope listed beside `management`, each naming that scope's
+      position in `scopes`. It is asked whatever the key carries now, and
+      before any scope's product, so such a list is never answered `402`.
+    - A key carrying `studio-embedded` carries `tiles` and `data` beside it,
+      the scopes its editor's map and previews are requested under. A
+      `scopes` list naming `studio-embedded` without one of them is a `400`
+      and nothing is changed, the name included: the answer carries one
+      `VALIDATION_FAILED` entry per missing scope, each naming `scopes`.
+      Neither is added for the caller, it is asked whatever the key carries
+      now, and before any scope's product, so such a list is never answered
+      `402`.
+    - A scope the key does not already carry can be granted only while the
+      organization holds its product. Granting one it does not hold is a `402`
+      and nothing is changed, the name included: the answer carries one entry
+      per refused scope, each naming that scope's position in `scopes`.
+    - A scope the key already carries is kept even when its product has since
+      been switched off, so sending a key its own list back is never refused.
+      Such a scope answers `402` wherever a request uses it, until the product
+      returns.
+    - The key is given exactly the list sent: none is added because another is
+      present.
+    - An empty `scopes` list is a `400` naming `scopes`, as it is on creation:
+      a key carries at least one scope.
+    - The `pk_` value never changes. Replacing a key that has leaked is revoking
+      it and creating another.
+    - A revoked key cannot be changed: the request is a `409` and nothing is
+      changed.
+    - `If-Match` makes the change conditional: send the key's `etag`, and a
+      key changed since is refused with `412`, changing nothing.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Narrow a key to tiles alone
+    source: |
+      curl -s -X PATCH https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/publishable-keys/3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{"scopes": ["tiles"]}'
+  - lang: js
+    label: Read, change one scope, write it back
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const keyId = "3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916";
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+        "Content-Type": "application/json",
+      };
+      const url = `https://api.mountaya.com/v1/organizations/${orgId}/publishable-keys/${keyId}`;
+
+      // scopes is REPLACED, not merged, so read the current list first rather than
+      // sending the scopes that change and dropping the rest.
+      const { data: key } = await fetch(url, { headers }).then((response) => response.json());
+
+      // A scope the key already carries is always kept. Only a scope ADDED here can
+      // answer 402, when the organization does not hold its product. If-Match makes
+      // the write a 412 if anybody changed the key after the read above.
+      await fetch(url, {
+        method: "PATCH",
+        headers: { ...headers, "If-Match": key.etag },
+        body: JSON.stringify({ scopes: key.scopes.filter((scope) => scope !== "data") }),
+      });
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - API Keys
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The name to give the key, the scopes to replace its own with, or both.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/apikey/PublishableKeyUpdateParams.yaml
+  responses:
+    '200':
+      description: |-
+        The key after the change, in full.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/apikey/PublishableKey.yaml
+              required:
+              - data
+    '400':
+      description: |-
+        The request was malformed, or a field failed validation: each entry
+        names what, a field-level one at its `path`. A `scopes` list naming
+        `management` beside another scope is refused here and nothing is
+        changed, the name included, with one `VALIDATION_FAILED` entry per
+        scope listed beside `management`, each with a `path` ending in that
+        scope's position in `scopes`. It is asked before any scope's product,
+        so such a list is never the `402`. A `scopes` list naming
+        `studio-embedded` without `tiles` or without `data` is refused here as
+        well, before any scope's product and nothing changed, with one
+        `VALIDATION_FAILED` entry per missing scope, each with a `path`
+        ending in `scopes`. The same `Idempotency-Key` sent with
+        another request is refused here too, at
+        `["request", "headers", "Idempotency-Key"]`. A refusal the write itself
+        made is stored for its key, so a repeat of the key is refused again in
+        the same words, marked `Idempotent-Replayed: true`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    # Not the 402 a `management` operation would answer for itself: that scope
+    # belongs to no product. This one is about the scopes the request adds to
+    # the key, refused at the moment they are granted rather than at their
+    # first use.
+    '402':
+      description: |-
+        The request adds a scope whose product the organization does not hold,
+        and nothing is changed. One entry is returned per refused scope, each a
+        plain `PAYMENT_REQUIRED` whose `path` ends in that scope's position in
+        `scopes`, so a client can mark the scopes to drop or the products the
+        organization lacks. Only a scope the key does not already carry is asked
+        about: one it carries is kept whatever has become of its product.
+        `publishing` needs Map Publishing, `studio-embedded` needs Embedded
+        Studio and Map Studio, and `tiles` needs the Tile API, each granted by
+        the organization's agreement with Mountaya. `data` and `mcp` need the
+        Data API, held once the organization's first card has opened its Data
+        API subscription, or by its agreement. `management` belongs to no
+        product and is never refused this way.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no publishable key with the identifier given. A
+        key of another organization answers the same way, so a key id cannot
+        be probed here.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The key is revoked, and a revoked key is never changed again: nothing
+        is changed. Create another key with `postOrganizationPublishableKey`.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata`, the first answer
+                    the write was given, on the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+delete:
+  operationId: deleteOrganizationPublishableKey
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.keys
+  summary: Revoke a publishable key.
+  description: |-
+    Revokes a publishable key. Mountaya answers every client still presenting
+    it with a 401 from its next request, so revoke a key that has leaked and
+    create its replacement first if the surface using it cannot go dark. An
+    answer a shared cache already holds for the key is served from there until
+    its lifetime runs out, which no revocation shortens: at most 5 minutes for
+    a public tile, 6 for a published itinerary read or its pace, and 25 hours
+    for the layer catalog, as each of those reads states in its
+    `Cache-Control`.
+    - Owner or admin only (403 otherwise).
+    - It cannot be undone. A revoked key stays in
+      `getOrganizationPublishableKeys` carrying `revoked_at`, and is never
+      accepted again.
+    - The answer is the revoked key, carrying `revoked_at`, with its `ETag`.
+      Revoking a key already revoked changes nothing and answers 200 again
+      with the key as it stands, so a revocation is safe to repeat.
+    - Revoking the key a session was minted against ends that session too: a
+      session token names the key it was issued for, and a stream opened with
+      it ends with a `reconnect` event whose reason is `credential-revoked`.
+    - `If-Match` makes the revocation conditional: send the key's `etag`, and
+      a key changed since is refused with `412`, revoking nothing.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Revoke a key
+    source: |
+      curl -s -X DELETE https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/publishable-keys/3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Roll a key without going dark
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+        "Content-Type": "application/json",
+      };
+      const base = `https://api.mountaya.com/v1/organizations/${orgId}/publishable-keys`;
+
+      // Create the replacement and deploy it before revoking, because Mountaya
+      // refuses the old key from its next request and revocation cannot be undone.
+      const replacement = await fetch(base, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ name: "Website embed", scopes: leaked.scopes }),
+      }).then((response) => response.json());
+
+      await deploy(replacement.data.key);
+
+      // Revoking twice answers 200 both times, with the revoked key, so a retry
+      // is harmless.
+      const revoked = await fetch(`${base}/${leaked.id}`, { method: "DELETE", headers })
+        .then((response) => response.json());
+      // revoked.data.revoked_at is when the key stopped being accepted.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - API Keys
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The key, revoked by this request or an earlier one, carrying
+        `revoked_at`; `ETag` carries its `etag`. It stays in
+        `getOrganizationPublishableKeys` as it is here, and is never accepted
+        again.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/apikey/PublishableKey.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no publishable key with the identifier given. A
+        key of another organization answers the same way, so a key id cannot
+        be probed here. A key already revoked is not this: it answers 200.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

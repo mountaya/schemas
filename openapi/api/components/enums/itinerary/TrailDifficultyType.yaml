@@ -1,0 +1,56 @@
+description: |-
+  Trail difficulty as tagged in OpenStreetMap. Walking activities are graded on
+  the SAC hiking scale (sac_scale) and cycling activities on the mountain-biking
+  scale (mtb:scale); a stretch carries a value from whichever scale matches the
+  activity, and the value names its own scale. Most ways carry no difficulty tag
+  at all, so `unknown` is the common value and means "not classified", not
+  "easy". On the SAC hiking scale a way tagged below `hiking` is reported as
+  `unknown` too, because the routing engine does not tell it apart from an
+  untagged one.
+type: string
+enum:
+- unknown
+- hiking
+- mountain-hiking
+- demanding-mountain-hiking
+- alpine-hiking
+- demanding-alpine-hiking
+- difficult-alpine-hiking
+- mtb-0
+- mtb-1
+- mtb-2
+- mtb-3
+- mtb-4
+- mtb-5
+- mtb-6
+x-enum-varnames:
+- TrailDifficultyTypeUnknown
+- TrailDifficultyTypeHiking
+- TrailDifficultyTypeMountainHiking
+- TrailDifficultyTypeDemandingMountainHiking
+- TrailDifficultyTypeAlpineHiking
+- TrailDifficultyTypeDemandingAlpineHiking
+- TrailDifficultyTypeDifficultAlpineHiking
+- TrailDifficultyTypeMtb0
+- TrailDifficultyTypeMtb1
+- TrailDifficultyTypeMtb2
+- TrailDifficultyTypeMtb3
+- TrailDifficultyTypeMtb4
+- TrailDifficultyTypeMtb5
+- TrailDifficultyTypeMtb6
+x-enum-descriptions:
+- No difficulty tag on this stretch. The most common value; it carries no difficulty claim.
+- Hiking. Trail is well cleared; flat or slightly sloped, no fall hazard.
+- Mountain hiking. Trail is continuous, may have exposed sections; sure-footedness required.
+- Demanding mountain hiking. Partly exposed with fall hazard; hands occasionally needed; sure-footedness, good boots and alpine experience required.
+- Alpine hiking. Often pathless with exposed scrambling; familiarity with exposed terrain and an ice axe may be required.
+- Demanding alpine hiking. Frequent scrambling with climbing up to UIAA grade II; high alpine experience required.
+- Difficult alpine hiking. Sustained exposed scrambling and climbing; mountaineering equipment and experience required.
+- mtb:scale=0. Solid surface, mostly gravel or packed dirt; no significant obstacles.
+- mtb:scale=1. Mostly solid with loose sections and small obstacles such as roots or stones.
+- mtb:scale=2. Loose surface with larger roots and stones; occasional dismounting expected.
+- mtb:scale=3. Slippery ground with large obstacles and switchbacks; advanced technique required.
+- mtb:scale=4. Loose scree, large boulders and tight switchbacks; expert technique required.
+- mtb:scale=5. Very steep and blocked with boulders and scree; extreme technique required.
+- mtb:scale=6. Barely rideable; sustained extreme obstacles and exposure.
+example: mountain-hiking

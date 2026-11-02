@@ -1,0 +1,150 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- name: code
+  in: path
+  required: true
+  description: |-
+    The promotion code to check, as it was handed to the customer: 1 to 64
+    letters, digits, hyphens and underscores. A value of any other shape is a
+    `400` naming `code`, and is never looked up.
+  example: EARLYGUIDE
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 64
+    pattern: ^[A-Za-z0-9_-]{1,64}$
+get:
+  operationId: getOrganizationBillingPromotionCode
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Check what a promotion code is worth to an organization.
+  description: |-
+    Checks a promotion code against this organization and returns what it would
+    be worth, so a client can show the discount before the code is given to
+    `postOrganizationBillingProvision`, which records it for the organization's
+    first Data API subscription.
+
+    It reads nothing and changes nothing: a code that is valid here has still
+    not been recorded or applied to anything. A code discounts the first Data
+    API subscription only, opened by the organization's first card, and no
+    operation puts one on a subscription that is already running.
+    - A session token minted for `api` without a user is what authorizes this
+      read, and no member role is checked on top of it; one minted for
+      `studio-embedded` without a user is the `401` a key alone gets. One that
+      names a user is answered only while that user holds the owner or admin
+      role in the organization, and is a 403 otherwise. The path names the key's
+      own organization: another is a 403, whether or not it exists.
+    - A code that is unrestricted is valid for anyone. One restricted to a
+      customer is valid only for that customer.
+    - An unknown code, an expired one, and one restricted to somebody else all
+      answer 200 with `valid: false` and nothing further. They are deliberately
+      indistinguishable, so this operation cannot be used to discover which
+      codes exist. An ineligible code is not an error.
+    - An organization that has no billing account yet can still check
+      unrestricted codes, and is answered 200 either way.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization. The payment provider answers it as it is asked, so it is also
+    limited, together with `getOrganizationBillingPaymentMethods`,
+    `getOrganizationBillingInvoices`, `getOrganizationBillingInfo` and
+    `postOrganizationBillingProvision`, to 60 a minute per user the token names
+    and then to 300 a minute per organization. Past any of these, the answer is
+    a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Check a code
+    source: |
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/promotion-codes/EARLYGUIDE \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Check a code before provisioning with it
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/billing/promotion-codes/EARLYGUIDE`,
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      // An ineligible code is a 200 with valid: false, not an error. Branch on the
+      // field rather than on the status.
+      const { data } = await response.json();
+      const summary = data.valid ? data.label : "This code cannot be used here.";
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        What the code is worth to this organization, or `valid: false` when it
+        cannot be used here.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/billing/PromotionCodePreview.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without the owner or admin role in the organization. A
+        session token minted for `api` without a user is asked for no role: it
+        IS the organization's own backend's credential, minted server-side from
+        its secret key, so it authorizes the read without a member behind it.
+        One minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+        Never for the code: an unknown, expired or ineligible code is a `200`
+        with `valid: false`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

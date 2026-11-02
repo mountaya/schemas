@@ -1,0 +1,659 @@
+{
+  "capability": "transport.errors.envelope",
+  "description": "What an error carries off a failed answer. `status` is the answer's status, `headers` the headers it sends, each left out where it sends none, and `errors` and `extensions` are the members of its body, each left out where the body carries none; a case with neither is an answer with no body. `class` is the contract's name for the error raised, and `status` the status it carries, the answer's own. `code` is the first entry's code, and null where there is no entry. `errors` is every entry as sent, a numeric index in a path still a number. `metadata` is the body's `extensions.metadata` exactly as sent, and null where the answer carries none, which is what tells a 409 refused by a lock, naming the member holding it at `holder.id`, from a 409 refused because another write landed first. `requestId` is the answer's `X-Request-Id` exactly as sent, the id a caller quotes to support, and null where the answer sends none. `rateLimit` is the state the answer's `RateLimit-Policy` and `RateLimit` describe, read by the rule `transport.ratelimit.parse` proves, and null where the answer sends no `RateLimit-Policy`. `retryAfter` is the whole seconds the answer's `Retry-After` names, which the error carries for its caller to schedule the next call from however long the wait, and null where the answer names none. Every error carries the wait its answer names, whatever the status: a 503 that names one is a `ServerError` carrying it, and a 409 whose key is still in use, which names the second the first request may take, is an `IdempotencyKeyInUseError`, a `ConflictError` of its own, carrying that second. An answer that names none carries null. A 402 is one class whatever its entries carry, and `code` is still its first entry's. A member of `errors` that is no entry (an object with a string `message`) is left out of the entries an error carries, and `errors` that are no list carry none. `surface` names the one surface a case is about, left out where every surface reads the answer alike: a Data API answer whose status is a success and whose body carries `errors` is a `DataError` carrying that status, an error the API answered, even where none of them is an entry to read.",
+  "cases": [
+    {
+      "name": "409-lock-names-its-holder",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "extensions": {
+          "metadata": {
+            "holder": {
+              "id": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+            }
+          }
+        },
+        "headers": {
+          "X-Request-Id": "4bf92f3577b34da6a3ce929d0e0e4736"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": "CONFLICT",
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "metadata": {
+          "holder": {
+            "id": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+          }
+        },
+        "rateLimit": null,
+        "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "409-lost-race-carries-no-metadata",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "0af7651916cd43dd8448eb211c80319c"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": "CONFLICT",
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "0af7651916cd43dd8448eb211c80319c",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "409-key-in-use-carries-its-wait",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "IDEMPOTENCY_KEY_IN_USE"
+            },
+            "message": "A request with this idempotency key is still running"
+          }
+        ],
+        "headers": {
+          "Retry-After": "1",
+          "X-Request-Id": "5b8aa5a2d2c872e8321cf37308d69df2"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "IdempotencyKeyInUseError",
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "errors": [
+          {
+            "extensions": {
+              "code": "IDEMPOTENCY_KEY_IN_USE"
+            },
+            "message": "A request with this idempotency key is still running"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
+        "retryAfter": 1,
+        "status": 409
+      }
+    },
+    {
+      "name": "412-stale-tag",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "PRECONDITION_FAILED"
+            },
+            "message": "The resource has changed since the tag the request named"
+          }
+        ],
+        "headers": {
+          "ETag": "\"d43\"",
+          "X-Request-Id": "a3ce929d0e0e47364bf92f3577b34da6"
+        },
+        "status": 412
+      },
+      "expect": {
+        "class": "PreconditionFailedError",
+        "code": "PRECONDITION_FAILED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "PRECONDITION_FAILED"
+            },
+            "message": "The resource has changed since the tag the request named"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "a3ce929d0e0e47364bf92f3577b34da6",
+        "retryAfter": null,
+        "status": 412
+      }
+    },
+    {
+      "name": "409-taken-name-names-the-resource",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "extensions": {
+          "metadata": {
+            "itinerary": {
+              "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47"
+            }
+          }
+        },
+        "headers": {
+          "X-Request-Id": "d2c872e8321cf37308d69df25b8aa5a2"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": "CONFLICT",
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "metadata": {
+          "itinerary": {
+            "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47"
+          }
+        },
+        "rateLimit": null,
+        "requestId": "d2c872e8321cf37308d69df25b8aa5a2",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "400-path-keeps-its-numeric-index",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "VALIDATION_FAILED"
+            },
+            "message": "Name must be at most 30 characters.",
+            "path": [
+              "request",
+              "body",
+              "waypoints",
+              0,
+              "name"
+            ]
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "e47364bf92f3577b34da6a3ce929d0e0"
+        },
+        "status": 400
+      },
+      "expect": {
+        "class": "BadRequestError",
+        "code": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "VALIDATION_FAILED"
+            },
+            "message": "Name must be at most 30 characters.",
+            "path": [
+              "request",
+              "body",
+              "waypoints",
+              0,
+              "name"
+            ]
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "e47364bf92f3577b34da6a3ce929d0e0",
+        "retryAfter": null,
+        "status": 400
+      }
+    },
+    {
+      "name": "402-is-one-class-whatever-its-entries",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          },
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "The key does not reach this scope"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "1916cd43dd8448eb211c80319c0af765"
+        },
+        "status": 402
+      },
+      "expect": {
+        "class": "BillingError",
+        "code": "PAYMENT_REQUIRED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          },
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "The key does not reach this scope"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "1916cd43dd8448eb211c80319c0af765",
+        "retryAfter": null,
+        "status": 402
+      }
+    },
+    {
+      "name": "402-is-one-class-whatever-its-first-code",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "The key does not reach this scope"
+          },
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "7308d69df25b8aa5a2d2c872e8321cf3"
+        },
+        "status": 402
+      },
+      "expect": {
+        "class": "BillingError",
+        "code": "FORBIDDEN",
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "The key does not reach this scope"
+          },
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "7308d69df25b8aa5a2d2c872e8321cf3",
+        "retryAfter": null,
+        "status": 402
+      }
+    },
+    {
+      "name": "409-with-no-body",
+      "input": {
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": null,
+        "errors": [],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": null,
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "429-carries-the-wait-it-was-sent",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "headers": {
+          "RateLimit": "\"minute\";r=12;t=41, \"month\";r=0;t=3600",
+          "RateLimit-Policy": "\"minute\";q=60;w=60, \"month\";q=100000;w=2592000",
+          "Retry-After": "3600",
+          "X-Request-Id": "4bf92f3577b34da6a3ce929d0e0e4736"
+        },
+        "status": 429
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": {
+          "policies": [
+            {
+              "name": "minute",
+              "quota": 60,
+              "remaining": 12,
+              "resetSeconds": 41,
+              "windowSeconds": 60
+            },
+            {
+              "name": "month",
+              "quota": 100000,
+              "remaining": 0,
+              "resetSeconds": 3600,
+              "windowSeconds": 2592000
+            }
+          ]
+        },
+        "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "retryAfter": 3600,
+        "status": 429
+      }
+    },
+    {
+      "name": "429-sent-no-wait-carries-none",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "0af7651916cd43dd8448eb211c80319c"
+        },
+        "status": 429
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "0af7651916cd43dd8448eb211c80319c",
+        "retryAfter": null,
+        "status": 429
+      }
+    },
+    {
+      "name": "429-per-minute-names-the-seconds-left-in-its-minute",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "headers": {
+          "RateLimit": "\"minute\";r=0;t=17",
+          "RateLimit-Policy": "\"minute\";q=60;w=60",
+          "Retry-After": "17",
+          "X-Request-Id": "5b8aa5a2d2c872e8321cf37308d69df2"
+        },
+        "status": 429
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": {
+          "policies": [
+            {
+              "name": "minute",
+              "quota": 60,
+              "remaining": 0,
+              "resetSeconds": 17,
+              "windowSeconds": 60
+            }
+          ]
+        },
+        "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
+        "retryAfter": 17,
+        "status": 429
+      }
+    },
+    {
+      "name": "503-carries-the-wait-it-names",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "SERVICE_UNAVAILABLE"
+            },
+            "message": "Service is temporarily unavailable"
+          }
+        ],
+        "headers": {
+          "Retry-After": "3600",
+          "X-Request-Id": "a3ce929d0e0e47364bf92f3577b34da6"
+        },
+        "status": 503
+      },
+      "expect": {
+        "class": "ServerError",
+        "code": "SERVICE_UNAVAILABLE",
+        "errors": [
+          {
+            "extensions": {
+              "code": "SERVICE_UNAVAILABLE"
+            },
+            "message": "Service is temporarily unavailable"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "a3ce929d0e0e47364bf92f3577b34da6",
+        "retryAfter": 3600,
+        "status": 503
+      }
+    },
+    {
+      "name": "a-member-of-errors-that-is-no-entry-is-left-out",
+      "input": {
+        "errors": [
+          42,
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "d2c872e8321cf37308d69df25b8aa5a2"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": "CONFLICT",
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "d2c872e8321cf37308d69df25b8aa5a2",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "errors-that-hold-no-entry-carry-none",
+      "input": {
+        "errors": [
+          null,
+          "conflict"
+        ],
+        "headers": {
+          "X-Request-Id": "e47364bf92f3577b34da6a3ce929d0e0"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": null,
+        "errors": [],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "e47364bf92f3577b34da6a3ce929d0e0",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "errors-that-are-no-list-carry-none",
+      "input": {
+        "errors": "conflict",
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": null,
+        "errors": [],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": null,
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "a-data-api-success-carrying-errors-reads-its-entries",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "VALIDATION_FAILED"
+            },
+            "message": "Limit must be at most 50."
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "1916cd43dd8448eb211c80319c0af765"
+        },
+        "status": 200,
+        "surface": "data"
+      },
+      "expect": {
+        "class": "DataError",
+        "code": "VALIDATION_FAILED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "VALIDATION_FAILED"
+            },
+            "message": "Limit must be at most 50."
+          }
+        ],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "1916cd43dd8448eb211c80319c0af765",
+        "retryAfter": null,
+        "status": 200
+      }
+    },
+    {
+      "name": "a-data-api-success-whose-errors-hold-no-entry-is-still-an-error",
+      "input": {
+        "errors": [
+          42
+        ],
+        "headers": {
+          "X-Request-Id": "7308d69df25b8aa5a2d2c872e8321cf3"
+        },
+        "status": 200,
+        "surface": "data"
+      },
+      "expect": {
+        "class": "DataError",
+        "code": null,
+        "errors": [],
+        "metadata": null,
+        "rateLimit": null,
+        "requestId": "7308d69df25b8aa5a2d2c872e8321cf3",
+        "retryAfter": null,
+        "status": 200
+      }
+    }
+  ]
+}

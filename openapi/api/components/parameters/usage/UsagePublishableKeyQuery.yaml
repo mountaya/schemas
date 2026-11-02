@@ -1,0 +1,16 @@
+# One declaration of the per-key usage filter, `$ref`d by both usage operations.
+# The reasoning about its NAME is the part that must not be copied: it is the
+# sentence that stops someone shortening it to `publishable_key`.
+name: used_publishable_key
+in: query
+required: false
+description: |-
+  Report only the usage that arrived on one publishable key, named by its `pk_`
+  value. It is spelled `used_publishable_key` rather than `publishable_key`
+  because the shorter name is how a credential is presented on a query string,
+  and a filter that collided with it would change who the request is
+  authenticated as.
+example: pk_9f3c2a71b845d0e4c7a6b3f180d92e5a
+schema:
+  type: string
+  pattern: ^pk_[0-9a-f]{32}$

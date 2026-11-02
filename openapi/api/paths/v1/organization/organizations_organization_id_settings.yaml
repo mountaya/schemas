@@ -1,0 +1,302 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+get:
+  operationId: getOrganizationSettings
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.organizations
+  summary: Retrieve an organization's Map Publishing settings.
+  description: |-
+    Returns the settings that shape an organization's embeds: the
+    default props a viewer starts from, the map theme, and the safety rules a
+    visitor can never exceed. Read it against the same object the PATCH beside
+    it replaces: this is the whole of what that operation writes, and nothing
+    else.
+    - A session token minted for `api` without a user is asked for no member
+      role on this read; one minted for `studio-embedded` without a user is the
+      `401` a key alone gets. One that names a user is answered only while that
+      user is a member of the organization, in any role, and is a 403 otherwise.
+      Changing the settings takes the owner or admin role, which is why the
+      PATCH needs a session token naming a user and this read does not.
+    - The settings carry an `etag` of their own, versioned apart from the
+      organization's: a settings change moves it and leaves the
+      organization's alone, and a rename moves the organization's and leaves
+      this one alone, so neither ever refuses the other.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read the embed settings
+    source: |
+      # Any member role reads them, and an api session minted without a user needs none.
+      # Changing them takes the owner or admin role, which is why the PATCH needs a
+      # session token naming a user and this read does not.
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/settings \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Read the embed settings
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/settings`,
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      // data.safety_rules is the ceiling a visitor can never exceed; data.default_props
+      // is only where a viewer starts, and an embed may narrow it per instance.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Organizations
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The settings that shape the organization's embeds, with their own
+        `etag` in `ETag`.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/OrganizationSettings.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without a role in the organization, as a user who has left
+        it, or whose invitation is still pending, is. Any role passes. A session
+        token minted for `api` without a user is asked for no role: it IS the
+        organization's own backend's credential, minted server-side from its
+        secret key, so it authorizes the read without a member behind it. One
+        minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+patch:
+  operationId: patchOrganizationSettings
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.organizations
+  summary: Update an organization's Map Publishing settings.
+  description: |-
+    Applies a partial update to the settings that shape an organization's
+    embeds: the default props, the map theme, and the safety rules.
+    Only the groups present in the request body are replaced; the omitted groups
+    are preserved. A group that is present carries every one of its fields, so
+    a partial group is a 400 rather than a partial change.
+    - Owner or admin only (403 otherwise). That is the role difference from the
+      GET beside it, and the reason this one needs a session token naming a
+      user.
+    - `If-Match` makes it conditional on the settings' own `etag`, which only
+      a settings change moves: a rename made in the meantime never refuses it.
+    - Three safety rules are set by Mountaya, and a request sends them as they
+      stand: `safety_rules.with_overlays` and
+      `safety_rules.with_overlays_control` on every organization, and
+      `safety_rules.domains` on an organization covered by an agreement. A
+      `safety_rules` group that changes any of them is a `403` whose entry
+      names that field, and nothing is changed. `with_overlays` is compared as a
+      set, so the order of its slugs changes nothing, and `domains` is
+      compared once each entry is normalized the way it is stored. A
+      self-serve organization's administrators set its `domains` themselves.
+    - The organization's limits, the per-minute rate limits and monthly
+      allowances among them, are not settings and are not here: they are the
+      organization's agreement's, and a caller that exhausts one is refused by
+      the surface that limit governs.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Require a session token on every embed
+    source: |
+      # Groups are replaced wholesale, not merged: send safety_rules complete. Omitted
+      # GROUPS are preserved; a sent group missing a FIELD is a 400. Mountaya sets
+      # with_overlays and with_overlays_control, and the domains of an organization
+      # covered by an agreement, and a group that changes one is a 403, so read the
+      # group and send it back with the one rule changed.
+      URL=https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/settings
+      curl -s "$URL" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        | jq '{safety_rules: (.data.safety_rules + {require_session_token: true})}' \
+        | curl -s -X PATCH "$URL" \
+            -H "X-API-Key: pk_..." \
+            -H "X-Session-Token: sess_..." \
+            -H "Content-Type: application/json" \
+            -d @-
+  - lang: js
+    label: Read, change one rule, write it back
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const url = `https://api.mountaya.com/v1/organizations/${orgId}/settings`;
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+        "Content-Type": "application/json",
+      };
+
+      // A group is REPLACED, not merged, and every field in it is required, so read
+      // the current group first: a group carrying the one field alone is a 400.
+      const current = await fetch(url, { headers }).then((r) => r.json());
+
+      await fetch(url, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          safety_rules: { ...current.data.safety_rules, require_session_token: true },
+        }),
+      });
+
+      // Turning this on changes the Map Studio API too: a publishable key without a
+      // session token is a 401 on its publishing reads as well, not only inside the
+      // embed. Every other operation there requires a session token already.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Organizations
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The settings groups to replace. Every group is optional; a group that is
+      present is replaced whole and carries every one of its fields, and a group
+      that is absent is left as it is.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/organization/OrganizationSettingsPatchParams.yaml
+  responses:
+    '200':
+      description: |-
+        The settings after the change, in full: the groups that were replaced
+        and the groups that were left alone, with the settings' new `etag` in
+        `ETag`.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/OrganizationSettings.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. The role requirement is the
+        difference from `getOrganizationSettings`, which any member reads. A
+        body that changes a safety rule Mountaya sets is refused here too, with
+        an entry whose `path` names that field: `safety_rules.with_overlays` and
+        `safety_rules.with_overlays_control` on any organization, and
+        `safety_rules.domains` on an organization covered by an agreement.
+        Nothing is changed, and sending the value in force clears it. The
+        blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

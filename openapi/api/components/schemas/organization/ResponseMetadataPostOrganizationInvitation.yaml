@@ -1,0 +1,35 @@
+description: |-
+  What a refused invitation conflicts with, at `extensions.metadata` of the
+  `409` of `postOrganizationInvitation`. Exactly one of the two is present:
+  `member` when the address already belongs to a member of the organization,
+  and `invitation` when an invitation to it is already waiting for an answer.
+type: object
+properties:
+  member:
+    description: |-
+      The member whose account carries the address.
+    type: object
+    required:
+    - user_id
+    properties:
+      user_id:
+        description: |-
+          Identifier of the member, as a member listing carries it.
+        type: string
+        format: uuid
+  invitation:
+    description: |-
+      The invitation already waiting for an answer.
+    type: object
+    required:
+    - id
+    properties:
+      id:
+        description: |-
+          Identifier of the invitation, which `getOrganizationInvitation`
+          reads and `deleteOrganizationInvitation` withdraws.
+        type: string
+        format: uuid
+example:
+  invitation:
+    id: 3d6f0a2b-4c1e-4f87-9b25-7e0c1d9a6f43

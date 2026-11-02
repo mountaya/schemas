@@ -1,0 +1,33 @@
+description: |-
+  Explicit user feedback on one assistant message in an agent run: the thumb the
+  user pressed.
+
+  It carries no message content, only which message was rated and how, matching
+  the metadata-only contract of the rest of the agent telemetry.
+type: object
+additionalProperties: false
+required:
+- rating
+- message_index
+properties:
+  rating:
+    description: |-
+      The thumb being recorded against the assistant message named by
+      `message_index`.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunFeedbackRating.yaml
+  message_index:
+    description: |-
+      Zero-based index of the rated assistant message within the run's
+      conversation. A run carries several answers, and a rating on the third is
+      not a verdict on the first.
+
+      Bounded at both ends: an index outside 0-65535 is rejected rather than
+      accepted and applied to a different answer than the one rated.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 65535
+example:
+  rating: up
+  message_index: 2

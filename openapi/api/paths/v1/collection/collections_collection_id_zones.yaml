@@ -1,0 +1,399 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/CollectionIdPath
+get:
+  operationId: getCollectionZones
+  x-idempotent: true
+  x-pkey-scope: publishing
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.collections
+  summary: List the zones a collection contains.
+  description: |-
+    Returns the zones filed in the collection, one page at a time.
+
+    This is the forward direction of the membership question. `getCollections`
+    with `zone_id` answers the inverse, which collections hold a given zone;
+    this one answers which zones a given collection holds. `getCollection`
+    reports how many there are as a count, and this returns them.
+
+    The listing reflects the READ TIER the credential opens. On a collection
+    your organization owns, a publishable key alone lists its public zones
+    that are currently published, each as last published, and the same key
+    with a session token naming a member lists its private and unpublished
+    ones too, each as its draft, while a session token naming nobody lists
+    what the key alone does. A share token minted for the collection lists
+    the zones it holds that are currently published, each as last published,
+    whatever their privacy. A zone never published, or taken down, is absent
+    from every listing served the published snapshot. Another organization's
+    public collection is readable by id, but under your key this lists none
+    of its zones and its tiles draw none. See the read tiers in the API
+    description.
+
+    A SHARE TOKEN minted for this collection reads it, which is what lets a
+    collection link draw and label the zones it carries: the tiles arrive from
+    `getCollectionTile`, and the detail behind each of them from here.
+    `getZones`, the organization's listing, refuses a share token, so a link
+    never reaches past the collection it names.
+
+    The page is cut after authorization, so it never holds a zone the caller
+    may not see, and the collection's `count`, which counts every member, can
+    be larger than what this lists. The listing ends at the page whose
+    `extensions.metadata.pagination.next_cursor` is `null`.
+
+    Reads are limited per minute. A publishable key sent without a session
+    token, or with one naming nobody, is held to 600 per calling address and
+    then 6000 per organization; a key with a session token naming a user to 1200
+    per user the token names and then 6000 per organization, counted apart from
+    the reads made under the key alone; and a share token to 600 per calling
+    address and then 6000 per organization that owns the link. Past any of them
+    the read is a `429` carrying `Retry-After`. A share token not resolved
+    moments earlier is refused the same way when its calling address has
+    presented too many unknown share tokens within the minute.
+
+    A publishable key needs the `publishing` scope, or the `studio-embedded`
+    scope that includes it. A share token carries its own authority and needs
+    none.
+  x-codeSamples:
+  - lang: curl
+    label: List a collection's zones
+    source: |
+      # A share token enumerates the same way a key does, and is the credential a
+      # link-visitor holds. Swap `X-API-Key` for `X-Share-Token` to read as one.
+      curl -s "https://api.mountaya.com/v1/collections/3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13/zones?limit=50&sort=name" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Walk a collection's zones
+    source: |
+      const collectionId = "3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13";
+      const zones = [];
+      let cursor = null;
+
+      do {
+        const query = new URLSearchParams({ limit: "100" });
+        if (cursor !== null) query.set("cursor", cursor);
+
+        const response = await fetch(
+          `https://api.mountaya.com/v1/collections/${collectionId}/zones?${query}`,
+          { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+        );
+        const { data, extensions } = await response.json();
+        zones.push(...data);
+
+        // Null on the last page. A bare key lists the published public zones alone.
+        cursor = extensions.metadata.pagination.next_cursor;
+      } while (cursor !== null);
+  tags:
+  - Collection Zones
+  # Three credentials open this operation, and they are alternatives rather than a
+  # pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot comes
+  # back. A session naming nobody is in that entry and still reads as the key
+  # alone does.
+  #
+  # A share token identifies one collection, and the zones inside it are part of
+  # what that link paints, so a generated client needs a way to send it.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/PaginationCursor
+  - $ref: ../../../index.yaml#/components/parameters/PaginationLimit
+  - name: sort
+    in: query
+    required: false
+    description: |-
+      The order the listing is served in, by one key: `updated_at` or `name`,
+      ascending as written and descending with a leading `-`. `-updated_at`
+      when omitted, so the zone changed last comes first. Ties break on `id`,
+      so no two items share a place in the order, and a page boundary never
+      falls between two that compare equal.
+    example: name
+    schema:
+      type: string
+      enum:
+      - -updated_at
+      - updated_at
+      - name
+      - -name
+      default: -updated_at
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        One page of the zones this collection contains, in the order `sort`
+        names. `extensions.metadata.pagination.next_cursor` asks for the next
+        page, and is `null` on the last.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/zone/Zone.yaml
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata.pagination` alone: the
+                    `limit` this page was served at, and the `next_cursor` that asks
+                    for the next one, `null` on the last page.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ListMetadata.yaml
+                  required:
+                  - metadata
+              required:
+              - data
+              - extensions
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Map Publishing, the product the `publishing`
+        scope belongs to. Map Publishing is granted by the organization's
+        agreement with Mountaya, so this is answered to an organization whose
+        agreement does not include it, and it clears when the agreement changes
+        rather than when the request does. The product is checked before
+        the key's scopes, so a key that lacks the scope as well is answered this
+        rather than a `403`. A share-token request is never refused this way.
+
+        Under a key carrying `studio-embedded`, the organization is refused for
+        Map Publishing only when it holds neither Map Publishing nor Embedded
+        Studio with Map Studio, so an organization that edits in an Embedded
+        Studio reads its work back without Map Publishing.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        carries neither the `publishing` scope nor the `studio-embedded` scope
+        that includes it. The blanket refusal in this document's introduction,
+        an `Origin` or `Referer` the organization does not allow, answers here
+        as well; a share token is held to Mountaya's own origin rather than to
+        that list.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No collection with that identifier is reachable: either none exists, or
+        this credential cannot view it. The two answer alike, so this status
+        cannot be used to learn which collection ids exist. A share token asking
+        for anything outside its grant is answered the same way.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+post:
+  operationId: postCollectionZones
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.collections
+  summary: Add zones to a collection.
+  description: |-
+    Adds one or more zones to the collection. Zones that are already in the
+    collection are silently ignored, so re-sending the same set is safe: it
+    changes nothing, and answers the collection as it stands. The answer is the
+    collection after the change, as `getCollection` reads it, so its `count`
+    and `etag` include what was added.
+
+    Every zone must belong to the SAME organization as the collection. A
+    collection is scoped by its organization, so holding a resource from another
+    one would make it reachable to that organization's members through the
+    folder. A zone from elsewhere whose publication this credential is
+    served, another organization's public zone while it is published and that
+    organization's agreement includes Map Publishing, is rejected with `400`,
+    and the validation entry names the offending position in the submitted
+    array. One it is served nothing of is the `404` below, as its read is: one
+    it cannot view, and one it reads as published that has never been
+    published, has been taken down, or whose organization's agreement does not
+    include Map Publishing. Either way the whole call is refused, not
+    partially applied.
+
+    The collection's organization must hold Map Studio, or the call is refused
+    with a `402`. A personal collection, owned by no organization, holds no
+    zone: adding one to it, which only Mountaya's web application could ask
+    for, is refused with a `403`.
+
+    Send the collection's `etag` as `If-Match` to make the add conditional: a
+    collection changed since that read, its contents included, is a `412`, and
+    nothing is added.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, a member with a write
+    role, whom the request acts as. A publishable key without a session token
+    minted for `studio-embedded` naming a user, a token minted for another
+    surface included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Add zones to a collection
+    source: |
+      # Membership is a set: adding a zone already in the collection is not an error. Every
+      # zone must belong to the same organization as the collection.
+      curl -s -X POST https://api.mountaya.com/v1/collections/3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13/zones \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{
+          "zone_ids": [
+            "5e8c3a91-7b24-4f0d-9c68-1a5e2d7b3f90",
+            "0d6f2b47-9e13-4c8a-b5f0-7a2c4e8d1b39"
+          ]
+        }'
+  - lang: js
+    label: Add zones to a collection
+    source: |
+      const collectionId = "3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/collections/${collectionId}/zones`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            zone_ids: [
+              "5e8c3a91-7b24-4f0d-9c68-1a5e2d7b3f90",
+              "0d6f2b47-9e13-4c8a-b5f0-7a2c4e8d1b39",
+            ],
+          }),
+        },
+      );
+
+      const { data } = await response.json();
+      // `data.count.zones` includes what was added. A collection link minted for
+      // this collection reaches these zones too.
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names,
+  # the one `postSession` minted it for.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Collection Zones
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The zones to add to the collection, by id.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/collection/CollectionZonesAddParams.yaml
+  responses:
+    '200':
+      description: |-
+        The zones are in the collection. `data` is the collection after the
+        change, as `getCollection` reads it, with its new `etag`. Adding only
+        what the collection already holds changes nothing, and `data` is the
+        collection as it stands.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/collection/Collection.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a member. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected.
+
+        It is also a plain `PAYMENT_REQUIRED` when the organization the
+        collection belongs to does not hold Map Studio, which every change to
+        an organization's itineraries, collections and zones needs. Map Studio
+        is granted by the organization's agreement, so this too clears when the
+        agreement changes rather than when the request does.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names is not a member of the key's organization, or holds a role
+        there that reads only, or the collection is one this credential can view
+        and not edit, such as another organization's public collection, or the
+        collection is personal, owned by no organization, which holds no zone. A
+        user outside the organization and a member without the role answer
+        alike. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Either no collection with that identifier is reachable, or one of the
+        zone ids in the body names no zone this credential can view. A resource
+        that does not exist and one this credential cannot view answer alike,
+        and so does a zone that has never been published, or has been taken
+        down, or whose organization's agreement does not include Map
+        Publishing, when this credential reads it as published rather than as
+        its draft: the add answers it as the zone's own read does. Both cases
+        arrive as one status and the difference is not machine-readable; read
+        the collection back with `getCollectionZones` to see what it holds.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

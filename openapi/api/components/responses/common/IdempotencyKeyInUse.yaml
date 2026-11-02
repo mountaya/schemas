@@ -1,0 +1,45 @@
+# The 409 of a write whose only conflicts are its own `Idempotency-Key`'s, written
+# once because every such write answers both in the same words: a key whose first
+# request is still running, and a key whose first answer cannot be replayed. A write
+# that can also conflict with a resource's state writes its own 409 and names both
+# cases in it.
+description: |-
+  The `Idempotency-Key` this request carries is one an earlier request was sent
+  with, and the answer to that one cannot be given here. Nothing was done by
+  this request. Its entry says which.
+
+  `IDEMPOTENCY_KEY_IN_USE`: the first request is still running. Wait the
+  `Retry-After` this carries and send the same request again, which is then
+  answered with the first request's outcome.
+
+  `IDEMPOTENCY_ANSWER_UNAVAILABLE`: the first request's write was made, and
+  its answer cannot be given again, because it was too large to keep whole,
+  because the request failed with a `5xx` after the write was made, or
+  because it carried a credential shown only once, which is never kept.
+  `extensions.metadata` names the status it was answered with, and its
+  `Location` and `ETag` where it carried them; a create whose operation says
+  so names what it made there after a `5xx` too. Read the resource again rather
+  than sending the write once more, which is answered the same way. A
+  credential cannot be read again: where the operation says its answer
+  carries one, the one it created is at `metadata.location`, so revoke that
+  one and create another.
+headers:
+  Retry-After:
+    $ref: ../../headers/IdempotencyRetryAfter.yaml
+content:
+  application/json:
+    schema:
+      allOf:
+      - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+      - type: object
+        properties:
+          extensions:
+            description: |-
+              The envelope's second half, everything the answer carries that is
+              not the answer itself. Here that is `metadata`, the first answer
+              the write was given, on the refusal coded
+              `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+            type: object
+            properties:
+              metadata:
+                $ref: ../../schemas/common/ResponseMetadataIdempotentAnswer.yaml

@@ -1,0 +1,658 @@
+{
+  "capability": "geo.icons.glyph-parse",
+  "description": "The shapes a renderer builds from an icon's markup, in document order, with nothing of the markup executed or fetched. `markup` is a glyph's inner SVG markup as an icon provider answers it; the expectation is the list of shapes, each its lowercase `tag` and the `attributes` it keeps, keyed lowercase. A shape is read at the top level, inside a group and inside an `svg` wrapper. It keeps the attributes on the allowed list, quoted either way, and a `fill` only where it names no colour of its own, `currentColor` or `none` in any letter case, kept as written with the white space at its ends trimmed. A group's `transform` is folded onto each shape it holds, outermost first and before the shape's own. Everything else is dropped: an attribute off the list (an event handler, a style, a namespaced name), and an element that is neither a shape nor a group with all it holds, up to the tag that closes it, since SVG draws nothing inside a `defs`, a `clipPath` or a `mask`. A shape is no container, so what it holds is dropped too. An element the markup never closes holds nothing and is dropped alone, so a group it never closes hands its transform to no shape. A comment and a CDATA section hold no shape and read as the white space between two names. A tag the markup never ends is no tag, and a closing group tag ends the group it is paired with wherever it is written. It never refuses: markup that holds no shape answers an empty list.",
+  "cases": [
+    {
+      "name": "reads-a-self-closing-path",
+      "input": {
+        "markup": "<path d=\"M5 12h14\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-script-element",
+      "input": {
+        "markup": "<script>alert(1)</script><path d=\"M5 12h14\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "an-event-handler-attribute",
+      "input": {
+        "markup": "<path d=\"M5 12h14\" onload=\"alert(1)\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "an-image-element-pointing-somewhere",
+      "input": {
+        "markup": "<image href=\"https://example.invalid/pixel.gif\" />"
+      },
+      "expect": []
+    },
+    {
+      "name": "a-foreignobject-wrapper",
+      "input": {
+        "markup": "<foreignObject><div>hi</div></foreignObject>"
+      },
+      "expect": []
+    },
+    {
+      "name": "a-style-attribute",
+      "input": {
+        "markup": "<circle cx=\"1\" cy=\"2\" r=\"3\" style=\"fill:red\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "cx": "1",
+            "cy": "2",
+            "r": "3"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "the-current-colour-which-a-stroke-set-states-on-a-shape-it-draws",
+      "input": {
+        "markup": "<circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "cx": "7.5",
+            "cy": "7.5",
+            "r": ".5",
+            "fill": "currentColor"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "the-current-colour-which-a-stroke-set-states-on-a-shape-it-draws-2",
+      "input": {
+        "markup": "<circle r=\"1\" FILL='CURRENTCOLOR' />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "r": "1",
+            "fill": "CURRENTCOLOR"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "none-which-a-fill-set-states-on-a-shape-it-draws-open",
+      "input": {
+        "markup": "<path d=\"M0 0\" fill=\" none \" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0",
+            "fill": "none"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-shape-inside-a-group-carries-the-group-s-transform",
+      "input": {
+        "markup": "<g transform=\"scale(0.26)\"><path d=\"M5 12h14\" /></g>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14",
+            "transform": "scale(0.26)"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "the-shape-s-own-transform-applies-after-its-ancestor-s",
+      "input": {
+        "markup": "<g transform=\"translate(2 2)\"><path d=\"M0 0h1\" transform=\"scale(3)\" /></g>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1",
+            "transform": "translate(2 2) scale(3)"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "nested-groups-compose-outermost-first",
+      "input": {
+        "markup": "<g transform=\"translate(2 2)\"><g transform=\"scale(3)\"><path d=\"M0 0h1\" /></g></g>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1",
+            "transform": "translate(2 2) scale(3)"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-group-with-no-transform-adds-none",
+      "input": {
+        "markup": "<g><path d=\"M5 12h14\" /></g>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-self-closing-group-opens-no-scope",
+      "input": {
+        "markup": "<g transform=\"scale(3)\" /><path d=\"M5 12h14\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-closing-shape-tag-is-not-a-second-shape",
+      "input": {
+        "markup": "<path d=\"M5 12h14\"></path>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-single-quoted-value",
+      "input": {
+        "markup": "<path d='M2 2h20'/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M2 2h20"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-single-quoted-value-2",
+      "input": {
+        "markup": "<circle cx='12' cy=\"12\" r = '10' />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "cx": "12",
+            "cy": "12",
+            "r": "10"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-value-that-holds-the-other-quote-or-the-character-that-ends-a",
+      "input": {
+        "markup": "<path id='a\"b' d=\"M0 0h1\" /><path id=\"a>b\" d='M1 1h1' />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M1 1h1"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "never-a-namespaced-attribute-as-the-allowed-name-it-ends-in",
+      "input": {
+        "markup": "<rect width=\"4\" height=\"4\" sodipodi:rx=\"9\" xlink:x=\"3\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "width": "4",
+            "height": "4"
+          },
+          "tag": "rect"
+        }
+      ]
+    },
+    {
+      "name": "a-shape-inside-a-comment-or-inside-a-cdata-section",
+      "input": {
+        "markup": "<!-- <circle cx=\"1\" cy=\"1\" r=\"1\" /> --><path d=\"M0 0\" /><![CDATA[<rect width=\"1\" />]]>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-shape-inside-a-comment-or-inside-a-cdata-section-2",
+      "input": {
+        "markup": "<path d=\"M0 0\" /><!-- <path d=\"M1 1\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "everything-up-to-the-tag-that-closes-it-nested-containers-of-its",
+      "input": {
+        "markup": "<defs><defs><rect width=\"1\" /></defs><rect width=\"2\" /></defs><path d=\"M0 0\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "nothing-of-a-container-written-self-closing-and-a-shape-s-own",
+      "input": {
+        "markup": "<defs /><path d=\"M0 0\"><title>Peak</title></path>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-shape-inside-a-shape-which-svg-never-draws",
+      "input": {
+        "markup": "<path d=\"M0 0\"><circle cx=\"1\" cy=\"1\" r=\"1\" /><path d=\"M9 9\" /></path><rect width=\"2\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "width": "2"
+          },
+          "tag": "rect"
+        }
+      ]
+    },
+    {
+      "name": "a-shape-inside-a-shape-which-svg-never-draws-2",
+      "input": {
+        "markup": "<path d=\"M0 0\"><circle cx=\"1\" cy=\"1\" r=\"1\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "cx": "1",
+            "cy": "1",
+            "r": "1"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "nothing-but-the-tag-itself-when-the-markup-never-closes-it",
+      "input": {
+        "markup": "<path d=\"M0 0\" /><img src=\"x\" onerror=\"alert(1)\"><circle cx=\"1\" cy=\"2\" r=\"3\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "cx": "1",
+            "cy": "2",
+            "r": "3"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "its-transform-reaches-no-shape-after-it",
+      "input": {
+        "markup": "<g transform=\"translate(2 2)\"><path d=\"M0 0\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-group-closed-inside-it-still-holds-its-own-shapes",
+      "input": {
+        "markup": "<g transform=\"scale(2)\"><g transform=\"rotate(5)\"><path d=\"M0 0\" /></g><circle r=\"1\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0",
+            "transform": "rotate(5)"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "r": "1"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-group-opened-and-closed-after-it-holds-its-own-shapes-and-no",
+      "input": {
+        "markup": "<g transform=\"scale(2)\"><path d=\"M0 0\" /><g transform=\"rotate(5)\"><circle r=\"1\" /></g><rect width=\"2\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "r": "1",
+            "transform": "rotate(5)"
+          },
+          "tag": "circle"
+        },
+        {
+          "attributes": {
+            "width": "2"
+          },
+          "tag": "rect"
+        }
+      ]
+    },
+    {
+      "name": "a-tag-that-never-ends-is-no-tag-and-the-scan-goes-on-from-the",
+      "input": {
+        "markup": "<a \"<path d=\"M0 0\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-tag-that-never-ends-is-no-tag-and-the-scan-goes-on-from-the-2",
+      "input": {
+        "markup": "<circle r=\"1\" /><path d=\"M0 0"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "r": "1"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-comment-inside-a-name-splits-it-and-makes-no-shape-of-the-two",
+      "input": {
+        "markup": "<pa<!-- -->th d=\"M0 0\"/>"
+      },
+      "expect": []
+    },
+    {
+      "name": "a-comment-inside-a-name-splits-it-and-makes-no-shape-of-the-two-2",
+      "input": {
+        "markup": "<<!-- -->path d=\"M0 0\"/>"
+      },
+      "expect": []
+    },
+    {
+      "name": "a-comment-inside-a-name-splits-it-and-makes-no-shape-of-the-two-3",
+      "input": {
+        "markup": "<pa<![CDATA[]]>th d=\"M0 0\"/><circle r=\"1\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "r": "1"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-comment-inside-a-name-splits-it-and-makes-no-shape-of-the-two-4",
+      "input": {
+        "markup": "<path<!-- a -->d=\"M0 0\"<!-- b -->/><!-- c --><circle r=\"1\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "r": "1"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-group-closed-inside-an-element-that-is-dropped-ends-there",
+      "input": {
+        "markup": "<g transform=\"scale(2)\"><mask></g></mask><path d=\"M0 0\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-group-closed-inside-an-element-that-is-dropped-ends-there-2",
+      "input": {
+        "markup": "<g transform=\"scale(2)\"><path d=\"M1 1\"></g></path><circle r=\"1\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M1 1",
+            "transform": "scale(2)"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "r": "1"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-group-closed-inside-an-element-that-is-dropped-ends-there-3",
+      "input": {
+        "markup": "<g transform=\"rotate(9)\"><g transform=\"scale(2)\"><mask></g></mask><path d=\"M0 0\"/></g>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0",
+            "transform": "rotate(9)"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-group-opened-inside-an-element-that-is-dropped-closes-no-group",
+      "input": {
+        "markup": "<g transform=\"rotate(9)\"><mask><g></mask></g><path d=\"M0 0\"/></g>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0",
+            "transform": "rotate(9)"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-group-opened-inside-an-element-that-is-dropped-closes-no-group-2",
+      "input": {
+        "markup": "<g transform=\"rotate(9)\"></g></g><path d=\"M0 0\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "attributes-written-with-nothing-between-them",
+      "input": {
+        "markup": "<circle cx=\"1\"cy='2'r=\"3\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "cx": "1",
+            "cy": "2",
+            "r": "3"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-name-whole-so-one-that-starts-with-what-no-name-starts-with-is",
+      "input": {
+        "markup": "<rect width=\"4\" 1:rx=\"9\" -x=\"3\" .y=\"2\" 9d=\"M0 0\" />"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "width": "4"
+          },
+          "tag": "rect"
+        }
+      ]
+    },
+    {
+      "name": "reads-through-an-svg-wrapper-whose-shapes-svg-draws",
+      "input": {
+        "markup": "<svg viewBox=\"0 0 24 24\"><path d=\"M5 12h14\" /></svg>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 12h14"
+          },
+          "tag": "path"
+        }
+      ]
+    }
+  ]
+}

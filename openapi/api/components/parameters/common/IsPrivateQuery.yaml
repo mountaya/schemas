@@ -1,0 +1,12 @@
+# The privacy filter the listings of itineraries, zones and collections take, in one wording.
+name: is_private
+in: query
+required: false
+description: |-
+  `true` lists only private items and `false` only public ones; omitted, both
+  are listed. It narrows and never widens: what a credential lists is still
+  decided by the read tiers in this document's introduction, so a key without
+  a session token naming a member lists no private item whatever this says.
+example: false
+schema:
+  type: boolean

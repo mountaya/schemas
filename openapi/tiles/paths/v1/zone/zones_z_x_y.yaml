@@ -1,0 +1,265 @@
+get:
+  operationId: getZonesTile
+  x-idempotent: true
+  x-pkey-scope: tiles
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-ignore: true
+  tags:
+  - Zones
+  summary: Retrieve a vector tile of the organization's zones.
+  description: |-
+    Returns a vector tile for zones at the given zoom level, x, and y
+    coordinates. The response is Mapbox Vector Tile (MVT) binary data. The
+    zones it draws are the ones `getZones` lists for the same credential: the
+    organization's public zones as last published under a key alone or with a
+    session token naming nobody; its public and private zones as drafts when a
+    session token naming a member accompanies the key, unless
+    `surface=published` asks for the published snapshots; and none under a
+    share token, which is answered an empty tile. A collection holding a zone
+    adds nothing to this aggregate. A collection's zones are drawn by [the
+    collection tile
+    endpoint](#/paths/~1v1~1collections~1{collection_id}~1{z}~1{x}~1{y}/get)
+    with `with_zones=true`, which renders a single collection in isolation, and
+    only for a credential that could list them. There is no tile of one zone
+    alone. A publishable-key request for a tile outside the organization's
+    zoom bounds or geographic boundaries is a `400`.
+
+    Zone tiles are returned as vector data. They must be used as a `vector`
+    source. The tile carries one source-layer, `fills`, holding each zone's
+    polygon.
+
+    A zone drawn from its draft carries its `id`, `name`, `level`, `mode`,
+    `is_private`, `revision` and `created_by` as properties, and its
+    `organization_id`, `description`, `start_at` and `end_at` when it has them: a
+    personal zone, owned by no organization, carries no `organization_id`. A zone
+    drawn from its publication carries what a published itinerary does: its
+    `id`, `name`, `level` and `mode`, and its `description`, `start_at` and
+    `end_at` when the publication has them, never who made it, which
+    organization holds it, its privacy or its revision. The two bounds are Unix
+    seconds, so a style can filter on a zone's validity window.
+
+    Details for consuming zones can be found in [the specification
+    endpoint](#tag/Zones/paths/~1v1~1zones~1specification/get).
+
+    This route is consumed as a URL template rather than called directly. The
+    matching specification endpoint returns it under `sources[].tiles` with the
+    `{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,
+    Mapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own
+    schedule. The generated SDKs bind no method for it.
+
+    A publishable key needs the `tiles` scope, or `publishing` on a request from
+    a page on Mountaya's own domain. A share token carries its own authority and
+    needs none.
+  x-codeSamples:
+  - lang: js
+    label: Using specification
+    source: |
+      // A publishable key with the `tiles` scope opens every request below. The
+      // zones are drawn as drafts when a session token your backend minted for a
+      // member accompanies it, and as last published without one. The
+      // specification is fetched with headers; the tile URLs it returns carry no
+      // credential, and a map library fetches them itself and cannot set one, so
+      // both ride the query string there.
+      const KEY = "pk_...";
+      const SESSION = "sess_...";
+
+      const response = await fetch(
+        "https://tiles.mountaya.com/v1/zones/specification",
+        { headers: { "X-API-Key": KEY, "X-Session-Token": SESSION } }
+      );
+      const body = await response.json();
+
+      for (const source of body.data.sources) {
+        map.addSource(source.id, {
+          "attribution": source.attribution,
+          "type": source.type,
+          "tileSize": source.size,
+          "tiles": source.tiles.map((url) => `${url}${url.includes("?") ? "&" : "?"}publishable_key=${KEY}&session_token=${SESSION}`),
+        });
+
+        for (const layer of source.layers) {
+          map.addLayer({
+            "id": layer.id,
+            "type": layer.type,
+            "source": layer.source,
+            "source-layer": layer.source_layer,
+            "layout": layer.layout ?? {},
+            "paint": layer.paint ?? {},
+            ...(layer.filter ? { "filter": layer.filter } : {}),
+            "minzoom": layer.zoom_min,
+            "maxzoom": layer.zoom_max,
+          });
+        }
+      }
+
+  - lang: js
+    label: Custom usage
+    source: |
+      map.addSource("mountaya-zones", {
+        "attribution": "<a href='https://mountaya.com/' target='_blank'>&copy; Mountaya</a>",
+        "type": "vector",
+        "tiles": ["https://tiles.mountaya.com/v1/zones/{z}/{x}/{y}?publishable_key=pk_...&session_token=sess_..."],
+      });
+
+      map.addLayer({
+        "id": "mountaya-zones-fills",
+        "type": "fill",
+        "source": "mountaya-zones",
+        "source-layer": "fills",
+        "paint": {
+          "fill-color": [
+            "match", ["get", "level"],
+            "info", "#1c7ed6",
+            "warning", "#f59f00",
+            "danger", "#f03e3e",
+            "resolved", "#37b24d",
+            "#1c7ed6",
+          ],
+          "fill-opacity": 0.3,
+        },
+        "minzoom": 7,
+        "maxzoom": 18,
+      });
+  - lang: curl
+    label: Fetch it directly
+    source: |
+      # The body is the tile's bytes, not JSON. A map library fetches these URLs
+      # itself and cannot set a header, so a browser sends ?publishable_key= and
+      # ?session_token= instead. With a session naming a member the zones are
+      # drawn as drafts; the key alone draws the published public ones.
+      curl -s "https://tiles.mountaya.com/v1/zones/12/2126/1458" \
+        -H "X-API-Key: pk_..." -H "X-Session-Token: sess_..." -o tile.mvt
+
+  # An AGGREGATE operation, so it always answers EMPTY under a share token and a
+  # link can never sweep an organization. It declares the token anyway, because
+  # the operation IS reachable that way and a client with no share-token path
+  # for a request the surface accepts cannot draw the map its own token was
+  # minted for. The ShareToken scheme sets this out in full.
+  #
+  # Three credentials open this operation, and they are alternatives rather than
+  # a pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot is drawn.
+  # A session naming nobody is in that entry and still draws as the key alone
+  # does.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+
+  responses:
+    "200":
+      description: |-
+        Mapbox Vector Tile (MVT) binary for the requested `{z}/{x}/{y}` tile.
+        Empty (zero-length) when no features fall inside the tile.
+      headers:
+        Cache-Control:
+          description: |-
+            `public, max-age=300` when the tile holds published snapshots of
+            public zones alone, which is what a publishable key alone, or with
+            a session token naming nobody, is served; `private` when a session
+            token naming a member brings drafts and private zones into it.
+            Every response that carries it also carries `Vary` naming
+            `Origin`, `X-API-Key`, `X-Session-Token` and `X-Share-Token`, so a
+            shared cache never hands one credential's answer to another.
+          required: false
+          schema:
+            type: string
+        RateLimit-Policy:
+          $ref: ../../../index.yaml#/components/headers/RateLimitPolicy
+        RateLimit:
+          $ref: ../../../index.yaml#/components/headers/RateLimit
+      content:
+        # A Mapbox Vector Tile is protobuf, so its bytes have no readable form to
+        # show as an example. Hand the response body to the map library rather
+        # than decoding it: a zero-length body is a valid empty tile and is what
+        # arrives when no feature falls inside the requested square.
+        application/x-protobuf:
+          schema:
+            type: string
+            format: binary
+    "400":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    "401":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    "402":
+      description: |-
+        A publishable-key request from an organization whose entitlements do not
+        grant the capability the request needs: `tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain. Both are granted by the
+        organization's agreement with Mountaya, so this clears when the
+        agreement changes rather than when the request does. No tile and no
+        specification is served for it. The capability is checked before the
+        key's scope, so a key that lacks the scope as well is answered this
+        rather than a `403`. It is not a permissions failure and does not
+        clear by changing the request. A share-token request is never answered
+        with this status: a share link is never refused for a capability.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    "403":
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the scope the request needs (`tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain), or the request's page is
+        not an allowed one: under a key, one outside the organization's allowed
+        domains, and under a share token, any page not on Mountaya's own domain.
+        A share token is otherwise never refused here: this aggregate answers it
+        empty rather than refusing it.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "405":
+      description: |-
+        The path takes `GET`, `HEAD`, which answers the headers a `GET` would
+        with no body, and `OPTIONS` as a CORS preflight, and nothing else.
+        Every route on this surface reads, so a write method is refused before
+        the credential is even looked at, which is why this answers ahead of
+        `401`. The `Allow` response header names the methods the path does
+        take.
+      headers:
+        Allow:
+          $ref: ../../../index.yaml#/components/headers/Allow
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+    "429":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+    "500":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    "504":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ZPath
+- $ref: ../../../index.yaml#/components/parameters/XPath
+- $ref: ../../../index.yaml#/components/parameters/YPath
+- $ref: ../../../index.yaml#/components/parameters/SurfaceQuery
+- name: timestamp
+  in: query
+  required: false
+  description: |-
+    Selects the instant the tile is drawn for. When absent, the time filter is
+    disabled and EVERY zone is returned whatever its validity window, which is
+    the usual choice for a client that styles out-of-window zones itself. When
+    present, only zones active at that instant are returned, the instant being
+    rounded down to the hour, in UTC, first.
+
+    The window it accepts is 3 days into the past and 6 days into the future,
+    measured from the moment the request arrives. It is relative rather than
+    fixed, which is why it is stated here and not as a `minimum` and `maximum`:
+    a value outside it is a 400 naming `timestamp`.
+
+    It only affects time-bound zones. Permanent zones are returned either way.
+  example: "2026-09-04T12:00:00Z"
+  schema:
+    type: string
+    format: date-time
+- $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

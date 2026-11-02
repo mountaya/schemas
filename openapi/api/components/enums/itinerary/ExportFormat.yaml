@@ -1,0 +1,30 @@
+description: |-
+  File format for route or itinerary export. `fit` and `tcx` additionally accept
+  an ExportVariant selecting the course or activity file type; supplying one for
+  any other format is rejected.
+type: string
+enum:
+- gpx
+- geojson
+- kml
+- kmz
+- fit
+- tcx
+- csv
+x-enum-varnames:
+- ExportFormatGpx
+- ExportFormatGeojson
+- ExportFormatKml
+- ExportFormatKmz
+- ExportFormatFit
+- ExportFormatTcx
+- ExportFormatCsv
+x-enum-descriptions:
+- GPS Exchange Format (.gpx), compatible with most GPS devices and apps.
+- GeoJSON FeatureCollection (.geojson), a standard format for geographic data.
+- Keyhole Markup Language (.kml), the Google Earth and Maps interchange format.
+- Compressed Keyhole Markup Language (.kmz), a zipped KML document.
+- Flexible and Interoperable Data Transfer (.fit), the native Garmin, Wahoo and Coros format. Accepts an ExportVariant.
+- Training Center XML (.tcx), accepted by Garmin Connect, Strava and TrainingPeaks. Accepts an ExportVariant. A course's name is cut to the 15 characters the format allows, and a course point's to 10.
+- "Comma-separated values (.csv), a flat coordinate table for spreadsheets and analysis. Lossy: segments, styling and metadata are not preserved, so a CSV export cannot be imported back. A name beginning with =, +, -, @, a tab or a carriage return, or with the full-width =, +, - or @, is prefixed with a single quote (') so a spreadsheet reads it as text."
+example: gpx

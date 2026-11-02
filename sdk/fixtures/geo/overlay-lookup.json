@@ -1,0 +1,347 @@
+{
+  "capability": "geo.layers.overlay-lookup",
+  "description": "Which entry of the layers manifest an overlay slug names. The categories are read in the manifest's order and the first overlay carrying the slug is the answer. A category keyed `enrichment` holds overlays that stack and every other category holds classic overlays, which replace one another; a lookup that names a kind reads only the categories of that kind. The expectation is the manifest's entry, or null where it holds none.",
+  "cases": [
+    {
+      "expect": {
+        "slug": "rain"
+      },
+      "input": {
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "rain"
+      },
+      "name": "a-classic-overlay-of-either-kind"
+    },
+    {
+      "expect": {
+        "slug": "hillshade"
+      },
+      "input": {
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "hillshade"
+      },
+      "name": "an-enrichment-of-either-kind"
+    },
+    {
+      "expect": {
+        "slug": "rain"
+      },
+      "input": {
+        "kind": "classic",
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "rain"
+      },
+      "name": "a-classic-overlay-asked-as-one"
+    },
+    {
+      "expect": {
+        "slug": "pois"
+      },
+      "input": {
+        "kind": "enrichment",
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "pois"
+      },
+      "name": "an-enrichment-asked-as-one"
+    },
+    {
+      "expect": null,
+      "input": {
+        "kind": "enrichment",
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "rain"
+      },
+      "name": "a-classic-overlay-asked-as-an-enrichment"
+    },
+    {
+      "expect": null,
+      "input": {
+        "kind": "classic",
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "pois"
+      },
+      "name": "an-enrichment-asked-as-a-classic-overlay"
+    },
+    {
+      "expect": {
+        "slug": "snow"
+      },
+      "input": {
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "snow"
+      },
+      "name": "a-slug-two-categories-hold-reads-the-first"
+    },
+    {
+      "expect": {
+        "slug": "snow"
+      },
+      "input": {
+        "kind": "enrichment",
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "snow"
+      },
+      "name": "a-slug-two-categories-hold-of-the-kind-asked"
+    },
+    {
+      "expect": null,
+      "input": {
+        "layers": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "slug": "rain"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "slug": "hillshade"
+                },
+                {
+                  "slug": "pois"
+                },
+                {
+                  "slug": "snow"
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "slug": "fog"
+      },
+      "name": "a-slug-the-manifest-does-not-hold"
+    }
+  ]
+}

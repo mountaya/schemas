@@ -1,0 +1,57 @@
+description: |-
+  Parameters for creating a new itinerary.
+type: object
+additionalProperties: false
+required:
+- activity_id
+- is_private
+- name
+properties:
+  activity_id:
+    description: |-
+      Identifier of the activity type for the whole itinerary, one
+      `getActivities` lists; any other identifier is a `400`. Set at creation
+      and immutable; every segment shares this activity.
+    type: string
+    format: uuid
+  description:
+    description: |-
+      Free-text description of the itinerary, at most 100 characters as sent,
+      leading and trailing whitespace included; that whitespace is then
+      trimmed. Omit it, or send one that trims to nothing, to create the
+      itinerary without one.
+    type: string
+    maxLength: 100
+  is_private:
+    description: |-
+      Whether the itinerary is private. A private itinerary is reached only with
+      the key of the organization that owns it, so a private personal itinerary,
+      owned by no organization, is reached by no key. A public itinerary is
+      readable by id, read-only, by any publishable key, as last published, and
+      it is listed only in its own organization's listings. A share token
+      reaches only what its link names, the itinerary or a collection holding
+      it, and reaches it whatever this says. Public never grants editing, which
+      takes a write role in the owning organization. Privacy is read from the
+      draft, so a change takes effect at once rather than at the next publish.
+    type: boolean
+  name:
+    description: |-
+      Display name of the itinerary, 2 to 30 characters as sent. Leading and
+      trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters. Refused with a `409` when another itinerary in the
+      organization already carries it; names are compared exactly after
+      trimming, case included.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization that will own the itinerary. It must be the
+      key's organization; omitted, it is that organization.
+    type: string
+    format: uuid
+example:
+  name: Tour du Mont-Blanc
+  description: Ten stages from Les Houches, anticlockwise.
+  activity_id: a1c4e7b2-3d59-4f08-8b6a-2e5c9d0f7134
+  is_private: true

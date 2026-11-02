@@ -1,0 +1,9 @@
+# On every `405`, added at bundle time by scripts/redocly/declare-common-headers.cjs.
+description: |-
+  The methods the path does take, comma separated, as HTTP asks a `405` to
+  carry. A path that takes `GET` always takes `HEAD` as well, and every path
+  answers a CORS preflight.
+required: true
+schema:
+  type: string
+example: GET, HEAD, OPTIONS

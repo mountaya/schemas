@@ -1,0 +1,54 @@
+description: |-
+  One standalone waypoint carried through an import preview unchanged from the
+  parsed source. The user may edit or drop it before confirming.
+type: object
+required:
+- mode
+- geojson
+properties:
+  mode:
+    description: |-
+      Waypoint mode: poi when the source carried a mappable icon, otherwise
+      point.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointMode.yaml
+  geojson:
+    description: |-
+      GeoJSON Point representing the waypoint location.
+    allOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+  name:
+    description: |-
+      Proposed waypoint name, 2 to 30 characters: the name the file carried,
+      trimmed and shortened to 30 characters. A `poi` always carries one, a
+      default drawn from its icon when the file named nothing, since a `poi`
+      requires a name; a `point` the file named nothing for omits it. Sent back
+      unchanged, it is accepted by the import confirm step.
+    type: string
+    minLength: 2
+    maxLength: 30
+  description:
+    description: |-
+      Best-effort waypoint description. Omitted when the source carried none.
+
+      Unbounded here, unlike every other description in this contract, and for the
+      reason ItineraryImportPreview.description gives: the value is copied out
+      of an uploaded file and is not validated until the draft is confirmed.
+      POST /v1/itineraries/import applies the ceiling, so editing this into
+      range is part of reviewing the draft rather than something the preview
+      already did.
+    type: string
+  icon:
+    description: |-
+      Best-effort waypoint icon. Omitted when the source symbol could not be
+      mapped.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointIcon.yaml
+example:
+  mode: poi
+  name: Refuge du Fioux
+  description: Half-board refuge, book ahead in August.
+  icon: hut
+  geojson:
+    type: Point
+    coordinates: [6.7612, 45.8479]

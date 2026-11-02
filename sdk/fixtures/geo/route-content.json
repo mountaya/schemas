@@ -1,0 +1,395 @@
+{
+  "capability": "geo.camera.route-content",
+  "description": "Whether two routes hold the same content, which is whether a flight planned over one stands over the other. Each route is a `line` of vertices written [longitude, latitude], with the `elevations` and the `jumps` (`geo.camera.itinerary-route`) it states, each left out where it states none. The routes are compared by what they hold and never by identity: every vertex, every elevation and every jump, in order, each value compared as the same number (NaN the same as NaN, and 0 another than -0). A route stating none of a list is the same as one stating an empty list. The expectation is true where every value is the same.",
+  "cases": [
+    {
+      "name": "the-same-content-in-another-object",
+      "input": {
+        "a": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        },
+        "b": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        }
+      },
+      "expect": true
+    },
+    {
+      "name": "a-middle-vertex-moved",
+      "input": {
+        "a": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        },
+        "b": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.11,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "name": "a-vertex-more",
+      "input": {
+        "a": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        },
+        "b": {
+          "elevations": [
+            1000,
+            1100,
+            1200,
+            1300
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ],
+            [
+              6.3,
+              45.3
+            ]
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "name": "an-elevation-changed",
+      "input": {
+        "a": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        },
+        "b": {
+          "elevations": [
+            1000,
+            1150,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "name": "elevations-left-out",
+      "input": {
+        "a": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        },
+        "b": {
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "name": "a-jump-moved",
+      "input": {
+        "a": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            2
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        },
+        "b": {
+          "elevations": [
+            1000,
+            1100,
+            1200
+          ],
+          "jumps": [
+            1
+          ],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ],
+            [
+              6.2,
+              45.2
+            ]
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "name": "no-jump-and-an-empty-list-of-them",
+      "input": {
+        "a": {
+          "jumps": [],
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ]
+          ]
+        },
+        "b": {
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              6.1,
+              45.1
+            ]
+          ]
+        }
+      },
+      "expect": true
+    },
+    {
+      "name": "a-vertex-at-no-number-is-the-same-as-another-at-no-number",
+      "input": {
+        "a": {
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              {
+                "$number": "NaN"
+              },
+              45.1
+            ]
+          ]
+        },
+        "b": {
+          "line": [
+            [
+              6,
+              45
+            ],
+            [
+              {
+                "$number": "NaN"
+              },
+              45.1
+            ]
+          ]
+        }
+      },
+      "expect": true
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+description: |-
+  Theme colors applied by an embed's map: the 10-stop UI color scale.
+type: object
+additionalProperties: false
+required:
+- ui
+properties:
+  ui:
+    description: |-
+      The 10-stop UI color scale, ordered lightest to darkest. Exactly 10
+      entries: a shorter or longer array is rejected rather than padded.
+
+      Six-digit form only, and case-insensitive: a scale is stored and returned
+      in the case it was written in rather than normalized, so compare these
+      case-insensitively. `segments_color`, which is a color rather than a
+      scale, is the one that is lowercased on the way in.
+    type: array
+    minItems: 10
+    maxItems: 10
+    items:
+      type: string
+      pattern: '^#[0-9A-Fa-f]{6}$'
+example:
+  ui:
+  - '#ecefff'
+  - '#d5dafb'
+  - '#a9b1f1'
+  - '#7a87e9'
+  - '#5362e1'
+  - '#3a4bdd'
+  - '#2c40dc'
+  - '#1f32c4'
+  - '#182cb0'
+  - '#0a259c'

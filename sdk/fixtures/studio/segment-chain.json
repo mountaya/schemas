@@ -1,0 +1,302 @@
+{
+  "capability": "studio.segments.chain",
+  "description": "The rules a selection of segments is held to against the ordered chain it is taken from. `chain` is the chain's segment ids in order and `ids` a selection of them, in whatever order it was collected. A case that asks `run` gives the selection as the list a write is handed, and expects the inclusive positions it spans, `first` and `last` counted from zero, when it is one contiguous run, and null otherwise: an empty list, an id the chain does not hold, an id named twice, or a hole. Under `run` an unknown id or a repeat fails the whole list and is never dropped or collapsed, because the write refuses both. A case that asks `toggleable` gives the selection a surface holds, in the order it was collected. It expects, in chain order, the ids whose toggle (dropping one the selection holds, adding one it lacks) leaves the selection one run that is not empty: the two ends of the run, unless the run is a single segment, and the segment either side of it. Nothing selected offers the whole chain. The selection is read by the rule `run` holds it to, so an id named twice is never collapsed: such a selection is no run, dropping an id drops every mention of it, and the one toggle that can leave a run is dropping the id it repeats. A case that asks `dissolves` gives a group's member count and expects whether one member leaving takes the group with it, which is true when fewer than `constants.groupMinMembers` would remain.",
+  "constants": {
+    "groupMinMembers": 2
+  },
+  "cases": [
+    {
+      "name": "a-run-given-out-of-order",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "c",
+          "b"
+        ]
+      },
+      "expect": {
+        "first": 1,
+        "last": 2
+      }
+    },
+    {
+      "name": "a-single-segment-is-a-run",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "a"
+        ]
+      },
+      "expect": {
+        "first": 0,
+        "last": 0
+      }
+    },
+    {
+      "name": "the-whole-chain-in-any-order",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "d",
+          "a",
+          "c",
+          "b"
+        ]
+      },
+      "expect": {
+        "first": 0,
+        "last": 3
+      }
+    },
+    {
+      "name": "a-hole-is-not-a-run",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "a",
+          "c"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-repeated-id-is-refused-and-not-collapsed",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "b",
+          "b",
+          "c"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-empty-selection-is-not-a-run",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": []
+      },
+      "expect": null
+    },
+    {
+      "name": "an-unknown-id-is-not-a-run",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "x"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-unknown-id-beside-a-run-fails-the-whole-selection",
+      "input": {
+        "ask": "run",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "b",
+          "c",
+          "x"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-run-offers-its-two-ends-and-the-segment-either-side",
+      "input": {
+        "ask": "toggleable",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ],
+        "ids": [
+          "d",
+          "c",
+          "e"
+        ]
+      },
+      "expect": [
+        "b",
+        "c",
+        "e",
+        "f"
+      ]
+    },
+    {
+      "name": "a-single-segment-offers-its-neighbours-and-not-itself",
+      "input": {
+        "ask": "toggleable",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ],
+        "ids": [
+          "c"
+        ]
+      },
+      "expect": [
+        "b",
+        "d"
+      ]
+    },
+    {
+      "name": "a-run-at-the-head-of-the-chain-has-one-neighbour",
+      "input": {
+        "ask": "toggleable",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ],
+        "ids": [
+          "a",
+          "b"
+        ]
+      },
+      "expect": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "nothing-selected-offers-the-whole-chain",
+      "input": {
+        "ask": "toggleable",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ],
+        "ids": []
+      },
+      "expect": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ]
+    },
+    {
+      "name": "a-selection-with-a-hole-offers-what-leaves-one-run",
+      "input": {
+        "ask": "toggleable",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "a",
+          "c"
+        ]
+      },
+      "expect": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "a-repeated-id-is-not-collapsed-and-dropping-it-leaves-a-run",
+      "input": {
+        "ask": "toggleable",
+        "chain": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "ids": [
+          "b",
+          "b",
+          "c"
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "a-group-of-two-dissolves-when-one-leaves",
+      "input": {
+        "ask": "dissolves",
+        "members": 2
+      },
+      "expect": true
+    },
+    {
+      "name": "a-group-of-three-outlives-one-leaving",
+      "input": {
+        "ask": "dissolves",
+        "members": 3
+      },
+      "expect": false
+    }
+  ]
+}

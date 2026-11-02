@@ -1,0 +1,15 @@
+name: sprite_file
+in: path
+required: true
+description: |-
+  The sprite file a map renderer asks for: `sprite.json` and `sprite.png`, the
+  index and the sheet of the terrain's icons, or `sprite@2x.json` and
+  `sprite@2x.png`, the same at twice the pixel density. A renderer derives all
+  four from the `sprite` URL of the terrain's style, so read them from there
+  rather than writing them. Any other name is a `400` naming `sprite_file`.
+example: sprite@2x.png
+schema:
+  type: string
+  pattern: ^sprite(@2x)?\.(json|png)$
+  minLength: 10
+  maxLength: 14

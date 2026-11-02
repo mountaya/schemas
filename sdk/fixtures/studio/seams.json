@@ -1,0 +1,43 @@
+{
+  "capability": "studio.seams",
+  "description": "Every capability the studio takes from the world around it. Each seam ships the implementation that reads the host AND one that does nothing and is still total: a seam with no defined absence is one a host cannot decline. The inert assembly is the checklist: a port implements each member or answers it with the absence named beside it.",
+  "cases": [
+    {
+      "name": "seam-members",
+      "input": {},
+      "expect": [
+        "cameraPlanner",
+        "clock",
+        "formatters",
+        "geolocation",
+        "ids",
+        "links",
+        "saveFile",
+        "storage"
+      ]
+    },
+    {
+      "name": "inert-storage-reads-null-and-never-throws",
+      "input": {
+        "key": "import.routingGuideSeen"
+      },
+      "expect": {
+        "after": "1",
+        "afterRemove": null,
+        "before": null
+      }
+    },
+    {
+      "name": "sequential-ids-are-reproducible",
+      "input": {
+        "count": 3,
+        "prefix": "wp"
+      },
+      "expect": [
+        "wp-1",
+        "wp-2",
+        "wp-3"
+      ]
+    }
+  ]
+}

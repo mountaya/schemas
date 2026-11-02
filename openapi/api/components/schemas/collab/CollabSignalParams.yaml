@@ -1,0 +1,22 @@
+description: |-
+  Parameters for a collaboration signal sent into an itinerary's real-time
+  session. The concrete shape is selected by the `type` discriminator: a
+  selection, a cursor, a lock acquire/release, or a draft update/clear. A user
+  id inside the body is never trusted: the user the session token names is
+  stamped onto every broadcast.
+oneOf:
+- $ref: ./CollabSelectionSignal.yaml
+- $ref: ./CollabCursorSignal.yaml
+- $ref: ./CollabLockAcquireSignal.yaml
+- $ref: ./CollabLockReleaseSignal.yaml
+- $ref: ./CollabDraftUpdateSignal.yaml
+- $ref: ./CollabDraftClearSignal.yaml
+discriminator:
+  propertyName: type
+  mapping:
+    selection: ./CollabSelectionSignal.yaml
+    cursor: ./CollabCursorSignal.yaml
+    lock.acquire: ./CollabLockAcquireSignal.yaml
+    lock.release: ./CollabLockReleaseSignal.yaml
+    draft.update: ./CollabDraftUpdateSignal.yaml
+    draft.clear: ./CollabDraftClearSignal.yaml

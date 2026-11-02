@@ -1,0 +1,82 @@
+{
+  "capability": "geo.search.filters",
+  "description": "Which result sections a search filter shows, in the order the sections render: `all` shows every section, `itineraries` the itineraries and the collections, `places` the places, the POIs and the ways, and `zones` the zones. The input is the filter and the sections a round answered, in render order; the expectation is the sections shown.",
+  "cases": [
+    {
+      "expect": [
+        "places",
+        "pois",
+        "ways",
+        "itineraries",
+        "collections",
+        "zones"
+      ],
+      "input": {
+        "filter": "all",
+        "sections": [
+          "places",
+          "pois",
+          "ways",
+          "itineraries",
+          "collections",
+          "zones"
+        ]
+      },
+      "name": "all"
+    },
+    {
+      "expect": [
+        "itineraries",
+        "collections"
+      ],
+      "input": {
+        "filter": "itineraries",
+        "sections": [
+          "places",
+          "pois",
+          "ways",
+          "itineraries",
+          "collections",
+          "zones"
+        ]
+      },
+      "name": "itineraries"
+    },
+    {
+      "expect": [
+        "places",
+        "pois",
+        "ways"
+      ],
+      "input": {
+        "filter": "places",
+        "sections": [
+          "places",
+          "pois",
+          "ways",
+          "itineraries",
+          "collections",
+          "zones"
+        ]
+      },
+      "name": "places"
+    },
+    {
+      "expect": [
+        "zones"
+      ],
+      "input": {
+        "filter": "zones",
+        "sections": [
+          "places",
+          "pois",
+          "ways",
+          "itineraries",
+          "collections",
+          "zones"
+        ]
+      },
+      "name": "zones"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+description: |-
+  A role that can be granted to a member, by invitation or by changing an
+  existing member's role. It is `OrganizationRole` without `owner`: an
+  organization has exactly one owner, and that role is never granted through
+  either operation.
+type: string
+enum:
+- admin
+- contributor
+- viewer
+x-enum-varnames:
+- AssignableOrganizationRoleAdmin
+- AssignableOrganizationRoleContributor
+- AssignableOrganizationRoleViewer
+x-enum-descriptions:
+- Manages content, members and their roles, and the organization's keys, settings, billing and AI configuration.
+- Can add and edit content.
+- Read-only access.
+example: contributor

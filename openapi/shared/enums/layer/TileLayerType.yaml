@@ -1,0 +1,25 @@
+description: |-
+  MapLibre/Mapbox layer style type determining how features are drawn.
+type: string
+enum:
+- raster
+- hillshade
+- fill
+- line
+- circle
+- symbol
+x-enum-varnames:
+- TileLayerTypeRaster
+- TileLayerTypeHillshade
+- TileLayerTypeFill
+- TileLayerTypeLine
+- TileLayerTypeCircle
+- TileLayerTypeSymbol
+x-enum-descriptions:
+- Draw the source's tiles as a raster image.
+- Shade the terrain from an elevation-encoded raster-dem source.
+- Fill the interior of polygon features.
+- Stroke line features, and the outlines of polygons.
+- Draw a circle at each point feature.
+- Draw an icon and/or text label at each feature.
+example: line

@@ -1,0 +1,31 @@
+description: |-
+  Identifiers of the itineraries to add to a collection. Adding an itinerary
+  that is already a member is a no-op rather than a conflict.
+type: object
+additionalProperties: false
+required:
+- itinerary_ids
+properties:
+  itinerary_ids:
+    description: |-
+      The itineraries to file into the collection. Every one is resolved and
+      authorized before any membership is written, so the call succeeds or fails
+      as a whole. A repeated identifier is collapsed rather than refused, which
+      is the same answer as naming one that is already a member, and an empty
+      array is a successful call that changes nothing.
+
+      The bound sits far above any set a person can select in the studio. It
+      exists because each identifier costs an authorization lookup and a
+      membership write, so an unbounded array is an unbounded amount of work
+      bought with one request. Over the bound is a validation error, never a
+      truncation: silently dropping identifiers would report a collection the
+      caller does not have.
+    type: array
+    maxItems: 256
+    items:
+      type: string
+      format: uuid
+example:
+  itinerary_ids:
+  - 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+  - b47d1e08-5c93-4a6f-8e21-3d9f7a0c5b64

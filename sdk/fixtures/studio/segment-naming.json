@@ -1,0 +1,184 @@
+{
+  "capability": "studio.segments.naming",
+  "description": "The names a studio gives a segment on its own. Each case names the `rule` it asks. `default` is the name a segment takes when it is created, from its 0-based `index`: `Segment #N` with N its 1-based position. `isDefault` is whether a `name` is such a name, N a positive whole number written with no leading zero. `renumber` rewrites, in the order given, every segment of `segments` whose name is a default one to its own position's, and leaves every other name as it is, so a reorder keeps a name a person chose. `split` is the two names a cut segment's halves take from its `name`: the name with ` - Part N` behind it, a ` - Part N` the name already ends in replaced rather than extended, N the two lowest numbers the chain's other names (`siblings`) leave free, and the name clipped in code points, never on a space, so the whole fits `maxLength`. `group` is the name proposed for a run of segments from its `first` and `last` names, trimmed: `First - Last` where it fits `maxLength` in code points, the first name alone where the pair does not or where the two are one name, the first clipped to `maxLength` where even it does not fit, and the empty name where the first is empty. The wording is English whatever the reader's language, since a segment's name is stored and shared.",
+  "cases": [
+    {
+      "name": "the-first-segment",
+      "input": {
+        "index": 0,
+        "rule": "default"
+      },
+      "expect": "Segment #1"
+    },
+    {
+      "name": "the-fifth-segment",
+      "input": {
+        "index": 4,
+        "rule": "default"
+      },
+      "expect": "Segment #5"
+    },
+    {
+      "name": "a-default-name",
+      "input": {
+        "name": "Segment #3",
+        "rule": "isDefault"
+      },
+      "expect": true
+    },
+    {
+      "name": "a-number-with-a-leading-zero-is-no-default-name",
+      "input": {
+        "name": "Segment #03",
+        "rule": "isDefault"
+      },
+      "expect": false
+    },
+    {
+      "name": "segment-zero-is-no-default-name",
+      "input": {
+        "name": "Segment #0",
+        "rule": "isDefault"
+      },
+      "expect": false
+    },
+    {
+      "name": "a-name-a-person-chose",
+      "input": {
+        "name": "Golden Ridge",
+        "rule": "isDefault"
+      },
+      "expect": false
+    },
+    {
+      "name": "a-reorder-renumbers-default-names-and-keeps-the-rest",
+      "input": {
+        "rule": "renumber",
+        "segments": [
+          {
+            "id": "a",
+            "name": "Segment #4"
+          },
+          {
+            "id": "b",
+            "name": "Golden Ridge"
+          },
+          {
+            "id": "c",
+            "name": "Segment #1"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "a",
+          "name": "Segment #1"
+        },
+        {
+          "id": "b",
+          "name": "Golden Ridge"
+        },
+        {
+          "id": "c",
+          "name": "Segment #3"
+        }
+      ]
+    },
+    {
+      "name": "a-split-names-its-halves",
+      "input": {
+        "maxLength": 30,
+        "name": "Climb",
+        "rule": "split",
+        "siblings": []
+      },
+      "expect": [
+        "Climb - Part 1",
+        "Climb - Part 2"
+      ]
+    },
+    {
+      "name": "a-split-of-a-second-half-beside-its-first",
+      "input": {
+        "maxLength": 30,
+        "name": "Climb - Part 2",
+        "rule": "split",
+        "siblings": [
+          "Climb - Part 1"
+        ]
+      },
+      "expect": [
+        "Climb - Part 2",
+        "Climb - Part 3"
+      ]
+    },
+    {
+      "name": "a-split-of-a-first-half-beside-its-second",
+      "input": {
+        "maxLength": 30,
+        "name": "Climb - Part 1",
+        "rule": "split",
+        "siblings": [
+          "Climb - Part 2"
+        ]
+      },
+      "expect": [
+        "Climb - Part 1",
+        "Climb - Part 3"
+      ]
+    },
+    {
+      "name": "a-split-of-a-name-at-the-ceiling-clips-it",
+      "input": {
+        "maxLength": 30,
+        "name": "Traversée des Aiguilles Rouges",
+        "rule": "split",
+        "siblings": []
+      },
+      "expect": [
+        "Traversée des Aiguill - Part 1",
+        "Traversée des Aiguill - Part 2"
+      ]
+    },
+    {
+      "name": "a-run-reads-first-and-last",
+      "input": {
+        "first": "Climb",
+        "last": "Descent",
+        "maxLength": 30,
+        "rule": "group"
+      },
+      "expect": "Climb - Descent"
+    },
+    {
+      "name": "a-run-whose-pair-does-not-fit-reads-its-first",
+      "input": {
+        "first": "Col du Galibier",
+        "last": "Refuge des Écrins",
+        "maxLength": 30,
+        "rule": "group"
+      },
+      "expect": "Col du Galibier"
+    },
+    {
+      "name": "a-run-of-one-name-reads-it-once",
+      "input": {
+        "first": " Climb ",
+        "last": "Climb",
+        "maxLength": 30,
+        "rule": "group"
+      },
+      "expect": "Climb"
+    },
+    {
+      "name": "a-run-whose-first-has-no-name-has-none",
+      "input": {
+        "first": "  ",
+        "last": "Descent",
+        "maxLength": 30,
+        "rule": "group"
+      },
+      "expect": ""
+    }
+  ]
+}

@@ -1,0 +1,521 @@
+{
+  "capability": "studio.map.base-terrain",
+  "description": "The base terrain a studio's map draws for a stored terrain slug. `terrains` is the layers manifest's terrain list, each entry with the members the rule reads: its `slug` and, under `variants`, the style address of each tint it publishes. `slug` is the stored preference, `variant` is the tint asked for (`light` or `dark`), and `demUrl` is the elevation raster a relief is baked from, or null with none named. The answer is the style address to draw as `styleUrl`, with `demUrl` beside it when one is named, whatever the terrain and the tint drawn, and never otherwise, or null when the manifest lists no terrain at all. A slug the manifest does not hold reads the manifest's first terrain, and a tint a terrain does not publish reads the one it does: its light tint, or its dark one when the light tint is the one missing. The manifest's schema declares both tints for every terrain, so a terrain that carries one alone is a manifest that breaks it, and the cases that state one hold what a studio does with it: draw the tint the terrain has rather than fail. The slug arrives from a link, an embed configuration or a past session, and the manifest it is read against can lose a terrain between two visits: a studio that opened on no base map for it would punish a reader for a link they did not write.",
+  "cases": [
+    {
+      "name": "a-known-slug-in-its-dark-variant",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "winter",
+        "variant": "dark",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/winter/dark.json"
+      }
+    },
+    {
+      "name": "a-known-slug-in-its-light-variant",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "winter",
+        "variant": "light",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/winter/light.json"
+      }
+    },
+    {
+      "name": "a-terrain-with-no-dark-variant-is-drawn-light",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "satellite",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/satellite/light.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "satellite",
+        "variant": "dark",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/satellite/light.json"
+      }
+    },
+    {
+      "name": "an-unknown-slug-reads-the-first-terrain",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "aerial",
+        "variant": "dark",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/topo/dark.json"
+      }
+    },
+    {
+      "name": "an-unknown-slug-reads-the-terrain-listed-first-whatever-its-slug",
+      "input": {
+        "terrains": [
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "aerial",
+        "variant": "light",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/winter/light.json"
+      }
+    },
+    {
+      "name": "an-elevation-raster-is-carried-when-one-is-named",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "topo",
+        "variant": "light",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/topo/light.json",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      }
+    },
+    {
+      "name": "an-elevation-raster-is-carried-beside-a-dark-variant",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "winter",
+        "variant": "dark",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/winter/dark.json",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      }
+    },
+    {
+      "name": "an-elevation-raster-is-carried-beside-a-fallback-terrain",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "winter",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/winter/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/winter/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "aerial",
+        "variant": "light",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/topo/light.json",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      }
+    },
+    {
+      "name": "an-empty-manifest-has-no-base-terrain",
+      "input": {
+        "terrains": [],
+        "slug": "topo",
+        "variant": "light",
+        "demUrl": null
+      },
+      "expect": null
+    },
+    {
+      "name": "an-empty-manifest-has-no-base-terrain-whatever-the-raster",
+      "input": {
+        "terrains": [],
+        "slug": "topo",
+        "variant": "light",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-terrain-with-no-light-variant-is-drawn-dark",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "night",
+            "variants": {
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/night/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "night",
+        "variant": "light",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/night/dark.json"
+      }
+    },
+    {
+      "name": "a-terrain-with-no-light-variant-keeps-its-dark-one-when-dark-is-asked",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "night",
+            "variants": {
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/night/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "night",
+        "variant": "dark",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/night/dark.json"
+      }
+    },
+    {
+      "name": "a-fallback-terrain-with-no-light-variant-is-drawn-dark",
+      "input": {
+        "terrains": [
+          {
+            "slug": "night",
+            "variants": {
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/night/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "aerial",
+        "variant": "light",
+        "demUrl": null
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/night/dark.json"
+      }
+    },
+    {
+      "name": "an-elevation-raster-is-carried-beside-a-terrain-drawn-in-its-only-tint",
+      "input": {
+        "terrains": [
+          {
+            "slug": "topo",
+            "variants": {
+              "light": {
+                "style": {
+                  "url": "https://styles.example.com/topo/light.json"
+                }
+              },
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/topo/dark.json"
+                }
+              }
+            }
+          },
+          {
+            "slug": "night",
+            "variants": {
+              "dark": {
+                "style": {
+                  "url": "https://styles.example.com/night/dark.json"
+                }
+              }
+            }
+          }
+        ],
+        "slug": "night",
+        "variant": "light",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      },
+      "expect": {
+        "styleUrl": "https://styles.example.com/night/dark.json",
+        "demUrl": "https://elevation.example.com/tiles.json"
+      }
+    }
+  ]
+}

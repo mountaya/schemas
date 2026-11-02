@@ -1,0 +1,153 @@
+extend type Query {
+  """
+  Compute isochrones (reachability polygons) from one or more locations for a
+  given activity. Returns polygons representing areas reachable within the
+  specified range.
+
+  The input's own bounds (one to five locations, one to six ranges, each range
+  at most 7,200 seconds or 25,000 meters, and a speed that stretches no time
+  range past 7,200 seconds) are checked first, each refusal at the field it
+  names. A request within them that the routing engine still refuses,
+  its own ceilings having moved below these, is VALIDATION_FAILED at ["input"],
+  and its message is the engine's own, in English whatever the Accept-Language
+  header asks for.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  isochrones(
+    """
+    The origin, the activity, and the time or distance ranges to compute reachability for.
+    """
+    input: IsochronesInput!
+  ): IsochronesResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for computing isochrones.
+"""
+input IsochronesInput {
+  """
+  Activity to use for routing. BACKCOUNTRY_SKIING, GRAVEL_BIKE and
+  MOUNTAIN_BIKE have no routing and are VALIDATION_FAILED at
+  ["input", "activity"].
+  """
+  activity: ActivitySlug!
+
+  """
+  Starting locations as [longitude, latitude] coordinate pairs (WGS 84), one
+  to five (none, or more than five, is VALIDATION_FAILED at
+  ["input", "locations"]). Each is exactly two numbers, a longitude between -180 and 180 and a
+  latitude between -90 and 90, and one that is not is VALIDATION_FAILED at
+  ["input", "locations", i]. A location no routable way reaches is
+  VALIDATION_FAILED at ["input", "locations"].
+  Example: [[6.8712, 45.9231]] (single origin at Chamonix).
+  """
+  locations: [[Float!]!]!
+
+  """
+  Range values in seconds (TIME) or meters (DISTANCE), one to six (none, or
+  more than six, is VALIDATION_FAILED at ["input", "range"]). Each is greater
+  than zero and at most 7,200 seconds or 25,000 meters, and one that is not is
+  VALIDATION_FAILED at ["input", "range", i]. Multiple values produce
+  concentric isochrones.
+  Example: [600, 1200, 1800] for 10, 20, 30 minute isochrones (TIME).
+  Example: [5000, 10000] for 5 km and 10 km isochrones (DISTANCE).
+  """
+  range: [Float!]!
+
+  """
+  Whether the range is expressed in time or distance.
+
+  A TIME budget is measured with the routing engine's own travel-time model,
+  not the terrain-aware model behind `duration` on `directions`, `suggestions`
+  and `analyzeGeometry`, so an isochrone's edge and a route's duration are not
+  interchangeable figures.
+  """
+  rangeType: RangeType!
+
+  """
+  Travel speed in km/h, a finite number greater than 0 (anything else, NaN and
+  Infinity included, is VALIDATION_FAILED at ["input", "speed"]). When
+  provided, the time budget is stretched by the ratio of this pace to the
+  routing engine's own pace for the activity, 5 km/h for the activities on foot
+  and on skis and 20 km/h for ROAD_CYCLING, so the polygon covers the ground
+  this pace reaches within the requested range. The stretched budget is held to
+  the same 7,200 seconds as a range: a speed that takes any range value past it,
+  once multiplied by that ratio, is VALIDATION_FAILED at ["input", "speed"]. At
+  10 km/h on foot, for example, every range value must be at most 3,600 seconds.
+  Only meaningful when rangeType is TIME: a distance range is speed-independent,
+  and pairing the two is VALIDATION_FAILED at ["input", "speed"].
+  """
+  speed: Float
+}
+
+"""
+Unit family a range value is measured in. Shared vocabulary with the Map Studio
+API, which carries the same two members as `RangeType` for a sourced zone's
+range values, because a sourced zone is the polygon an isochrone computed. Each
+surface spells it idiomatically: `TIME` here, `time` there.
+"""
+enum RangeType {
+  """
+  A budget of travel time, in seconds.
+  """
+  TIME
+
+  """
+  A budget of travel distance, in meters.
+  """
+  DISTANCE
+}
+
+"""
+Result of an isochrones computation.
+"""
+type IsochronesResult {
+  """
+  List of computed isochrones: one per location and range value, in the order
+  the routing engine returns them. Read each one's `value` rather than relying
+  on its position.
+  """
+  isochrones: [Isochrone!]!
+}
+
+"""
+A single isochrone polygon with its associated range value and metadata.
+"""
+type Isochrone {
+  """
+  The requested range value this polygon was computed for, in seconds or meters
+  as the input range type says.
+  """
+  value: Float!
+
+  """
+  Area of the isochrone polygon in square meters. Null when the routing
+  provider did not report it for this polygon.
+  """
+  area: Float
+
+  """
+  How much of the theoretically reachable ground the isochrone actually
+  covers, from 0 to 1. The theoretical area is the circle the same travel
+  budget would cover with no network and no terrain in the way, so a value
+  near 1 means the network radiates freely from the origin and a low value
+  means it is constrained: a valley floor, a coastline, a single road out.
+  Null when the routing provider did not report it for this polygon.
+  """
+  reachFactor: Float
+
+  """
+  Center point of the isochrone as [longitude, latitude] (WGS 84). Null when the
+  routing provider reports no center for this isochrone: the value is forwarded
+  verbatim from the provider's response and is not reconstructed from the input
+  location, so its absence is reported as null rather than as an empty array.
+  """
+  center: [Float!]
+
+  """
+  Polygon geometry of the isochrone.
+  """
+  geometry: GeoJSON!
+}

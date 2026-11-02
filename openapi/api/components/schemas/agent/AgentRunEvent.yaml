@@ -1,0 +1,43 @@
+description: |-
+  One decoded frame off an agent run's event stream: the `data:` JSON of a
+  Server-Sent Events record, with the record's `event:` type repeated as the
+  `type` discriminator so the frame is self-describing once decoded.
+
+  It is the single source of the stream's vocabulary. The event kinds live in
+  AgentRunEventType, the run's terminal reason in AgentRunReason, and the
+  per-call abandon reason in AgentToolAbandonedReason, so none of the three can
+  drift from the others or from prose.
+oneOf:
+- $ref: ./AgentMessageDeltaEvent.yaml
+- $ref: ./AgentMessageEvent.yaml
+- $ref: ./AgentToolCallEvent.yaml
+- $ref: ./AgentToolResultEvent.yaml
+- $ref: ./AgentConfirmRequiredEvent.yaml
+- $ref: ./AgentToolAbandonedEvent.yaml
+- $ref: ./AgentChecksUnmetEvent.yaml
+- $ref: ./AgentAwaitingInputEvent.yaml
+- $ref: ./AgentBudgetExhaustedEvent.yaml
+- $ref: ./AgentErrorEvent.yaml
+- $ref: ./AgentDoneEvent.yaml
+- $ref: ./AgentReconnectEvent.yaml
+discriminator:
+  propertyName: type
+  mapping:
+    message-delta: ./AgentMessageDeltaEvent.yaml
+    message: ./AgentMessageEvent.yaml
+    tool-call: ./AgentToolCallEvent.yaml
+    tool-result: ./AgentToolResultEvent.yaml
+    confirm-required: ./AgentConfirmRequiredEvent.yaml
+    tool-abandoned: ./AgentToolAbandonedEvent.yaml
+    checks-unmet: ./AgentChecksUnmetEvent.yaml
+    awaiting-input: ./AgentAwaitingInputEvent.yaml
+    budget-exhausted: ./AgentBudgetExhaustedEvent.yaml
+    error: ./AgentErrorEvent.yaml
+    done: ./AgentDoneEvent.yaml
+    reconnect: ./AgentReconnectEvent.yaml
+# One frame of twelve. `type` is the discriminator, so a client switches on it
+# and knows which of the twelve shapes the rest of the frame has.
+example:
+  type: message
+  content: I have added a ten-stage route starting at Les Houches.
+  message_index: 2

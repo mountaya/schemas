@@ -1,0 +1,15 @@
+description: |-
+  The optional overlay behaviours one side of the wire supports. `timestamp`
+  means that side resolves the moment the overlay depicts: server-side by
+  serving the tile for a requested instant, client-side by restyling data it
+  already holds. False on both sides means the overlay has no time dimension.
+type: object
+required:
+- timestamp
+properties:
+  timestamp:
+    description: |-
+      Whether this side of the wire resolves the moment the overlay depicts.
+    type: boolean
+example:
+  timestamp: true

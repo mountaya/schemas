@@ -1,0 +1,186 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+post:
+  operationId: postOrganizationBillingProvision
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Open an organization's billing.
+  description: |-
+    Opens the organization's billing account, which collecting a card needs,
+    records the promotion code it is given, and returns the billing
+    information invoices will be addressed to. It opens no subscription,
+    raises no invoice and charges nothing. The Data API is the one product an
+    organization obtains by card: the first card saved through
+    `postOrganizationBillingPaymentMethodSetup` and
+    `postOrganizationBillingPaymentMethod` opens the metered Data API
+    subscription, billed by the month on the requests the organization makes,
+    and from then the organization holds `data`. Until then it holds no
+    product and owes nothing. Map Studio, Map Publishing, the Tile API,
+    Embedded Studio and White label are granted by the organization's
+    agreement with Mountaya, and no card opens any of them.
+    - Owner or admin only (403 otherwise), and refused for an organization whose
+      billing is settled by its agreement with Mountaya (403).
+    - Until the first card, a key carrying `data` or `mcp` answers 402
+      wherever it is used.
+    - `promotion_code` is kept for the organization's first Data API
+      subscription and applied when the first card opens it. The last call
+      decides: a call carrying another code replaces the one recorded, and a
+      call carrying none clears it.
+    - A `promotion_code` this organization cannot use is a 400 naming the
+      field, and nothing is created or recorded. That includes every code
+      given to an organization that has already held a Data API subscription:
+      a code applies to the first one only, and a call carrying none still
+      succeeds. One accepted here that the payment provider refuses as it is
+      redeemed is answered by the call that would have opened the
+      subscription: `postOrganizationBillingPaymentMethod` for a card, or
+      `postOrganizationBillingSubscription` on the default payment method.
+    - The billing information starts with the organization's own name and
+      the email address of the user the session token names. Change either
+      with `patchOrganizationBillingInfo`.
+    - Safe to repeat: a double-submit or a retry opens no second account, and
+      two calls sent at the same moment open one billing account. A call on
+      an organization whose billing is already open records the promotion
+      code it carries, or clears it, and answers the billing information as
+      it stands.
+    - The subscription the first card opens bills by the month, in arrears,
+      on what the organization used. There is no interval to choose, here or
+      afterwards.
+
+    The promotion code is checked with the payment provider as its preview
+    checks it, so this operation is limited, together with
+    `getOrganizationBillingPaymentMethods`, `getOrganizationBillingInvoices`,
+    `getOrganizationBillingInfo` and `getOrganizationBillingPromotionCode`, to
+    60 a minute per user the token names and then to 300 a minute per
+    organization, whether or not the call carries a code. Past either, the
+    answer is a `429` carrying `Retry-After`, and nothing is opened or
+    recorded.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Open billing with a promotion code
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/provision \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{"promotion_code": "EARLYGUIDE"}'
+  - lang: js
+    label: Open billing, then collect a card
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+        "Content-Type": "application/json",
+      };
+
+      const response = await fetch(`https://api.mountaya.com/v1/organizations/${orgId}/billing/provision`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({}),
+      });
+
+      // data is the billing information invoices will be addressed to. Nothing is
+      // charged and no subscription is open: the first card saved through
+      // payment-methods/setup and payment-methods opens the metered Data API
+      // subscription, which is invoiced at the end of each billing period for what was used.
+      const { data } = await response.json();
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      A promotion code to keep for the organization's first Data API
+      subscription. It is optional: an empty object records none, and clears
+      one recorded by an earlier call.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/billing/OrganizationBillingProvisionParams.yaml
+  responses:
+    '200':
+      description: |-
+        Billing is open, by this call or an earlier one: `data` is the
+        organization's billing information, as `getOrganizationBillingInfo`
+        reads it, and the promotion code the call gave, if any, is recorded.
+        No subscription is opened by this.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/billing/BillingInfo.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. It is also refused for an
+        organization whose billing is settled by its agreement with Mountaya.
+        The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The change did not run, because another billing change for this
+        organization was still running, or it could not be established that
+        none was. Nothing was created or recorded, so the same request can be
+        sent again after a short delay.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

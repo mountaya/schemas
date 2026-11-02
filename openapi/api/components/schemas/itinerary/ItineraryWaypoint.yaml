@@ -1,0 +1,212 @@
+description: |-
+  A standalone waypoint on an itinerary: a point of interest or a point marker
+  with an optional name, icon, color, and a Point location.
+
+  Beyond that marker, a waypoint describes the place it sits on: what is
+  available there (`amenities`), when it opens and closes (`timing`), how to
+  reach it (`contact`), what it looks like (`media`), and whatever else the
+  author needs to publish about it (`properties`).
+
+  Altitude and distance along the route are deliberately absent. Both are
+  derived from the itinerary's geometry when the waypoint is projected onto it,
+  and storing them here would create a second answer that drifts from the first.
+type: object
+required:
+- amenities
+- color
+- contact
+- created_at
+- created_by
+- description
+- geojson
+- icon
+- id
+- itinerary_id
+- media
+- mode
+- name
+- position
+- properties
+- revision
+- timing
+properties:
+  amenities:
+    description: |-
+      Services and facilities available at this waypoint, in no particular order
+      and without duplicates. Empty when none are declared, never null, so a
+      reader can iterate it unconditionally.
+    type: array
+    maxItems: 30
+    uniqueItems: true
+    items:
+      $ref: ../../enums/itinerary/WaypointAmenity.yaml
+  color:
+    description: |-
+      Hex color code for rendering this waypoint on the map. Always the
+      six-digit lowercase form, whichever form was written. Null when using the
+      default activity color.
+    type:
+    - string
+    - "null"
+    pattern: '^#[0-9a-f]{6}$'
+  contact:
+    description: |-
+      How to reach the place this waypoint marks. Null when no contact details
+      are provided, including when every member of the object written was null
+      or absent.
+    oneOf:
+    - $ref: ./WaypointContact.yaml
+    - type: "null"
+  created_at:
+    description: |-
+      Timestamp of the waypoint's creation.
+    type: string
+    format: date-time
+  created_by:
+    description: |-
+      The user who created the waypoint. It is the author rather than the last
+      editor, and it does not move when another member edits the waypoint.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  description:
+    description: |-
+      Free-text description of the waypoint. Null when it has none.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  geojson:
+    description: |-
+      The waypoint's location, a bare GeoJSON Point, never a collection holding
+      one: the shape every waypoint write takes, so a location read can be sent
+      back as it is. Null when the waypoint has no location yet.
+    oneOf:
+    - $ref: ../common/geojson/GeoJSONGeometry.yaml
+    - type: "null"
+  icon:
+    description: |-
+      Icon for the waypoint. A `poi` always carries one; a `point` carries one
+      when it was given one. Null when not provided.
+    oneOf:
+    - $ref: ../../enums/itinerary/WaypointIcon.yaml
+    - type: "null"
+  id:
+    description: |-
+      Unique identifier of the waypoint.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the parent itinerary.
+    type: string
+    format: uuid
+  media:
+    description: |-
+      Photos and external links attached to this waypoint. Null when none are
+      attached, including when every member of the object written was null,
+      absent or an empty list.
+    oneOf:
+    - $ref: ./WaypointMedia.yaml
+    - type: "null"
+  mode:
+    description: |-
+      Whether the waypoint is a point of interest, which carries a name and an
+      icon, or a standalone point marker, which may be unnamed.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointMode.yaml
+  name:
+    description: |-
+      Display name of the waypoint. Null only for a `point`, which may be
+      unnamed; a `poi` always carries one.
+    type:
+    - string
+    - "null"
+    minLength: 2
+    maxLength: 30
+  position:
+    description: |-
+      Zero-based position of the waypoint within its parent itinerary. Set by
+      the caller, unlike a segment's: a waypoint is a standalone marker whose
+      order is the author's choice, where a segment's position is derived from
+      the chain it sits in and is `readOnly` for that reason. Creating a
+      waypoint requires one and an update may move it.
+    type: integer
+    format: int32
+    minimum: 0
+  properties:
+    description: |-
+      Customer-defined fields for this waypoint, in the order they should be
+      shown. Keys are unique within a waypoint. Null when none are defined.
+      Never an empty array. At most 20: the server enforces the ceiling, and a
+      list over it is a validation error rather than a truncation.
+    type:
+    - array
+    - "null"
+    maxItems: 20
+    items:
+      $ref: ./WaypointProperty.yaml
+  revision:
+    description: |-
+      Revision number of the waypoint, incremented on each change. A consumer
+      holding an older copy compares it with the `revision` a change frame
+      carries; no request takes it.
+    type: integer
+    format: int32
+  timing:
+    description: |-
+      Cut-off and expected-arrival timing published for this waypoint. Null when
+      the waypoint carries no timing, including when every member of the object
+      written was null or absent.
+    oneOf:
+    - $ref: ./WaypointTiming.yaml
+    - type: "null"
+example:
+  id: e8b1d740-2a96-4c53-b7f8-15d0a3c69e42
+  itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+  mode: poi
+  position: 0
+  name: Refuge du Fioux
+  description: Half-board, book ahead in July.
+  icon: hut
+  color: '#f2994a'
+  geojson:
+    type: Point
+    coordinates:
+    - 6.7612
+    - 45.8479
+  amenities:
+  - water
+  - hot-meal
+  - accommodation
+  - toilets
+  - timing-checkpoint
+  timing:
+    cutoff_at: '2026-08-28T21:30:00Z'
+    stop_duration: 900
+  contact:
+    website: https://www.example.com/refuge
+    phone: '+33 4 50 12 34 56'
+    email: contact@example.com
+    address: 74170 Les Contamines-Montjoie, France
+    opening_hours: Mid-June to mid-September, 07:00-21:00 daily.
+    booking_url: https://www.example.com/refuge/reserver
+  media:
+    photos:
+    - url: https://cdn.example.com/refuge-du-fioux/terrace.jpg
+      caption: The terrace at sunrise.
+    links:
+    - label: Access from Les Contamines
+      url: https://www.example.com/access/les-contamines
+  properties:
+  - key: bib-check
+    label: Bib check
+    value: Mandatory, both sides
+    format: text
+  - key: drop-bag-cutoff
+    label: Drop bag collection
+    value: '3600'
+    format: duration
+  revision: 3
+  created_by:
+    id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+  created_at: '2026-05-12T09:14:00Z'

@@ -1,0 +1,37 @@
+description: |-
+  Stream frame announcing that a member took the soft edit lock on an entity, so
+  the other members can badge it as being edited and hold back their own writes.
+  It follows a lock acquire signal the holder sent and that the server granted;
+  a refused request produces no frame.
+
+  It is a delta between snapshots and can only ever add to a lock set; the
+  authoritative set is the lock snapshot.
+type: object
+required:
+- type
+- entity
+- user_id
+properties:
+  type:
+    description: |-
+      Always `lock.acquired` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type a collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  entity:
+    description: |-
+      Which entity the lock was taken on, by kind and identifier.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+  user_id:
+    description: |-
+      Identifier of the member who holds the lock.
+    type: string
+    format: uuid
+example:
+  type: lock.acquired
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1

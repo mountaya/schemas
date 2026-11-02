@@ -1,0 +1,155 @@
+post:
+  operationId: postOrganization
+  x-idempotent: false
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.organizations
+  summary: Create an organization.
+  description: |-
+    Creates an organization and makes the user the session token names its
+    owner.
+    - The new organization is not reachable with the key that created it. A
+      publishable key acts on its own organization only, so every operation
+      naming the new one is a `403` under that key, and no operation in this
+      contract issues a key into another organization. Its subscription, keys
+      and settings are managed with a key issued in it.
+    - It starts with no subscription and holds no product, so every
+      operation that needs one answers `402` until it does. There are two
+      ways in. Self-serve, its first card opens the metered Data API
+      subscription, through `postOrganizationBillingProvision`,
+      `postOrganizationBillingPaymentMethodSetup` and
+      `postOrganizationBillingPaymentMethod` in that order, and from then it
+      holds `data` for as long as that subscription is in force. Under an
+      agreement with Mountaya, which `agreement_requested` asks for, it holds
+      exactly the products the agreement names once it is set: Map Studio,
+      Map Publishing, the Tile API, Embedded Studio and White label are only
+      ever granted this way. Until then `awaiting_agreement` reads true and
+      the organization is not asked for a card.
+    - The optional `website` seeds the embed domain allowlist from its host, so
+      a new organization starts restricted to its own site. Omit it and the
+      allowlist starts empty, which allows every origin to call the API with
+      the organization's keys, and lets no site but Mountaya's own frame its
+      hosted embed, until it is set: by `patchOrganizationSettings` on a
+      self-serve organization, and by Mountaya, as the agreement states, once
+      an agreement covers it.
+    - A name of more than 30 characters as sent, or of fewer than 2 once leading
+      and trailing whitespace is trimmed, is a 400.
+    - Send an `Idempotency-Key`: a create sent again without one makes a second
+      organization. A create sent again with it, after the first failed with a
+      `5xx` once the organization was made, is the `409` coded
+      `IDEMPOTENCY_ANSWER_UNAVAILABLE`, whose `extensions.metadata.location`
+      names the organization made, `/v1/organizations/{organization_id}`, so
+      carry on with that one rather than creating it again.
+    - Each user creates at most 10 organizations a minute and 50 a day. Past
+      either, the request is a `429` carrying `Retry-After`, and nothing is
+      created.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with a write role, whom the request acts as. A
+    session token naming no user is refused with **401**, and a publishable key
+    without a session token is not accepted here: a key written to be shipped in
+    a browser cannot be sufficient on its own to read or change an
+    organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Create an organization
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/organizations \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)" \
+        -H "Content-Type: application/json" \
+        -d '{"name": "Compagnie des Guides", "website": "https://guides.example.com"}'
+  - lang: js
+    label: Create an organization restricted to its own site
+    source: |
+      const response = await fetch("https://api.mountaya.com/v1/organizations", {
+        method: "POST",
+        headers: {
+          "X-API-Key": "pk_...",
+          "X-Session-Token": "sess_...",
+          // One key per logical create, reused on every retry of it.
+          "Idempotency-Key": crypto.randomUUID(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: "Compagnie des Guides", website: "https://guides.example.com" }),
+      });
+
+      const { data } = await response.json();
+
+      // Sending the website here is what keeps the allowlist from starting open
+      // to every page, and lets the hosted embed be framed on that site from the
+      // start. The key that made this request cannot reach data.id afterwards:
+      // the new organization's billing, keys and settings take a key issued in it.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Organizations
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The organization's name, optionally the website whose host seeds its
+      embed domain allowlist, and whether it is meant to be covered by an
+      agreement.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/organization/OrganizationCreateParams.yaml
+  responses:
+    '201':
+      description: |-
+        The organization as created, with the user the session token names as
+        its owner, no subscription and no product yet. `Location` names it,
+        `/v1/organizations/{organization_id}`, and `ETag` carries its `etag`.
+      headers:
+        Location:
+          $ref: ../../../index.yaml#/components/headers/Location
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/Organization.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the user the session token
+        names is not a member of the key's organization, or holds a role there
+        that reads only. A user outside the organization and a member without
+        the role answer alike. The blanket refusal in this document's
+        introduction, an `Origin` or `Referer` the organization does not allow,
+        answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

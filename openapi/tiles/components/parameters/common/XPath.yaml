@@ -1,0 +1,14 @@
+name: x
+in: path
+required: true
+description: |-
+  Tile column index at the given zoom level. The addressable range is 0 to
+  2^z - 1 inclusive, but an index above it is not rejected (only a
+  negative or non-integer one is), so it addresses no tile rather than
+  returning an error. Do not rely on a 400 to catch an index computed
+  wrongly.
+example: 2126
+schema:
+  type: integer
+  format: int32
+  minimum: 0

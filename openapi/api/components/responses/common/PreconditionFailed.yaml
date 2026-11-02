@@ -1,0 +1,22 @@
+# The 412 every conditional write answers, written here rather than $ref'd from
+# the shared response documents, which publish no 412 at the tag this contract
+# pins. Its body is the shared failure envelope, so a client reads it exactly as
+# it reads every other refusal; its one entry is coded PRECONDITION_FAILED.
+description: |-
+  `If-Match` named a version the resource has moved on from: somebody changed
+  it after the caller read it. Nothing was changed. The one entry is coded
+  `PRECONDITION_FAILED`, and `ETag` carries the current version, so read the
+  resource again, decide whether the change still applies, and send it with
+  the new tag. Retrying with the same tag is refused the same way. A resource
+  the caller cannot see is answered `404` before the condition is asked, and a
+  write refused for any other reason is refused for that reason first.
+headers:
+  ETag:
+    $ref: ../../headers/ETag.yaml
+content:
+  application/json:
+    # The shared failure envelope a 409 answers with, which is the whole of what a
+    # refusal carries: the shared documents publish no 412 of their own at the tag
+    # this contract pins, and the body of every refusal is one shape.
+    schema:
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml

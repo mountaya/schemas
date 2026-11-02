@@ -1,0 +1,31 @@
+description: |-
+  A terrain rendition as a tile source alone, referenced by the URL of its
+  TileJSON document, together with the tile size to declare when the source is
+  added to a map. Declaring a different size offsets every zoom level.
+type: object
+required:
+- size
+- url
+properties:
+  size:
+    description: |-
+      The tile size to declare when this source is added to a map. Only one
+      value is served, and declaring a different one offsets every zoom level.
+    allOf:
+    - $ref: ../../enums/layer/TerrainTileSize.yaml
+  url:
+    description: |-
+      URL of the TileJSON document describing this rendition's tiles: where
+      they are fetched from, their zoom range and their attribution. It is the
+      Tile API's `getTerrainTileJson`, whose tile template is the Tile API's
+      `getTerrainTile`, so the tiles are drawn under the credential a map
+      sends there, and no URL carries a credential of Mountaya's. It is a
+      resolvable address rather than a tile template, so register it as the
+      source's `url` rather than among its `tiles`, and hand it to the map
+      renderer unmodified. Uncapped, unlike a URL a caller supplies: Mountaya
+      issues this one, so there is no untrusted input for a ceiling to bound.
+    type: string
+    format: uri
+example:
+  size: 512
+  url: https://tiles.mountaya.com/v1/terrains/topo/light/tiles.json

@@ -1,0 +1,17 @@
+description: |-
+  Response metadata returned when updating a collection results in a name
+  conflict. Carries the identifier of the existing collection that conflicts
+  with the requested name.
+type: object
+required:
+- collection
+properties:
+  collection:
+    description: |-
+      The collection that conflicted, so a client can read it back and reapply
+      rather than guess which one moved. Present on a 409 and on nothing else.
+    allOf:
+    - $ref: ../common/ConflictMetadata.yaml
+example:
+  collection:
+    id: 9a8b7c6d-5e4f-4032-8a1b-0c9d8e7f6a5b

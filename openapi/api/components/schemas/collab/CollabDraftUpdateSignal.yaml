@@ -1,0 +1,42 @@
+description: |-
+  Collaboration signal broadcasting an uncommitted draft of an entity the caller
+  is editing. The caller must already hold the entity's soft lock; a draft from
+  a non-holder is refused with 409 Conflict. The server stamps the caller's user
+  id onto the broadcast; a client-supplied user id is never trusted.
+type: object
+additionalProperties: false
+required:
+- type
+- entity
+- draft
+properties:
+  type:
+    description: |-
+      Always `draft.update` on this signal, and what the server routes it on.
+      The enum carries every signal a client may send on a collaboration
+      session.
+    allOf:
+    - $ref: ../../enums/collab/CollabSignalType.yaml
+  entity:
+    description: |-
+      Which entity the draft belongs to, by kind and identifier. The caller must
+      already hold this entity's lock.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+  draft:
+    description: |-
+      The opaque draft payload, forwarded verbatim to the other members. Its
+      shape is owned by the client and not interpreted by Mountaya. At most 64
+      top-level fields, and no larger than the 4 MiB the whole signal may
+      weigh.
+    type: object
+    maxProperties: 64
+    x-max-bytes: 4194304
+    additionalProperties: true
+example:
+  type: draft.update
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  draft:
+    name: 'Day 1: Col de Voza'

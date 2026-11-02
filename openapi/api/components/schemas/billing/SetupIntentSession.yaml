@@ -1,0 +1,17 @@
+description: |-
+  A single-use secret for collecting a card in the caller's own page rather
+  than sending the payer elsewhere. Hand `client_secret` to Stripe Elements, which
+  confirms the card in the browser, then name the confirmed setup intent on
+  `postOrganizationBillingPaymentMethod` to save the card against the
+  organization.
+type: object
+required:
+- client_secret
+properties:
+  client_secret:
+    description: |-
+      The secret Stripe Elements confirms the card with. It is single-use and
+      belongs to this organization alone.
+    type: string
+example:
+  client_secret: seti_1QeChamonix_secret_MtYaExampleSecret

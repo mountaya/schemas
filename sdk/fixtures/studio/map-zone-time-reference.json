@@ -1,0 +1,78 @@
+{
+  "capability": "studio.map.zone-time-reference",
+  "description": "The instant, in whole epoch seconds, that a studio's zone layers read each zone's time window against. `pinned` is the instant a reader pinned, as an ISO 8601 instant, or null with none pinned, and `nowMs` is the clock's reading in epoch milliseconds. A pinned instant answers its own second, floored, whatever the clock reads, behind the pin or ahead of it. A pinned instant may state an offset, and answers the second of the instant it names. With none pinned the answer is the start of the minute the clock's reading falls in, so it moves when the minute does and at no other time. A pinned string that names no instant, the empty string among them, is read as none pinned: a studio refuses one where a reader pins it, and one restored from a link or a past session still has to answer a number a map can filter on. The minute is the rule and not a rounding convenience: a map writes the reference into the zone layers' filters and each write restyles the zones, so a reference that moved every second would restyle them once a second for as long as a camera moved. The last millisecond of a minute therefore answers that minute's start.",
+  "cases": [
+    {
+      "name": "a-pinned-instant-is-its-own-second",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": 1773489600000
+      },
+      "expect": 1773480413
+    },
+    {
+      "name": "a-pinned-instant-does-not-move-with-the-clock",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": 1773489659999
+      },
+      "expect": 1773480413
+    },
+    {
+      "name": "a-pinned-instant-ahead-of-the-clock-is-its-own-second",
+      "input": {
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "nowMs": 1773480000000
+      },
+      "expect": 1773480413
+    },
+    {
+      "name": "the-start-of-a-minute-answers-itself",
+      "input": {
+        "pinned": null,
+        "nowMs": 1773489600000
+      },
+      "expect": 1773489600
+    },
+    {
+      "name": "the-last-millisecond-of-a-minute-answers-its-start",
+      "input": {
+        "pinned": null,
+        "nowMs": 1773489659999
+      },
+      "expect": 1773489600
+    },
+    {
+      "name": "the-next-minute-moves-the-reference",
+      "input": {
+        "pinned": null,
+        "nowMs": 1773489660000
+      },
+      "expect": 1773489660
+    },
+    {
+      "name": "a-pinned-instant-with-an-offset-is-the-second-it-names",
+      "input": {
+        "pinned": "2026-03-14T10:26:53.900+01:00",
+        "nowMs": 1773489600000
+      },
+      "expect": 1773480413
+    },
+    {
+      "name": "a-pin-that-names-no-instant-is-read-as-none-pinned",
+      "input": {
+        "pinned": "tomorrow",
+        "nowMs": 1773489659999
+      },
+      "expect": 1773489600
+    },
+    {
+      "name": "an-empty-pin-is-read-as-none-pinned",
+      "input": {
+        "pinned": "",
+        "nowMs": 1773489660000
+      },
+      "expect": 1773489660
+    }
+  ]
+}

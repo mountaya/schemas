@@ -1,0 +1,35 @@
+description: |-
+  GeoJSON GeometryCollection (RFC 7946). `geometries` is a list of geometry
+  objects of any type.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description: |-
+      Discriminator for the geometry type. Always `GeometryCollection` for this
+      schema.
+    type: string
+    enum: [GeometryCollection]
+  geometries:
+    description: |-
+      The geometry objects in the collection, each distinguished by its own
+      `type` member. On a write the collection holds at most 10,000 positions
+      in total, across all of its members, except where the operation reads
+      one member alone: a `directions` segment's write reads and counts its
+      MultiPoint, and not the routed LineString beside it.
+    type: array
+    maxItems: 10000
+    items:
+      $ref: ./GeoJSONGeometry.yaml
+required:
+- type
+- geometries
+example:
+  type: GeometryCollection
+  geometries:
+  - type: Point
+    coordinates: [6.8694, 45.9237]
+  - type: LineString
+    coordinates:
+    - [6.8694, 45.9237]
+    - [6.8752, 45.9281]

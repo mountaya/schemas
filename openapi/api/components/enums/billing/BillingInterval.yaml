@@ -1,0 +1,15 @@
+description: |-
+  The recurring interval a price bills on. It reads beside a catalog price's
+  amount. Only recurring intervals appear: the catalog holds no one-time
+  prices, and the one price it sells, the Data API's, recurs every month.
+type: string
+enum:
+- month
+- year
+x-enum-varnames:
+- BillingIntervalMonth
+- BillingIntervalYear
+x-enum-descriptions:
+- The price recurs every month.
+- The price recurs every year. The catalog sells no such price.
+example: month

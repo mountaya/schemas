@@ -1,0 +1,161 @@
+{
+  "capability": "geo.profile.web-address",
+  "description": "Which address a place records is a web address, and which one a card draws as a link. `accepted` reads the address as written: an absolute `http` or `https` address, the scheme in lower case, two slashes, then a host, with no control character, no percent sign outside the query that two hexadecimal digits do not follow, and no escape in the host that spells an ASCII character. It is what the API takes on a write, so a form shows its field error by it. `linked` reads a stored address past the white space at its ends and is the one answer for every address a card links: a contact's website and booking address, a custom field declared `url`, and a media link. An address that is not linked is stated as text and reaches no `href`.",
+  "cases": [
+    {
+      "name": "https",
+      "input": { "address": "https://refuge.example/topo" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "http-with-query",
+      "input": { "address": "http://refuge.example/reserver?jour=12" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "port-and-credentials",
+      "input": { "address": "https://marie:secret@refuge.example:8443/" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "address-literal",
+      "input": { "address": "https://[2001:db8::1]/" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "space-in-path",
+      "input": { "address": "https://refuge.example/carte du refuge.pdf" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "bare-percent-in-query",
+      "input": { "address": "https://refuge.example/?remise=50%" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "well-formed-escape",
+      "input": { "address": "https://refuge.example/caf%C3%A9" },
+      "expect": { "accepted": true, "linked": true }
+    },
+    {
+      "name": "white-space-around",
+      "input": { "address": "  https://refuge.example/topo " },
+      "expect": { "accepted": false, "linked": true }
+    },
+    {
+      "name": "line-feed-at-the-end",
+      "input": { "address": "https://refuge.example/topo\n" },
+      "expect": { "accepted": false, "linked": true }
+    },
+    {
+      "name": "javascript-scheme",
+      "input": { "address": "javascript:alert(1)" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "javascript-scheme-after-a-space",
+      "input": { "address": " javascript:alert(1)" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "data-scheme",
+      "input": { "address": "data:text/html,<script>alert(1)</script>" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "file-scheme",
+      "input": { "address": "file:///etc/passwd" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "words",
+      "input": { "address": "ask at the bar" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "empty",
+      "input": { "address": "" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "no-scheme",
+      "input": { "address": "refuge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "relative",
+      "input": { "address": "/reserver" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "scheme-in-capitals",
+      "input": { "address": "Https://refuge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "no-slash-after-the-scheme",
+      "input": { "address": "https:refuge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "one-slash-after-the-scheme",
+      "input": { "address": "https:/refuge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "three-slashes",
+      "input": { "address": "https:///refuge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "backslash-before-the-host",
+      "input": { "address": "https://\\refuge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "no-host",
+      "input": { "address": "https://" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "query-with-no-host",
+      "input": { "address": "https://?jour=12" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "space-in-host",
+      "input": { "address": "https://refu ge.example" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "tab-in-path",
+      "input": { "address": "https://refuge.example/a\tb" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "control-character-in-path",
+      "input": { "address": "https://refuge.example/a\u0001b" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "delete-character-in-path",
+      "input": { "address": "https://refuge.example/a\u007fb" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "bare-percent-in-path",
+      "input": { "address": "https://refuge.example/sale-50%-off" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "bare-percent-in-fragment",
+      "input": { "address": "https://refuge.example/#%" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "ascii-escape-in-host",
+      "input": { "address": "https://refu%67e.example/" },
+      "expect": { "accepted": false, "linked": false }
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "capability": "studio.time.solar-position",
+  "description": "Where the sun stands for a point and an instant. `input.at` is an instant in UTC and `input.point` is written `[longitude, latitude]`, east and north positive, as every coordinate in this contract is. `expect.altitude` is the sun's airless (geometric) altitude above the horizon and `expect.azimuth` its bearing clockwise from north (0 north, 90 east), both in degrees. No refraction is added at any altitude, so a sun under the horizon answers a negative altitude, never clamped to zero, and the altitude is one continuous angle with no step where the sun leaves sight. The sun counts as set once its airless altitude is under -0.8333 degrees (SPEC.md §8); the two cases around that cut hold the airless answer there, where an implementation that adds refraction while the sun is seen differs by up to half a degree. The expected values are computed from the formulas of Jean Meeus's Astronomical Algorithms (the low-accuracy solar coordinates, the apparent sidereal time, the transformation to the horizon and the parallax in altitude), apart from every SDK and from any library an SDK reaches for, and rounded to a hundredth of a degree, the accuracy the book states for those coordinates. They are checked against the JPL Horizons ephemeris, airless, for the same instants and points: before rounding they agree with it within a hundredth of a degree, and as stated here, rounded, within two hundredths. The tolerance is angular, so an azimuth either side of north compares the short way round: one case stands with the sun on north. Two cases share an instant and differ only by swapping the two members of the point, and their answers differ: a transposed pair raises no error, it answers for somewhere else on Earth.",
+  "tolerance": {
+    "kind": "angular",
+    "value": 0.1
+  },
+  "cases": [
+    {
+      "name": "a-high-sun-near-noon-in-june",
+      "input": {
+        "at": "2026-06-21T11:30:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": 67.5,
+        "azimuth": 177.39
+      }
+    },
+    {
+      "name": "a-low-sun-near-noon-in-december",
+      "input": {
+        "at": "2026-12-21T11:30:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": 20.64,
+        "azimuth": 179.86
+      }
+    },
+    {
+      "name": "a-sun-that-has-set-answers-a-negative-altitude",
+      "input": {
+        "at": "2026-12-21T01:00:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": -61.14,
+        "azimuth": 46.44
+      }
+    },
+    {
+      "name": "a-southern-point-near-its-noon-has-the-sun-to-the-north",
+      "input": {
+        "at": "2026-06-21T16:15:00Z",
+        "point": [
+          -71.31,
+          -41.13
+        ]
+      },
+      "expect": {
+        "altitude": 25,
+        "azimuth": 8.13
+      }
+    },
+    {
+      "name": "the-same-instant-at-the-transposed-point-is-another-sun",
+      "input": {
+        "at": "2026-06-21T11:30:00Z",
+        "point": [
+          45.92,
+          6.87
+        ]
+      },
+      "expect": {
+        "altitude": 49.97,
+        "azimuth": 298.65
+      }
+    },
+    {
+      "name": "a-morning-sun-stands-in-the-east",
+      "input": {
+        "at": "2026-06-21T07:15:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": 33.86,
+        "azimuth": 90.25
+      }
+    },
+    {
+      "name": "an-evening-sun-stands-in-the-west",
+      "input": {
+        "at": "2026-06-21T16:00:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": 32.77,
+        "azimuth": 270.88
+      }
+    },
+    {
+      "name": "a-sun-near-the-horizon-answers-its-airless-altitude",
+      "input": {
+        "at": "2026-06-21T19:00:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": 3.03,
+        "azimuth": 301.19
+      }
+    },
+    {
+      "name": "a-sun-seen-on-the-horizon-answers-an-airless-altitude-under-it",
+      "input": {
+        "at": "2026-06-21T19:23:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": -0.32,
+        "azimuth": 305.27
+      }
+    },
+    {
+      "name": "a-sun-under-the-horizon-and-above-the-cut-has-not-set",
+      "input": {
+        "at": "2026-06-21T19:25:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": -0.6,
+        "azimuth": 305.63
+      }
+    },
+    {
+      "name": "a-sun-just-under-the-cut-has-set",
+      "input": {
+        "at": "2026-06-21T19:28:00Z",
+        "point": [
+          6.87,
+          45.92
+        ]
+      },
+      "expect": {
+        "altitude": -1.02,
+        "azimuth": 306.17
+      }
+    },
+    {
+      "name": "a-southern-point-at-its-noon-has-the-sun-on-north",
+      "input": {
+        "at": "2026-06-21T16:47:10Z",
+        "point": [
+          -71.31,
+          -41.13
+        ]
+      },
+      "expect": {
+        "altitude": 25.43,
+        "azimuth": 359.99
+      }
+    }
+  ]
+}

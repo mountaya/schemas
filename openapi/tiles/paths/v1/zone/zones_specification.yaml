@@ -1,0 +1,230 @@
+get:
+  operationId: getZonesSpecification
+  x-idempotent: true
+  x-pkey-scope: tiles
+  x-acting-user: none
+  x-timeout-ms: 30000
+  tags:
+  - Zones
+  summary: Retrieve the tile specification for the organization's zones.
+  description: |-
+    Returns the tile specification (sources and layers) for rendering zone
+    annotations on a MapLibre GL map. The response includes tile URLs, layer
+    configuration, paint properties, and zoom range constraints needed to add
+    zones as a vector source.
+
+    Zone tiles carry one source-layer, `fills`, holding each zone's polygon,
+    color-coded by severity level (info, warning, danger, resolved).
+
+    A zone drawn from its draft carries its `id`, `name`, `level`, `mode`,
+    `is_private`, `revision` and `created_by` as properties, and its
+    `organization_id`, `description`, `start_at` and `end_at` when it has them: a
+    personal zone, owned by no organization, carries no `organization_id`. A zone
+    drawn from its publication carries what a published itinerary does: its
+    `id`, `name`, `level` and `mode`, and its `description`, `start_at` and
+    `end_at` when the publication has them, never who made it, which
+    organization holds it, its privacy or its revision. The two bounds are Unix
+    seconds, so a style can filter on a zone's validity window. The
+    zones the tiles draw are the ones `getZones` lists for the same
+    credential: the organization's public zones as last published under a key
+    alone or with a session token naming nobody; its public and private zones
+    as drafts when a session token naming a member accompanies the key; and
+    none under a share token.
+
+    A publishable key needs the `tiles` scope, or `publishing` on a request from
+    a page on Mountaya's own domain. A share token carries its own authority and
+    needs none.
+  x-codeSamples:
+  - lang: js
+    label: Using specification
+    source: |
+      // A publishable key with the `tiles` scope opens every request below. The
+      // specification is fetched with a header; the tile URLs it returns carry no
+      // credential, and a map library fetches them itself and cannot set one, so
+      // the key rides the query string there.
+      const KEY = "pk_...";
+
+      const response = await fetch(
+        "https://tiles.mountaya.com/v1/zones/specification",
+        { headers: { "X-API-Key": KEY } }
+      );
+      const body = await response.json();
+
+      for (const source of body.data.sources) {
+        map.addSource(source.id, {
+          "attribution": source.attribution,
+          "type": source.type,
+          "tileSize": source.size,
+          "tiles": source.tiles.map((url) => `${url}${url.includes("?") ? "&" : "?"}publishable_key=${KEY}`),
+        });
+
+        for (const layer of source.layers) {
+          map.addLayer({
+            "id": layer.id,
+            "type": layer.type,
+            "source": layer.source,
+            "source-layer": layer.source_layer,
+            "layout": layer.layout ?? {},
+            "paint": layer.paint ?? {},
+            ...(layer.filter ? { "filter": layer.filter } : {}),
+            "minzoom": layer.zoom_min,
+            "maxzoom": layer.zoom_max,
+          });
+        }
+      }
+  - lang: curl
+    label: Fetch it directly
+    source: |
+      # The specification is JSON in the usual envelope: register everything under
+      # .data.sources, then the layers inside each source.
+      curl -s "https://tiles.mountaya.com/v1/zones/specification" \
+        -H "X-API-Key: pk_..." | jq '.data.sources[] | {id, type, tiles, zoom_min, zoom_max}'
+
+  # The specification of an AGGREGATE operation. It describes layers rather than
+  # content, so a share token is served it as any caller is, while the tiles it
+  # points at answer EMPTY under that token and a link can never sweep an
+  # organization. It declares the token because the operation IS reachable that
+  # way, and a client with no share-token path for a request the surface accepts
+  # cannot draw the map its own token was minted for. The ShareToken scheme sets
+  # this out in full.
+  #
+  # Three credentials open this operation, and they are alternatives rather than
+  # a pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot is drawn.
+  # A session naming nobody is in that entry and still draws as the key alone
+  # does.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+
+  responses:
+    "200":
+      description: |-
+        Tile specification: the sources and render-layers to register before the
+        map starts fetching the zones `{z}/{x}/{y}` tiles.
+      headers:
+        Cache-Control:
+          description: |-
+            `public, max-age=300` when the request is answered from published
+            snapshots of public zones alone, which is what a publishable key
+            alone, or with a session token naming nobody, is served; `private`
+            when a session token naming a member brings drafts and private
+            zones into it. Every response that carries it also carries `Vary`
+            naming `Origin`, `X-API-Key`, `X-Session-Token` and
+            `X-Share-Token`, so a shared cache never hands one credential's
+            answer to another.
+          required: false
+          schema:
+            type: string
+        RateLimit-Policy:
+          $ref: ../../../index.yaml#/components/headers/RateLimitPolicy
+        RateLimit:
+          $ref: ../../../index.yaml#/components/headers/RateLimit
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../../shared/schemas/layer/TileSpecification.yaml
+              required:
+              - data
+          example:
+            data:
+              sources:
+              - attribution: <a href="https://mountaya.com/" target="_blank">&copy; Mountaya</a>
+                id: fc79978a-0e9c-4491-a5e4-b0de35a8b508
+                zoom_min: 5
+                zoom_max: 18
+                type: vector
+                tiles:
+                - https://tiles.mountaya.com/v1/zones/{z}/{x}/{y}
+                layers:
+                - id: zones/fc79978a-0e9c-4491-a5e4-b0de35a8b508/fills
+                  layout: null
+                  key: ""
+                  type: fill
+                  source: fc79978a-0e9c-4491-a5e4-b0de35a8b508
+                  source_layer: fills
+                  zoom_min: 5
+                  zoom_max: 18
+                  paint:
+                    fill-color:
+                    - match
+                    - - get
+                      - level
+                    - info
+                    - "#1c7ed6"
+                    - warning
+                    - "#f59f00"
+                    - danger
+                    - "#f03e3e"
+                    - resolved
+                    - "#37b24d"
+                    - "#1c7ed6"
+                    fill-opacity: 0.3
+    "400":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    "401":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    "402":
+      description: |-
+        A publishable-key request from an organization whose entitlements do not
+        grant the capability the request needs: `tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain. Both are granted by the
+        organization's agreement with Mountaya, so this clears when the
+        agreement changes rather than when the request does. No tile and no
+        specification is served for it. The capability is checked before the
+        key's scope, so a key that lacks the scope as well is answered this
+        rather than a `403`. It is not a permissions failure and does not
+        clear by changing the request. A share-token request is never answered
+        with this status: a share link is never refused for a capability.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    "403":
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the scope the request needs (`tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain), or the request's page is
+        not an allowed one: under a key, one outside the organization's allowed
+        domains, and under a share token, any page not on Mountaya's own domain.
+        A share token is otherwise never refused here: the specification
+        describes layers rather than content, and is served to it as to any
+        caller.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "405":
+      description: |-
+        The path takes `GET`, `HEAD`, which answers the headers a `GET` would
+        with no body, and `OPTIONS` as a CORS preflight, and nothing else.
+        Every route on this surface reads, so a write method is refused before
+        the credential is even looked at, which is why this answers ahead of
+        `401`. The `Allow` response header names the methods the path does
+        take.
+      headers:
+        Allow:
+          $ref: ../../../index.yaml#/components/headers/Allow
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+    "429":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+    "500":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    "504":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

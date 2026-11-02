@@ -1,0 +1,44 @@
+description: |-
+  Stream event announcing that a destructive server tool is waiting for the
+  caller's confirmation before it runs. The caller answers through the run's
+  input endpoint with a `confirm` signal quoting the same tool call id, within
+  two minutes. With no decision by then the tool does not run: the call is
+  reported as `tool-abandoned` with the reason `timeout`, then as a failed
+  `tool-result`, and a later `confirm` is accepted and ignored.
+type: object
+required:
+- type
+- tool_call_id
+- name
+properties:
+  type:
+    description: |-
+      Always `confirm-required` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type an agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  tool_call_id:
+    description: |-
+      The provider's tool-call id the confirmation decision answers.
+    type: string
+  name:
+    description: |-
+      Name of the server tool awaiting confirmation.
+    type: string
+  settled:
+    description: |-
+      Whether the stream already holds this confirmation's outcome. The server
+      sets it on a replayed event only, one written from what the stream still
+      holds before the live feed, when that replay also holds a `tool-result`
+      or a `tool-abandoned` for the same tool call id. The caller does not ask
+      about a settled confirmation again. One replayed without the marker is
+      asked and answered as a live one, and that includes a confirmation the
+      caller approved whose tool is still running, since the stream holds no
+      outcome for it yet: a second `confirm` for that call is accepted and
+      ignored, and the first decision stands. Omitted when false.
+    type: boolean
+example:
+  type: confirm-required
+  tool_call_id: call_7f2a9c
+  name: studio.itinerary.publish

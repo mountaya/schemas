@@ -1,0 +1,65 @@
+# The account credential, written once and `$ref`d by both REST surfaces rather
+# than copied into each. One key opens both, so a reader who opens either
+# reference must read the same sentence about it: a credential that means one
+# thing in one document and another in the other is a defect no lint rule can
+# see, because each document is internally consistent.
+type: apiKey
+name: X-API-Key
+in: header
+description: |-
+  The account credential, and the one every operation takes unless it says
+  otherwise. Two kinds of key are sent in this header, and they are told apart
+  by their prefix rather than by anything else about them.
+
+  A **publishable key** (`pk_`) is safe to ship in a browser or a mobile app
+  for what it reads on its own. It is `pk_` followed by 32 lowercase
+  hexadecimal characters, 35 in all. What it may do is decided by the scopes
+  enabled on it, and the scope each operation needs is declared on that
+  operation as `x-pkey-scope`. What it may READ is a second question, answered
+  by whether a session token accompanies it, and which: see the read tiers in
+  this document's introduction. Nothing a key reaches alone writes or acts as a
+  member: every write, and every read that acts as a member, also requires a
+  session token, which your own backend mints with `postSession`, naming the
+  user a `studio-embedded` request acts as, so the key in a page cannot act as
+  anybody. An unknown
+  or revoked key is a `401`, and so is the key of an organization that has
+  been canceled.
+
+  A **secret key** (`sk_`) is not safe to ship anywhere a user can read it. It
+  has the same shape, `sk_` followed by 32 lowercase hexadecimal characters. On
+  these two surfaces it authenticates exactly one operation, `postSession`,
+  which is what mints the session tokens a browser surface then authenticates
+  with, and an unknown, revoked or malformed secret key is a `401` there. Sent
+  to any other operation it is not recognized as a credential at all, and the
+  answer is a `401` indistinguishable from sending nothing. The one other place
+  it is read is Mountaya's MCP server, whose key mode takes the publishable key
+  in `X-API-Key` and the secret key in `X-Secret-Key`, beside each other, and
+  mints its own sessions from them; that server also accepts an OAuth bearer
+  token whose audience is the MCP server and whose scope is `mcp`, in place of
+  the two keys.
+
+  Which of the two an operation wants is given by its `x-pkey-scope`: a named
+  scope means a publishable key carrying it, and `none` means no
+  publishable-key scope applies, because `postSession` is authenticated by a
+  secret key and `postOrganizationLookup` takes no credential at all.
+
+  A request carrying a publishable key and a share token is read under the
+  key, and the share token is ignored.
+
+  A publishable key may also ride the `publishable_key` query parameter. That
+  form exists for a browser request that cannot set a header, a map library's
+  tile request or an `<img>` tag, so it is read on every Tile API and Data API
+  request and by no Map Studio operation, `getItineraryExport` included. There
+  a key sent only in the query is not read, and the request is answered as one
+  carrying no credential; sent beside a credential in the headers, it is a
+  query parameter the operation does not declare, refused with a `400`. On the
+  Tile API and the Data API a `publishable_key` that is present but does not
+  carry the `pk_` prefix is a `401`, never read as absent; an empty one
+  counts as absent, as an empty header does. The
+  query form is
+  deliberately not declared as a scheme of its own: a generated client can
+  always set the header, so giving it a second setter would offer a choice
+  with a wrong answer. Sent both ways, the header is the one read, and a header
+  that does not resolve is a `401` rather than a reason to try the query
+  parameter. `ShareTokenQuery` is declared because a share link has no
+  header-capable client on the other end.

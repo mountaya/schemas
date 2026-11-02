@@ -1,0 +1,86 @@
+{
+  "capability": "geo.format.lnglat",
+  "description": "A position rendered for a human: latitude first with its hemisphere, then longitude with its own. The order is the opposite of the wire order, which is [lng, lat]. A longitude is read as an angle: one a map counted past the antimeridian is stated as the meridian it names, and one from -180 to 180 is printed as written. A hemisphere is chosen after rounding, so a value that prints as zero takes the positive one.",
+  "cases": [
+    {
+      "name": "6.8652,45.9237",
+      "input": {
+        "position": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": "45.9237°N 6.8652°E"
+    },
+    {
+      "name": "-0.1276,51.5072",
+      "input": {
+        "position": [
+          -0.1276,
+          51.5072
+        ]
+      },
+      "expect": "51.5072°N 0.1276°W"
+    },
+    {
+      "name": "0,0",
+      "input": {
+        "position": [
+          0,
+          0
+        ]
+      },
+      "expect": "0.0000°N 0.0000°E"
+    },
+    {
+      "name": "-77.0365,-12.0464",
+      "input": {
+        "position": [
+          -77.0365,
+          -12.0464
+        ]
+      },
+      "expect": "12.0464°S 77.0365°W"
+    },
+    {
+      "name": "197.5,45.9237",
+      "input": {
+        "position": [
+          197.5,
+          45.9237
+        ]
+      },
+      "expect": "45.9237°N 162.5000°W"
+    },
+    {
+      "name": "-190,-12.0464",
+      "input": {
+        "position": [
+          -190,
+          -12.0464
+        ]
+      },
+      "expect": "12.0464°S 170.0000°E"
+    },
+    {
+      "name": "-0.00004,45",
+      "input": {
+        "position": [
+          -0.00004,
+          45
+        ]
+      },
+      "expect": "45.0000°N 0.0000°E"
+    },
+    {
+      "name": "6,-0.00001",
+      "input": {
+        "position": [
+          6,
+          -0.00001
+        ]
+      },
+      "expect": "0.0000°N 6.0000°E"
+    }
+  ]
+}

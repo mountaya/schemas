@@ -1,0 +1,47 @@
+description: |-
+  One day's Tile API usage, for one kind of resource, from one surface, in one
+  status class. A day on which a resource was served from both the embed and
+  the API, or both succeeded and failed, yields one point per combination
+  rather than one total: a client that wants the combined figure adds them,
+  and a client that wants what the monthly allowance counts reads the `2xx`
+  points of the `api` and `embedding` surfaces, the only ones counted.
+type: object
+required:
+- date
+- resource_type
+- surface
+- status_class
+- requests
+properties:
+  date:
+    description: |-
+      The day the figure covers, as a UTC calendar day.
+    type: string
+    format: date
+  resource_type:
+    description: |-
+      What the requests asked for.
+    allOf:
+    - $ref: ../../enums/usage/UsageTileResourceType.yaml
+  surface:
+    description: |-
+      Where the requests came from.
+    allOf:
+    - $ref: ../../enums/usage/UsageTileSurface.yaml
+  status_class:
+    description: |-
+      How the requests ended, so availability is read from the same payload as
+      the volume the monthly allowance counts.
+    allOf:
+    - $ref: ../../enums/usage/UsageStatusClass.yaml
+  requests:
+    description: |-
+      How many requests this combination covers.
+    type: integer
+    format: int64
+example:
+  date: '2026-08-22'
+  resource_type: itinerary
+  surface: api
+  status_class: 2xx
+  requests: 91043

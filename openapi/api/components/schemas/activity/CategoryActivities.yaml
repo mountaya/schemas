@@ -1,0 +1,70 @@
+description: |-
+  A named group of activities in the built-in activity catalog. The group is not
+  itself selectable: `children` holds the activities a caller can pick, and
+  `locales` carries the group's display name per language.
+type: object
+required:
+- children
+- id
+- locales
+- slug
+properties:
+  children:
+    description: |-
+      The activities in this group. These are the selectable entries; the group
+      itself is not.
+    type: array
+    items:
+      $ref: ./Activity.yaml
+  id:
+    description: |-
+      Identifier of the activity group.
+    type: string
+    format: uuid
+  locales:
+    description: |-
+      The category's display name per language. Render from here rather than
+      from `slug`: the slug is a stable identifier and is not translated.
+    allOf:
+    - $ref: ../../../../shared/schemas/common/Locales.yaml
+  slug:
+    description: |-
+      Stable, URL-safe identifier of the activity group. Unlike the display name
+      in `locales`, it does not change between languages or releases. Lowercase
+      letters, digits and single hyphens, the same shape every slug on this
+      surface carries.
+    type: string
+    pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+    minLength: 1
+    maxLength: 64
+example:
+  id: 8f2c6b41-0d75-4a39-9e18-c3b5a7d02f96
+  slug: foot
+  locales:
+    de: null
+    en:
+      name: On foot
+    es: null
+    fr:
+      name: À pied
+    it: null
+    ja: null
+    zh: null
+  children:
+  - id: a1c4e7b2-3d59-4f08-8b6a-2e5c9d0f7134
+    slug: hiking-and-trail
+    locales:
+      de: null
+      en:
+        name: Hiking & trail
+      es: null
+      fr:
+        name: Randonnée et trail
+      it: null
+      ja: null
+      zh: null
+    capabilities:
+      analysis: true
+      default_speed: 4.5
+      directions: true
+      linestring: true

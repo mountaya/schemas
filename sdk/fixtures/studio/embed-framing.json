@@ -1,0 +1,1589 @@
+{
+  "capability": "studio.embed.framing",
+  "description": "Each case plays `steps`, in order, against one embed whose map is a double: it records every fit asked of it and every pan lock written to it, and it lands a fit or paints only when a step says so. The first step is a `configure`, which is the embed opening, and the embed is watched from then on. No view of the publisher's own anchors the camera, and no elevation profile is docked. `configure` states the whole configuration: `canvas`, the size the renderer holds, and `layout`, the size the page has laid the canvas out at, each `[width, height]` in CSS pixels or null while unmeasured, a size with no area measuring nothing either; `configuredId`, the id of the itinerary the embed is configured with, or null for the base map alone; `expects`, whether an itinerary will frame the embed, which holds while one is configured and its detail has not failed to load; `itinerary`, the id of the itinerary that is active, or null while none is; and `zoom`, the organization's zoom range, which every case keeps still. An itinerary named again is the same itinerary, and never its detail arriving again. `fit-done` lands every fit still on its way, and `paint` is the map painting once, seen by everything that waits for a paint. The answer is `fits`, how many fits the embed asked for; `settles`, what each settle reported, in order, as the id of the itinerary the view settled on or null for the base map alone; and `lockCovers`, the canvas size `[width, height]` the pan lock standing after the last step is sized for, or null when none stands. A harness reads `lockCovers` by sizing a lock for each width and each height the case states and finding the one written last.",
+  "cases": [
+    {
+      "name": "a-framing-locks-for-the-canvas-it-frames",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "the-lock-of-a-fit-on-its-way-is-widened-at-once-for-the-wider-and-the-taller-of-the-two-sizes",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              600,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          800,
+          900
+        ]
+      }
+    },
+    {
+      "name": "the-lock-of-a-settled-view-covers-the-wider-and-the-taller-of-the-two-sizes",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              600,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          800,
+          900
+        ]
+      }
+    },
+    {
+      "name": "a-fit-waits-while-the-two-sizes-differ",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              1400,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "the-fit-starts-once-the-two-sizes-agree",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              1400,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              1400,
+              900
+            ],
+            "layout": [
+              1400,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          1400,
+          900
+        ]
+      }
+    },
+    {
+      "name": "a-paint-while-the-two-sizes-differ-settles-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              480,
+              300
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              1400,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          1400,
+          900
+        ]
+      }
+    },
+    {
+      "name": "the-fit-of-the-size-the-two-agree-on-is-the-one-that-settles",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              480,
+              300
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              1400,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              1400,
+              900
+            ],
+            "layout": [
+              1400,
+              900
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 2,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          1400,
+          900
+        ]
+      }
+    },
+    {
+      "name": "a-paint-before-the-fit-lands-settles-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "an-itinerary-settles-on-the-paint-after-its-fit",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "a-configuration-stated-again-is-no-switch",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "a-settled-view-is-not-framed-again-when-its-canvas-grows",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              1000,
+              500
+            ],
+            "layout": [
+              1000,
+              500
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          1000,
+          500
+        ]
+      }
+    },
+    {
+      "name": "the-lock-of-a-settled-view-does-not-shrink-with-its-canvas",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              480,
+              300
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "a-canvas-that-goes-to-no-area-while-its-fit-is-on-its-way-starts-no-second-fit",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              0,
+              0
+            ],
+            "layout": [
+              0,
+              0
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "a-canvas-that-reads-unmeasured-again-while-its-fit-is-on-its-way-starts-no-second-fit",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": null,
+            "layout": null,
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "the-fit-on-its-way-settles-a-canvas-that-comes-back-at-the-size-it-had",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              0,
+              0
+            ],
+            "layout": [
+              0,
+              0
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "a-canvas-that-comes-back-from-no-area-at-another-size-is-framed-again",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              0,
+              0
+            ],
+            "layout": [
+              0,
+              0
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              480,
+              300
+            ],
+            "layout": [
+              480,
+              300
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 2,
+        "settles": [
+          "a"
+        ],
+        "lockCovers": [
+          480,
+          300
+        ]
+      }
+    },
+    {
+      "name": "another-itinerary-is-framed-and-settles-in-its-turn",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "b",
+            "expects": true,
+            "itinerary": "b",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 2,
+        "settles": [
+          "a",
+          "b"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "a-settle-on-its-way-for-an-itinerary-switched-away-from-is-dropped",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "b",
+            "expects": true,
+            "itinerary": "b",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 2,
+        "settles": [
+          "b"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "the-base-map-alone-waits-for-a-paint",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "the-base-map-alone-settles-on-the-next-paint",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [
+          null
+        ],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "a-changed-configured-id-with-none-expected-settles-the-base-map-once-more",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [
+          null,
+          null
+        ],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "a-configured-id-stated-again-is-no-switch",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [
+          null,
+          null
+        ],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "an-expectation-raised-with-the-id-shares-its-settle",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": true,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [
+          null,
+          null
+        ],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "an-expectation-raised-in-a-later-configure-is-owed-its-own-settle",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": true,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "gone",
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [
+          null,
+          null,
+          null
+        ],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "an-expected-itinerary-settles-nothing-until-it-is-active",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 0,
+        "settles": [
+          null
+        ],
+        "lockCovers": null
+      }
+    },
+    {
+      "name": "an-expected-itinerary-that-becomes-active-settles-on-its-own-framing",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          null,
+          "a"
+        ],
+        "lockCovers": [
+          800,
+          400
+        ]
+      }
+    },
+    {
+      "name": "an-itinerary-that-settled-goes-back-to-the-base-map-alone-and-its-lock-is-released",
+      "input": {
+        "steps": [
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": "a",
+            "expects": true,
+            "itinerary": "a",
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "fit-done"
+          },
+          {
+            "step": "paint"
+          },
+          {
+            "step": "configure",
+            "canvas": [
+              800,
+              400
+            ],
+            "layout": [
+              800,
+              400
+            ],
+            "configuredId": null,
+            "expects": false,
+            "itinerary": null,
+            "zoom": {
+              "min": 9,
+              "max": 14
+            }
+          },
+          {
+            "step": "paint"
+          }
+        ]
+      },
+      "expect": {
+        "fits": 1,
+        "settles": [
+          "a",
+          null
+        ],
+        "lockCovers": null
+      }
+    }
+  ]
+}

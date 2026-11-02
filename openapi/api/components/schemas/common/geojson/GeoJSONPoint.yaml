@@ -1,0 +1,45 @@
+description: |-
+  GeoJSON Point geometry (RFC 7946). `coordinates` is a single [longitude,
+  latitude] position (an optional third value carries altitude in meters).
+type: object
+additionalProperties: false
+properties:
+  type:
+    description: |-
+      Discriminator for the geometry type. Always `Point` for this schema.
+    type: string
+    enum: [Point]
+  coordinates:
+    description: |-
+      A single position: `[longitude, latitude]`, with an optional third value
+      carrying altitude in meters. Never fewer than two values and never more
+      than three. Longitude runs from -180 to 180 and latitude from -90 to 90.
+    type: array
+    minItems: 2
+    items:
+      type: number
+      format: double
+required:
+- type
+- coordinates
+# A position is two numbers or three: longitude, latitude, and optionally
+# altitude in meters. The ceiling of three is stated in the description rather
+# than as `maxItems`, and the two angles carry no `minimum` or `maximum`, for
+# one reason: array bounds generate tuple lengths. A `minItems` of 2 beside a
+# `maxItems` of 3 generates `[] | [number]`, which not even the example below
+# satisfies, and the `prefixItems` spelling that would give longitude and
+# latitude separate ranges collapses to a two-element tuple that does not
+# admit the altitude. A lone `minItems` is the one form that comes out right
+# here, so it is the one declared, and it generates `[number, number,
+# ...number[]]`. `Boundaries` DOES bound its four numbers to +/-180, and it
+# can: its `minItems` and its `maxItems` are equal, which generates the fixed
+# tuple it already is. The difference is the altitude, since a bounding box
+# carries none and every one of its values is an angle, while a position's
+# third value is a height and 4808 is an ordinary one in the Alps. The angle
+# ranges and the ceiling of three are enforced where the geometry is written.
+#
+# Longitude first, then latitude. The commonest mistake an integrator makes here
+# is the other order, which puts a point in the Alps out in the Indian Ocean.
+example:
+  type: Point
+  coordinates: [6.8694, 45.9237]

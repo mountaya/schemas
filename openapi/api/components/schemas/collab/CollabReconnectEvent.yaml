@@ -1,0 +1,30 @@
+description: |-
+  Stream frame ending the stream because the credential it was opened with has
+  ended, the session token having reached its expiry or the key having been
+  revoked, or because the server could not keep delivering it. It is the last
+  frame on the stream, and it is not a failure: reopen the stream at once with
+  `Last-Event-ID`, and a fresh session token where the credential ended, and the
+  durable frames written in between are replayed. A reopen answered `401` means
+  the credential itself is gone, and the stream ends there.
+
+  It carries no id and is never replayed.
+type: object
+required:
+- reason
+- type
+properties:
+  type:
+    description: |-
+      Always `reconnect` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type a
+      collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  reason:
+    description: |-
+      Which way the stream ended: how the credential ended, or `interrupted`.
+    allOf:
+    - $ref: ../../enums/common/StreamReconnectReason.yaml
+example:
+  type: reconnect
+  reason: credential-expired

@@ -1,0 +1,17 @@
+description: |-
+  Metadata returned with a 409 Conflict response. Contains the identifier of
+  what the write conflicted with: the existing resource that already carries
+  the name it asked for, or, on a write refused for a soft lock, the member
+  holding that lock.
+type: object
+required:
+- id
+properties:
+  id:
+    description: |-
+      Identifier of the conflicting resource, or of the member holding the
+      lock. The response metadata that carries it says which.
+    type: string
+    format: uuid
+example:
+  id: 8f14e45f-ceea-467a-9575-3f1b1a2d9c47

@@ -1,0 +1,180 @@
+{
+  "capability": "studio.stores.observable",
+  "description": "What a store is, for every store a studio keeps: a read of the current value, and a subscription that hands back its own release. The cases run over the studio's UI store and one of its fields, `constants.field`, the open floating panel, which is null while none is open. `input.steps` is played in order against a fresh store, each step named by its `step`: `read` reads the field, `subscribe` adds a subscriber, `write` writes its `value` to the field, and `release` calls the release handed to the subscriber at position `subscriber`, counted from zero in the order they subscribed. `expect.reads` is what each read answered, in order, and `expect.notified` how many times each subscriber was told, in the order they subscribed. A read needs no subscription, a write tells each subscriber once, and a released subscriber is told nothing, however many times its release is called. Every write here changes the value: whether a write of the value the field already holds tells anyone is left to the store.",
+  "constants": {
+    "field": "openPanel"
+  },
+  "cases": [
+    {
+      "name": "a-read-before-any-subscriber-answers-the-initial-value",
+      "input": {
+        "steps": [
+          {
+            "step": "read"
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          null
+        ],
+        "notified": []
+      }
+    },
+    {
+      "name": "a-write-tells-each-subscriber-once",
+      "input": {
+        "steps": [
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "read"
+          },
+          {
+            "step": "write",
+            "value": "layers"
+          },
+          {
+            "step": "read"
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          null,
+          "layers"
+        ],
+        "notified": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "a-released-subscriber-is-told-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "write",
+            "value": "layers"
+          },
+          {
+            "step": "release",
+            "subscriber": 0
+          },
+          {
+            "step": "write",
+            "value": "preferences"
+          },
+          {
+            "step": "read"
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          "preferences"
+        ],
+        "notified": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "a-read-after-a-write-reflects-it-without-a-subscription",
+      "input": {
+        "steps": [
+          {
+            "step": "write",
+            "value": "layers"
+          },
+          {
+            "step": "read"
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          "layers"
+        ],
+        "notified": []
+      }
+    },
+    {
+      "name": "each-write-is-told-on-its-own",
+      "input": {
+        "steps": [
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "write",
+            "value": "layers"
+          },
+          {
+            "step": "write",
+            "value": "preferences"
+          },
+          {
+            "step": "write",
+            "value": null
+          },
+          {
+            "step": "read"
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          null
+        ],
+        "notified": [
+          3
+        ]
+      }
+    },
+    {
+      "name": "a-release-called-twice-releases-once",
+      "input": {
+        "steps": [
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "subscribe"
+          },
+          {
+            "step": "release",
+            "subscriber": 0
+          },
+          {
+            "step": "release",
+            "subscriber": 0
+          },
+          {
+            "step": "write",
+            "value": "layers"
+          }
+        ]
+      },
+      "expect": {
+        "reads": [],
+        "notified": [
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

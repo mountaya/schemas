@@ -1,0 +1,30 @@
+description: |-
+  How to open an organization's billing. Provisioning opens the billing
+  account and no subscription, and charges nothing. The metered Data API
+  subscription is opened by the first card the organization saves, unless the
+  customer, or that card, still owes an invoice, which is the `402` and opens
+  nothing, and is
+  invoiced at the end of each billing period, a month counted from the day it
+  opened, for the requests made in it, so there is
+  no interval to choose and the one thing a caller decides here is the
+  promotion code.
+type: object
+additionalProperties: false
+properties:
+  promotion_code:
+    description: |-
+      A promotion code for the organization's first Data API subscription, as
+      it was handed to the customer. It is checked against this organization,
+      so a code restricted to another customer is refused with a `400`, and
+      so is any code given to an organization that has already held a Data
+      API subscription, which no code applies to. An accepted one is recorded,
+      and applied when the first card opens the subscription. Omitted, none is
+      recorded, and one recorded by an earlier call is cleared. Letters,
+      digits, hyphens and underscores, at most 64, the form a code takes
+      wherever it is read.
+    type: string
+    minLength: 1
+    maxLength: 64
+    pattern: ^[A-Za-z0-9_-]{1,64}$
+example:
+  promotion_code: EARLYGUIDE

@@ -1,0 +1,15 @@
+description: |-
+  The usage dimension a metered subscription line reports against. It names
+  what is counted, not what is allowed: a dimension appearing here says the
+  line is billed on recorded usage, and says nothing about any ceiling.
+type: string
+enum:
+- tiles
+- data
+x-enum-varnames:
+- MeterDimensionTiles
+- MeterDimensionData
+x-enum-descriptions:
+- Tile API requests. The Tile API is granted by an organization's agreement with Mountaya, so no subscription an operation in this contract opens carries a line on it, and only one Mountaya arranged separately does.
+- Data API requests, the MCP server's included, which the Data API subscription bills by the month.
+example: data

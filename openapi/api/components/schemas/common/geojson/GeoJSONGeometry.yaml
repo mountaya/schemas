@@ -1,0 +1,33 @@
+description: |-
+  Any GeoJSON geometry object (RFC 7946): Point, MultiPoint, LineString,
+  MultiLineString, Polygon, MultiPolygon, or GeometryCollection. Distinguished
+  by the `type` member, which is declared as the discriminator: a client can
+  read `type` and know which shape it has without trying each in turn.
+additionalProperties: true
+oneOf:
+- $ref: ./GeoJSONPoint.yaml
+- $ref: ./GeoJSONMultiPoint.yaml
+- $ref: ./GeoJSONLineString.yaml
+- $ref: ./GeoJSONMultiLineString.yaml
+- $ref: ./GeoJSONPolygon.yaml
+- $ref: ./GeoJSONMultiPolygon.yaml
+- $ref: ./GeoJSONGeometryCollection.yaml
+discriminator:
+  propertyName: type
+  # Written as the same relative paths the `oneOf` above uses. redocly resolves
+  # `mapping` values as references, so they have to resolve from *this* file at
+  # bundle time; it rewrites them into `#/components/schemas/...` on the way out,
+  # which is what a client generator reads.
+  mapping:
+    Point: "./GeoJSONPoint.yaml"
+    MultiPoint: "./GeoJSONMultiPoint.yaml"
+    LineString: "./GeoJSONLineString.yaml"
+    MultiLineString: "./GeoJSONMultiLineString.yaml"
+    Polygon: "./GeoJSONPolygon.yaml"
+    MultiPolygon: "./GeoJSONMultiPolygon.yaml"
+    GeometryCollection: "./GeoJSONGeometryCollection.yaml"
+# One member of the union, chosen because it is the shortest. `type` is the
+# discriminator, so a client reads it and knows which of the seven it holds.
+example:
+  type: Point
+  coordinates: [6.8694, 45.9237]

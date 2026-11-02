@@ -1,0 +1,184 @@
+{
+  "capability": "geo.terrain.slope-aspect",
+  "description": "The slope and the aspect of the ground at a point, from the elevations one spacing to its north, south, east and west: a central-difference gradient measured on the ground in the degree of the mean sphere, the east-west span shrunk by the cosine of the latitude. The slope is the gradient's magnitude as an angle in degrees. The aspect is the compass bearing of the descent within [0, 360), 0 north and 90 east, and null where the four neighbours leave no gradient: flat ground faces nowhere, and a bearing of 0 is a north-facing slope.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-09
+  },
+  "constants": {
+    "metersPerDegreeMeanSphere": 111194.92664455874,
+    "degreesPerTurn": 360
+  },
+  "cases": [
+    {
+      "name": "flat-ground",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1200,
+          "south": 1200,
+          "east": 1200,
+          "west": 1200
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": null,
+        "slope": 0
+      }
+    },
+    {
+      "name": "falls-to-the-north",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1199,
+          "south": 1201,
+          "east": 1200,
+          "west": 1200
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 0,
+        "slope": 5.1389088537818175
+      }
+    },
+    {
+      "name": "falls-to-the-east",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1200,
+          "south": 1200,
+          "east": 1199,
+          "west": 1201
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 90,
+        "slope": 7.36347066874295
+      }
+    },
+    {
+      "name": "falls-to-the-south",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1201,
+          "south": 1199,
+          "east": 1200,
+          "west": 1200
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 180,
+        "slope": 5.1389088537818175
+      }
+    },
+    {
+      "name": "falls-to-the-west",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1200,
+          "south": 1200,
+          "east": 1201,
+          "west": 1199
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 270,
+        "slope": 7.36347066874295
+      }
+    },
+    {
+      "name": "falls-to-the-north-east",
+      "input": {
+        "latitude": 0,
+        "neighbours": {
+          "north": 1199,
+          "south": 1201,
+          "east": 1199,
+          "west": 1201
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 45,
+        "slope": 7.248151365282987
+      }
+    },
+    {
+      "name": "falls-to-the-south-west",
+      "input": {
+        "latitude": 0,
+        "neighbours": {
+          "north": 1201,
+          "south": 1199,
+          "east": 1201,
+          "west": 1199
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 225,
+        "slope": 7.248151365282987
+      }
+    },
+    {
+      "name": "just-west-of-north",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1150,
+          "south": 1250,
+          "east": 1200.01,
+          "west": 1199.99
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 359.9835336328873,
+        "slope": 77.462040543526
+      }
+    },
+    {
+      "name": "a-cliff",
+      "input": {
+        "latitude": 45.9,
+        "neighbours": {
+          "north": 1000,
+          "south": 1400,
+          "east": 1200,
+          "west": 1200
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 0,
+        "slope": 86.81777613564847
+      }
+    },
+    {
+      "name": "east-west-span-shrinks-with-latitude",
+      "input": {
+        "latitude": 60,
+        "neighbours": {
+          "north": 1200,
+          "south": 1200,
+          "east": 1199,
+          "west": 1201
+        },
+        "spacingDegrees": 0.0001
+      },
+      "expect": {
+        "aspect": 90,
+        "slope": 10.196443687446688
+      }
+    }
+  ]
+}

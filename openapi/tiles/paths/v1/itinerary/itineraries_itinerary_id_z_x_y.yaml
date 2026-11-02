@@ -1,0 +1,250 @@
+get:
+  operationId: getItineraryTile
+  x-idempotent: true
+  x-pkey-scope: tiles
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-ignore: true
+  tags:
+  - Itineraries
+  summary: Retrieve a vector tile of a single itinerary.
+  description: |-
+    Returns a vector tile for a single itinerary at the given zoom level, x,
+    and y coordinates. The response is Mapbox Vector Tile (MVT) binary data.
+
+    Itinerary tiles contain two source layers: `itinerary_lines` for line
+    geometries and `itinerary_points` for point geometries (waypoints and the
+    per-itinerary endpoint markers). A publishable-key request for a tile
+    outside the organization's zoom bounds is a `400`; this route is not held
+    to the geographic boundaries.
+
+    Details for consuming an itinerary tile can be found in [the specification
+    endpoint](#tag/Itineraries/paths/~1v1~1itineraries~1{itinerary_id}~1specification/get).
+
+    This route is consumed as a URL template rather than called directly. The
+    matching specification endpoint returns it under `sources[].tiles` with the
+    `{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,
+    Mapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own
+    schedule. The generated SDKs bind no method for it.
+
+    A publishable key needs the `tiles` scope, or `publishing` on a request from
+    a page on Mountaya's own domain. A share token carries its own authority and
+    needs none.
+
+    Refused with 403 when `surface=published` names a PERSONAL itinerary, that
+    is, one owned by no organization. The published-surface opt-in is how the
+    studio's video and embed previews read the tiles of an itinerary, and a
+    video and an embed are outputs of an organization's products, which a
+    personal itinerary, owned by none, never has, whatever the credential. A
+    request without the opt-in is not refused this way. Only the person whose
+    itinerary it is reads it as its draft and is refused this way; every other
+    caller, every publishable key included, reads it as published, is served
+    nothing of a personal itinerary, which is never published, and is answered
+    `404` before this refusal is reached, as a caller who cannot view it is.
+  x-codeSamples:
+  - lang: js
+    label: Using specification
+    source: |
+      // A publishable key with the `tiles` scope opens every request below. The
+      // specification is fetched with a header; the tile URLs it returns carry no
+      // credential, and a map library fetches them itself and cannot set one, so
+      // the key rides the query string there.
+      const KEY = "pk_...";
+
+      const response = await fetch(
+        "https://tiles.mountaya.com/v1/itineraries/b3f2a1c4-5d67-4e89-a0b1-c2d3e4f56789/specification",
+        { headers: { "X-API-Key": KEY } }
+      );
+      const body = await response.json();
+
+      for (const source of body.data.sources) {
+        map.addSource(source.id, {
+          "attribution": source.attribution,
+          "type": source.type,
+          "tileSize": source.size,
+          "tiles": source.tiles.map((url) => `${url}${url.includes("?") ? "&" : "?"}publishable_key=${KEY}`),
+        });
+
+        for (const layer of source.layers) {
+          map.addLayer({
+            "id": layer.id,
+            "type": layer.type,
+            "source": layer.source,
+            "source-layer": layer.source_layer,
+            "layout": layer.layout ?? {},
+            "paint": layer.paint ?? {},
+            ...(layer.filter ? { "filter": layer.filter } : {}),
+            "minzoom": layer.zoom_min,
+            "maxzoom": layer.zoom_max,
+          });
+        }
+      }
+  - lang: curl
+    label: Fetch it directly
+    source: |
+      # The body is the tile's bytes, not JSON. A map library fetches these URLs
+      # itself and cannot set a header, so a browser sends ?publishable_key= instead.
+      curl -s "https://tiles.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/12/2126/1458" \
+        -H "X-API-Key: pk_..." -o tile.mvt
+
+  # An API key identifies an account, a share token identifies one resource.
+  # A share link paints its map from this endpoint, so a token that reached only the
+  # JSON detail would leave the view blank. Accepted for the itinerary the token was
+  # minted for, and for one inside a collection whose link was minted.
+  #
+  # Three credentials open this operation, and they are alternatives rather than
+  # a pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot is drawn.
+  # A session naming nobody is in that entry and still draws as the key alone
+  # does.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+
+  responses:
+    "200":
+      description: |-
+        Mapbox Vector Tile (MVT) binary for the requested `{z}/{x}/{y}` tile.
+        Empty (zero-length) when no features fall inside the tile. An itinerary
+        this credential is served nothing of is the `404` below, never an empty
+        tile.
+      headers:
+        Cache-Control:
+          description: |-
+            For the published snapshot of a public itinerary, `public,
+            max-age=300`, and for that of a private one, `private`. A draft is
+            answered `private`, or `private, max-age=31536000, immutable` when
+            the request carries a `revision` token and the tile was cut from
+            the version of the itinerary's tiles the server holds for it, since
+            a given token is never requested again once a newer one exists, so
+            only the browser's own cache keeps it. A draft tile the server
+            could not tie to that version, as when the version cannot be read
+            at that moment, is answered `private` alone, token or not, so the
+            browser asks for it again rather than keeping it for good.
+            `immutable` is sent on a draft alone: a published snapshot is
+            cached as above whether or not the request carries a token. Every response that carries it also carries `Vary`
+            naming `Origin`, `X-API-Key`, `X-Session-Token` and
+            `X-Share-Token`, so a shared cache never hands one credential's
+            answer to another.
+          required: false
+          schema:
+            type: string
+        RateLimit-Policy:
+          $ref: ../../../index.yaml#/components/headers/RateLimitPolicy
+        RateLimit:
+          $ref: ../../../index.yaml#/components/headers/RateLimit
+      content:
+        # A Mapbox Vector Tile is protobuf, so its bytes have no readable form to
+        # show as an example. Hand the response body to the map library rather
+        # than decoding it: a zero-length body is a valid empty tile and is what
+        # arrives when no feature falls inside the requested square.
+        application/x-protobuf:
+          schema:
+            type: string
+            format: binary
+    "400":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    "401":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    "402":
+      description: |-
+        A publishable-key request from an organization whose entitlements do not
+        grant the capability the request needs: `tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain. Both are granted by the
+        organization's agreement with Mountaya, so this clears when the
+        agreement changes rather than when the request does. No tile and no
+        specification is served for it. The capability is checked before the
+        key's scope, so a key that lacks the scope as well is answered this
+        rather than a `403`. It is not a permissions failure and does not
+        clear by changing the request. A share-token request is never answered
+        with this status: a share link is never refused for a capability.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    "403":
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the scope the request needs (`tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain), or the request's page is
+        not an allowed one: under a key, one outside the organization's allowed
+        domains, and under a share token, any page not on Mountaya's own domain.
+        A share token used outside its grant is not refused here: it is a `404`,
+        exactly as a resource that does not exist is.
+        A request that passes `surface=published` for a personal itinerary, one
+        owned by no organization, is refused here as well: see the description
+        above.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "405":
+      description: |-
+        The path takes `GET`, `HEAD`, which answers the headers a `GET` would
+        with no body, and `OPTIONS` as a CORS preflight, and nothing else.
+        Every route on this surface reads, so a write method is refused before
+        the credential is even looked at, which is why this answers ahead of
+        `401`. The `Allow` response header names the methods the path does
+        take.
+      headers:
+        Allow:
+          $ref: ../../../index.yaml#/components/headers/Allow
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+    "404":
+      description: |-
+        No itinerary with that identifier is reachable: either none exists, or
+        this credential does not reach it. The two answer alike, so this status
+        cannot be used to learn which itinerary ids exist. So does an itinerary
+        that has never been published, or has been taken down, or whose
+        organization's agreement does not include Map Publishing, when this
+        credential reads it as published rather than as its draft: the tile
+        answers it as the itinerary's own read does. A personal itinerary is
+        never published, so it answers here to every caller but the person whose
+        itinerary it is, with or without `surface=published`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    "429":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+    "500":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    "504":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ItineraryIdPath
+- $ref: ../../../index.yaml#/components/parameters/ZPath
+- $ref: ../../../index.yaml#/components/parameters/XPath
+- $ref: ../../../index.yaml#/components/parameters/YPath
+- name: revision
+  in: query
+  required: false
+  description: |-
+    Opaque change-feed token from the collaboration event stream. It never
+    changes what is drawn: the tile is always the latest content. It changes
+    only how the response may be cached: a draft's response to a URL carrying
+    a token may be kept for good when the tile was cut from the version of
+    the itinerary's tiles the server holds, and is `private` otherwise, while
+    a published snapshot's is cached as it would be without one (see the
+    `Cache-Control` response header), and an
+    itinerary's tokens only move forward, so every peer that asks for the same
+    `?revision=<token>` URL after a change event asks for a URL no cache has
+    seen before. Accepted syntax is a plain integer or an event stream id (two
+    integers joined by a hyphen, e.g. `1720512345678-0`), at most 64
+    characters.
+  example: "128-3"
+  schema:
+    type: string
+    pattern: '^[0-9]+(-[0-9]+)?$'
+    maxLength: 64
+- $ref: ../../../index.yaml#/components/parameters/SurfaceQuery
+- $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

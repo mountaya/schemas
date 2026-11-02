@@ -1,0 +1,17 @@
+name: terrain
+in: path
+required: true
+description: |-
+  Terrain slug, such as `topo` or `winter`. It is the `slug` this API's
+  `getTileLayers`, and the Map Studio API's `getLayers`, report for each
+  terrain, and it carries that field's shape exactly: lowercase letters,
+  digits and single hyphens. A slug the catalog does not list is a `404`.
+  Every terrain the catalog lists is served to every credential this API
+  takes: a base map carries no organization's data, so no safety rule
+  narrows which terrain is drawn.
+example: topo
+schema:
+  type: string
+  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+  minLength: 1
+  maxLength: 64

@@ -1,0 +1,117 @@
+# Written once and `$ref`d by both REST surfaces, for the reason ApiKey.yaml
+# gives. This one carries the read-tier statement, which is the strongest case
+# for a single copy: a session token decides draft-or-published identically on
+# both surfaces, so two wordings of it could only ever be one wording and one
+# mistake.
+type: apiKey
+name: X-Session-Token
+in: header
+description: |-
+  A short-lived token minted by `postSession` from a secret key, and the
+  credential a browser surface authenticates with: the secret key that produced
+  it never reaches the page, and a token naming a user is how that page acts as
+  the user your backend vouches for. It lives at most five minutes; the
+  `expires_at` that `postSession` returns beside it is the instant to read.
+
+  It accompanies the publishable key rather than replacing it. A request
+  carrying a session token sends `X-API-Key` as well, and the token is verified
+  against that specific key: a session minted for one publishable key is refused
+  on another, and a session sent without a key is never read at all. A token
+  that is unknown, expired or minted for another key is a `401`, never a quiet
+  fall back to what the key alone would be served, and so is a token Mountaya's
+  MCP server holds for its own requests, which neither REST surface accepts.
+
+  **A token is minted for a surface**, the `surface` `postSession` was given,
+  and keeps it for its whole life. A `studio-embedded` operation accepts only a
+  token minted for `studio-embedded`, the one an Embedded Studio runs on,
+  editor and read-only viewer alike: a token minted for `api`, or one
+  Mountaya's MCP server holds, is a `401` there, as an MCP server's token is
+  everywhere on these two surfaces. A token minted for `studio-embedded` is
+  accepted wherever a session token is, the `publishing` reads included, but
+  for one naming nobody on a `management` read, which is the `401` a key alone
+  gets there, and what it reaches on the Tile API and the Data API is recorded as
+  `studio-embedded` usage, never counted toward the organization's per-minute
+  limits, its monthly allowances or its invoice and held instead to the
+  bounds each API states for it. That holds while the organization holds
+  Embedded Studio: while it does not, what such a token reaches there is
+  recorded and counted as `api`. A token minted for `api` carries your own
+  clients' requests, which are counted.
+
+  **It changes what a read returns.** A publishable key alone is served the last
+  published snapshot and lists only public resources; the same key with a
+  session token naming a member of the key's organization is served its
+  own organization's drafts and lists that organization's private resources too.
+  A token naming a user whose invitation is still pending, or a member removed
+  since the token was minted, reads as the key alone does, exactly as a token
+  naming nobody does, and membership is checked again on every request, so a
+  removal takes effect on the next one. Another organization's public resource
+  is served as it was last published either way, and one it has never published
+  answers `404` on both surfaces, its own tiles and tile specification included;
+  a tile that draws many, a collection's, simply draws nothing of it. Adding a
+  session is therefore not a formality on a request that already works, it is
+  how a client asks for its own drafts. The introduction to this document gives
+  the tiers in full.
+
+  **A token naming nobody reads as the key alone**, whatever surface it was
+  minted for. It is what an Embedded Studio's read-only viewer runs on for a
+  visitor nobody signed in, and what a backend mints to satisfy
+  `require_session_token` for one, so it is what an anonymous browser holds, and
+  it is served exactly what the publishable key alone is: the last published
+  snapshot and never a draft, public-only listings, tiles cut from published
+  content, and the Data API's `search` and itinerary reads as the key alone. A
+  backend or a viewer that must read drafts mints its token for a member. The
+  token Mountaya's MCP server holds for its own requests is the one exception:
+  it keeps reading drafts on the Data API, and reaches neither REST surface.
+  Whether such a token may make a `management` read is the one thing its surface
+  decides: one minted for `api` may, and one minted for `studio-embedded` is the
+  `401` a key alone gets.
+
+  It is REQUIRED on every Data API request, and on every `management` and every
+  `studio-embedded` operation of the Map Studio API, the second taking only a
+  token minted for `studio-embedded`. The organization's
+  `require_session_token` safety rule decides the rest, the `publishing` reads of
+  the Map Studio API and every request of the Tile API: with it on, a bare
+  publishable key is a `401` there too, and a token naming nobody satisfies
+  the rule and reads what the key alone does.
+
+  **It names the user a request acts as.** `postSession` mints a token naming a
+  user when it is given `user_id`, a member of the key's organization or a user
+  invited to it, and the token carries that user for its whole life. No header
+  names the user: the token decides. Each operation of the Map Studio API
+  declares `x-acting-user`. Where it is `required`, which is every
+  `studio-embedded` operation, every `management` write and every operation
+  under `/v1/me`, a token naming no user is a `401`, and the operation acts as
+  the user the token names, answered only while that user holds the role it
+  asks. Where it is `optional`, which is every `management` read, a token minted
+  without a user is answered with no member role asked at all, so one minted for
+  a key carrying `management` stays on your own backend (a token handed to a
+  page is minted for a key without `management`), unless it was minted for
+  `studio-embedded`, which is answered there as a key alone is, a `401`; and a
+  token naming a user is answered only while that user holds the role the read
+  asks, and is otherwise the `403` a member without that role gets. Where it is
+  `none`, a token naming a member of the key's organization reads its
+  drafts and private resources, and every other token, one naming nobody, a user
+  whose invitation is still pending or a member removed since it was minted,
+  reads what the key alone does: published content only. A user who has left the
+  organization holds no role, and neither does one whose invitation is still
+  pending, who reaches only the invitation operations under `/v1/me`.
+
+  The value is opaque to a client and must not be parsed. Beyond its `sess_`
+  prefix, its structure is not part of this contract and may change without a
+  version bump; treat it as a string to carry back. Mountaya's own SDKs read
+  one thing from it, the surface it was minted for, so an Embedded Studio
+  refuses a token minted for another surface before it sends anything; that
+  reading is theirs, and moves with them.
+
+  It may also ride the `session_token` query parameter, for a browser request
+  that cannot set a header, read where the key's query form is: on every Tile
+  API and Data API request, where the header wins when both are sent and a
+  `session_token` that is present but does not carry the `sess_` prefix is a
+  `401`, never read as absent (an empty one counts as absent, as an empty
+  header does). No Map Studio operation reads it,
+  `getItineraryExport` included: there it is a query parameter the operation
+  does not declare, refused with a `400` beside a credential in the headers,
+  and a request carrying its credentials only in the query is answered as one
+  carrying none. Like the key's
+  query form, that spelling is deliberately not declared as a scheme of its
+  own, so a generated client always sends the header.

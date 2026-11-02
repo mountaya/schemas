@@ -1,0 +1,24 @@
+description: |-
+  Which snapshot of a resource to read. `published` is the only accepted value:
+  there is deliberately no `draft` spelling, because the parameter only ever
+  narrows what the caller is served, and omitting it already means "whatever I
+  am authorized to see". An unrecognized value is rejected with a validation
+  error rather than silently ignored.
+
+  Declared once and shared, because the same single-value vocabulary is accepted
+  by the itinerary and zone reads on the Map Studio API and by the itinerary,
+  zone and collection tiles and the collection's specification on the Tile
+  API. A second value added here has to mean the same thing on both.
+
+  It is one of two vocabularies spelled `surface` on this contract, and the one
+  about CONTENT. `UsageTileSurface` names where a counted request came from,
+  decided by the server after the fact. This one names which snapshot a single
+  read returns, and is decided by the caller on every request.
+type: string
+enum:
+- published
+x-enum-varnames:
+- ReadSurfacePublished
+x-enum-descriptions:
+- Read the published snapshot, never the draft.
+example: published

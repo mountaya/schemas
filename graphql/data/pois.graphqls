@@ -1,0 +1,162 @@
+extend type Query {
+  """
+  List points-of-interest matching one or more categories inside a bounding
+  box or a buffered geometry. Returns POIs ranked by relevance and, when a
+  buffered area is provided, annotated with their distance to the geometry.
+  Neither area is required: with neither, the categories are looked up with no
+  geographic filter.
+
+  `limit` caps what the geocoder is asked for, and a POI outside the buffered
+  area, or a feature that maps to no POI category, is dropped after that, so
+  fewer than `limit` POIs can come back.
+
+  A query the geocoder itself refuses is VALIDATION_FAILED at ["input"], and its
+  message is the geocoder's own, in English whatever the Accept-Language header
+  asks for.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  pois(
+    """
+    The area to search, the categories to return, and how many results to cap at.
+    """
+    input: PoisInput!
+  ): PoisResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for a points-of-interest query.
+"""
+input PoisInput {
+  """
+  [minLongitude, minLatitude, maxLongitude, maxLatitude] bounding box to
+  restrict the search area: exactly four values, each minimum strictly below its
+  maximum, and each axis spanning at most 90 degrees. Mutually exclusive with
+  buffered: sending both is VALIDATION_FAILED at ["input", "bbox"].
+  [0, 0, 0, 0] and an empty list both mean no box.
+  """
+  bbox: [Float!]
+
+  """
+  Polyline or polygon geometry expanded by a buffer in meters. Mutually
+  exclusive with bbox. POIs are returned only when within the buffer and
+  annotated with their distance to the geometry.
+  """
+  buffered: BufferedAreaInput
+
+  """
+  POI categories to include. Required. Between 1 and 20 categories.
+  """
+  categories: [POICategory!]!
+
+  """
+  Language used to bias the result names. Defaults to English when omitted. Only
+  EN and FR are localized; any other language reads English.
+  """
+  language: Language
+
+  """
+  Maximum number of POIs to return. Must be between 1 and 50; defaults to 50, the
+  ceiling itself, because a POI sweep of an area is normally wanted whole.
+  """
+  limit: Int = 50
+}
+
+"""
+Buffered-area input combining a GeoJSON geometry with a radial buffer
+distance in meters. The buffer expands the geometry into a search area for
+the POI query.
+"""
+input BufferedAreaInput {
+  """
+  GeoJSON LineString or Polygon used as the spine of the buffered area. It
+  carries 2 to 10,000 positions, a Polygon's holes counting toward that total,
+  and the line, or a Polygon's outer ring, is at most 500 km long. Any other
+  type, or a geometry outside those bounds, is VALIDATION_FAILED at or below
+  ["input", "buffered", "geometry"].
+  """
+  geometry: GeoJSON!
+
+  """
+  Radial buffer distance in meters used to expand the geometry. Must be
+  between 1 and 5000 (VALIDATION_FAILED at ["input", "buffered", "bufferMeters"]
+  otherwise).
+  """
+  bufferMeters: Float!
+}
+
+"""
+Result of a points-of-interest query.
+"""
+type PoisResult {
+  """
+  Number of POIs returned: the length of `pois`, at most `limit`.
+  """
+  count: Int!
+
+  """
+  List of POIs ordered by relevance. A buffered area does not reorder them by
+  distance: read each one's `distanceMeters`.
+  """
+  pois: [POI!]!
+}
+
+"""
+A single point-of-interest result.
+"""
+type POI {
+  """
+  Reference to the underlying OpenStreetMap feature.
+  """
+  osm: OSMRef!
+
+  """
+  Localized display name.
+  """
+  name: String!
+
+  """
+  Canonical POI category mapped from the underlying OSM tags.
+  """
+  category: POICategory!
+
+  """
+  Centroid as [longitude, latitude].
+  """
+  point: [Float!]!
+
+  """
+  Elevation in meters above sea level, read from the OSM "ele" tag. Often null:
+  present only where the place data carries that tag.
+  """
+  elevation: Float
+
+  """
+  Selected OSM tags useful for UI rendering, present only where the place data
+  carries them. Not exhaustive, and often empty.
+  """
+  tags: [OSMTag!]!
+
+  """
+  Distance in meters from the buffered geometry itself, measured to its nearest
+  edge rather than its nearest vertex, and 0 for a POI inside a Polygon (outside
+  its holes). Only set when the query used a buffered area.
+  """
+  distanceMeters: Float
+
+  """
+  ISO 3166-1 alpha-2 country code, e.g. "FR" or "BE". Null when the
+  upstream geocoder did not resolve admin context.
+  """
+  country: String
+
+  "Localized display name of the POI's country. Null when not available."
+  countryName: String
+
+  "Administrative region or state the POI belongs to (e.g. Haute-Savoie). Null when not available."
+  region: String
+
+  "City the POI belongs to. Null when not available."
+  city: String
+}

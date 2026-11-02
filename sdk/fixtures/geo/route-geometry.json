@@ -1,0 +1,306 @@
+{
+  "capability": "geo.camera.route-geometry",
+  "description": "The route maths a fly-through is planned on: cumulative length, the bearing between two positions, and the position at a distance along the line. A leg is interpolated the short way round, as its length is measured, so on a leg that crosses the antimeridian the position stays on the leg, and its longitude continues from the leg's first vertex: past 180 where the leg crosses eastward, below -180 where it crosses westward.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "length",
+      "input": {
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ]
+      },
+      "expect": 7117.508508284167
+    },
+    {
+      "name": "cumulative",
+      "input": {
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ]
+      },
+      "expect": [
+        0,
+        952.543779427426,
+        1905.0309496519576,
+        2857.4615076298287,
+        3809.835450319783,
+        4762.152774680362,
+        7117.508508284167
+      ]
+    },
+    {
+      "name": "bearing-north",
+      "input": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          0,
+          1
+        ]
+      },
+      "expect": 0
+    },
+    {
+      "name": "bearing-east",
+      "input": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          1,
+          0
+        ]
+      },
+      "expect": 90
+    },
+    {
+      "name": "bearing-identical",
+      "input": {
+        "a": [
+          6.8652,
+          45.9237
+        ],
+        "b": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": 0
+    },
+    {
+      "name": "bearing-along-the-route",
+      "input": {
+        "a": [
+          6.8652,
+          45.9237
+        ],
+        "b": [
+          6.9271,
+          45.9682
+        ]
+      },
+      "expect": 44.023155178806974
+    },
+    {
+      "name": "point-at-start",
+      "input": {
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ],
+        "meters": 0
+      },
+      "expect": [
+        6.8652,
+        45.9237
+      ]
+    },
+    {
+      "name": "point-past-the-end",
+      "input": {
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ],
+        "meters": 1000000000
+      },
+      "expect": [
+        6.9271,
+        45.9682
+      ]
+    },
+    {
+      "name": "point-midway",
+      "input": {
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ],
+        "meters": 3558.7542541420835
+      },
+      "expect": [
+        6.902563628035973,
+        45.942381814017985
+      ]
+    },
+    {
+      "name": "point-across-the-antimeridian-eastward",
+      "input": {
+        "line": [
+          [
+            179.9,
+            -16.8
+          ],
+          [
+            -179.9,
+            -16.8
+          ]
+        ],
+        "meters": 15967.360018304962
+      },
+      "expect": [
+        180.05,
+        -16.8
+      ]
+    },
+    {
+      "name": "point-across-the-antimeridian-westward",
+      "input": {
+        "line": [
+          [
+            -179.9,
+            -16.8
+          ],
+          [
+            179.9,
+            -16.8
+          ]
+        ],
+        "meters": 15967.360018304962
+      },
+      "expect": [
+        -180.05,
+        -16.8
+      ]
+    }
+  ]
+}

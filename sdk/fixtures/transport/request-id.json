@@ -1,0 +1,259 @@
+{
+  "capability": "transport.errors.request-id",
+  "description": "Where the id the API names each answer by reaches the caller. Every answer of every surface names its request in `X-Request-Id`, 32 lowercase hex characters, the id the API recorded it under and the one a caller quotes to support. `surface` is `rest` for a Map Studio API or Tile API request, `data` for a Data API operation and `stream` for the open of a collaboration feed. `answers` are what the attempts get, in order: `status` is the answer's status, null for a request that never arrived; `requestId` is the `X-Request-Id` it sends, left out where it sends none; and `code` gives its body one entry with that code, where an answer with no `code` is a success. The operation declares itself idempotent, and the retry policy allows two attempts after the first and waits no time of its own. `reported` is what the client's `onResponse` hook is told, once for every attempt an answer came back to, in order: `attempt`, 0 for the first, the answer's `status` and its `requestId`, null where it sends none. An attempt that never arrived has no answer to report. `error` is how the call failed, null where it was answered: `class` is the contract's name of the error raised and `requestId` the request id it carries, which is the one the answer it was raised from sent, and null where that answer sent none or no answer came. The id is carried exactly as sent: the client never makes one up, and a request that never arrived has none.",
+  "cases": [
+    {
+      "name": "a-rest-error-carries-its-request-id",
+      "input": {
+        "answers": [
+          {
+            "status": 404,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "code": "NOT_FOUND"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "error": {
+          "class": "NotFoundError",
+          "requestId": "4bf92f3577b34da6a3ce929d0e0e4736"
+        },
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "status": 404
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-success-reports-its-request-id-to-the-hook",
+      "input": {
+        "answers": [
+          {
+            "status": 200,
+            "requestId": "0af7651916cd43dd8448eb211c80319c"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "error": null,
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "0af7651916cd43dd8448eb211c80319c",
+            "status": 200
+          }
+        ]
+      }
+    },
+    {
+      "name": "each-attempt-reports-its-own",
+      "input": {
+        "answers": [
+          {
+            "status": 503,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "code": "SERVICE_UNAVAILABLE"
+          },
+          {
+            "status": 200,
+            "requestId": "0af7651916cd43dd8448eb211c80319c"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "error": null,
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "status": 503
+          },
+          {
+            "attempt": 1,
+            "requestId": "0af7651916cd43dd8448eb211c80319c",
+            "status": 200
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-error-carries-the-id-of-the-answer-it-was-raised-from",
+      "input": {
+        "answers": [
+          {
+            "status": 503,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "code": "SERVICE_UNAVAILABLE"
+          },
+          {
+            "status": 503,
+            "requestId": "0af7651916cd43dd8448eb211c80319c",
+            "code": "SERVICE_UNAVAILABLE"
+          },
+          {
+            "status": 503,
+            "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
+            "code": "SERVICE_UNAVAILABLE"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "error": {
+          "class": "ServerError",
+          "requestId": "5b8aa5a2d2c872e8321cf37308d69df2"
+        },
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "status": 503
+          },
+          {
+            "attempt": 1,
+            "requestId": "0af7651916cd43dd8448eb211c80319c",
+            "status": 503
+          },
+          {
+            "attempt": 2,
+            "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
+            "status": 503
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-that-names-none-carries-none",
+      "input": {
+        "answers": [
+          {
+            "status": 500,
+            "code": "INTERNAL_ERROR"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "error": {
+          "class": "ServerError",
+          "requestId": null
+        },
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": null,
+            "status": 500
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-request-that-never-arrived-reports-nothing",
+      "input": {
+        "answers": [
+          {
+            "status": null
+          },
+          {
+            "status": null
+          },
+          {
+            "status": null
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "error": {
+          "class": "ConnectionError",
+          "requestId": null
+        },
+        "reported": []
+      }
+    },
+    {
+      "name": "a-data-api-success-carrying-errors-carries-its-request-id",
+      "input": {
+        "answers": [
+          {
+            "status": 200,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "code": "VALIDATION_FAILED"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "error": {
+          "class": "DataError",
+          "requestId": "4bf92f3577b34da6a3ce929d0e0e4736"
+        },
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "status": 200
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-data-api-refusal-carries-its-request-id",
+      "input": {
+        "answers": [
+          {
+            "status": 401,
+            "requestId": "0af7651916cd43dd8448eb211c80319c",
+            "code": "UNAUTHORIZED"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "error": {
+          "class": "AuthenticationError",
+          "requestId": "0af7651916cd43dd8448eb211c80319c"
+        },
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "0af7651916cd43dd8448eb211c80319c",
+            "status": 401
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failed-stream-open-carries-its-request-id",
+      "input": {
+        "answers": [
+          {
+            "status": 403,
+            "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
+            "code": "FORBIDDEN"
+          }
+        ],
+        "surface": "stream"
+      },
+      "expect": {
+        "error": {
+          "class": "ForbiddenError",
+          "requestId": "5b8aa5a2d2c872e8321cf37308d69df2"
+        },
+        "reported": [
+          {
+            "attempt": 0,
+            "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
+            "status": 403
+          }
+        ]
+      }
+    }
+  ]
+}

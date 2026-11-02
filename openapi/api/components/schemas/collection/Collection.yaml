@@ -1,0 +1,149 @@
+description: |-
+  A collection grouping itineraries and zones for shared access and map
+  rendering, as it appears to the calling credential: the collection itself,
+  what it contains, the `role` the request carries in the organization that owns
+  it, and the tile sources that render its contents on a map.
+
+  `role` is an ORGANIZATION role, not a per-collection grant. A read made with a
+  publishable key or a share token reports the read-only floor `viewer`, because
+  neither holds a membership; the response to a write reports the role of the
+  user the session token names.
+type: object
+required:
+- count
+- created_at
+- created_by
+- description
+- etag
+- id
+- is_private
+- name
+- organization_id
+- role
+- sources
+- updated_at
+properties:
+  count:
+    description: |-
+      How many itineraries and zones the collection holds, whoever asks: a
+      member the caller cannot see is counted all the same, so walking a
+      member listing to its end can yield fewer than this.
+    allOf:
+    - $ref: ./CollectionCount.yaml
+  created_at:
+    description: |-
+      Timestamp of the collection's creation.
+    type: string
+    format: date-time
+  created_by:
+    description: |-
+      The user who created the collection. It is the author rather than the last
+      editor, and it does not move when another member edits the collection.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  description:
+    description: |-
+      Free-text description of the collection. Null when it has none.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  etag:
+    description: |-
+      The version of everything a read of this collection returns, the one
+      the `ETag` of that read carries, opaque and compared whole. It moves on
+      every write that changes the read, its contents included: an itinerary
+      or a zone added, removed or moved. Send it as `If-Match` to make a write
+      to the collection conditional.
+    type: string
+    maxLength: 64
+  id:
+    description: |-
+      Unique identifier of the collection.
+    type: string
+    format: uuid
+  is_private:
+    description: |-
+      Whether the collection is private. A private collection is reached only
+      with the key of the organization that owns it, so a private personal
+      collection, owned by no organization, is reached by no key. A public
+      collection is readable by id, read-only, with any publishable key that
+      knows its identifier, and it is listed only in its own organization's
+      listings. A share token reaches only what its link names, and reaches the
+      collection it names whatever this says. Public never grants editing,
+      which takes a write role in the owning organization.
+    type: boolean
+  name:
+    description: |-
+      Display name of the collection.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization that owns this collection. Null for a personal
+      collection, made from an individual account and owned by no organization.
+    type:
+    - string
+    - "null"
+    format: uuid
+  role:
+    description: |-
+      The role this request carries in the organization that owns the
+      collection, not a property of the collection: `viewer` on a read made with
+      a publishable key or a share token, neither of which holds a membership,
+      and on a write's response the role of the user the session token names.
+      Offer edit controls from the role of the member who will act.
+    allOf:
+    - $ref: ../../enums/organization/OrganizationRole.yaml
+  sources:
+    description: |-
+      Tile sources available for rendering this collection on a map.
+    type: array
+    items:
+      $ref: ../../../../shared/schemas/layer/TileSource.yaml
+  updated_at:
+    description: |-
+      When the collection itself last changed. Every `patchCollection` moves
+      it, even one that changes nothing, while adding, removing or reordering
+      its itineraries and zones never does. Always present: it equals
+      `created_at` until the first patch.
+    type: string
+    format: date-time
+example:
+  id: 3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Mont-Blanc classics
+  description: Multi-day hikes around the Mont-Blanc massif.
+  is_private: true
+  sources:
+  - id: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+    type: vector
+    attribution: <a href="https://mountaya.com/" target="_blank">&copy; Mountaya</a>
+    tiles:
+    - https://tiles.mountaya.com/v1/collections/3f1b9c42-8a6e-4d55-9f1a-2c7e5b0d4a13/{z}/{x}/{y}
+    zoom_min: 5
+    zoom_max: 18
+    layers:
+    - id: itineraries/0e9788ba-f680-4a74-8354-e7b7fe5ee061/lines
+      key: ''
+      type: line
+      source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+      source_layer: itinerary_lines
+      zoom_min: 5
+      zoom_max: 18
+      layout:
+        line-cap: round
+        line-join: round
+      paint:
+        line-color: '#2f80ed'
+        line-width: 3
+  created_by:
+    id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+  created_at: '2026-05-12T09:14:00Z'
+  updated_at: '2026-06-28T16:02:00Z'
+  etag: '"d12"'
+  count:
+    itineraries: 6
+    zones: 2
+  role: owner

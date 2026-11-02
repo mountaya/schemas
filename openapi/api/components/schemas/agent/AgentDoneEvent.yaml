@@ -1,0 +1,30 @@
+description: |-
+  Stream event terminating a run that has finished, carrying how it ended. It is
+  the last frame on the stream and the signal to close the connection.
+
+  A run that fails publishes an `error` event first, naming what went wrong,
+  and then this one with the reason `failed`.
+type: object
+required:
+- type
+- reason
+properties:
+  type:
+    description: |-
+      Always `done` on this event, and the value of the record's `event:` field.
+      Branch on it to route the event; the enum carries every type an agent
+      run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  reason:
+    description: |-
+      How the run ended. Every run that ends on its own emits this event, so
+      this field is what tells a run that finished its work from one that was
+      cut short. A run stopped from outside, which is what becomes of one still
+      going after 24 hours, emits none: its stream, reopened, closes once it
+      has replayed what it holds.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunReason.yaml
+example:
+  type: done
+  reason: completed

@@ -1,0 +1,180 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+get:
+  operationId: getOrganizationMembers
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.members
+  summary: List an organization's members.
+  description: |-
+    Returns everybody who has joined the organization, with the role each
+    holds and when they joined. An invitation still waiting for an answer is
+    not a member and is never listed here: `getOrganizationInvitations` lists
+    those, and an invited person appears here once they accept. A member whose
+    account cannot be resolved at that moment is listed without `name` and
+    `email`.
+    - A session token minted for `api` without a user is asked for no member
+      role on this read; one minted for `studio-embedded` without a user is the
+      `401` a key alone gets. One that names a user is answered only while that
+      user is a member of the organization, in any role, and is a 403 otherwise.
+    - The writes beside it act as the user the session token names:
+      `patchOrganizationMember` changes a member's role, and
+      `deleteOrganizationMember` removes a member or lets one leave. The
+      owner's own acts, granting, taking away or removing `admin`, an admin
+      leaving and handing the organization to another member, are made only
+      by the owner, signed in to Mountaya's web application.
+    - The listing pages by cursor. `role` narrows it to the members holding
+      one role, and `sort` orders it by `joined_at`, oldest first unless asked
+      otherwise. Follow `extensions.metadata.pagination.next_cursor` until it
+      reads `null`, which is the end of the listing.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: List the admins
+    source: |
+      curl -s "https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/members?role=admin" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Read every member, newest first
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const members = [];
+      let cursor = null;
+
+      do {
+        const url = new URL(`https://api.mountaya.com/v1/organizations/${orgId}/members`);
+        url.searchParams.set("sort", "-joined_at");
+        // A cursor is bound to the filters and sort it was issued under: send the
+        // same ones with it.
+        if (cursor !== null) url.searchParams.set("cursor", cursor);
+
+        const response = await fetch(url, {
+          headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." },
+        });
+        const { data, extensions } = await response.json();
+
+        members.push(...data);
+        cursor = extensions.metadata.pagination.next_cursor;
+      } while (cursor !== null);
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Organization Members
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/PaginationCursor
+  - $ref: ../../../index.yaml#/components/parameters/PaginationLimit
+  - name: role
+    in: query
+    required: false
+    description: |-
+      List only the members holding this role. Omitted, every member is
+      listed. `owner` names the one owner.
+    example: admin
+    schema:
+      type: string
+      allOf:
+      - $ref: ../../../components/enums/organization/OrganizationRole.yaml
+  - name: sort
+    in: query
+    required: false
+    description: |-
+      The order of the listing: `joined_at`, the earliest to join first, which
+      is the default, or `-joined_at`, the latest first. Members who joined at
+      the same instant are ordered by `user_id`, so the order is total and a
+      page never repeats or skips one of them.
+    example: -joined_at
+    schema:
+      type: string
+      enum:
+      - joined_at
+      - -joined_at
+      default: joined_at
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        One page of the members who have joined, in the order `sort` asks for.
+        `extensions.metadata.pagination.next_cursor` asks for the next page,
+        and is `next_cursor: null` on the last one.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/organization/OrganizationMember.yaml
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata.pagination` alone: the
+                    `limit` this page was served at and the cursor of the next page,
+                    `null` on the last.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ListMetadata.yaml
+                  required:
+                  - metadata
+              required:
+              - data
+              - extensions
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without a role in the organization, as a user who has left
+        it, or whose invitation is still pending, is. Any role passes. A session
+        token minted for `api` without a user is asked for no role: it IS the
+        organization's own backend's credential, minted server-side from its
+        secret key, so it authorizes the read without a member behind it. One
+        minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

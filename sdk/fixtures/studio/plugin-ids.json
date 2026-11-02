@@ -1,0 +1,202 @@
+{
+  "capability": "studio.plugins.ids",
+  "description": "Three rules instead of a list of reserved names, because a list is right the day it is written and wrong the day the next studio verb ships. A plugin id is vendor-namespaced, its first segment may not be one of ours, and a plugin's tools carry its own id as a prefix. `tool` is the name of a tool the plugin registers and `contribution` the id of something it contributes, each left out where a case is about the plugin id alone. `toolCarriesPluginId` is whether the tool's name begins with the plugin's id and a dot, so a plugin whose id begins another's does not own that plugin's tools, and `contributionMatchesPattern` is whether the contribution's id fits its own grammar, which a single segment satisfies. That rule reads the prefix and nothing after it, so a name that ends at the dot carries the id. A case that asks `tool-name` expects `toolHasOwnName` beside that answer, whether anything follows the prefix: a name that ends at the dot carries the id and names no tool, and a plugin that declares it is refused whole.",
+  "constants": {
+    "contributionIdPattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)*$",
+    "pluginIdPattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+$",
+    "reservedNamespaces": [
+      "mountaya",
+      "studio"
+    ]
+  },
+  "cases": [
+    {
+      "name": "acme.review",
+      "input": {
+        "id": "acme.review"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false
+      }
+    },
+    {
+      "name": "acme.review.v2",
+      "input": {
+        "id": "acme.review.v2"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false
+      }
+    },
+    {
+      "name": "studio.review",
+      "input": {
+        "id": "studio.review"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": true
+      }
+    },
+    {
+      "name": "mountaya.review",
+      "input": {
+        "id": "mountaya.review"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": true
+      }
+    },
+    {
+      "name": "review",
+      "input": {
+        "id": "review"
+      },
+      "expect": {
+        "matchesPattern": false,
+        "reservedNamespace": false
+      }
+    },
+    {
+      "name": "Acme.Review",
+      "input": {
+        "id": "Acme.Review"
+      },
+      "expect": {
+        "matchesPattern": false,
+        "reservedNamespace": false
+      }
+    },
+    {
+      "name": "acme..review",
+      "input": {
+        "id": "acme..review"
+      },
+      "expect": {
+        "matchesPattern": false,
+        "reservedNamespace": false
+      }
+    },
+    {
+      "name": "acme.",
+      "input": {
+        "id": "acme."
+      },
+      "expect": {
+        "matchesPattern": false,
+        "reservedNamespace": false
+      }
+    },
+    {
+      "name": "tool-carries-its-plugins-id",
+      "input": {
+        "id": "acme.avalanche",
+        "tool": "acme.avalanche.refresh"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "toolCarriesPluginId": true
+      }
+    },
+    {
+      "name": "tool-of-a-plugin-whose-id-begins-the-same",
+      "input": {
+        "id": "acme.avalanche",
+        "tool": "acme.avalanche-pro.refresh"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "toolCarriesPluginId": false
+      }
+    },
+    {
+      "name": "tool-named-as-the-bare-id",
+      "input": {
+        "id": "acme.avalanche",
+        "tool": "acme.avalanche"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "toolCarriesPluginId": false
+      }
+    },
+    {
+      "name": "tool-named-as-the-id-and-a-dot",
+      "input": {
+        "id": "acme.avalanche",
+        "tool": "acme.avalanche."
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "toolCarriesPluginId": true
+      }
+    },
+    {
+      "name": "tool-under-a-studio-verb",
+      "input": {
+        "id": "acme.avalanche",
+        "tool": "studio.itinerary.export"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "toolCarriesPluginId": false
+      }
+    },
+    {
+      "name": "contribution-of-one-segment",
+      "input": {
+        "id": "acme.avalanche",
+        "contribution": "risk"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "contributionMatchesPattern": true
+      }
+    },
+    {
+      "name": "contribution-with-a-capital",
+      "input": {
+        "id": "acme.avalanche",
+        "contribution": "Risk"
+      },
+      "expect": {
+        "matchesPattern": true,
+        "reservedNamespace": false,
+        "contributionMatchesPattern": false
+      }
+    },
+    {
+      "name": "tool-name-that-ends-at-the-dot-names-no-tool",
+      "input": {
+        "ask": "tool-name",
+        "id": "acme.avalanche",
+        "tool": "acme.avalanche."
+      },
+      "expect": {
+        "toolCarriesPluginId": true,
+        "toolHasOwnName": false
+      }
+    },
+    {
+      "name": "tool-name-past-the-dot-names-a-tool",
+      "input": {
+        "ask": "tool-name",
+        "id": "acme.avalanche",
+        "tool": "acme.avalanche.refresh"
+      },
+      "expect": {
+        "toolCarriesPluginId": true,
+        "toolHasOwnName": true
+      }
+    }
+  ]
+}

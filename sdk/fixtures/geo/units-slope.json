@@ -1,0 +1,77 @@
+{
+  "capability": "geo.units.slope",
+  "description": "A slope converts between degrees, a percentage grade and a rise-over-run ratio through the tangent: a grade is the ratio in hundredths and an angle its arctangent, so forty-five degrees is a hundred percent, not forty-five. A descent keeps its sign. A run of zero is for the caller to decide before the ratio exists.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-12
+  },
+  "constants": {
+    "degreesPerRadian": 57.29577951308232,
+    "percentPerRatio": 100
+  },
+  "cases": [
+    {
+      "name": "ratio-to-degrees",
+      "input": {
+        "from": "ratio",
+        "to": "degrees",
+        "value": 0.1
+      },
+      "expect": 5.710593137499643
+    },
+    {
+      "name": "descent-to-degrees",
+      "input": {
+        "from": "ratio",
+        "to": "degrees",
+        "value": -0.1
+      },
+      "expect": -5.710593137499643
+    },
+    {
+      "name": "degrees-to-percentage",
+      "input": {
+        "from": "degrees",
+        "to": "percentage",
+        "value": 45
+      },
+      "expect": 100
+    },
+    {
+      "name": "percentage-to-degrees",
+      "input": {
+        "from": "percentage",
+        "to": "degrees",
+        "value": 100
+      },
+      "expect": 45
+    },
+    {
+      "name": "ratio-to-percentage",
+      "input": {
+        "from": "ratio",
+        "to": "percentage",
+        "value": 0.08
+      },
+      "expect": 8
+    },
+    {
+      "name": "degrees-to-ratio",
+      "input": {
+        "from": "degrees",
+        "to": "ratio",
+        "value": 5.710593137499643
+      },
+      "expect": 0.1
+    },
+    {
+      "name": "flat",
+      "input": {
+        "from": "ratio",
+        "to": "degrees",
+        "value": 0
+      },
+      "expect": 0
+    }
+  ]
+}

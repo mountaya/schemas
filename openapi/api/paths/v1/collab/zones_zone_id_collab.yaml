@@ -1,0 +1,257 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ZoneIdPath
+post:
+  operationId: postZoneCollab
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.collab
+  summary: Send a collaboration signal into a zone's session.
+  description: |-
+    Sends a live collaboration signal into a zone's real-time session, fanned
+    out over the editor stream, `getZoneEvents`, to every connection on it. The
+    sender's own connections receive it too, recognizable by their `user_id`,
+    which is the sender's. It is the zone twin of `postItineraryCollab` and
+    reuses the same signal shapes. The request body shape is selected by its `type`
+    discriminator:
+
+    - `selection`: the current selection, or null to clear it.
+    - `cursor`: the cursor position, or null to clear it.
+    - `lock.acquire`: take the soft edit lock on an entity; refused with 409
+      when another member holds it. The lock lapses after 60 seconds unless
+      the member keeps the editor stream open.
+    - `lock.release`: release the soft edit lock the member holds on an entity.
+    - `draft.update`: an uncommitted draft of an entity being edited; requires
+      the member to already hold the entity's lock (409 otherwise).
+    - `draft.clear`: clear the member's uncommitted draft; requires the lock
+      too.
+
+    The lock and draft signals name the one entity this session guards, the
+    zone itself, of kind `zone`. A segment, a segment group or a waypoint is
+    locked in its itinerary's session, `postItineraryCollab`; named here, it
+    is the `400` below and takes no lock.
+
+    The server always stamps the user the session token names onto the
+    broadcast; a user id inside the body is never trusted. Every signal needs a
+    member with a write role, a `selection` or a `cursor` as much as a lock: a
+    viewer may watch the stream but not send into it. Beyond that, `selection`
+    and `cursor` need the zone to be one this credential can view, and the lock
+    and draft signals need it to be one the member can edit. The response is 200
+    with no data once the signal is accepted.
+
+    A signal sets live state rather than adding to it: sending the same one
+    again leaves the session as the first one left it, and taking a lock the
+    member already holds renews it. A lock on the zone itself also refuses `patchZone` from every
+    other member while it is held. That is why it takes no `Idempotency-Key`:
+    a signal sent twice has no second effect, so a retry needs no stored
+    answer to be safe.
+
+    Signals are limited to 1200 per user per minute; over it, the signal is a
+    `429` carrying `Retry-After`, and it is not sent.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, a member with a write
+    role, whom the request acts as. A publishable key without a session token
+    minted for `studio-embedded` naming a user, a token minted for another
+    surface included, is refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Send a collaboration signal
+    source: |
+      # Signals are ephemeral: they go out on the editor stream and are never stored.
+      # Send the durable change through the ordinary write instead.
+      curl -s -X POST https://api.mountaya.com/v1/zones/c40f8a25-7e63-4d19-b8a0-9f2e5c31d764/collab \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{"type": "cursor", "position": {"lng": 6.8712, "lat": 45.9231}}'
+  - lang: js
+    label: Send a collaboration signal
+    source: |
+      const zoneId = "c40f8a25-7e63-4d19-b8a0-9f2e5c31d764";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/zones/${zoneId}/collab`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            type: "cursor",
+            position: { lng: 6.8712, lat: 45.9231 },
+          }),
+        },
+      );
+
+      const { data } = await response.json();
+      // `data` is null. The signal is on the stream; `getZoneEvents` is where it
+      // arrives.
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  # Narrowed, not widened: the key-plus-session pair alone, so a bare publishable
+  # key is not accepted. The operation acts as the user the session token names,
+  # the one `postSession` minted it for.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Collaboration
+  requestBody:
+    description: |-
+      The collaboration signal to broadcast to everyone editing this zone: a
+      selection, a cursor move, a lock, or a draft update.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/collab/CollabSignalParams.yaml
+        # Named examples rather than one: the schema is a discriminated union, so
+        # a single example can only ever show one of the six signals a caller can
+        # send.
+        examples:
+          cursor:
+            summary: Moving the caller's cursor
+            value:
+              type: cursor
+              position:
+                lng: 6.8712
+                lat: 45.9231
+          cursorCleared:
+            summary: Clearing it, the cursor has left the canvas
+            value:
+              type: cursor
+              position: null
+          lockAcquire:
+            summary: Taking a soft lock on one zone
+            value:
+              type: lock.acquire
+              entity:
+                kind: zone
+                id: c40f8a25-7e63-4d19-b8a0-9f2e5c31d764
+  responses:
+    '200':
+      description: |-
+        The collaboration signal is accepted and fanned out to the editor
+        stream. `data` is null.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  description: |-
+                    Always null: this operation answers with no payload.
+                  type: 'null'
+              required:
+              - data
+    '400':
+      description: |-
+        The request was malformed, or a field failed validation: each entry
+        names what, a field-level one at its `path`. A lock or draft signal
+        naming any kind but `zone` is refused here, at `["entity", "kind"]`,
+        and takes no lock: this session guards the zone itself, and a lock on
+        anything else would refuse no write while refusing the zone's
+        publication until it lapsed.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    # Live collaboration is part of Map Studio, which the organization's
+    # agreement grants, so joining this zone's collaboration session is
+    # refused when the organization does not hold it.
+    #
+    # A plain PAYMENT_REQUIRED with no per-entry refinement: it clears when
+    # the agreement changes rather than when the request does, so retrying the
+    # same call is pointless. Reading the zone itself is unaffected.
+    #
+    # The product behind the scope is the other cause, and it answers the same
+    # way: the organization does not hold Embedded Studio, which is what a
+    # publishable key needs to act as a member on any `studio-embedded`
+    # operation.
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement, for either of
+        two products the organization does not hold. Embedded Studio is the
+        product the `studio-embedded` scope belongs to and the one a publishable
+        key needs to act as a member; it is checked before the key's scopes, so
+        a key that lacks the scope as well is answered this rather than a `403`.
+        Map Studio is the product every change to an organization's
+        itineraries, collections and zones needs, editing together included,
+        and an organization that does not hold it is refused here as well. Both
+        are granted by the organization's agreement with Mountaya, so the
+        answer is the same for both and clears when the agreement changes rather
+        than when the request does. The reads that take `publishing` are
+        unaffected either way.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope, or the user the session
+        token names is not a member of the key's organization, or holds a role
+        there that reads only. A user outside the organization and a member
+        without the role answer alike. The blanket refusal in this document's
+        introduction, an `Origin` or `Referer` the organization does not allow,
+        answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No zone with that identifier is reachable: either none exists, or
+        this credential cannot view it. The two answer alike, so this status
+        cannot be used to learn which zone ids exist. So does another
+        organization's zone, since a collaboration
+        session is reached only through the organization that owns it, and a
+        personal zone, owned by no organization, which has no session.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        Conflict. The entity is soft-locked by another member (`lock.acquire`),
+        or the user the session token names does not hold the lock a draft
+        signal requires. The holder is carried at
+        `extensions.metadata.holder.id`, the all-zero UUID when the entity is
+        simply unlocked.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries
+                    that is not the answer itself. Here that is
+                    `metadata.holder`, the member holding the soft lock that
+                    refused this signal, or the all-zero UUID when the entity is
+                    unlocked and the user the session token names holds no lock
+                    a draft signal requires.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/collab/ResponseMetadataLockConflict.yaml
+                  required:
+                  - metadata
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

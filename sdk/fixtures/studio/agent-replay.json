@@ -1,0 +1,233 @@
+{
+  "capability": "studio.agent.replay",
+  "description": "Each case is one agent run's stream, read from its first frame by a reader that holds no memory of the run, which is what a reload leaves. `frames` are the stream's events in order, spelled as the wire spells them and reduced to the members this rule reads. A `tool-call` is a call of a tool the reader runs itself and a `confirm-required` asks a person about a tool the server runs, each completed with whatever further members its event requires. `settled` is present and true on a replayed frame whose outcome the stream already holds, and absent otherwise. A `tool-result` carries `ok`, and a `tool-abandoned` its `reason`. The run ends after the last frame. The answer is `dispatched`, the tool call id of each call the reader ran, and `prompted`, the tool call id of each confirmation it put to a person, both in the order it did. A settled frame is dropped whole and its id is remembered like any other, so the same id sent again without the marker is dropped too.",
+  "cases": [
+    {
+      "name": "a-settled-call-followed-by-its-result-dispatches-nothing",
+      "input": {
+        "frames": [
+          {
+            "type": "tool-call",
+            "tool_call_id": "c1",
+            "settled": true
+          },
+          {
+            "type": "tool-result",
+            "tool_call_id": "c1",
+            "ok": true
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-settled-call-nobody-answered-in-time-dispatches-nothing",
+      "input": {
+        "frames": [
+          {
+            "type": "tool-call",
+            "tool_call_id": "c1",
+            "settled": true
+          },
+          {
+            "type": "tool-abandoned",
+            "tool_call_id": "c1",
+            "reason": "timeout"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-call-the-stream-does-not-mark-is-dispatched",
+      "input": {
+        "frames": [
+          {
+            "type": "tool-call",
+            "tool_call_id": "c2"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [
+          "c2"
+        ],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-call-sent-twice-is-dispatched-once",
+      "input": {
+        "frames": [
+          {
+            "type": "tool-call",
+            "tool_call_id": "c3"
+          },
+          {
+            "type": "tool-call",
+            "tool_call_id": "c3"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [
+          "c3"
+        ],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-settled-call-sent-again-without-the-marker-dispatches-nothing",
+      "input": {
+        "frames": [
+          {
+            "type": "tool-call",
+            "tool_call_id": "c4",
+            "settled": true
+          },
+          {
+            "type": "tool-call",
+            "tool_call_id": "c4"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-settled-confirmation-prompts-nothing",
+      "input": {
+        "frames": [
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k1",
+            "settled": true
+          },
+          {
+            "type": "tool-abandoned",
+            "tool_call_id": "k1",
+            "reason": "timeout"
+          },
+          {
+            "type": "tool-result",
+            "tool_call_id": "k1",
+            "ok": false
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-confirmation-the-stream-does-not-mark-is-prompted",
+      "input": {
+        "frames": [
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k2"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": [
+          "k2"
+        ]
+      }
+    },
+    {
+      "name": "a-settled-confirmation-sent-again-without-the-marker-prompts-nothing",
+      "input": {
+        "frames": [
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k3",
+            "settled": true
+          },
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k3"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": []
+      }
+    },
+    {
+      "name": "a-confirmation-sent-twice-is-prompted-once",
+      "input": {
+        "frames": [
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k4"
+          },
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k4"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [],
+        "prompted": [
+          "k4"
+        ]
+      }
+    },
+    {
+      "name": "a-whole-replay-runs-and-asks-only-what-is-still-waiting",
+      "input": {
+        "frames": [
+          {
+            "type": "tool-call",
+            "tool_call_id": "c1",
+            "settled": true
+          },
+          {
+            "type": "tool-result",
+            "tool_call_id": "c1",
+            "ok": true
+          },
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k1",
+            "settled": true
+          },
+          {
+            "type": "tool-result",
+            "tool_call_id": "k1",
+            "ok": true
+          },
+          {
+            "type": "tool-call",
+            "tool_call_id": "c2"
+          },
+          {
+            "type": "confirm-required",
+            "tool_call_id": "k2"
+          }
+        ]
+      },
+      "expect": {
+        "dispatched": [
+          "c2"
+        ],
+        "prompted": [
+          "k2"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+description: |-
+  Stream event asking the browser to execute one client tool. The caller runs it
+  and returns the outcome through the run's input endpoint as a `tool-result`
+  signal correlated by the same tool call id, within two minutes. With no
+  result by then the run gives the call up (`tool-abandoned`, reason
+  `timeout`) and carries on, and a later `tool-result` is accepted and
+  ignored.
+type: object
+required:
+- type
+- tool_call_id
+- name
+- target
+properties:
+  type:
+    description: |-
+      Always `tool-call` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type an
+      agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  tool_call_id:
+    description: |-
+      The provider's tool-call id the result must quote back.
+    type: string
+  name:
+    description: |-
+      Name of the client tool to execute.
+    type: string
+  target:
+    description: |-
+      Where this call runs, stated on the wire so a client branches on the field
+      rather than inferring it from the event type. A client-side target is one
+      the caller executes and answers with `postAgentRunInput`.
+    allOf:
+    - $ref: ../../enums/agent/AgentToolCallTarget.yaml
+  input:
+    description: |-
+      The model's raw arguments for the call, forwarded verbatim. The caller
+      re-validates them against the tool's own schema before acting.
+    type: object
+    additionalProperties: true
+  settled:
+    description: |-
+      Whether the stream already holds this call's outcome. The server sets it
+      on a replayed event only, one written from what the stream still holds
+      before the live feed, when that replay also holds a `tool-result` or a
+      `tool-abandoned` for the same tool call id. The caller neither runs a
+      settled call nor answers it. A call replayed without the marker is still
+      waiting: the caller runs it and answers it as it would a live one.
+      Omitted when false.
+    type: boolean
+example:
+  type: tool-call
+  tool_call_id: 6f0b8e91-d245-4a71-9c2e-1f0a5b8c3d21
+  name: searchPois
+  target: client
+  input:
+    category: shelter

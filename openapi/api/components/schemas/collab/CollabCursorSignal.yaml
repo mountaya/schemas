@@ -1,0 +1,28 @@
+description: |-
+  Collaboration signal broadcasting the caller's cursor position to the other
+  members viewing the itinerary, and back to the caller's own connections. A
+  null position clears it. The server stamps the caller's user id onto the
+  broadcast; a client-supplied user id is never trusted.
+type: object
+additionalProperties: false
+required:
+- type
+- position
+properties:
+  type:
+    description: |-
+      Always `cursor` on this signal, and what the server routes it on. The enum
+      carries every signal a client may send on a collaboration session.
+    allOf:
+    - $ref: ../../enums/collab/CollabSignalType.yaml
+  position:
+    description: |-
+      The cursor position, or null to clear the caller's cursor.
+    oneOf:
+    - $ref: ./CollabPosition.yaml
+    - type: "null"
+example:
+  type: cursor
+  position:
+    lng: 6.8712
+    lat: 45.9231

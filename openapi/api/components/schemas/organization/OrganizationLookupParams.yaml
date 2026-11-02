@@ -1,0 +1,26 @@
+description: |-
+  The publishable key to resolve an organization from. It is the key itself
+  rather than an identifier, because the caller is an embed host that has been
+  handed a key and nothing else: if it knew the organization id it would read
+  `getOrganization` instead.
+type: object
+additionalProperties: false
+required:
+- publishable_key
+properties:
+  publishable_key:
+    description: |-
+      The publishable key to resolve. It is sent in the BODY rather than in the
+      `X-API-Key` header, and that is the whole shape of this operation: the key
+      is the subject of the question, not the credential answering it.
+
+      A key that does not exist, one that has been revoked, one that carries
+      neither the `publishing` scope nor the `studio-embedded` scope that
+      includes it, and one whose organization has been canceled all answer
+      404 alike, so this cannot be used to sort real keys from invented ones.
+    type: string
+    minLength: 35
+    maxLength: 35
+    pattern: '^pk_[0-9a-f]{32}$'
+example:
+  publishable_key: pk_9f3c2a71b845d0e4c7a6b3f180d92e5a

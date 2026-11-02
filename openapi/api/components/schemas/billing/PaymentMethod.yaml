@@ -1,0 +1,53 @@
+description: |-
+  A payment method saved against the organization's billing account. `type`
+  says which instrument it is and which sub-object is present: `card` carries
+  `card`, and `sepa_debit` carries `sepa_debit`. `is_default` marks the one
+  invoices and subscriptions charge; at most one saved method carries it, and
+  none does until a default has been chosen.
+type: object
+required:
+- id
+- type
+- is_default
+properties:
+  id:
+    description: |-
+      Identifier of the payment method. It is what names the method when
+      making it the default or detaching it. Opaque, and issued by the payment
+      provider rather than by Mountaya, so do not parse it as a UUID the way
+      every `id` Mountaya issues can be. It is the same `pm_` identifier the
+      `payment_method_id` path parameter takes.
+    type: string
+    pattern: ^pm_[A-Za-z0-9]+$
+  type:
+    description: |-
+      Which instrument the method is, in the payment provider's own words, and
+      so an open set rather than an enum: `card` and `sepa_debit` are the two
+      that carry a sub-object below. A method of any other kind is listed too,
+      with neither sub-object, so a client that can only show those two reads
+      this to skip the rest rather than failing on it.
+    type: string
+  is_default:
+    description: |-
+      Whether this is the method invoices and subscriptions charge.
+    type: boolean
+  card:
+    description: |-
+      The card's display details. Present only when `type` is `card`.
+    allOf:
+    - $ref: ./PaymentMethodCard.yaml
+  sepa_debit:
+    description: |-
+      The mandate's display details. Present only when `type` is
+      `sepa_debit`.
+    allOf:
+    - $ref: ./PaymentMethodSepaDebit.yaml
+example:
+  id: pm_1QeChamonix
+  type: card
+  is_default: true
+  card:
+    brand: visa
+    last4: '4242'
+    exp_month: 11
+    exp_year: 2029

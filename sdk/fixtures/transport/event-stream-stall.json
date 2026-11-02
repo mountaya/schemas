@@ -1,0 +1,171 @@
+{
+  "capability": "transport.events.stall",
+  "description": "How long a reader waits on an event stream before it gives the connection up. Every case is one open on a clock the case controls, and `elapsedMs` is counted from the moment the open is made. `stream` is `agent` for an agent run's event stream and `collaboration` for a collaboration feed. `timeoutMs` is the time budget of one attempt the client is configured with, and a case that leaves it out takes the default. A case with `answersAfterMs` has its open answered that long after it was made, by a stream that then stays open; every other open is never answered. `deliveries` are what the answered stream writes, in order, each at `atMs` from the open: a `comment`, the line the API writes to every open stream each `heartbeatMs`, or an `event`, a record its reader hands on. `observedForMs` is how long a case watches a stream it expects to stay open. `outcome` is the contract's name of the error the reader raised, with `elapsedMs` the moment it raised it, or `open` with a null `elapsedMs` where the reader still holds the stream when the case ends. The wait for an open's answer is one attempt's budget, and an open that exhausts it is a `ConnectionError`. Once the answer has arrived the budget is spent no further: what bounds an open stream is its silence, and a stream that delivers nothing, not an event and not a comment, for `stallWindowMs`, which is three missed heartbeats, is a `ConnectionError` too. Anything the stream delivers restarts that window, so it is counted from the last delivery, and from the answer where the stream has delivered nothing yet.",
+  "constants": {
+    "heartbeatMs": 15000,
+    "stallWindowMs": 45000
+  },
+  "defaults": {
+    "timeoutMs": 30000
+  },
+  "cases": [
+    {
+      "name": "an-open-never-answered-spends-the-default-budget",
+      "input": {
+        "stream": "agent"
+      },
+      "expect": {
+        "elapsedMs": 30000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "an-open-never-answered-spends-the-budget-its-client-states",
+      "input": {
+        "stream": "collaboration",
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "elapsedMs": 1000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "a-budget-longer-than-the-stall-window-is-waited-out-in-full",
+      "input": {
+        "stream": "collaboration",
+        "timeoutMs": 60000
+      },
+      "expect": {
+        "elapsedMs": 60000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "a-stream-that-delivers-nothing-is-given-up-after-three-missed-heartbeats",
+      "input": {
+        "answersAfterMs": 0,
+        "deliveries": [],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "elapsedMs": 45000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "the-stall-window-starts-at-the-answer-and-the-budget-ends-there",
+      "input": {
+        "answersAfterMs": 500,
+        "deliveries": [],
+        "stream": "agent",
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "elapsedMs": 45500,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "heartbeats-keep-a-quiet-stream-open",
+      "input": {
+        "answersAfterMs": 0,
+        "deliveries": [
+          {
+            "atMs": 15000,
+            "what": "comment"
+          },
+          {
+            "atMs": 30000,
+            "what": "comment"
+          },
+          {
+            "atMs": 45000,
+            "what": "comment"
+          },
+          {
+            "atMs": 60000,
+            "what": "comment"
+          },
+          {
+            "atMs": 75000,
+            "what": "comment"
+          },
+          {
+            "atMs": 90000,
+            "what": "comment"
+          },
+          {
+            "atMs": 105000,
+            "what": "comment"
+          },
+          {
+            "atMs": 120000,
+            "what": "comment"
+          }
+        ],
+        "observedForMs": 150000,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "elapsedMs": null,
+        "outcome": "open"
+      }
+    },
+    {
+      "name": "a-heartbeat-that-runs-late-restarts-the-window",
+      "input": {
+        "answersAfterMs": 0,
+        "deliveries": [
+          {
+            "atMs": 44999,
+            "what": "comment"
+          }
+        ],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "elapsedMs": 89999,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "the-window-is-counted-from-the-last-delivery",
+      "input": {
+        "answersAfterMs": 0,
+        "deliveries": [
+          {
+            "atMs": 15000,
+            "what": "comment"
+          },
+          {
+            "atMs": 30000,
+            "what": "comment"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "elapsedMs": 75000,
+        "outcome": "ConnectionError"
+      }
+    },
+    {
+      "name": "an-event-restarts-the-window-as-a-comment-does",
+      "input": {
+        "answersAfterMs": 0,
+        "deliveries": [
+          {
+            "atMs": 20000,
+            "what": "event"
+          }
+        ],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "elapsedMs": 65000,
+        "outcome": "ConnectionError"
+      }
+    }
+  ]
+}

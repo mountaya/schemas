@@ -1,0 +1,29 @@
+description: |-
+  Where a day's data usage was made. Only `api` and `mcp`, the organization's
+  own clients, count toward the Data API's per-minute limit, its monthly
+  allowance and its invoice. `studio-online` and `studio-embedded` are
+  Mountaya's own editors at work for the organization: they are recorded so
+  the organization can see them and are never counted, held instead to the
+  bounds the Data API states for them. A request made with a session token
+  minted for `studio-embedded` is `studio-embedded` only while the
+  organization holds Embedded Studio, and is recorded and counted as `api`
+  while it does not.
+type: string
+enum:
+- api
+- mcp
+- studio-online
+- studio-embedded
+x-enum-varnames:
+- UsageDataSurfaceApi
+- UsageDataSurfaceMcp
+- UsageDataSurfaceStudioOnline
+- UsageDataSurfaceStudioEmbedded
+x-enum-descriptions:
+- A request to the Data API under one of the organization's keys, with a session token minted for the `api` surface. Counted.
+- A request made through Mountaya's MCP server on the organization's behalf. Counted.
+- >-
+  The work Map Studio in Mountaya's web application did for a person signed in to it, recorded under the organization the studio had open when that person is a member of it: the routing a Map Studio write made (a routed segment, an import preview and confirm, or a zone computed from a source) and the studio's own Data API requests. Never counted.
+- >-
+  The work an Embedded Studio did for the organization under one of its keys: the routing a Map Studio write made (a routed segment, an import preview and confirm, or a zone computed from a source), and every Data API request made with a session token minted for the `studio-embedded` surface while the organization holds Embedded Studio. Never counted.
+example: api

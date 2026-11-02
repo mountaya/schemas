@@ -1,0 +1,17 @@
+# On every `401` of both REST surfaces, added at bundle time by
+# scripts/redocly/declare-common-headers.cjs, since the shared `401` is `$ref`d
+# from another document and cannot carry a header written beside it.
+description: |-
+  The challenge HTTP asks a `401` to carry, naming the credential to send:
+  `ApiKey realm="mountaya"` for a request made with a publishable key or with
+  no credential at all, `ShareToken realm="mountaya"` for one made with a
+  share token, and `Bearer realm="mountaya"` for one that carries neither but
+  sends an `Authorization: Bearer` header, which is read as the session of
+  Mountaya's web application whatever token it carries, or is made signed in
+  to that application. It is the same whatever the credential lacked, so it
+  says what to send and never why the one sent was refused. A client need not
+  parse it.
+required: true
+schema:
+  type: string
+example: ApiKey realm="mountaya"

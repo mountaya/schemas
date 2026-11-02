@@ -1,0 +1,190 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+get:
+  operationId: getOrganizationUsageTiles
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.organizations
+  summary: Retrieve an organization's Tile API usage.
+  description: |-
+    Returns Tile API usage a day at a time, one figure per kind of resource per
+    surface per status class. The split is deliberate: a day on which a resource
+    was served from both the embed and the API, or both succeeded and failed,
+    yields one figure per combination rather than one total, so a reader can add
+    them for a headline number, take the `2xx` ones of the `api` and
+    `embedding` surfaces, `terrain` aside, for what the monthly allowance
+    counts, or
+    compare `2xx` against `5xx` for availability. A combination with usage anywhere in the range carries a
+    figure for every day of it, `0` on the days it had none.
+    - A session token minted for `api` without a user is what authorizes this
+      read, and no member role is checked on top of it; one minted for
+      `studio-embedded` without a user is the `401` a key alone gets. One that
+      names a user is answered only while that user holds the owner or admin
+      role in the organization, and is a 403 otherwise. The path names the key's
+      own organization: another is a 403, whether or not it exists.
+    - Omit `start_at` and `end_at` and the range is the current month plus the
+      three complete months before it. A lone `start_at` runs to the end of the
+      current month, or to a year after it when that comes first, and a lone
+      `end_at` starts a year before it.
+    - A `start_at` after `end_at` is a `400`, and so is a window of more than
+      366 calendar days, both ends included, an `end_at` more than 365 days
+      after `start_at`, refused at both parameters: ask for a long history a
+      year at a time.
+    - A `resource_type` outside `UsageTileResourceType` is a `400` naming it.
+    - The `api` surface, the organization's own clients, and the `embedding`
+      surface, a tile drawn inside the Mountaya-hosted embed, count toward
+      the Tile API's per-minute limit and its monthly allowance, and the
+      allowance counts their figures of class `2xx` alone: a tile refused or
+      failed is recorded here and never counted toward it. The other surfaces
+      are recorded so the organization can see them and are never counted: a
+      `studio-embedded` figure is a tile an Embedded Studio drew, a
+      `studio-online` figure one Map Studio in Mountaya's web application drew
+      for a member of the organization, and a `share` figure one drawn through
+      one of the organization's share links. A `terrain` figure, the base map
+      served through the Tile API, is recorded on whichever surface asked for
+      it and never counted, on any surface.
+    - The figures are a series over the window, not a listing of resources, so
+      they are not paged: every figure of the window comes back at once.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read one month of usage
+    source: |
+      curl -s -G https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/usage/tiles \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -d start_at=2026-08-01 \
+        -d end_at=2026-08-31 | jq '.data'
+  - lang: js
+    label: Total the tile requests the monthly allowance counts
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const query = new URLSearchParams({ start_at: "2026-08-01", end_at: "2026-08-31" });
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/usage/tiles?${query}`,
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      // Filter before summing: only a tile served to the organization's own
+      // clients or its hosted embed counts, the api and embedding surfaces; every
+      // other surface is recorded apart.
+      const counted = data
+        .filter((point) => (point.surface === "api" || point.surface === "embedding") && point.status_class === "2xx")
+        .reduce((total, point) => total + point.requests, 0);
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Usage
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/UsageStartAtQuery
+  - $ref: ../../../index.yaml#/components/parameters/UsageEndAtQuery
+  - $ref: ../../../index.yaml#/components/parameters/UsagePublishableKeyQuery
+  - name: resource_type
+    in: query
+    required: false
+    description: |-
+      Report only one kind of resource. The values follow the tile ROUTES
+      rather than the resources themselves, which is why `itinerary` and
+      `itineraries` are both here: the first counts one itinerary's own tiles
+      and the second the aggregate layer covering every itinerary the caller
+      reaches. `unknown` names no resource at all; it groups the requests
+      refused, or failed, before any tile route ran, on the products the
+      organization's agreement grants, the key's scope or the rate limit, so
+      filtering on it reports refusals rather than traffic. A request for the
+      base map is recorded under `terrain` whether it is served or refused, so
+      none of its refusals are in `unknown`. No Tile API request asks for a
+      payment method, so none is refused for one. A request refused for its
+      key, its session token or its calling page is counted nowhere.
+
+      It combines with `resource_id` rather than constraining it. The two are
+      independent filters, so a pair that names a resource of the other kind is
+      not a 400: it is a report with nothing in it.
+    example: itinerary
+    schema:
+      type: string
+      allOf:
+      - $ref: ../../../components/enums/usage/UsageTileResourceType.yaml
+  - name: resource_id
+    in: query
+    required: false
+    description: |-
+      Report only one resource, by its identifier.
+    example: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+    schema:
+      type: string
+      format: uuid
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        Tile API usage a day at a time, one figure per kind of resource per
+        surface per status class.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/usage/UsageTilePoint.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without the owner or admin role in the organization. A
+        session token minted for `api` without a user is asked for no role: it
+        IS the organization's own backend's credential, minted server-side from
+        its secret key, so it authorizes the read without a member behind it.
+        One minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

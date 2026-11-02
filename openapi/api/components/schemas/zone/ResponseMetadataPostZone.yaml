@@ -1,0 +1,17 @@
+description: |-
+  Response metadata returned when creating a zone collides with an existing
+  one, by name or by id. Carries the identifier of the zone it collided with.
+type: object
+required:
+- zone
+properties:
+  zone:
+    description: |-
+      The zone the new one collided with, so a client can read it back and
+      decide what to send instead rather than guess which one it was. Present on
+      a 409 and on nothing else.
+    allOf:
+    - $ref: ../common/ConflictMetadata.yaml
+example:
+  zone:
+    id: 5b2e9c71-3d48-4f06-a9e1-7c3f0d8b6a24

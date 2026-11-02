@@ -1,0 +1,13 @@
+# On every answer that returns one of the resources a write can be made
+# conditional on, and on the `412` that refuses a stale condition.
+description: |-
+  The version of the resource this answer returns, an opaque strong tag in
+  double quotes, equal to that resource's `etag` field. Send it back as
+  `If-Match` to make a write conditional on nobody having changed the
+  resource since. It changes whenever what this read returns changes; compare
+  it whole and never parse it. Present on every answer that returns the
+  resource, and on the `412` that refuses a stale `If-Match`.
+required: false
+schema:
+  type: string
+example: '"d42"'

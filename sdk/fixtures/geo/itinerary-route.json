@@ -1,0 +1,558 @@
+{
+  "capability": "geo.camera.itinerary-route",
+  "description": "The one route a fly-through follows over an itinerary, or over one of its segments. `segments` are the itinerary's segments, each an `id`, a `position` in the chain and the `geometries` its GeometryCollection holds; `segmentId` names the one segment to fly, or is null for the whole itinerary. Every line a segment holds is laid end to end, the segments in chain order and their lines in the order they are written: a LineString is one line and each line of a MultiLineString is one, while a MultiPoint (a directions segment's vias) is no line and is left out. The expectation is the route: `line`, its vertices written [longitude, latitude]; `jumps`, the index of the vertex each line after the first starts on, stated only where there is one, since the camera flies the leg that reaches it while the itinerary's distance charges nothing for it; and `elevations`, one per vertex, stated only where every vertex kept carries a finite one. A vertex that names no place is left out with its elevation. The expectation is null where fewer than two vertices name a place: an unknown segment, segments holding no line, or a single vertex, since a flight needs a direction.",
+  "cases": [
+    {
+      "name": "a-2d-line",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45
+                  ],
+                  [
+                    6.5,
+                    45.5
+                  ],
+                  [
+                    7,
+                    46
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            6.5,
+            45.5
+          ],
+          [
+            7,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-3d-line-carries-its-elevations",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45,
+                    1200
+                  ],
+                  [
+                    6.5,
+                    45.5,
+                    1350
+                  ],
+                  [
+                    7,
+                    46,
+                    1500
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "elevations": [
+          1200,
+          1350,
+          1500
+        ],
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            6.5,
+            45.5
+          ],
+          [
+            7,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-line-with-some-elevations-carries-none",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45,
+                    1200
+                  ],
+                  [
+                    6.5,
+                    45.5
+                  ],
+                  [
+                    7,
+                    46,
+                    1500
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            6.5,
+            45.5
+          ],
+          [
+            7,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "name": "two-segments-name-the-jump-between-them",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45
+                  ],
+                  [
+                    6.5,
+                    45.5
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          },
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6.5,
+                    45.5
+                  ],
+                  [
+                    7,
+                    46
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "b",
+            "position": 1
+          }
+        ]
+      },
+      "expect": {
+        "jumps": [
+          2
+        ],
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            6.5,
+            45.5
+          ],
+          [
+            6.5,
+            45.5
+          ],
+          [
+            7,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "name": "segments-are-walked-in-chain-order",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    7,
+                    46
+                  ],
+                  [
+                    7.5,
+                    46.5
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "b",
+            "position": 1
+          },
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45
+                  ],
+                  [
+                    6.5,
+                    45.5
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "jumps": [
+          2
+        ],
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            6.5,
+            45.5
+          ],
+          [
+            7,
+            46
+          ],
+          [
+            7.5,
+            46.5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "every-line-a-segment-holds-in-document-order",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    [
+                      6,
+                      45
+                    ],
+                    [
+                      6.01,
+                      45
+                    ]
+                  ],
+                  [
+                    [
+                      6.02,
+                      45
+                    ],
+                    [
+                      6.03,
+                      45
+                    ]
+                  ]
+                ],
+                "type": "MultiLineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    6.04,
+                    45
+                  ],
+                  [
+                    6.05,
+                    45
+                  ]
+                ],
+                "type": "LineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    7,
+                    46
+                  ]
+                ],
+                "type": "MultiPoint"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "jumps": [
+          2,
+          4
+        ],
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            6.01,
+            45
+          ],
+          [
+            6.02,
+            45
+          ],
+          [
+            6.03,
+            45
+          ],
+          [
+            6.04,
+            45
+          ],
+          [
+            6.05,
+            45
+          ]
+        ]
+      }
+    },
+    {
+      "name": "one-segment-by-its-id",
+      "input": {
+        "segmentId": "b",
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45
+                  ],
+                  [
+                    6.5,
+                    45.5
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          },
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    7,
+                    46
+                  ],
+                  [
+                    7.5,
+                    46.5
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "b",
+            "position": 1
+          }
+        ]
+      },
+      "expect": {
+        "line": [
+          [
+            7,
+            46
+          ],
+          [
+            7.5,
+            46.5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-vertex-that-names-no-place-is-left-out",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45,
+                    1000
+                  ],
+                  [
+                    {
+                      "$number": "NaN"
+                    },
+                    45,
+                    1100
+                  ],
+                  [
+                    7,
+                    46,
+                    1200
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "elevations": [
+          1000,
+          1200
+        ],
+        "line": [
+          [
+            6,
+            45
+          ],
+          [
+            7,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an-unknown-segment-is-no-route",
+      "input": {
+        "segmentId": "missing",
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45
+                  ],
+                  [
+                    7,
+                    46
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-single-vertex-is-no-route",
+      "input": {
+        "segmentId": null,
+        "segments": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "id": "a",
+            "position": 0
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-segment-is-no-route",
+      "input": {
+        "segmentId": null,
+        "segments": []
+      },
+      "expect": null
+    }
+  ]
+}

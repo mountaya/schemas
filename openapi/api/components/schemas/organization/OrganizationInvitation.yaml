@@ -1,0 +1,62 @@
+description: |-
+  An invitation to join an organization, held by an email address until the
+  person it names accepts or declines it, somebody withdraws it, or it
+  expires. It holds a seat from the moment it is made until then.
+
+  It names the address and never an account: whether an account carries the
+  address is not part of any answer, so an invitation reads the same whether
+  or not the person has signed up. The person finds it, once their account
+  has verified the address, through `getMyInvitations`.
+type: object
+required:
+- created_at
+- email
+- expires_at
+- id
+- invited_by
+- role
+properties:
+  id:
+    description: |-
+      Identifier of the invitation. It is what `getOrganizationInvitation` and
+      `deleteOrganizationInvitation` take, and what the invited person accepts
+      or declines under `/v1/me/invitations`.
+    type: string
+    format: uuid
+  email:
+    description: |-
+      The address invited, as stored: trimmed and lowercased.
+    type: string
+    format: email
+    maxLength: 254
+  role:
+    description: |-
+      The role the person holds once they accept. `owner` is not among the
+      values: it is never granted by invitation.
+    allOf:
+    - $ref: ../../enums/organization/AssignableOrganizationRole.yaml
+  invited_by:
+    description: |-
+      The member who made the invitation.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  created_at:
+    description: |-
+      When the invitation was made.
+    type: string
+    format: date-time
+  expires_at:
+    description: |-
+      When the invitation lapses unanswered, thirty days after it was made.
+      An expired invitation frees its seat and is listed nowhere, and the
+      address may be invited again.
+    type: string
+    format: date-time
+example:
+  id: 3d6f0a2b-4c1e-4f87-9b25-7e0c1d9a6f43
+  email: camille@example.com
+  role: contributor
+  invited_by:
+    id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+  created_at: '2026-10-20T09:12:44Z'
+  expires_at: '2026-11-19T09:12:44Z'

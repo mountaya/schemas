@@ -1,0 +1,42 @@
+# The Tile API's 429, written once because it carries what the shared envelope
+# cannot: headers. Every operation answers it for the same limits in the same
+# words, so a copy inline in each would be one more chance to drift per operation.
+#
+# The body is the shared envelope, so a client reads it exactly as it reads a
+# 429 of the Map Studio API.
+description: |-
+  A bound the request's surface is held to is spent: for the organization's
+  own clients and its hosted embed, the organization's per-minute limit or its
+  monthly allowance, or, under a key sent without a session token or with one
+  naming nobody, the calling address's own bound, an IPv6 address counted by
+  its `/64` prefix; for an Embedded Studio, the bound of the member its
+  session names, or of its calling address for a session naming nobody, or its
+  organization's; for a share link, the calling address's bound or the bound
+  of the organization that owns the link; for Mountaya's web application, the
+  6,000 a minute of the person signed in to it, which carries no rate-limit
+  fields. Or the calling address has presented too many unknown share tokens,
+  or has had too many unknown publishable keys refused, 60 within the minute,
+  a key refused again within seconds counted once, and the key it sends was
+  not resolved moments earlier. Every one carries `Retry-After`: for a
+  per-minute bound, the seconds left in the minute; for a spent monthly
+  allowance, the whole seconds until the next calendar month begins in UTC,
+  until which every request of the organization's own clients and of its
+  hosted embed, specifications included, is refused; for a share token or a
+  publishable key refused because its address presented too many unknown ones,
+  the seconds left in that minute. A share token or a publishable key resolved
+  moments earlier is never refused that last way. `RateLimit-Policy` and
+  `RateLimit` say which bound was spent, except on the refusal of an unknown
+  share token or of an unknown publishable key, which no bound of the
+  organization's counts: that answer carries no `RateLimit-Policy` or
+  `RateLimit` field.
+headers:
+  Retry-After:
+    $ref: ../../../../shared/headers/RetryAfter.yaml
+  RateLimit-Policy:
+    $ref: ../../../../shared/headers/RateLimitPolicy.yaml
+  RateLimit:
+    $ref: ../../../../shared/headers/RateLimit.yaml
+content:
+  application/json:
+    schema:
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/429.yaml

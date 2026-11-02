@@ -1,0 +1,71 @@
+description: |-
+  Parameters for grouping a contiguous run of an itinerary's segments under one
+  name and color.
+
+  The segments themselves are not modified: grouping only overrides the name,
+  color, and speed shown for that run on the elevation profile and in the
+  segment chooser.
+type: object
+additionalProperties: false
+required:
+- color
+- name
+- segment_ids
+properties:
+  color:
+    description: |-
+      Hex color code used to paint the whole run as one band. Required, because
+      a group with no color is indistinguishable from no group at all. Both the
+      three-digit and the six-digit forms are accepted, in either case, and
+      either is stored as six lowercase digits (`#F60` and `#FF6600` both as
+      `#ff6600`), which is the form every read returns.
+    type: string
+    pattern: '^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$'
+  name:
+    description: |-
+      Display name of the segment group, 2 to 30 characters as sent. Leading and
+      trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters.
+    type: string
+    minLength: 2
+    maxLength: 30
+  segment_ids:
+    description: |-
+      Identifiers of the segments to group. They must form a contiguous run of
+      the itinerary's chain (their positions must be consecutive, in any order
+      within the array) and none may already belong to another group.
+
+      At least two are required: a one-segment group is indistinguishable from
+      setting that segment's own name and color. The upper bound is the one
+      every identifier array on this surface carries.
+
+      A repeated identifier is refused rather than collapsed, because a repeat
+      would make the run read as shorter than it is and let a selection that is
+      not contiguous pass the span check.
+    type: array
+    minItems: 2
+    maxItems: 256
+    uniqueItems: true
+    items:
+      type: string
+      format: uuid
+  speed:
+    description: |-
+      Travel speed in km/h applied to the whole run when computing the displayed
+      duration. At least 0.01 and at most 999.99, and stored rounded to two
+      decimal places.
+
+      Optional and not nullable: omit it for no override, in which case each
+      member segment keeps using its own speed. The update operation types the
+      same field nullable, because there `null` removes an override.
+    type: number
+    format: double
+    minimum: 0.01
+    maximum: 999.99
+example:
+  name: Days 1-2
+  color: "#2f80ed"
+  segment_ids:
+  - 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  - 7e1c5a92-4b60-4d38-a7f2-0c9e6b3d854a
+  speed: 4.5

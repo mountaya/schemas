@@ -1,0 +1,152 @@
+{
+  "capability": "geo.camera.zoom-altitude",
+  "description": "The round trip between a camera altitude in meters and a Web Mercator zoom at a latitude. Ground resolution shrinks with the cosine of the latitude, so the same altitude is a different zoom at the equator and at 60 degrees. At zoom 0 on the equator one pixel spans the projection's circumference, 40,075,016.686 m, over one 512-pixel tile. A zoom that is no finite number answers the safe mid altitude, 1,000 m, over no ground per pixel, 0, and an altitude that is no finite positive number answers the safe mid zoom, 12.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "constants": {
+    "cinematicEyeHeightMeters": 300,
+    "defaultViewportHeightPx": 800
+  },
+  "cases": [
+    {
+      "name": "altitude-1500-at-45.9",
+      "input": {
+        "altitudeMeters": 1500,
+        "latitude": 45.9
+      },
+      "expect": 15.411250131748451
+    },
+    {
+      "name": "altitude-1500-at-0",
+      "input": {
+        "altitudeMeters": 1500,
+        "latitude": 0
+      },
+      "expect": 15.934271690397807
+    },
+    {
+      "name": "altitude-1500-at-60",
+      "input": {
+        "altitudeMeters": 1500,
+        "latitude": 60
+      },
+      "expect": 14.934271690397807
+    },
+    {
+      "name": "altitude-400-at-45.9",
+      "input": {
+        "altitudeMeters": 400,
+        "latitude": 45.9
+      },
+      "expect": 16
+    },
+    {
+      "name": "altitude-12000-at-45.9",
+      "input": {
+        "altitudeMeters": 12000,
+        "latitude": 45.9
+      },
+      "expect": 12.411250131748451
+    },
+    {
+      "name": "zoom-14-at-45.9",
+      "input": {
+        "latitude": 45.9,
+        "zoom": 14
+      },
+      "expect": {
+        "altitudeMeters": 3989.5129588276745,
+        "groundMetersPerPixel": 3.3245941323563954
+      }
+    },
+    {
+      "name": "zoom-14-at-0",
+      "input": {
+        "latitude": 0,
+        "zoom": 14
+      },
+      "expect": {
+        "altitudeMeters": 5732.7771214485165,
+        "groundMetersPerPixel": 4.777314267873764
+      }
+    },
+    {
+      "name": "zoom-8-at-60",
+      "input": {
+        "latitude": 60,
+        "zoom": 8
+      },
+      "expect": {
+        "altitudeMeters": 183448.86788635256,
+        "groundMetersPerPixel": 152.87405657196047
+      }
+    },
+    {
+      "name": "zoom-0-at-0",
+      "input": {
+        "latitude": 0,
+        "zoom": 0
+      },
+      "expect": {
+        "altitudeMeters": 93925820.3578125,
+        "groundMetersPerPixel": 78271.51696484375
+      }
+    },
+    {
+      "name": "non-positive-altitude",
+      "input": {
+        "altitudeMeters": 0,
+        "latitude": 45.9
+      },
+      "expect": 12
+    },
+    {
+      "name": "a-zoom-at-no-number",
+      "input": {
+        "latitude": 45.9,
+        "zoom": {
+          "$number": "NaN"
+        }
+      },
+      "expect": {
+        "altitudeMeters": 1000,
+        "groundMetersPerPixel": 0
+      }
+    },
+    {
+      "name": "an-infinite-zoom",
+      "input": {
+        "latitude": 45.9,
+        "zoom": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": {
+        "altitudeMeters": 1000,
+        "groundMetersPerPixel": 0
+      }
+    },
+    {
+      "name": "an-altitude-at-no-number",
+      "input": {
+        "altitudeMeters": {
+          "$number": "NaN"
+        },
+        "latitude": 45.9
+      },
+      "expect": 12
+    },
+    {
+      "name": "an-infinite-altitude",
+      "input": {
+        "altitudeMeters": {
+          "$number": "Infinity"
+        },
+        "latitude": 45.9
+      },
+      "expect": 12
+    }
+  ]
+}

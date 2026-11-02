@@ -1,0 +1,485 @@
+{
+  "capability": "studio.video.personal",
+  "description": "Whether a verb of the video wizard is refused, before it runs, for the itinerary the wizard is open on or the one an open names. `input.owner` is what the session knows of that itinerary: `personal` for a record that names no organization, `organization` for one an organization owns, and `unknown` for one the session holds no record of. `input.entitlements` are the viewer's, `input.verb` the verb and `input.input` what it is sent with; every verb but the open finds the wizard already open on the itinerary. `expect` is the refusal's code, or null where the verb goes on. A video belongs to an organization, so no video is made of a personal itinerary: every verb that opens the wizard, configures the video, previews it, records it or hands it over is refused with `forbidden`. A withheld entitlement is heard first, since it is the reason that applies to the viewer whatever the itinerary: `video-export` for the export, and `video-organization-modes` for the director mode, the keyframes, the orbit and the encoder output. An owner the session does not know is no refusal. The verbs that leave or steer the wizard without making a video (close, cancel, pause, stop, the step, a read of the plan, and the route the wizard is handed) go on, so a wizard over such an itinerary can always be left. The cases are the whole table of verbs.",
+  "cases": [
+    {
+      "name": "an-open-of-a-personal-itinerary-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "itineraryId": "itin-1"
+        },
+        "owner": "personal",
+        "verb": "studio.video.open"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "an-open-of-an-organizations-itinerary-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "itineraryId": "itin-1"
+        },
+        "owner": "organization",
+        "verb": "studio.video.open"
+      },
+      "expect": null
+    },
+    {
+      "name": "an-open-of-an-itinerary-whose-owner-is-unknown-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "itineraryId": "itin-1"
+        },
+        "owner": "unknown",
+        "verb": "studio.video.open"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-withheld-export-is-heard-before-a-personal-itinerary",
+      "input": {
+        "entitlements": [],
+        "input": {
+          "itineraryId": "itin-1"
+        },
+        "owner": "personal",
+        "verb": "studio.video.open"
+      },
+      "expect": "upgrade-required"
+    },
+    {
+      "name": "a-preset-camera-mode-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "mode": "cinematic"
+        },
+        "owner": "personal",
+        "verb": "studio.video.mode.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "the-director-mode-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "mode": "director"
+        },
+        "owner": "personal",
+        "verb": "studio.video.mode.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-withheld-organization-mode-is-heard-before-a-personal-itinerary",
+      "input": {
+        "entitlements": [
+          "video-export"
+        ],
+        "input": {
+          "mode": "director"
+        },
+        "owner": "personal",
+        "verb": "studio.video.mode.set"
+      },
+      "expect": "upgrade-required"
+    },
+    {
+      "name": "a-length-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "targetDurationMs": 30000
+        },
+        "owner": "personal",
+        "verb": "studio.video.duration.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "an-encoder-output-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "aspect": "9:16"
+        },
+        "owner": "personal",
+        "verb": "studio.video.output.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-format-preset-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "preset": "vertical"
+        },
+        "owner": "personal",
+        "verb": "studio.video.preset.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "the-profile-overlay-toggle-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "enabled": true
+        },
+        "owner": "personal",
+        "verb": "studio.video.profile.toggle"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "the-profile-overlay-design-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "design": "strip"
+        },
+        "owner": "personal",
+        "verb": "studio.video.profile.design.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "the-profile-overlay-units-are-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "percentage"
+        },
+        "owner": "personal",
+        "verb": "studio.video.profile.units.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "the-profile-overlay-language-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "language": "fr"
+        },
+        "owner": "personal",
+        "verb": "studio.video.profile.language.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-keyframe-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "at": 0.5,
+          "pitchDeg": 40,
+          "zoom": 12
+        },
+        "owner": "personal",
+        "verb": "studio.video.shot.add"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-hold-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "at": 0.25,
+          "holdMs": 2000,
+          "pitchDeg": 50,
+          "zoom": 13
+        },
+        "owner": "personal",
+        "verb": "studio.video.shot.addHold"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-keyframe-edit-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "id": "shot-1",
+          "pitchDeg": 30
+        },
+        "owner": "personal",
+        "verb": "studio.video.shot.set"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-keyframe-removal-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "id": "shot-1"
+        },
+        "owner": "personal",
+        "verb": "studio.video.shot.remove"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "an-orbit-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "at": 0.5,
+          "pitchDeg": 60,
+          "zoom": 14
+        },
+        "owner": "personal",
+        "verb": "studio.video.orbit"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-preview-start-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.preview.start"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-preview-play-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.preview.play"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-preview-seek-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "fraction": 0.5
+        },
+        "owner": "personal",
+        "verb": "studio.video.preview.seek"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-recording-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.record"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-download-is-refused",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.download"
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "a-recording-of-an-organizations-itinerary-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "organization",
+        "verb": "studio.video.record"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-recording-whose-owner-is-unknown-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "unknown",
+        "verb": "studio.video.record"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-close-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.close"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-cancel-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.cancel"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-preview-pause-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.preview.pause"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-preview-stop-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.preview.stop"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-step-change-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "step": "review"
+        },
+        "owner": "personal",
+        "verb": "studio.video.step.set"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-read-of-the-plan-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {},
+        "owner": "personal",
+        "verb": "studio.video.plan.get"
+      },
+      "expect": null
+    },
+    {
+      "name": "the-route-the-wizard-is-handed-goes-on",
+      "input": {
+        "entitlements": [
+          "video-export",
+          "video-organization-modes"
+        ],
+        "input": {
+          "route": null
+        },
+        "owner": "personal",
+        "verb": "studio.video.route.set"
+      },
+      "expect": null
+    }
+  ]
+}

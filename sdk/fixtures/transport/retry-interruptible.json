@@ -1,0 +1,54 @@
+{
+  "capability": "transport.retry.interruptible",
+  "description": "A caller's cancellation settles DURING a backoff wait rather than after it, which is the one moment a caller is most likely to be watching. A signal already aborted when the wait begins settles without arming a timer at all, so a cancelled call never pays for a delay it was not going to serve. The rejection carries the signal's own reason rather than a substitute of the SDK's, so a caller that aborted with a value gets that value back.",
+  "cases": [
+    {
+      "name": "aborted-before-the-call",
+      "input": {
+        "delayMs": 10000,
+        "abort": "before"
+      },
+      "expect": {
+        "outcome": "rejected",
+        "reasonIsAbortReason": true,
+        "settledBeforeDelayElapsed": true
+      }
+    },
+    {
+      "name": "aborted-during-the-wait",
+      "input": {
+        "delayMs": 10000,
+        "abort": "during"
+      },
+      "expect": {
+        "outcome": "rejected",
+        "reasonIsAbortReason": true,
+        "settledBeforeDelayElapsed": true
+      }
+    },
+    {
+      "name": "never-aborted",
+      "input": {
+        "delayMs": 5,
+        "abort": "never"
+      },
+      "expect": {
+        "outcome": "resolved",
+        "reasonIsAbortReason": false,
+        "settledBeforeDelayElapsed": false
+      }
+    },
+    {
+      "name": "no-signal-at-all",
+      "input": {
+        "delayMs": 5,
+        "abort": "none"
+      },
+      "expect": {
+        "outcome": "resolved",
+        "reasonIsAbortReason": false,
+        "settledBeforeDelayElapsed": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "capability": "transport.data.apq-refusal",
+  "description": "What a server's answer to a digest-only request means. `register` is the ordinary case, meaning the server does not hold this document yet and is asking for it. It arrives as a 200 carrying errors, so it has to be recognised BEFORE the rule that a 200 with errors is a failure. `unsupported` is the server declining the protocol, which opts that transport out for its LIFETIME rather than for the call. Both spellings of each are accepted so the seam is not pinned to one server implementation: one form carries the refusal in `message` alone, the other also carries it in `extensions.code`, and a client that reads only one of the two misses half the servers it will meet. The Data API's own server, with the extension turned off, finds no operation in a body with no query in it and answers GRAPHQL_VALIDATION_FAILED with the message `no operation provided` (status 422). That entry reads as `unsupported` only when it carries that code and that message together (`unsupportedEntries`), and only because the document is omitted on this attempt and on no other: the same answer to an attempt that carried its document, the same code with any other message, and a parse failure are ordinary failures. Anything else is an ordinary error and reaches the caller untouched. A refusal is read off any entry of the answer, not the first alone, and an answer that carries both reads as the declined protocol: a server that does not support persisted queries refuses a registration too, so the transport sends the document and stops probing. A case with `ask` set to `next-call` asks what the first request of the next operation on the same transport carries after that answer, `sendsDigest` and `sendsDocument`: a declined protocol is not probed again, and a digest the server asked to have registered is. A case with `digest` set to `rejected` is one whose first operation could not compute its digest, which is another thing than a digest the server asks to have registered: that operation goes out with its document and no digest, `errors` is the answer to it, and the next operation sends the same document, so what it carries says whether the failure was kept.",
+  "constants": {
+    "registerMessages": [
+      "PersistedQueryNotFound"
+    ],
+    "registerCodes": [
+      "PERSISTED_QUERY_NOT_FOUND"
+    ],
+    "unsupportedMessages": [
+      "PersistedQueryNotSupported"
+    ],
+    "unsupportedCodes": [
+      "PERSISTED_QUERY_NOT_SUPPORTED"
+    ],
+    "unsupportedEntries": [
+      {
+        "code": "GRAPHQL_VALIDATION_FAILED",
+        "message": "no operation provided"
+      }
+    ],
+    "unsupportedScope": "transport-lifetime",
+    "rejectedDigestScope": "dropped-not-remembered"
+  },
+  "cases": [
+    {
+      "name": "refusal-by-message",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ]
+      },
+      "expect": "register"
+    },
+    {
+      "name": "apollo-asks-for-the-document-by-code",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound",
+            "extensions": {
+              "code": "PERSISTED_QUERY_NOT_FOUND"
+            }
+          }
+        ]
+      },
+      "expect": "register"
+    },
+    {
+      "name": "apollo-declines-the-protocol-by-message",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "apollo-declines-the-protocol-by-code",
+      "input": {
+        "errors": [
+          {
+            "message": "persisted queries are not supported",
+            "extensions": {
+              "code": "PERSISTED_QUERY_NOT_SUPPORTED"
+            }
+          }
+        ]
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "the-data-api-with-the-extension-off",
+      "input": {
+        "errors": [
+          {
+            "message": "no operation provided",
+            "extensions": {
+              "code": "GRAPHQL_VALIDATION_FAILED"
+            }
+          }
+        ]
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "another-validation-failure-is-not-a-refusal",
+      "input": {
+        "errors": [
+          {
+            "message": "Cannot query field \"conformance\" on type \"Query\".",
+            "extensions": {
+              "code": "GRAPHQL_VALIDATION_FAILED"
+            }
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-parse-failure-is-not-a-refusal",
+      "input": {
+        "errors": [
+          {
+            "message": "unexpected token",
+            "extensions": {
+              "code": "GRAPHQL_PARSE_FAILED"
+            }
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-ordinary-error-is-not-a-refusal",
+      "input": {
+        "errors": [
+          {
+            "message": "boom",
+            "extensions": {
+              "code": "INTERNAL_SERVER_ERROR"
+            }
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-errors-at-all",
+      "input": {
+        "errors": []
+      },
+      "expect": null
+    },
+    {
+      "name": "register-by-code-alone",
+      "input": {
+        "errors": [
+          {
+            "message": "persisted query not found",
+            "extensions": {
+              "code": "PERSISTED_QUERY_NOT_FOUND"
+            }
+          }
+        ]
+      },
+      "expect": "register"
+    },
+    {
+      "name": "a-refusal-among-other-entries",
+      "input": {
+        "errors": [
+          {
+            "message": "boom",
+            "extensions": {
+              "code": "INTERNAL_SERVER_ERROR"
+            }
+          },
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ]
+      },
+      "expect": "register"
+    },
+    {
+      "name": "a-declined-protocol-is-not-probed-again",
+      "input": {
+        "ask": "next-call",
+        "errors": [
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": {
+        "sendsDigest": false,
+        "sendsDocument": true
+      }
+    },
+    {
+      "name": "a-registered-digest-is-probed-again",
+      "input": {
+        "ask": "next-call",
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ]
+      },
+      "expect": {
+        "sendsDigest": true,
+        "sendsDocument": false
+      }
+    },
+    {
+      "name": "a-rejected-digest-is-computed-again",
+      "input": {
+        "ask": "next-call",
+        "digest": "rejected",
+        "errors": []
+      },
+      "expect": {
+        "sendsDigest": true,
+        "sendsDocument": false
+      }
+    },
+    {
+      "name": "both-refusals-in-one-answer",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          },
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "both-refusals-in-one-answer-by-code",
+      "input": {
+        "errors": [
+          {
+            "message": "persisted query not found",
+            "extensions": {
+              "code": "PERSISTED_QUERY_NOT_FOUND"
+            }
+          },
+          {
+            "message": "persisted queries are not supported",
+            "extensions": {
+              "code": "PERSISTED_QUERY_NOT_SUPPORTED"
+            }
+          }
+        ]
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "both-refusals-leave-the-protocol-declined",
+      "input": {
+        "ask": "next-call",
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          },
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": {
+        "sendsDigest": false,
+        "sendsDocument": true
+      }
+    },
+    {
+      "name": "the-same-answer-to-a-document-reaches-the-caller",
+      "input": {
+        "ask": "next-call",
+        "digest": "rejected",
+        "errors": [
+          {
+            "message": "no operation provided",
+            "extensions": {
+              "code": "GRAPHQL_VALIDATION_FAILED"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "sendsDigest": true,
+        "sendsDocument": false
+      }
+    }
+  ]
+}

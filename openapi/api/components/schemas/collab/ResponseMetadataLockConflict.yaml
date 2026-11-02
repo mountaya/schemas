@@ -1,0 +1,32 @@
+description: |-
+  Response metadata returned when a write is refused because a soft lock is held
+  on the entity it would change. Carries the identifier of the member holding
+  that lock. On a collaboration signal it is the all-zero UUID when the entity
+  is unlocked and the user the session token names lacks the lock a draft
+  requires; the other writes carry this metadata only when a member holds the
+  lock.
+
+  Every write that participates in an editing session answers with this
+  shape: the segment, segment-group and waypoint mutations, the itinerary
+  publication, the zone update, the zone publication, and the collaboration
+  signals themselves. A client therefore has one branch for "somebody is
+  editing this" rather than one per endpoint. The two publications, of an
+  itinerary and of a zone, are the writes a lock of the caller's own also
+  refuses: publishing needs every lock on the resource released, so there the
+  holder can be the caller.
+type: object
+required:
+- holder
+properties:
+  holder:
+    description: |-
+      The member holding the lock, so a client can name who is editing rather
+      than only report that somebody is; on a publication, possibly the
+      caller. On a collaboration signal, the all-zero UUID when the entity is
+      unlocked and the user the session token names lacks the lock a draft
+      requires.
+    allOf:
+    - $ref: ../common/ConflictMetadata.yaml
+example:
+  holder:
+    id: 4d9a2f13-7c60-4b85-9e12-3a8f6b0c5d74

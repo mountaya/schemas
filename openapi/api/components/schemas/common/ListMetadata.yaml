@@ -1,0 +1,18 @@
+description: |-
+  The `extensions.metadata` object every listing that pages returns. It
+  carries the page and nothing else, so `extensions.metadata.pagination` is the
+  one path a client reads paging from. A listing that does not page, a
+  catalog or a usage series, answers with no `extensions` at all.
+type: object
+required:
+- pagination
+properties:
+  pagination:
+    description: |-
+      The page this listing served, and the cursor of the next one.
+    allOf:
+    - $ref: ./PaginationMetadata.yaml
+example:
+  pagination:
+    limit: 50
+    next_cursor: eyJ2IjoxLCJzIjoiLXVwZGF0ZWRfYXQifQ

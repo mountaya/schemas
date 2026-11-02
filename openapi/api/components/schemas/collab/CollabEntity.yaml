@@ -1,0 +1,28 @@
+description: |-
+  A lockable collaboration entity: its kind and its identifier. Used by the lock
+  and draft collaboration signals.
+
+  The kinds are named by CollabEntityKind and are deliberately not restated
+  here, so this description cannot fall out of step with them. A segment group
+  is lockable like the rest.
+type: object
+additionalProperties: false
+required:
+- kind
+- id
+properties:
+  kind:
+    description: |-
+      Which kind of resource `id` names. The id alone is ambiguous across the
+      four, so read this before resolving it.
+    allOf:
+    - $ref: ../../enums/collab/CollabEntityKind.yaml
+  id:
+    description: |-
+      Identifier of the entity, within the kind `kind` names. It is unique per
+      kind rather than across them, so the pair is what identifies an entity.
+    type: string
+    format: uuid
+example:
+  kind: segment
+  id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

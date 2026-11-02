@@ -1,0 +1,26 @@
+description: |-
+  Discriminator for the kind of collaboration signal a client sends into an
+  itinerary's real-time session over POST /v1/itineraries/{itinerary_id}/collab.
+type: string
+enum:
+- selection
+- cursor
+- lock.acquire
+- lock.release
+- draft.update
+- draft.clear
+x-enum-varnames:
+- CollabSignalTypeSelection
+- CollabSignalTypeCursor
+- CollabSignalTypeLockAcquire
+- CollabSignalTypeLockRelease
+- CollabSignalTypeDraftUpdate
+- CollabSignalTypeDraftClear
+x-enum-descriptions:
+- The caller's current selection (a segment or waypoint), or null to clear it.
+- The caller's cursor position on the map, or null to clear it.
+- A request to take the soft edit lock on an entity.
+- A release of the soft edit lock the caller holds on an entity.
+- An uncommitted draft of an entity the caller is editing under its lock.
+- A clear of the caller's uncommitted draft for an entity.
+example: selection

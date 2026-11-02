@@ -1,0 +1,51 @@
+description: |-
+  Parameters for splitting a segment in two.
+
+  The split point is given as a fraction of the segment's length, not as a
+  coordinate. A fraction is engine-independent, exactly expressible, and
+  eliminates the whole class of "the point is not on the line" failures a
+  coordinate would introduce: the client snaps its map click to the polyline and
+  converts it to a fraction, and the server projects that fraction back onto the
+  stored geometry. The server refuses a split that lands within 10 m of either
+  endpoint, since a small fraction is degenerate on a short segment.
+
+  The two halves may be named by the client. Naming is the client's concern
+  because the server cannot compose copy in the caller's language; it enforces
+  the same length constraint as every other segment name.
+type: object
+additionalProperties: false
+required:
+- fraction
+properties:
+  first_name:
+    description: |-
+      Display name for the first half, the one that keeps the original segment's
+      identifier. Omit to leave the original's name unchanged. 2 to 30
+      characters as sent; leading and trailing whitespace is then trimmed, and
+      what remains must still be at least 2 characters.
+    type: string
+    minLength: 2
+    maxLength: 30
+  fraction:
+    description: |-
+      Position of the split along the segment, as a fraction of its length in
+      the open interval (0, 1). 0.5 splits it in half.
+    type: number
+    format: double
+    # OpenAPI 3.1 takes JSON Schema 2020-12's numeric form of these, where the
+    # keyword carries the bound itself rather than flagging a sibling `minimum`.
+    exclusiveMinimum: 0
+    exclusiveMaximum: 1
+  second_name:
+    description: |-
+      Display name for the second half, the segment created after the first.
+      Omit to inherit the original's name. 2 to 30 characters as sent; leading
+      and trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters.
+    type: string
+    minLength: 2
+    maxLength: 30
+example:
+  fraction: 0.4
+  first_name: Col de Voza approach
+  second_name: Descent to Les Contamines

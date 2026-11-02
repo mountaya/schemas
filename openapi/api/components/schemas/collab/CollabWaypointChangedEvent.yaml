@@ -1,0 +1,84 @@
+description: |-
+  Stream frame reporting that a waypoint of an itinerary was created, updated,
+  or deleted. It names what changed, never how, so a consumer refetches the
+  waypoint or its parent itinerary rather than patching its copy from the frame.
+
+  It reaches only the parent itinerary's editor stream: a waypoint moving is a
+  concern for whoever has that itinerary open, not for the organization's list.
+type: object
+required:
+- type
+- kind
+- action
+- id
+- itinerary_id
+- organization_id
+- revision
+- actor_id
+- occurred_at
+properties:
+  type:
+    description: |-
+      Always `waypoint.changed` on this frame, and the value of the record's
+      `event:` field. Branch on it to route the frame; the enum carries every
+      type the three collaboration streams publish, not only this one.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  kind:
+    description: |-
+      Always `waypoint` on this frame. It restates the family already encoded in
+      `type`, so a consumer holding only the decoded payload never has to split
+      the type string to learn what changed.
+    allOf:
+    - $ref: ../../enums/collab/CollabChangeKind.yaml
+  action:
+    description: |-
+      Which mutation happened to the waypoint. This is the field that varies on
+      this frame: refetch on a create or an update, drop the local copy on a delete.
+    allOf:
+    - $ref: ../../enums/collab/CollabChangeAction.yaml
+  id:
+    description: |-
+      Identifier of the waypoint that changed.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the itinerary the waypoint belongs to.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization that owns the itinerary. Always present:
+      a change to a personal itinerary, made from an individual account and owned
+      by no organization, is not broadcast, so no event carries one.
+    type: string
+    format: uuid
+  revision:
+    description: |-
+      The waypoint's revision after the change, for a consumer holding an older
+      copy. On a delete it is the revision the waypoint held when it was
+      removed.
+    type: integer
+    format: int32
+  actor_id:
+    description: |-
+      Identifier of the member whose action produced the change.
+    type: string
+    format: uuid
+  occurred_at:
+    description: |-
+      When the change occurred, as the server recorded it. A client that
+      receives events out of order sorts on this rather than on arrival.
+    type: string
+    format: date-time
+example:
+  type: waypoint.changed
+  kind: waypoint
+  action: created
+  id: 6f0b8e91-d245-4a71-9c2e-1f0a5b8c3d21
+  itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  revision: 1
+  actor_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  occurred_at: '2026-05-12T09:14:00Z'

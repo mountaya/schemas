@@ -1,0 +1,27 @@
+description: |-
+  A photograph of the place a waypoint marks.
+type: object
+additionalProperties: false
+required:
+- url
+properties:
+  caption:
+    description: |-
+      Short caption describing the photo. Null when not provided.
+    type:
+    - string
+    - "null"
+    maxLength: 200
+  url:
+    description: |-
+      Absolute `http` or `https` URL of the image. Any other scheme is rejected:
+      a renderer turns this into a link a reader clicks or an image a browser
+      loads, so `javascript:` and `data:` are refused at the API rather than
+      left for each client to remember.
+    type: string
+    format: uri
+    pattern: '^https?://'
+    maxLength: 500
+example:
+  url: https://cdn.example.com/refuge-du-fioux/terrace.jpg
+  caption: The terrace at sunrise.

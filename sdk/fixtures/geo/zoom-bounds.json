@@ -1,0 +1,60 @@
+{
+  "capability": "geo.camera.zoom-bounds",
+  "description": "The zoom range a map is held to, derived from a layer's own range. The floor is absolute; the ceiling is the layer's maximum less a buffer, never closer to the floor than the minimum span.",
+  "constants": {
+    "effectiveMinZoomFloor": 3,
+    "effectiveZoomMinSpan": 1,
+    "maxBoundsMinPadDeg": 0.05,
+    "maxBoundsPadFraction": 0.5,
+    "tileZoomMax": 18,
+    "tileZoomMin": 5,
+    "webMercatorMaxLat": 85.051129,
+    "zoomBuffer": 1
+  },
+  "cases": [
+    {
+      "name": "0-18",
+      "input": {
+        "zoomMax": 18,
+        "zoomMin": 0
+      },
+      "expect": {
+        "maxZoom": 17,
+        "minZoom": 3
+      }
+    },
+    {
+      "name": "6-14",
+      "input": {
+        "zoomMax": 14,
+        "zoomMin": 6
+      },
+      "expect": {
+        "maxZoom": 13,
+        "minZoom": 6
+      }
+    },
+    {
+      "name": "4-5",
+      "input": {
+        "zoomMax": 5,
+        "zoomMin": 4
+      },
+      "expect": {
+        "maxZoom": 5,
+        "minZoom": 4
+      }
+    },
+    {
+      "name": "22-22",
+      "input": {
+        "zoomMax": 22,
+        "zoomMin": 22
+      },
+      "expect": {
+        "maxZoom": 23,
+        "minZoom": 22
+      }
+    }
+  ]
+}

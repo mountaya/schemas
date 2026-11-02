@@ -1,0 +1,16 @@
+# Declared on every response of both REST surfaces. The sources do not repeat it:
+# scripts/redocly/declare-common-headers.cjs adds it to every response at bundle
+# time, because it is answered by every route alike, the shared error responses
+# included, and a response `$ref`d from another document cannot carry a header
+# written beside it.
+description: |-
+  The identifier of this request, 32 lowercase hexadecimal characters, on
+  every answer: a success, a refusal, a redirect and the opening of a stream
+  alike. Mountaya chooses it; a value a request sends, in this header or in a
+  trace context, is never echoed back as it. Quote it when reporting a
+  problem, which is what lets one request be found among the rest.
+required: true
+schema:
+  type: string
+  pattern: ^[0-9a-f]{32}$
+example: 4bf92f3577b34da6a3ce929d0e0e4736

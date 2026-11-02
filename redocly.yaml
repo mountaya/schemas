@@ -1,0 +1,98 @@
+# Configuration for `redocly bundle`, which turns the authored sources under
+# openapi/ into the two self-contained documents beside them.
+#
+# There is deliberately no `filter-out` decorator here. Every operation reachable
+# from openapi/api/index.yaml and openapi/tiles/index.yaml is public, so there is
+# nothing to strip: an operation is either authored in this repository, and
+# therefore published, or it is not authored here at all. Publication is decided
+# by which files exist rather than by a filter that has to be remembered.
+#
+# `--remove-unused-components` is a bundle FLAG, not a decorator, so it cannot be
+# set here. scripts/build-bundles.sh passes it explicitly; without it, a component
+# an index.yaml declares and no operation reaches would ship in the bundle anyway,
+# as a type in every generated SDK that nothing returns or accepts.
+
+# Lint rules. `recommended` rather than `minimal`, because `minimal` answers only
+# whether the document is well formed. The rules that matter for a generated
+# client are operation-operationId (the method name), parameter-description (the
+# argument doc), operation-4xx-response (the error path) and security-defined
+# (the credential). Under `minimal` each of them is off or a warning, so a
+# document that gets them wrong still passes, and each is escalated to `error`
+# below.
+extends:
+  - recommended
+
+rules:
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-operationId-url-safe: error
+  operation-summary: error
+  operation-description: error
+  operation-tag-defined: error
+  tag-description: error
+  parameter-description: error
+  operation-parameters-unique: error
+  operation-2xx-response: error
+  operation-4xx-response: error
+  no-invalid-parameter-examples: error
+  no-invalid-schema-examples: error
+  no-invalid-media-type-examples: error
+  no-example-value-and-externalValue: error
+  no-unresolved-refs: error
+  no-ambiguous-paths: error
+  no-identical-paths: error
+  no-enum-type-mismatch: error
+  path-params-defined: error
+  path-declaration-must-exist: error
+  security-defined: error
+  info-license: error
+  info-contact: error
+  # Off rather than warn, and deliberately.
+  #
+  # An example on every scalar would be noise on `revision` and `position`; the
+  # ones a caller actually types (every parameter) all carry one, and
+  # scripts/check-documentation-floor.mjs enforces that each 2xx renders a
+  # sample payload.
+  scalar-property-missing-example: off
+  # Off, because a floor is a fact about a field rather than about every string.
+  # Where the API refuses a short value, the document declares the real
+  # `minLength` (a name is at least two characters). Many required strings are
+  # bounded another way, by a `format`, an `enum` or a `pattern`, and on some the
+  # empty string is a real value: a tile layer's `key` is empty for a layer that
+  # belongs to no named concept. The rule would demand a `minLength` on every one
+  # of them and so invent floors the API does not have, and a client generated
+  # from the documents would refuse values the API sends and accepts.
+  required-string-property-missing-min-length: off
+
+plugins:
+  - ./scripts/redocly/strip-go-extensions.cjs
+  - ./scripts/redocly/rewrite-upstream-descriptions.cjs
+  - ./scripts/redocly/name-envelope-components.cjs
+  - ./scripts/redocly/describe-envelope.cjs
+  - ./scripts/redocly/declare-common-headers.cjs
+
+decorators:
+  mountaya/strip-go-extensions: on
+  mountaya-upstream/rewrite-upstream-descriptions: on
+  mountaya-envelope/name-envelope-components: on
+  # After the renaming, so it keys off the final component names.
+  mountaya-envelope-docs/describe-envelope: on
+  # Last, so the response components it declares headers on carry their final
+  # names, and before the bundler drops what nothing points at, which is what lets
+  # the components it points at be registered in a barrel and pointed at from here
+  # alone.
+  mountaya-headers/declare-common-headers: on
+
+# Off, because every redocly command otherwise reports the command line, the Node
+# and npm versions and the rules that failed to Redocly's collector when it
+# finishes. Nothing here needs that, and a gate whose run calls home is a gate
+# whose run depends on a host that has nothing to do with the contract. Set here
+# rather than as REDOCLY_TELEMETRY in each npm script, so a redocly command typed
+# by hand in this directory is covered as well.
+telemetry: off
+
+apis:
+  api:
+    root: openapi/api/index.yaml
+  tiles:
+    root: openapi/tiles/index.yaml

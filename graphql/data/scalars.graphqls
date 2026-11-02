@@ -1,0 +1,51 @@
+"""
+A single GeoJSON *geometry* object (RFC 7946), carried as a JSON scalar.
+
+The accepted "type" values are the seven RFC 7946 geometry types, and nothing
+else: "Point", "MultiPoint", "LineString", "MultiLineString", "Polygon",
+"MultiPolygon", and "GeometryCollection".
+
+"Feature" and "FeatureCollection" are rejected. They wrap a geometry in
+properties this API has no use for, so send the geometry itself. To pass a
+feature you already hold, send its "geometry" member. To pass several geometries,
+use a "GeometryCollection", or the multi-part type matching them.
+
+"type" is matched exactly and is case-sensitive: "point" and "LINESTRING" are
+both refused. The spelling above is the only one accepted for each type. A value
+this scalar refuses is VALIDATION_FAILED, and its message is in English whatever
+the Accept-Language header asks for.
+
+Six of the seven carry their positions in "coordinates". A "GeometryCollection"
+is the exception: it carries a "geometries" array of geometry objects instead,
+and RFC 7946 does not allow one to be nested inside another, so its members are
+always the six coordinate-bearing types.
+
+A position is [longitude, latitude] or [longitude, latitude, altitude], in WGS 84
+decimal degrees, with altitude in meters when present.
+
+For a route: {"type": "LineString", "coordinates": [[6.86, 45.83, 1035], [6.87, 45.84, 1120], ...]}.
+For an isochrone: {"type": "Polygon", "coordinates": [[[6.86, 45.83], [6.87, 45.84], ...]]}.
+"""
+scalar GeoJSON @specifiedBy(url: "https://datatracker.ietf.org/doc/html/rfc7946")
+
+"""
+An instant in time, serialized as an RFC 3339 timestamp in UTC. For example
+"2026-07-28T12:10:00Z".
+
+Declared as a scalar rather than left as a String so that the format reaches
+introspection: a generated client can map it to its language's date type instead
+of handing the caller a string to parse. The REST surfaces type the same fields
+`format: date-time`, which is the same thing said in OpenAPI's vocabulary.
+"""
+scalar DateTime @specifiedBy(url: "https://datatracker.ietf.org/doc/html/rfc3339#section-5.6")
+
+"""
+An absolute URL, serialized as a string. For example
+"https://www.example.com/refuge". Always absolute: a relative reference is never
+returned and is not accepted.
+
+Declared as a scalar for the same reason as DateTime: so that a client generator
+sees the format rather than a bare String. The REST surfaces type the same
+fields `format: uri`.
+"""
+scalar URL @specifiedBy(url: "https://datatracker.ietf.org/doc/html/rfc3986")

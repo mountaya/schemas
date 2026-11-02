@@ -1,0 +1,17 @@
+description: |-
+  Why an outstanding call was given up on: a client tool whose result never
+  arrived, or a destructive server tool whose confirmation got no decision.
+  This is a per-call vocabulary, distinct from AgentRunReason: it says why ONE
+  tool call was abandoned, not how the run ended. A run survives an abandoned
+  call.
+type: string
+enum:
+- timeout
+- closed
+x-enum-varnames:
+- AgentToolAbandonedReasonTimeout
+- AgentToolAbandonedReasonClosed
+x-enum-descriptions:
+- The two-minute await window elapsed with no answer, which usually means the browser went away, the tool hung, or nobody answered the confirmation prompt.
+- The run was asked to finish while a client tool call was still outstanding, which is the user's own doing and is not a fault. A confirmation cut short the same way reports `timeout`.
+example: timeout

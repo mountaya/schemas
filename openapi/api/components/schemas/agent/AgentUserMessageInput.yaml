@@ -1,0 +1,25 @@
+description: |-
+  Input signal delivering a follow-up user message into a running conversation.
+type: object
+additionalProperties: false
+required:
+- type
+- content
+properties:
+  type:
+    description: |-
+      Always `user-message` on this input, and what the server routes the
+      request body on. The enum carries every input an open run accepts.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunInputType.yaml
+  content:
+    description: |-
+      The user's message text. Bounded exactly like the message that opens a
+      run: trimmed before validation, and capped because a signal payload joins
+      the transcript the run replays on every continuation.
+    type: string
+    minLength: 1
+    maxLength: 4000
+example:
+  type: user-message
+  content: Use the northern approach instead.

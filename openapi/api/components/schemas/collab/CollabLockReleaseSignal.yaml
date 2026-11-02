@@ -1,0 +1,28 @@
+description: |-
+  Collaboration signal releasing the soft edit lock the caller holds on an
+  entity. When the caller owns the lock the server broadcasts a lock.released
+  event; releasing a lock the caller does not hold is a no-op.
+type: object
+additionalProperties: false
+required:
+- type
+- entity
+properties:
+  type:
+    description: |-
+      Always `lock.release` on this signal, and what the server routes it on.
+      The enum carries every signal a client may send on a collaboration
+      session.
+    allOf:
+    - $ref: ../../enums/collab/CollabSignalType.yaml
+  entity:
+    description: |-
+      Which entity to release the lock on, by kind and identifier. Releasing a
+      lock the caller does not hold changes nothing.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+example:
+  type: lock.release
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

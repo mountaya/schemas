@@ -1,0 +1,60 @@
+description: |-
+  One decoded frame off a collaboration stream: the `data:` JSON of a
+  Server-Sent Events record, with the record's `event:` type folded in as the
+  `type` discriminator so the frame is self-describing once decoded.
+
+  It is the single source of the vocabulary spoken by all three collaboration
+  streams: an itinerary's editor stream, a zone's editor stream, and an
+  organization's list stream. Each carries only a subset of it. Only an editor
+  stream carries the presence, cursor, lock and draft frames, and only a list
+  stream carries `collection.changed`. A consumer written against the whole
+  union reads any of the three, and each operation lists which frames its own
+  stream can send.
+
+  Two halves behave differently on reconnect. The five change frames are
+  durable: they carry a stream id and are replayed after `Last-Event-ID`. The
+  ten presence, selection, cursor, lock and draft frames are live-only: they
+  carry no id and are never replayed, so a reconnecting client rebuilds that
+  state from the presence and lock snapshots it is sent on connect. The
+  `reconnect` frame that ends a stream when its credential ends carries no id
+  either.
+
+  The event kinds live in CollabStreamEventType, the changed family in
+  CollabChangeKind, and the mutation in CollabChangeAction, so none of the three
+  can drift from the others or from prose.
+oneOf:
+- $ref: ./CollabItineraryChangedEvent.yaml
+- $ref: ./CollabSegmentChangedEvent.yaml
+- $ref: ./CollabWaypointChangedEvent.yaml
+- $ref: ./CollabZoneChangedEvent.yaml
+- $ref: ./CollabCollectionChangedEvent.yaml
+- $ref: ./CollabPresenceSnapshotEvent.yaml
+- $ref: ./CollabPresenceJoinEvent.yaml
+- $ref: ./CollabPresenceLeaveEvent.yaml
+- $ref: ./CollabLockSnapshotEvent.yaml
+- $ref: ./CollabLockAcquiredEvent.yaml
+- $ref: ./CollabLockReleasedEvent.yaml
+- $ref: ./CollabSelectionEvent.yaml
+- $ref: ./CollabCursorEvent.yaml
+- $ref: ./CollabDraftUpdateEvent.yaml
+- $ref: ./CollabDraftClearEvent.yaml
+- $ref: ./CollabReconnectEvent.yaml
+discriminator:
+  propertyName: type
+  mapping:
+    itinerary.changed: ./CollabItineraryChangedEvent.yaml
+    segment.changed: ./CollabSegmentChangedEvent.yaml
+    waypoint.changed: ./CollabWaypointChangedEvent.yaml
+    zone.changed: ./CollabZoneChangedEvent.yaml
+    collection.changed: ./CollabCollectionChangedEvent.yaml
+    presence.snapshot: ./CollabPresenceSnapshotEvent.yaml
+    presence.join: ./CollabPresenceJoinEvent.yaml
+    presence.leave: ./CollabPresenceLeaveEvent.yaml
+    lock.snapshot: ./CollabLockSnapshotEvent.yaml
+    lock.acquired: ./CollabLockAcquiredEvent.yaml
+    lock.released: ./CollabLockReleasedEvent.yaml
+    selection: ./CollabSelectionEvent.yaml
+    cursor: ./CollabCursorEvent.yaml
+    draft.update: ./CollabDraftUpdateEvent.yaml
+    draft.clear: ./CollabDraftClearEvent.yaml
+    reconnect: ./CollabReconnectEvent.yaml

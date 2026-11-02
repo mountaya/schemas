@@ -1,0 +1,156 @@
+get:
+  operationId: getLayers
+  x-idempotent: true
+  x-pkey-scope: publishing
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.layers
+  summary: List terrains, overlays, and the zone layer.
+  description: |-
+    Returns the map layer catalog: the terrain base maps (satellite among them),
+    the grouped overlay layers (for example slopes), the elevation raster the
+    terrains are shaded from, and the two layers that draw itineraries and
+    zones. Which overlay groups it carries follows the studio scope the
+    optional `organization_id` names. Under a publishable key or a share token
+    it may name only the credential's own organization and changes nothing,
+    and the overlays a map draws there are the ones the organization's overlay
+    allowlist admits, to which the Tile API holds every overlay tile. From
+    Mountaya's web application it
+    chooses between the person's own space and an organization they are a
+    member of, as its description states, and the catalog lists the overlays
+    the Tile API draws in that scope.
+
+    Reads are limited per minute. A publishable key sent without a session
+    token, or with one naming nobody, is held to 600 per calling address and
+    then 6000 per organization; a key with a session token naming a user to 1200
+    per user the token names and then 6000 per organization, counted apart from
+    the reads made under the key alone; and a share token to 600 per calling
+    address and then 6000 per organization that owns the link. Past any of them
+    the read is a `429` carrying `Retry-After`. A share token not resolved
+    moments earlier is refused the same way when its calling address has
+    presented too many unknown share tokens within the minute.
+
+    Requires a publishable key with the `publishing` scope, or the
+    `studio-embedded` scope that includes it, or a share token: a share view
+    draws its map from the same catalog an embed does. A map drawn with the
+    Tile API alone reads the same catalog from the Tile API, `getTileLayers`,
+    under the `tiles` scope and without Map Publishing; that one lists only the
+    overlays the organization's overlay allowlist admits.
+  x-codeSamples:
+  - lang: curl
+    label: List the layer catalog
+    source: |
+      curl -s https://api.mountaya.com/v1/layers \
+        -H "X-API-Key: pk_..." | jq '.data'
+  - lang: js
+    label: List the layer catalog
+    source: |
+      const response = await fetch("https://api.mountaya.com/v1/layers", {
+        headers: { "X-API-Key": "pk_..." },
+      });
+
+      const { data } = await response.json();
+  tags:
+  - Layers
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/OrganizationIdQuery
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  # Four credentials, as alternatives. An operation-level `security` REPLACES
+  # the document-level one, so the key and the key-plus-session entries are
+  # repeated beside the share token: a share view reads this catalog to draw
+  # the map under the shared route, and without the token here its visitor
+  # would be answered `401`.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+  responses:
+    '200':
+      description: |-
+        The layer catalog: the terrains, the elevation raster, the overlay
+        groups, and the itinerary and zone layers, each with the tile sources
+        and styling it resolves to. When the request named an
+        `organization_id`, the tile URL template of every overlay in
+        `overlays` carries the same `organization_id` under `sources[].tiles`,
+        so the overlay tiles a map fetches are drawn in the scope the catalog
+        was served for. The itinerary and zone layers' templates carry none,
+        because their tile operations take no `organization_id`.
+      headers:
+        Cache-Control:
+          description: |-
+            `public, max-age=86400, stale-while-revalidate=3600` on a
+            publishable-key or share-token request: the layer catalog is the
+            same for every organization's credential, so a shared cache may
+            hold it. Every response that carries it
+            also carries `Vary` naming `Origin`, `X-API-Key`, `X-Session-Token`
+            and `X-Share-Token`, so a shared cache never hands one credential's
+            answer to another.
+          required: true
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../../shared/schemas/layer/Layers.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Map Publishing, the product the `publishing`
+        scope belongs to. Map Publishing is granted by the organization's
+        agreement with Mountaya, so this is answered to an organization whose
+        agreement does not include it, and it clears when the agreement changes
+        rather than when the request does. The product is checked before the
+        key's scopes, so a key that lacks the scope as well is answered this
+        rather than a `403`. A share token is never refused this way.
+
+        Under a key carrying `studio-embedded`, the organization is refused for
+        Map Publishing only when it holds neither Map Publishing nor Embedded
+        Studio with Map Studio, so an organization that edits in an Embedded
+        Studio reads its work back without Map Publishing.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        carries neither the `publishing` scope nor the `studio-embedded` scope
+        that includes it, or `organization_id` names an organization other than
+        the credential's own, whether or not it exists. The blanket refusal in
+        this document's introduction, an `Origin` or `Referer` the organization
+        does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: `organization_id` names
+        an organization the person is not a member of, or one that does not
+        exist. The two answer alike, so the parameter cannot be used to learn
+        which organizations exist. Under a publishable key or a share token an
+        identifier other than the credential's own organization is a `403`
+        instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

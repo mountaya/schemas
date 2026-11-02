@@ -1,0 +1,28 @@
+description: |-
+  The visual theme an embed renders with, part of an organization's Map
+  Publishing settings. It carries colors, and it is an object rather than a
+  color scale hoisted onto the settings so that a typographic or spacing
+  dimension is an added property rather than a reshaped one.
+type: object
+additionalProperties: false
+required:
+- colors
+properties:
+  colors:
+    description: |-
+      The color scale an embed renders with.
+    allOf:
+    - $ref: ./EmbeddedStudioThemeColors.yaml
+example:
+  colors:
+    ui:
+    - '#ecefff'
+    - '#d5dafb'
+    - '#a9b1f1'
+    - '#7a87e9'
+    - '#5362e1'
+    - '#3a4bdd'
+    - '#2c40dc'
+    - '#1f32c4'
+    - '#182cb0'
+    - '#0a259c'

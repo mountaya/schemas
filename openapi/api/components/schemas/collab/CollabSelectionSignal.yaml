@@ -1,0 +1,28 @@
+description: |-
+  Collaboration signal broadcasting the caller's current selection to the other
+  members viewing the itinerary, and back to the caller's own connections. A
+  null selection clears it. The server stamps the caller's user id onto the
+  broadcast; a client-supplied user id is never trusted.
+type: object
+additionalProperties: false
+required:
+- type
+- selection
+properties:
+  type:
+    description: |-
+      Always `selection` on this signal, and what the server routes it on. The
+      enum carries every signal a client may send on a collaboration session.
+    allOf:
+    - $ref: ../../enums/collab/CollabSignalType.yaml
+  selection:
+    description: |-
+      The selected entity, or null to clear the caller's selection.
+    oneOf:
+    - $ref: ./CollabSelectionRef.yaml
+    - type: "null"
+example:
+  type: selection
+  selection:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

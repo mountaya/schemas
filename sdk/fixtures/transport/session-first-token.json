@@ -1,0 +1,213 @@
+{
+  "capability": "transport.session.first-token",
+  "description": "How a request reads a session token that is read per request, and waits for one on its way. `session` is `source`, a session token that reports a snapshot (`token`, `loading` for a token on its way, and `failed` for a mint that failed) and tells its subscribers of each change, or `function`, one that answers a token when it is read (`answers`, null for none). A source starts at `initial` and moves to each of `steps` at `atMs` milliseconds after the request is made. `requiresSession` says the operation requires a session token, and `timeoutMs` is the request's timeout. The answer is whether the request was sent, the session token it carried (null for none), the contract's name of the refusal (null where it was sent), whether that refusal carries the failed mint's error as its cause (`causedByMint`), and the milliseconds from the request to its sending or its refusal. A request made while the source holds no token and reports one on its way waits for it, bounded by its timeout: it is sent with the token once the source holds one, and once the source reports none on its way it goes out under the key alone, while an operation that requires a session is refused with the mint's error as its cause. A wait the timeout ends is a `ConnectionError`. A source that holds a token, or reports none and none on its way, is never waited on. A function is read for every request: an answer of none sends the key alone and refuses an operation that requires a session, and an answer with a wrong prefix is refused at the read.",
+  "cases": [
+    {
+      "name": "a-token-on-its-way-is-waited-for",
+      "input": {
+        "session": "source",
+        "initial": {
+          "loading": true
+        },
+        "steps": [
+          {
+            "atMs": 100,
+            "token": "sess_minted"
+          }
+        ],
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 100,
+        "refused": null,
+        "sent": true,
+        "sessionToken": "sess_minted"
+      }
+    },
+    {
+      "name": "an-operation-that-requires-a-session-waits-too",
+      "input": {
+        "session": "source",
+        "initial": {
+          "loading": true
+        },
+        "steps": [
+          {
+            "atMs": 100,
+            "token": "sess_minted"
+          }
+        ],
+        "requiresSession": true,
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 100,
+        "refused": null,
+        "sent": true,
+        "sessionToken": "sess_minted"
+      }
+    },
+    {
+      "name": "a-mint-that-fails-sends-the-key-alone",
+      "input": {
+        "session": "source",
+        "initial": {
+          "loading": true
+        },
+        "steps": [
+          {
+            "atMs": 50,
+            "failed": true
+          }
+        ],
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 50,
+        "refused": null,
+        "sent": true,
+        "sessionToken": null
+      }
+    },
+    {
+      "name": "a-mint-that-fails-refuses-an-operation-that-requires-a-session",
+      "input": {
+        "session": "source",
+        "initial": {
+          "loading": true
+        },
+        "steps": [
+          {
+            "atMs": 50,
+            "failed": true
+          }
+        ],
+        "requiresSession": true,
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": true,
+        "elapsedMs": 50,
+        "refused": "ConfigurationError",
+        "sent": false,
+        "sessionToken": null
+      }
+    },
+    {
+      "name": "a-token-held-is-sent-at-once",
+      "input": {
+        "session": "source",
+        "initial": {
+          "token": "sess_held"
+        },
+        "steps": [],
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 0,
+        "refused": null,
+        "sent": true,
+        "sessionToken": "sess_held"
+      }
+    },
+    {
+      "name": "a-source-with-none-on-its-way-is-not-waited-on",
+      "input": {
+        "session": "source",
+        "initial": {},
+        "steps": [],
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 0,
+        "refused": null,
+        "sent": true,
+        "sessionToken": null
+      }
+    },
+    {
+      "name": "a-mint-that-never-answers-is-bounded-by-the-timeout",
+      "input": {
+        "session": "source",
+        "initial": {
+          "loading": true
+        },
+        "steps": [],
+        "timeoutMs": 1000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 1000,
+        "refused": "ConnectionError",
+        "sent": false,
+        "sessionToken": null
+      }
+    },
+    {
+      "name": "a-function-answering-a-token-sends-it",
+      "input": {
+        "session": "function",
+        "answers": "sess_read",
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 0,
+        "refused": null,
+        "sent": true,
+        "sessionToken": "sess_read"
+      }
+    },
+    {
+      "name": "a-function-answering-none-sends-the-key-alone",
+      "input": {
+        "session": "function",
+        "answers": null,
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 0,
+        "refused": null,
+        "sent": true,
+        "sessionToken": null
+      }
+    },
+    {
+      "name": "a-function-answering-none-refuses-an-operation-that-requires-a-session",
+      "input": {
+        "session": "function",
+        "answers": null,
+        "requiresSession": true,
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 0,
+        "refused": "ConfigurationError",
+        "sent": false,
+        "sessionToken": null
+      }
+    },
+    {
+      "name": "a-function-answering-a-wrong-prefix-is-refused-at-the-read",
+      "input": {
+        "session": "function",
+        "answers": "tok_read",
+        "timeoutMs": 30000
+      },
+      "expect": {
+        "causedByMint": false,
+        "elapsedMs": 0,
+        "refused": "ConfigurationError",
+        "sent": false,
+        "sessionToken": null
+      }
+    }
+  ]
+}

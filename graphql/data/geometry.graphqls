@@ -1,0 +1,345 @@
+extend type Query {
+  """
+  Analyze surface and way type of an existing geometry.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  analyzeGeometry(
+    """
+    The geometry to analyze and the activity to analyze it for.
+    """
+    input: AnalyzeGeometryInput!
+  ): AnalyzeGeometryResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+The result of `analyzeGeometry`.
+
+It wraps `GeometryAnalysis` rather than returning it directly, which is how it
+carries `duration` beside the analysis without changing the type that
+`DirectionsRoute` and `SuggestionRoute` also expose as `analysis`. Every other
+query on this API returns a `*Result` for the same reason.
+"""
+type AnalyzeGeometryResult {
+  """
+  The analysis of the submitted geometry: elevation, slope, surface, way type,
+  trail difficulty and route-level advisories.
+  """
+  analysis: GeometryAnalysis!
+
+  """
+  Estimated travel duration of the submitted geometry in seconds, over the
+  terrain the analysis just read.
+
+  It is the same travel-time model, over the same ground, that `directions` and
+  `suggestions` report, so a freehand line previewed here and the segment it
+  becomes agree. Integrating `analysis.speedInfo` over the geometry reproduces
+  this number exactly. Example: 18720.0 for a 5h12m line.
+  """
+  duration: Float!
+}
+
+"""
+Input for analyzing surface and way type of an existing geometry.
+"""
+input AnalyzeGeometryInput {
+  """
+  Activity to use for analysis.
+  """
+  activity: ActivitySlug!
+
+  """
+  Ordered list of [longitude, latitude] coordinate pairs forming the geometry (WGS 84).
+  Between 2 and 10,000 positions; a count outside that range is VALIDATION_FAILED
+  at ["input", "coordinates"]. The line, measured along its positions, is at
+  most 500 km long; a longer one is VALIDATION_FAILED at
+  ["input", "coordinates"], decided before any elevation or routing work. Each
+  is exactly two numbers, a longitude between -180 and 180 and a latitude
+  between -90 and 90, and one that is not is VALIDATION_FAILED at
+  ["input", "coordinates", i].
+  Example: [[6.8667, 45.9195], [6.8712, 45.9231], [6.8790, 45.9160]] (a short trail segment).
+  """
+  coordinates: [[Float!]!]!
+
+  """
+  Travel speed in km/h on LEVEL ground, a finite number greater than 0 (anything
+  else, NaN and Infinity included, is VALIDATION_FAILED at ["input", "speed"],
+  never answered at the activity default), replacing the activity's default as
+  the pace `duration` is anchored to. Omitted uses the activity default. Each
+  stretch's resolved speed is capped at the activity's maximum speed (see
+  SpeedInfo).
+
+  It is the same field, meaning the same thing, that `directions` and
+  `suggestions` take, which is the point of it being here. A drawn line
+  previewed at the pace it will be saved at and the segment it becomes report
+  the same duration; without it, analyzing a line could only ever answer at the
+  activity default while the saved segment answered at the user's speed.
+  Example: 4.5 for hiking, 25.0 for road cycling.
+  """
+  speed: Float
+}
+
+"""
+A coordinate index range with an associated surface type.
+"""
+type SurfaceInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Surface type for this coordinate range.
+  """
+  value: SurfaceType!
+}
+
+"""
+A coordinate index range with an associated way type.
+"""
+type WayTypeInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Way type for this coordinate range.
+  """
+  value: WayType!
+}
+
+"""
+A coordinate index range with an associated trail difficulty.
+"""
+type TrailDifficultyInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Trail difficulty for this coordinate range, on the scale matching the activity.
+  """
+  value: TrailDifficultyType!
+}
+
+"""
+A coordinate index range with an associated slope angle in degrees.
+"""
+type SlopeInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Slope angle in degrees. Positive values indicate uphill, negative values indicate downhill.
+  """
+  value: Float!
+}
+
+"""
+A coordinate index range with an associated travel speed in km/h.
+
+This is the RESOLVED speed the travel-time model computed for that stretch from
+the flat pace and the ground it crosses, not the flat pace itself.
+"""
+type SpeedInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Travel speed in km/h over this stretch. Always positive. Slower than the flat
+  pace on a climb, faster on a descent, and reduced further by a coarse surface
+  or a technical trail. Never above the activity's maximum speed, in km/h: 12 for
+  HIKING_AND_TRAIL, 20 for PROFESSIONAL_TRAIL, 22 for RUNNING, 40 for
+  BACKCOUNTRY_SKIING and SKI_TOURING, 30 for CROSS_COUNTRY_SKIING, 8 for
+  SNOWSHOE_WALKING, 50 for GRAVEL_BIKE, 45 for MOUNTAIN_BIKE and 60 for
+  ROAD_CYCLING. A stretch at that cap stays there whatever `speed` asks for.
+  """
+  value: Float!
+}
+
+"""
+A coordinate index range with an associated tollway classification.
+"""
+type TollwayInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Whether this coordinate range crosses a tollway for the activity's mode of travel.
+  """
+  value: TollwayType!
+}
+
+"""
+A coordinate index range with the access restrictions that apply to it.
+"""
+type RoadAccessRestrictionInfo {
+  """
+  Start index in the coordinates array (inclusive).
+  """
+  fromIndex: Int!
+
+  """
+  End index in the coordinates array (inclusive).
+  """
+  toIndex: Int!
+
+  """
+  Every access restriction tagged on this coordinate range, for the activity's
+  mode of travel. A way can carry several at once. Never empty: a range with no
+  restriction is not reported at all.
+  """
+  values: [RoadAccessRestrictionType!]!
+}
+
+"""
+Route-level hazards a client should surface before committing a computed route.
+
+Each flag is decided by the matching info list when the routing engine returns
+per-stretch data for the route, and by the warning the engine attaches to the
+route when it does not. A flag can therefore be true while its info list is
+empty. On `directions` and `suggestions`, a SKI_TOURING, CROSS_COUNTRY_SKIING or
+SNOWSHOE_WALKING route never carries per-stretch data, so its flags always come
+from the warning.
+"""
+type RouteAdvisories {
+  """
+  True when the route crosses at least one way that charges a toll for the
+  activity's mode of travel.
+  """
+  tollway: Boolean!
+
+  """
+  True when the route crosses at least one way carrying a genuine access
+  restriction. PERMISSIVE grants access rather than restricting it, and
+  AGRICULTURAL and FORESTRY are ordinary terrain on foot, so none of the three
+  raises this flag where the routing engine returns per-stretch access data.
+  Where it returns none, the flag follows the engine's route-level warning,
+  which any access tag raises, those three included.
+  """
+  restrictedAccess: Boolean!
+
+  """
+  The stretches that cross a tollway, referencing coordinate indices, and only
+  those. Empty when there are none, or when the engine returned no per-stretch
+  toll data (read `tollway` then).
+  """
+  tollwayInfo: [TollwayInfo!]!
+
+  """
+  The stretches that carry an access tag, referencing coordinate indices, and
+  only those. PERMISSIVE, AGRICULTURAL and FORESTRY stretches are listed too, as
+  information. Empty when there are none, or when the engine returned no
+  per-stretch access data (read `restrictedAccess` then).
+  """
+  roadAccessInfo: [RoadAccessRestrictionInfo!]!
+}
+
+"""
+Surface, way type, and steepness analysis result for a geometry.
+"""
+type GeometryAnalysis {
+  """
+  Elevation summary over the analyzed geometry, including altitude bounds, total
+  elevation gain/loss, and gradient extremes.
+  """
+  elevation: ElevationSummary!
+
+  """
+  Elevation in meters above sea level, one value per vertex, in order: per input
+  coordinate for `analyzeGeometry`, and per vertex of the returned route geometry
+  for `directions` and `suggestions`. Lets the client build a 3D version of the
+  line for an elevation profile.
+  """
+  elevations: [Float!]!
+
+  """
+  Slope angle segments along the geometry in degrees, referencing coordinate indices.
+  """
+  slopeInfo: [SlopeInfo!]!
+
+  """
+  Resolved travel speed segments along the geometry in km/h, referencing
+  coordinate indices.
+
+  This is the per-stretch speed the duration was integrated over, so summing
+  each stretch's length divided by its value reproduces the duration exactly.
+  The model slows a climb, speeds a descent, and charges for a coarse surface or
+  a technical trail; an unanalysed stretch is charged for neither.
+  """
+  speedInfo: [SpeedInfo!]!
+
+  """
+  Surface type segments along the geometry, referencing coordinate indices.
+  `analyzeGeometry` covers a stretch it has no data for with one UNKNOWN segment.
+  Empty for the activities that carry no surface, way type or trail difficulty
+  analysis: the four winter activities (BACKCOUNTRY_SKIING, SKI_TOURING,
+  CROSS_COUNTRY_SKIING and SNOWSHOE_WALKING), GRAVEL_BIKE and MOUNTAIN_BIKE.
+  """
+  surfaceInfo: [SurfaceInfo!]!
+
+  """
+  Trail difficulty segments along the geometry, referencing coordinate indices.
+  Graded on the SAC hiking scale for walking activities and the mountain-biking
+  scale for cycling ones. `analyzeGeometry` covers a stretch it has no data for
+  with one UNKNOWN segment. Empty for the activities with no analysis (see
+  surfaceInfo), and on a route whose routing graph carries no trail-difficulty
+  data.
+  """
+  trailDifficultyInfo: [TrailDifficultyInfo!]!
+
+  """
+  Way type segments along the geometry, referencing coordinate indices.
+  `analyzeGeometry` covers a stretch it has no data for with one UNKNOWN segment.
+  Empty for the activities with no analysis (see surfaceInfo).
+  """
+  wayTypeInfo: [WayTypeInfo!]!
+
+  """
+  Route-level hazards the analyzed geometry crosses: tollways and
+  access-restricted ways. For `analyzeGeometry` this is the union over the whole
+  geometry, so a hazard anywhere along it raises the flag. Both flags are false
+  and both lists empty for the activities with no analysis (see surfaceInfo)
+  under `analyzeGeometry`, and when the activity cannot be routed at all.
+  """
+  advisories: RouteAdvisories!
+}

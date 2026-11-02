@@ -1,0 +1,346 @@
+{
+  "capability": "transport.idempotency.key",
+  "description": "Which `Idempotency-Key` each attempt of a call sends. `method` is the operation's method, `declaresKey` says it declares the `Idempotency-Key` header, which every POST, PATCH and DELETE of the Map Studio API does but `postSession`, `postOrganizationLookup` and the two collaboration signals, and no read does, and `idempotent` is its `x-idempotent`. `idempotencyKey` is the key the caller passes, left out where it passes none. `calls` is how many times the same call is made, one after the other. `failures` are how the first attempts of each call fail, in order, before one is answered 200: `status` is the answer's status, null for a request that never arrived, with `code` the code of its one entry and `retryAfterHeader` its `Retry-After`. The retry policy allows two attempts after the first and waits no time of its own. `randomSource` is false where the runtime offers no cryptographic random source. In the expectation, `keys` is the `Idempotency-Key` each attempt sent, across every call in order, null where an attempt sent none. A key the client drew is written as a label, `k1` for the first one drawn, `k2` for the next distinct one and so on, so two attempts that sent the same drawn key show the same label; every drawn key is a version 4 UUID in its lowercase canonical form, which `constants.drawnKeyPattern` matches. A key the caller passed is written as given. `refused` is the contract's name of a refusal made before any request, null where the call was sent. A call to an operation that declares no key sends none, the key its caller passes included, which is then not read at all. A call to an operation that declares the header sends one key on every attempt: the caller's where the call passes one, and otherwise one drawn from a cryptographic random source before the first attempt and never again for that call. A key is what lets a write be repeated after an answer that never came, or a 502, a 503 or a 504, since the API answers a key it has seen with the answer it stored rather than run the write twice, and lets a 409 coded `IDEMPOTENCY_KEY_IN_USE` be asked again once the first attempt has finished (`transport.retry.eligibility`). Where the runtime offers no cryptographic random source the client draws none and sends none, never one from a weaker source: two calls that drew the same key would be answered with one another's stored answer. A key no header can carry, an empty one or one holding a control character or a character outside Latin-1, is refused before any request; anything else the caller passes is the API's to judge.",
+  "constants": {
+    "drawnKeyPattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+  },
+  "cases": [
+    {
+      "name": "a-write-sends-one-key-on-every-attempt",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "status": 503
+          },
+          {
+            "status": 503
+          }
+        ],
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          "k1",
+          "k1",
+          "k1"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-patch-sends-a-key",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotent": false,
+        "method": "PATCH"
+      },
+      "expect": {
+        "keys": [
+          "k1",
+          "k1"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-delete-sends-a-key",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "status": null
+          }
+        ],
+        "idempotent": false,
+        "method": "DELETE"
+      },
+      "expect": {
+        "keys": [
+          "k1",
+          "k1"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "each-call-draws-its-own-key",
+      "input": {
+        "calls": 2,
+        "declaresKey": true,
+        "failures": [],
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          "k1",
+          "k2"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-key-in-use-is-asked-again-with-the-same-key",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "code": "IDEMPOTENCY_KEY_IN_USE",
+            "retryAfterHeader": "1",
+            "status": 409
+          }
+        ],
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          "k1",
+          "k1"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "the-callers-key-is-sent-as-given-on-every-attempt",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotencyKey": "order-7f3a:2026-05-12",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          "order-7f3a:2026-05-12",
+          "order-7f3a:2026-05-12"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "the-callers-key-is-sent-on-every-call-it-is-given-to",
+      "input": {
+        "calls": 2,
+        "declaresKey": true,
+        "failures": [],
+        "idempotencyKey": "order-7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          "order-7f3a",
+          "order-7f3a"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-read-sends-no-key",
+      "input": {
+        "calls": 1,
+        "declaresKey": false,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotent": true,
+        "method": "GET"
+      },
+      "expect": {
+        "keys": [
+          null,
+          null
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-write-that-declares-no-key-sends-none-and-is-not-repeated",
+      "input": {
+        "calls": 1,
+        "declaresKey": false,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          null
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-callers-key-on-a-write-that-declares-none-is-not-sent",
+      "input": {
+        "calls": 1,
+        "declaresKey": false,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotencyKey": "order-7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          null
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-callers-key-on-a-read-is-not-sent",
+      "input": {
+        "calls": 1,
+        "declaresKey": false,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotencyKey": "order-7f3a",
+        "idempotent": true,
+        "method": "GET"
+      },
+      "expect": {
+        "keys": [
+          null,
+          null
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "a-key-no-header-carries-is-not-refused-where-it-is-not-sent",
+      "input": {
+        "calls": 1,
+        "declaresKey": false,
+        "failures": [],
+        "idempotencyKey": "order\n7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [
+          null
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "no-cryptographic-source-sends-no-key-and-is-not-repeated",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotent": false,
+        "method": "POST",
+        "randomSource": false
+      },
+      "expect": {
+        "keys": [
+          null
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "no-cryptographic-source-still-sends-the-callers-key",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [
+          {
+            "status": 503
+          }
+        ],
+        "idempotencyKey": "order-7f3a",
+        "idempotent": false,
+        "method": "POST",
+        "randomSource": false
+      },
+      "expect": {
+        "keys": [
+          "order-7f3a",
+          "order-7f3a"
+        ],
+        "refused": null
+      }
+    },
+    {
+      "name": "an-empty-key-is-refused",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [],
+        "idempotencyKey": "",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [],
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-key-with-a-line-break-inside-is-refused",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [],
+        "idempotencyKey": "order\n7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [],
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-key-outside-latin-1-is-refused",
+      "input": {
+        "calls": 1,
+        "declaresKey": true,
+        "failures": [],
+        "idempotencyKey": "ordre-№7",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "keys": [],
+        "refused": "ConfigurationError"
+      }
+    }
+  ]
+}

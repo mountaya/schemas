@@ -1,0 +1,28 @@
+description: |-
+  A labelled external link attached to a waypoint.
+type: object
+additionalProperties: false
+required:
+- label
+- url
+properties:
+  label:
+    description: |-
+      Text shown for the link. Trimmed of leading and trailing whitespace, and
+      refused with a 400 when nothing is left.
+    type: string
+    minLength: 1
+    maxLength: 60
+  url:
+    description: |-
+      Absolute `http` or `https` URL the link points to. Any other scheme is
+      rejected: a renderer turns this into a link a reader clicks or an image a
+      browser loads, so `javascript:` and `data:` are refused at the API rather
+      than left for each client to remember.
+    type: string
+    format: uri
+    pattern: '^https?://'
+    maxLength: 500
+example:
+  label: Access from Les Contamines
+  url: https://www.example.com/access/les-contamines

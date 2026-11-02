@@ -1,0 +1,257 @@
+{
+  "capability": "geo.search.highlight",
+  "description": "The parts a result's title is drawn in once a query is matched against it. A query matches without regard to case or accents, every match is found, left to right and never overlapping, and each part's text is a run of the title as written, so the parts joined in order are the title. The expectation is parts rather than index pairs, so no index unit is imposed on a language: a fold that changes a string's length (a dotted capital I lowercases to two characters) never moves the emphasis, and an accent written as a combining mark stays in the run its letter is in. A sharp s is read as the two letters it stands for, and a Latin letter written with a stroke (d, h, l, o and t, small and capital) as the letter under the stroke, on either side: a reader types the plain letters, and a title is as often written with them. A sharp s is one letter of the title, so a run takes it whole or not at all. A title with no match, and an empty query, are one unmatched part holding the whole title. The decomposed-accent case spells its title with a combining acute accent, written as an escape so no editor composes it.",
+  "cases": [
+    {
+      "name": "case-insensitive",
+      "input": {
+        "query": "mont",
+        "title": "MONT blanc"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "MONT"
+        },
+        {
+          "match": false,
+          "text": " blanc"
+        }
+      ]
+    },
+    {
+      "name": "accent-in-the-title",
+      "input": {
+        "query": "evian",
+        "title": "Évian-les-Bains"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "Évian"
+        },
+        {
+          "match": false,
+          "text": "-les-Bains"
+        }
+      ]
+    },
+    {
+      "name": "accent-in-the-query",
+      "input": {
+        "query": "GENÈVE",
+        "title": "Geneve"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "Geneve"
+        }
+      ]
+    },
+    {
+      "name": "decomposed-accent",
+      "input": {
+        "query": "evian",
+        "title": "E\u0301vian-les-Bains"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "E\u0301vian"
+        },
+        {
+          "match": false,
+          "text": "-les-Bains"
+        }
+      ]
+    },
+    {
+      "name": "length-changing-fold",
+      "input": {
+        "query": "stan",
+        "title": "İstanbul"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "İ"
+        },
+        {
+          "match": true,
+          "text": "stan"
+        },
+        {
+          "match": false,
+          "text": "bul"
+        }
+      ]
+    },
+    {
+      "name": "match-in-the-middle",
+      "input": {
+        "query": "gali",
+        "title": "Col du Galibier"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "Col du "
+        },
+        {
+          "match": true,
+          "text": "Gali"
+        },
+        {
+          "match": false,
+          "text": "bier"
+        }
+      ]
+    },
+    {
+      "name": "every-match",
+      "input": {
+        "query": "de",
+        "title": "Col de la Croix de Fer"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "Col "
+        },
+        {
+          "match": true,
+          "text": "de"
+        },
+        {
+          "match": false,
+          "text": " la Croix "
+        },
+        {
+          "match": true,
+          "text": "de"
+        },
+        {
+          "match": false,
+          "text": " Fer"
+        }
+      ]
+    },
+    {
+      "name": "no-match",
+      "input": {
+        "query": "zermatt",
+        "title": "Chamonix"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "Chamonix"
+        }
+      ]
+    },
+    {
+      "name": "empty-query",
+      "input": {
+        "query": "",
+        "title": "Chamonix"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "Chamonix"
+        }
+      ]
+    },
+    {
+      "name": "sharp-s-in-the-title",
+      "input": {
+        "query": "strasse",
+        "title": "Bahnhofstraße"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "Bahnhof"
+        },
+        {
+          "match": true,
+          "text": "straße"
+        }
+      ]
+    },
+    {
+      "name": "sharp-s-in-the-query",
+      "input": {
+        "query": "straße",
+        "title": "Hauptstrasse"
+      },
+      "expect": [
+        {
+          "match": false,
+          "text": "Haupt"
+        },
+        {
+          "match": true,
+          "text": "strasse"
+        }
+      ]
+    },
+    {
+      "name": "sharp-s-kept-whole",
+      "input": {
+        "query": "stras",
+        "title": "Straße"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "Straß"
+        },
+        {
+          "match": false,
+          "text": "e"
+        }
+      ]
+    },
+    {
+      "name": "stroke-letters-in-the-title",
+      "input": {
+        "query": "lodz",
+        "title": "Łódź"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "Łódź"
+        }
+      ]
+    },
+    {
+      "name": "stroke-letter-in-the-query",
+      "input": {
+        "query": "tromsø",
+        "title": "Tromso"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "Tromso"
+        }
+      ]
+    },
+    {
+      "name": "stroke-letter-beside-accents",
+      "input": {
+        "query": "da nang",
+        "title": "Đà Nẵng"
+      },
+      "expect": [
+        {
+          "match": true,
+          "text": "Đà Nẵng"
+        }
+      ]
+    }
+  ]
+}

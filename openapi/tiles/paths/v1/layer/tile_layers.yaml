@@ -1,0 +1,193 @@
+get:
+  operationId: getTileLayers
+  x-idempotent: true
+  x-pkey-scope: tiles
+  x-acting-user: none
+  x-timeout-ms: 30000
+  tags:
+  - Layers
+  summary: List the terrains, overlays and layers this API draws.
+  description: |-
+    Returns the map layer catalog this API draws from: the terrain base maps,
+    the elevation raster the terrains are shaded from, the grouped overlay
+    layers, and the two layers that draw itineraries and zones. It is the
+    catalog the Map Studio API's `getLayers` answers at its `/v1/layers`, in the
+    same shape, served here under the `tiles` scope, so a map drawn with the
+    Tile API alone finds every layer by its slug without Map Publishing.
+
+    Under a publishable key or a share token, `overlays` lists only the
+    overlays the organization's overlay allowlist admits, the ones this API
+    draws for the credential, and a group left with none is dropped: the
+    allowlist starts empty on a new organization, so the groups are empty until
+    Mountaya sets it as the organization's agreement states. An overlay listed
+    here may still be drawn only at the present instant: the organization's
+    overlay time control decides whether one whose `capabilities.server.timestamp`
+    is true is drawn more than 15 minutes from the current instant, which this
+    catalog does not report. The terrains, the elevation raster and the
+    itinerary and zone layers are listed for every credential.
+
+    The optional `organization_id` names the studio scope the catalog is drawn
+    for, as on the overlay routes. Under a publishable key or a share token it
+    may name only the credential's own organization and changes nothing. From
+    Mountaya's web application it chooses between the person's own space and an
+    organization they are a member of: the points of interest alone in the
+    person's own space and in an organization that does not hold Map Studio,
+    and every overlay in one that does. When it is sent, the tile URL template
+    of every overlay carries it on, so the overlay tiles a map fetches are drawn
+    in the scope the catalog was served for.
+
+    Like a specification, the catalog is never recorded, and it counts toward
+    the per-minute bounds "What is counted" lists for its surface.
+
+    A publishable key needs the `tiles` scope, or `publishing` on a request from
+    a page on Mountaya's own domain. A share token carries its own authority and
+    needs none.
+  x-codeSamples:
+  - lang: js
+    label: Add an overlay by its slug
+    source: |
+      // A publishable key with the `tiles` scope reads the catalog and every tile it
+      // names. The tile URLs carry no credential, and a map library fetches them
+      // itself and cannot set one, so the key rides the query string there.
+      const KEY = "pk_...";
+
+      const response = await fetch("https://tiles.mountaya.com/v1/tile-layers", {
+        headers: { "X-API-Key": KEY },
+      });
+      const { data } = await response.json();
+
+      const hillshade = data.overlays
+        .flatMap((group) => group.children)
+        .find((overlay) => overlay.slug === "hillshade");
+
+      for (const source of hillshade?.sources ?? []) {
+        map.addSource(source.id, {
+          "attribution": source.attribution,
+          "type": source.type,
+          "tileSize": source.size,
+          "tiles": source.tiles.map((url) => `${url}${url.includes("?") ? "&" : "?"}publishable_key=${KEY}`),
+        });
+      }
+  - lang: curl
+    label: List the overlay slugs this key may draw
+    source: |
+      curl -s https://tiles.mountaya.com/v1/tile-layers \
+        -H "X-API-Key: pk_..." | jq '[.data.overlays[].children[].slug]'
+
+  # The catalog takes a share token like every other route here: a share view
+  # draws its map from the same catalog an embed does, held to the same
+  # allowlist.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+
+  responses:
+    "200":
+      description: |-
+        The layer catalog: the terrains, the elevation raster, the overlay
+        groups, and the itinerary and zone layers, each with the tile sources
+        and styling it resolves to, the overlays narrowed to the ones this API
+        draws for the credential.
+      headers:
+        Cache-Control:
+          description: |-
+            `public, max-age=300` on a publishable-key or share-token request:
+            it carries nothing private, only the catalog narrowed to the
+            organization's overlay allowlist, so a change Mountaya makes to the
+            allowlist reaches a map within five minutes. Every response that
+            carries it also carries `Vary` naming `Origin`, `X-API-Key`,
+            `X-Session-Token` and `X-Share-Token`, so a shared cache never hands
+            one credential's answer to another.
+          required: false
+          schema:
+            type: string
+        RateLimit-Policy:
+          $ref: ../../../index.yaml#/components/headers/RateLimitPolicy
+        RateLimit:
+          $ref: ../../../index.yaml#/components/headers/RateLimit
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../../shared/schemas/layer/Layers.yaml
+              required:
+              - data
+    "400":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    "401":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    "402":
+      description: |-
+        A publishable-key request from an organization whose entitlements do not
+        grant the capability the request needs: `tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain. Both are granted by the
+        organization's agreement with Mountaya, so this clears when the
+        agreement changes rather than when the request does. No catalog is
+        served for it. The capability is checked before the key's scope, so a
+        key that lacks the scope as well is answered this rather than a `403`.
+        It is not a permissions failure and does not clear by changing the
+        request. A share-token request is never answered with this status: a
+        share link is never refused for a capability.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    "403":
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the scope the request needs (`tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain), or the request's page is
+        not an allowed one: under a key, one outside the organization's allowed
+        domains, and under a share token, any page not on Mountaya's own domain.
+        So is an `organization_id` naming an organization other than the
+        credential's own, whether or not it exists. An allowlist that admits no
+        overlay is not refused here: the catalog is served with no overlay
+        group.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "404":
+      description: |-
+        Answered only from Mountaya's web application: `organization_id` names
+        an organization the person is not a member of, or one that does not
+        exist. The two answer alike, so the parameter cannot be used to learn
+        which organizations exist. Under a publishable key or a share token an
+        identifier other than the credential's own organization is a `403`
+        instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    "405":
+      description: |-
+        The path takes `GET`, `HEAD`, which answers the headers a `GET` would
+        with no body, and `OPTIONS` as a CORS preflight, and nothing else.
+        Every route on this surface reads, so a write method is refused before
+        the credential is even looked at, which is why this answers ahead of
+        `401`. The `Allow` response header names the methods the path does
+        take.
+      headers:
+        Allow:
+          $ref: ../../../index.yaml#/components/headers/Allow
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+    "429":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+    "500":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    "504":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdQuery
+- $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

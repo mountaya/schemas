@@ -1,0 +1,46 @@
+description: |-
+  A postal billing address. The same shape on both sides of the exchange: it
+  is what a read of the billing information returns and what an update sends,
+  so a client reads one, edits a field and writes it back without reshaping it.
+  Every field is optional, and an object whose fields are all empty clears the
+  address.
+type: object
+additionalProperties: false
+properties:
+  line1:
+    description: |-
+      The street address, PO box or company name.
+    type: string
+    maxLength: 200
+  line2:
+    description: |-
+      The apartment, suite, unit or building.
+    type: string
+    maxLength: 200
+  city:
+    description: |-
+      The city, district, suburb, town or village.
+    type: string
+    maxLength: 200
+  postal_code:
+    description: |-
+      The postal or ZIP code.
+    type: string
+    maxLength: 20
+  state:
+    description: |-
+      The state, county, province or region.
+    type: string
+    maxLength: 200
+  country:
+    description: |-
+      The two-letter ISO 3166-1 alpha-2 country code. An empty value clears the
+      country; any other value is exactly two characters.
+    type: string
+    maxLength: 2
+    pattern: ^([A-Z]{2})?$
+example:
+  line1: 190 place de l'Église
+  city: Chamonix-Mont-Blanc
+  postal_code: '74400'
+  country: FR

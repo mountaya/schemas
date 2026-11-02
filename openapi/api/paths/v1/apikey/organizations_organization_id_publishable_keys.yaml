@@ -1,0 +1,390 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+get:
+  operationId: getOrganizationPublishableKeys
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.keys
+  summary: List an organization's publishable keys.
+  description: |-
+    Returns the publishable keys the organization holds, revoked ones
+    included, each with its scopes, when it was created and when a request last
+    presented it. The key value itself is returned in full: a publishable key is
+    meant to be seen, which is what distinguishes it from the secret key that
+    mints sessions.
+    - A session token minted for `api` without a user is asked for no member
+      role on this read; one minted for `studio-embedded` without a user is the
+      `401` a key alone gets. One that names a user is answered only while that
+      user holds the owner or admin role in the organization, and is a 403
+      otherwise. Creating, changing and revoking keys take the same role, held
+      by the user the session token names, which a write requires.
+    - A revoked key carries `revoked_at` and stays in the listing, so an audit
+      of what was once in circulation does not need a second source.
+    - `scope` keeps the keys given that scope, revoked ones included.
+    - The listing is paged. Nothing caps how many keys an organization mints,
+      so a page holds 50 keys unless `limit` says otherwise, most recently
+      created first unless `sort` says otherwise. Send the page's
+      `next_cursor` back as `cursor` for the next one; the last page reports
+      `next_cursor: null`.
+
+    Like every read made with a session token naming a user, it is limited to
+    1200 a minute per user the token names and then to 6000 a minute per
+    organization, and one made with a session token naming nobody is held as the
+    key alone is, to 600 a minute per calling address and then 6000 per
+    organization; past either, the answer is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token.
+    A publishable key without a session token is not accepted here: a key
+    written to be shipped in a browser cannot be sufficient on its own to read
+    or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: List the keys
+    source: |
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/publishable-keys \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Find the keys still in force
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/publishable-keys`,
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      // Revoked keys stay in the listing, marked rather than removed. One page
+      // holds 50 keys; extensions.metadata.pagination.next_cursor asks for the next.
+      const live = data.filter((key) => key.revoked_at === undefined);
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - API Keys
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/PaginationCursor
+  - $ref: ../../../index.yaml#/components/parameters/PaginationLimit
+  - name: scope
+    in: query
+    required: false
+    description: |-
+      Keep only the keys given this scope. It reads the scopes a key carries,
+      not the ones they include, so a key carrying `studio-embedded`, `tiles`
+      and `data` is not kept for `publishing`.
+    example: publishing
+    schema:
+      type: string
+      allOf:
+      - $ref: ../../../components/enums/apikey/PublishableKeyScope.yaml
+  - name: sort
+    in: query
+    required: false
+    description: |-
+      The order of the listing, by one field: `created_at` or `name`,
+      ascending, or either with a leading `-`, descending. Omitted, it is
+      `-created_at`, the most recently created first. Publishable keys that
+      tie on the field are ordered by `id`.
+    example: name
+    schema:
+      type: string
+      enum:
+      - -created_at
+      - created_at
+      - name
+      - -name
+      default: -created_at
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        One page of the organization's publishable keys, revoked ones
+        included, in the order `sort` names.
+        `extensions.metadata.pagination.next_cursor` asks for the next page,
+        and is `null` on the last.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: ../../../components/schemas/apikey/PublishableKey.yaml
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata.pagination` alone: the
+                    `limit` this page was served at, and the `next_cursor` of the page
+                    after it, null on the last.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ListMetadata.yaml
+                  required:
+                  - metadata
+              required:
+              - data
+              - extensions
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the session token
+        names a user without the owner or admin role in the organization. A
+        session token minted for `api` without a user is asked for no role: it
+        IS the organization's own backend's credential, minted server-side from
+        its secret key, so it authorizes the read without a member behind it.
+        One minted for `studio-embedded` without a user is the `401` a key alone
+        gets. The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+post:
+  operationId: postOrganizationPublishableKey
+  x-idempotent: false
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.keys
+  summary: Create a publishable key.
+  description: |-
+    Creates a publishable key with exactly the scopes the request names: none
+    is added because another is present. Both the name and the scopes are
+    required, and an empty `scopes` list is a `400` naming `scopes`: a key with
+    no scopes reaches nothing, so there is no useful default to fall back on.
+    The key value is returned here and on every later read, so nothing is lost
+    by not recording it now. A create sent twice without an `Idempotency-Key`
+    makes two keys; with one, the second is answered the first one's key. A
+    create sent again with it, after the first failed with a `5xx` once the
+    key was made, is the `409` coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`, whose
+    `extensions.metadata.location` names the key made,
+    `/v1/organizations/{organization_id}/publishable-keys/{key_id}`, so carry
+    on with that one rather than creating it again.
+    - Owner or admin only (403 otherwise).
+    - A key carrying `management` carries no other scope. A `scopes` list
+      naming `management` beside another scope is a `400` and no key is
+      created: the answer carries one `VALIDATION_FAILED` entry per scope
+      listed beside `management`, each naming that scope's position in
+      `scopes`. It is asked before any scope's product, so such a list is
+      never answered `402`.
+    - A key carrying `studio-embedded` carries `tiles` and `data` beside it,
+      the scopes its editor's map and previews are requested under. A
+      `scopes` list naming `studio-embedded` without one of them is a `400`
+      and no key is created: the answer carries one `VALIDATION_FAILED` entry
+      per missing scope, each naming `scopes`. Neither is added for the
+      caller, and it is asked before any scope's product, so such a list is
+      never answered `402`.
+    - A scope can be granted only while the organization holds its product.
+      Granting one it does not hold is a `402` and no key is created: the
+      answer carries one entry per refused scope, each naming that scope's
+      position in `scopes`. `publishing` needs Map Publishing, `studio-embedded`
+      needs Embedded Studio and Map Studio, and `tiles` needs the Tile API,
+      each granted by the organization's agreement with Mountaya. `data` and
+      `mcp` need the Data API, which the organization holds once its first
+      card has opened its Data API subscription, or by its agreement, so they
+      are refused before that. `management` belongs to no product and is
+      never refused this way.
+    - A key keeps a scope whose product is later switched off. The scope
+      answers `402` wherever a request uses it, and works again once the
+      product returns.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Create a key for an embed
+    source: |
+      curl -s -X POST https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/publishable-keys \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)" \
+        -H "Content-Type: application/json" \
+        -d '{
+          "name": "Website embed",
+          "scopes": ["publishing"]
+        }'
+  - lang: js
+    label: Create a key for an embed
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+
+      const response = await fetch(
+        `https://api.mountaya.com/v1/organizations/${orgId}/publishable-keys`,
+        {
+          method: "POST",
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": "sess_...",
+            "Content-Type": "application/json",
+          },
+          // The key is given exactly this list, and publishing is all a hosted embed
+          // needs. Never give management to a key you ship.
+          body: JSON.stringify({ name: "Website embed", scopes: ["publishing"] }),
+        },
+      );
+
+      if (response.status === 402) {
+        // One entry per scope whose product the organization does not hold, each
+        // with a path ending in that scope's position in `scopes`.
+        const { errors } = await response.json();
+        throw new Error(`Refused scopes at: ${errors.map((entry) => entry.path.at(-1)).join(", ")}`);
+      }
+
+      const { data } = await response.json();
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - API Keys
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      What the key is for, and the scopes it carries.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/apikey/PublishableKeyCreateParams.yaml
+  responses:
+    '201':
+      description: |-
+        The key as created, including the `pk_` value to send as `X-API-Key`.
+        `Location` names it,
+        `/v1/organizations/{organization_id}/publishable-keys/{key_id}`, the
+        path `getOrganizationPublishableKey` reads it at.
+      headers:
+        Location:
+          $ref: ../../../index.yaml#/components/headers/Location
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/apikey/PublishableKey.yaml
+              required:
+              - data
+    '400':
+      description: |-
+        The request was malformed, or a field failed validation: each entry
+        names what, a field-level one at its `path`. A `scopes` list naming
+        `management` beside another scope is refused here and no key is
+        created, with one `VALIDATION_FAILED` entry per scope listed beside
+        `management`, each with a `path` ending in that scope's position in
+        `scopes`. It is asked before any scope's product, so such a list is
+        never the `402`. A `scopes` list naming `studio-embedded` without
+        `tiles` or without `data` is refused here as well, before any scope's
+        product, with one `VALIDATION_FAILED` entry per missing scope, each
+        with a `path` ending in `scopes`. The same `Idempotency-Key` sent with another
+        request is refused here too, at
+        `["request", "headers", "Idempotency-Key"]`. A
+        refusal the write itself made is stored for its key, so a repeat of the
+        key is refused again in the same words, marked
+        `Idempotent-Replayed: true`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    # Not the 402 a `management` operation would answer for itself: that scope
+    # belongs to no product. This one is about the scopes the request asks for,
+    # refused at the moment they are granted rather than at their first use.
+    '402':
+      description: |-
+        The request names a scope whose product the organization does not hold,
+        and no key is created. One entry is returned per refused scope, each a
+        plain `PAYMENT_REQUIRED` whose `path` ends in that scope's position in
+        `scopes`, so a client can mark the scopes to drop or the products the
+        organization lacks. `publishing` needs Map Publishing, `studio-embedded`
+        needs Embedded Studio and Map Studio, and `tiles` needs the Tile API,
+        each granted by the organization's agreement with Mountaya. `data` and
+        `mcp` need the Data API, held once the organization's first card has
+        opened its Data API subscription, or by its agreement. `management`
+        belongs to no product and is never refused this way.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. The blanket refusal in this
+        document's introduction, an `Origin` or `Referer` the organization does
+        not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered only from Mountaya's web application: the path names an
+        organization the person is not a member of, or one that does not exist.
+        The two answer alike, so the path cannot be used to learn which
+        organizations exist. Under a publishable key an identifier other than
+        the key's organization is a `403` instead, whether or not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

@@ -1,0 +1,38 @@
+description: |-
+  Photos and external links attached to a waypoint. Media is referenced by URL
+  rather than uploaded: Mountaya stores the address, never the bytes. Null when
+  the waypoint carries no media.
+type: object
+additionalProperties: false
+properties:
+  links:
+    description: |-
+      Labelled external links, in the order they should be shown. Null when none
+      are attached. Never an empty array. At most 10: the server enforces the
+      ceiling, and a list over it is a validation error rather than a
+      truncation.
+    type:
+    - array
+    - "null"
+    maxItems: 10
+    items:
+      $ref: ./WaypointLink.yaml
+  photos:
+    description: |-
+      Photographs of the place, in the order they should be shown. Null when
+      none are attached. Never an empty array. At most 10: the server enforces
+      the ceiling, and a list over it is a validation error rather than a
+      truncation.
+    type:
+    - array
+    - "null"
+    maxItems: 10
+    items:
+      $ref: ./WaypointPhoto.yaml
+example:
+  photos:
+  - url: https://cdn.example.com/refuge-du-fioux/terrace.jpg
+    caption: The terrace at sunrise.
+  links:
+  - label: Access from Les Contamines
+    url: https://www.example.com/access/les-contamines

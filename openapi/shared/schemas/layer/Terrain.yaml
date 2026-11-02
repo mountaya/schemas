@@ -1,0 +1,66 @@
+description: |-
+  A built-in terrain: the base map itineraries and zones are drawn on, such as
+  the summer topographic map or satellite imagery. `variants` carries its light
+  and dark renditions, `locales` its display name per language.
+type: object
+required:
+- id
+- locales
+- slug
+- variants
+properties:
+  id:
+    description: |-
+      Identifier of the terrain. `slug` is the value a person reads; this is the
+      one the catalog keys on.
+    type: string
+    format: uuid
+  locales:
+    description: |-
+      The terrain's display name per language. Render from here rather than from
+      `slug`: the slug is a stable identifier and is not translated.
+    allOf:
+    - $ref: ../common/Locales.yaml
+  slug:
+    description: |-
+      Stable, URL-safe identifier of the terrain. Unlike the display name in
+      `locales`, it does not change between languages or releases. Lowercase
+      letters, digits and single hyphens, the same shape every slug on this
+      surface carries.
+    type: string
+    pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+    minLength: 1
+    maxLength: 64
+  variants:
+    description: |-
+      The light and dark renditions of this terrain. Both are always present, so
+      a client follows the user's color scheme without fetching the catalog
+      again.
+    allOf:
+    - $ref: ./TerrainVariants.yaml
+example:
+  id: cad23e29-49da-4009-9f99-63dbcd963dc0
+  slug: topo
+  locales:
+    de: null
+    en:
+      name: Summer topo
+    es: null
+    fr:
+      name: Topo été
+    it: null
+    ja: null
+    zh: null
+  variants:
+    light:
+      style:
+        url: https://tiles.mountaya.com/v1/terrains/topo/light/style
+      tiles:
+        url: https://tiles.mountaya.com/v1/terrains/topo/light/tiles.json
+        size: 512
+    dark:
+      style:
+        url: https://tiles.mountaya.com/v1/terrains/topo/dark/style
+      tiles:
+        url: https://tiles.mountaya.com/v1/terrains/topo/dark/tiles.json
+        size: 512

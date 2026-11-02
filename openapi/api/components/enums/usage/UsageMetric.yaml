@@ -1,0 +1,39 @@
+description: |-
+  What a Data API usage figure counts. `requests` is recorded for every call
+  that gets past the credential check, whatever it asked for; the rest are the
+  work one kind of call did, so a metric only appears beside the resource type
+  that can emit it, and each member below names the resource types that do. A
+  refused request records `requests` alone, because the work the other metrics
+  count never happened.
+type: string
+enum:
+- requests
+- results-returned
+- targets-executed
+- routes
+- waypoints
+- coordinates
+- elements
+- polygons
+- samples
+x-enum-varnames:
+- UsageMetricRequests
+- UsageMetricResultsReturned
+- UsageMetricTargetsExecuted
+- UsageMetricRoutes
+- UsageMetricWaypoints
+- UsageMetricCoordinates
+- UsageMetricElements
+- UsageMetricPolygons
+- UsageMetricSamples
+x-enum-descriptions:
+- Calls made, one per root field a request asks, so a request asking two records two. Every resource type records it.
+- Results handed back to the caller, recorded by `search`, `geocode`, `reverse-geocode` and `pois`.
+- Search targets that ran, which is fewer than the targets asked for when an earlier one already answered. Recorded by `search` alone.
+- Routes computed, recorded by `directions` and `suggestions`.
+- Waypoints supplied to a `directions` call, recorded by `directions` alone.
+- Coordinates supplied to a geometry analysis, recorded by `analyze-geometry`. It is also accepted beside `directions`, where it reports the coordinates recorded under that resource type.
+- Matrix cells computed, recorded by `matrix` alone.
+- Isochrone polygons computed, recorded by `isochrones` alone.
+- Elevation readings taken, which measures the work a terrain query did rather than the one request that asked for them; reported, not counted, since the Data API is counted and invoiced per call, the `requests` metric. Recorded by `terrain-samples`, `terrain-profile` and `terrain-grid`.
+example: requests

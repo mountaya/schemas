@@ -1,0 +1,34 @@
+description: |-
+  Collaboration signal requesting the soft edit lock on an entity. On success
+  the server broadcasts a lock.acquired event; when another member already holds
+  the lock the request is refused with 409 Conflict naming the holder.
+
+  A lock lasts 60 seconds from the acquire. The member's open editor stream
+  for the resource keeps it alive for as long as that connection lasts, and
+  sending this signal again renews it; without either, it lapses. A lapse
+  produces no `lock.released`: the next `lock.snapshot` stops listing the
+  lock, and a draft signal on the entity is then refused with 409 naming the
+  all-zero holder.
+type: object
+additionalProperties: false
+required:
+- type
+- entity
+properties:
+  type:
+    description: |-
+      Always `lock.acquire` on this signal, and what the server routes it on.
+      The enum carries every signal a client may send on a collaboration
+      session.
+    allOf:
+    - $ref: ../../enums/collab/CollabSignalType.yaml
+  entity:
+    description: |-
+      Which entity to take the lock on, by kind and identifier.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+example:
+  type: lock.acquire
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c

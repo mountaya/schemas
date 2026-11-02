@@ -1,0 +1,59 @@
+description: |-
+  A partial update to the settings that shape an organization's embeds:
+  the default props, the map theme, and the safety rules. Every group is
+  optional: only the groups present in the request are replaced; the rest are
+  preserved. The organization's limits, its per-minute rate limits and monthly
+  allowances among them, are deliberately absent: they are set by its
+  agreement rather than by a caller, so no operation in this contract writes
+  them.
+
+  Three safety rules are set by Mountaya rather than by the caller:
+  `safety_rules.with_overlays` and `safety_rules.with_overlays_control` on
+  every organization, and `safety_rules.domains` on an organization covered
+  by an agreement. A `safety_rules` group carries them as every group carries
+  all its fields, and must carry them as they stand: a request that changes
+  any of them is a `403` naming that field, and nothing in the request is
+  applied.
+type: object
+additionalProperties: false
+properties:
+  default_props:
+    description: |-
+      What an embed starts with when it names nothing itself. Sent whole: the
+      object REPLACES the stored one rather than merging into it, and every
+      field in it is required, so a group that leaves one out is a 400 rather
+      than a partial change.
+    allOf:
+    - $ref: ./EmbeddedStudioDefaultProps.yaml
+  theme:
+    description: |-
+      The organization's colors and typography for an embed. Sent whole: the
+      object REPLACES the stored one rather than merging into it, and every
+      field in it is required.
+    allOf:
+    - $ref: ./EmbeddedStudioTheme.yaml
+  safety_rules:
+    description: |-
+      The ceilings an embed cannot raise. Sent whole: the object REPLACES the
+      stored one rather than merging into it, and every rule in it is required,
+      `require_session_token` included, so a group that leaves one out is a 400
+      rather than a change that drops it. `with_overlays`,
+      `with_overlays_control`, and `domains` on an organization covered by an
+      agreement, are sent as they stand, since Mountaya sets them: changing any
+      of them is a `403`.
+    allOf:
+    - $ref: ./EmbeddedStudioSafetyRules.yaml
+example:
+  theme:
+    colors:
+      ui:
+      - '#ecefff'
+      - '#d5dafb'
+      - '#a9b1f1'
+      - '#7a87e9'
+      - '#5362e1'
+      - '#3a4bdd'
+      - '#2c40dc'
+      - '#1f32c4'
+      - '#182cb0'
+      - '#0a259c'

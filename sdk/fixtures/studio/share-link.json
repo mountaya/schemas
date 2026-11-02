@@ -1,0 +1,182 @@
+{
+  "capability": "studio.share.link",
+  "description": "A share link's lifecycle and the shape of the link itself. Three verbs and no more, each a write to the shared resource's `share-link`: mint sets a link or answers the one already set (`POST .../share-link`), rotate retires the current token and issues a fresh one (`POST .../share-link/rotate`), and disable revokes the link outright and hands nothing back (`DELETE .../share-link`). A case with `ask` set to `write` runs a verb on the resource of `kind` whose id is `id`, and answers the method and the path its request takes. The grant carries the resource KIND as well as its id, because the two kinds reach different things: an itinerary token is id-equality, while a collection token reaches the collection AND every itinerary and zone inside it. The token rides in the URL because it IS the link a viewer follows, and the surface then forwards it on every read through the X-Share-Token HEADER rather than as a query credential, so it never reaches a server log as part of a request line. Every value in the link is percent-encoded by the URL builder rather than by its caller. A case with `ask` set to `read` follows the link and makes a read with the token it carries as its whole credential: `headers` are the credential headers that read sends and `query` the names of its query parameters, so the token arrives in the header and in no request line. `constants.path` is the page of the application a visitor opens, which is not a route of the API.",
+  "constants": {
+    "path": "/studio/share",
+    "header": "X-Share-Token",
+    "tokenParameter": "share_token",
+    "verbs": [
+      "disable",
+      "mint",
+      "rotate"
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-three-verbs",
+      "input": {
+        "ask": "tools"
+      },
+      "expect": [
+        "studio.shareLink.disable",
+        "studio.shareLink.mint",
+        "studio.shareLink.rotate"
+      ]
+    },
+    {
+      "name": "the-two-kinds-a-grant-can-name",
+      "input": {
+        "ask": "kinds"
+      },
+      "expect": [
+        "collection",
+        "itinerary"
+      ]
+    },
+    {
+      "name": "itinerary-mint-writes-the-share-link",
+      "input": {
+        "ask": "write",
+        "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+        "kind": "itinerary",
+        "verb": "mint"
+      },
+      "expect": {
+        "method": "POST",
+        "path": "/v1/itineraries/8f14e45f-ceea-467a-9575-3f1b1a2d9c47/share-link"
+      }
+    },
+    {
+      "name": "itinerary-rotate-writes-the-share-link",
+      "input": {
+        "ask": "write",
+        "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+        "kind": "itinerary",
+        "verb": "rotate"
+      },
+      "expect": {
+        "method": "POST",
+        "path": "/v1/itineraries/8f14e45f-ceea-467a-9575-3f1b1a2d9c47/share-link/rotate"
+      }
+    },
+    {
+      "name": "itinerary-disable-writes-the-share-link",
+      "input": {
+        "ask": "write",
+        "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+        "kind": "itinerary",
+        "verb": "disable"
+      },
+      "expect": {
+        "method": "DELETE",
+        "path": "/v1/itineraries/8f14e45f-ceea-467a-9575-3f1b1a2d9c47/share-link"
+      }
+    },
+    {
+      "name": "collection-mint-writes-the-share-link",
+      "input": {
+        "ask": "write",
+        "id": "3e4d5c6b-7a80-4c1f-9a3d-25b7e4a86f21",
+        "kind": "collection",
+        "verb": "mint"
+      },
+      "expect": {
+        "method": "POST",
+        "path": "/v1/collections/3e4d5c6b-7a80-4c1f-9a3d-25b7e4a86f21/share-link"
+      }
+    },
+    {
+      "name": "collection-rotate-writes-the-share-link",
+      "input": {
+        "ask": "write",
+        "id": "3e4d5c6b-7a80-4c1f-9a3d-25b7e4a86f21",
+        "kind": "collection",
+        "verb": "rotate"
+      },
+      "expect": {
+        "method": "POST",
+        "path": "/v1/collections/3e4d5c6b-7a80-4c1f-9a3d-25b7e4a86f21/share-link/rotate"
+      }
+    },
+    {
+      "name": "collection-disable-writes-the-share-link",
+      "input": {
+        "ask": "write",
+        "id": "3e4d5c6b-7a80-4c1f-9a3d-25b7e4a86f21",
+        "kind": "collection",
+        "verb": "disable"
+      },
+      "expect": {
+        "method": "DELETE",
+        "path": "/v1/collections/3e4d5c6b-7a80-4c1f-9a3d-25b7e4a86f21/share-link"
+      }
+    },
+    {
+      "name": "an-itinerary-link-names-its-target-then-its-token",
+      "input": {
+        "itineraryId": "itn_1",
+        "shareToken": "share_abc"
+      },
+      "expect": [
+        [
+          "itinerary_id",
+          "itn_1"
+        ],
+        [
+          "share_token",
+          "share_abc"
+        ]
+      ]
+    },
+    {
+      "name": "a-collection-link-names-its-target-then-its-token",
+      "input": {
+        "collectionId": "col_1",
+        "shareToken": "share_abc"
+      },
+      "expect": [
+        [
+          "collection_id",
+          "col_1"
+        ],
+        [
+          "share_token",
+          "share_abc"
+        ]
+      ]
+    },
+    {
+      "name": "the-url-a-visitor-opens",
+      "input": {
+        "origin": "https://app.example.com",
+        "itineraryId": "itn_1",
+        "shareToken": "share_abc"
+      },
+      "expect": "https://app.example.com/studio/share?itinerary_id=itn_1&share_token=share_abc"
+    },
+    {
+      "name": "every-value-is-percent-encoded-by-the-builder",
+      "input": {
+        "origin": "https://app.example.com",
+        "collectionId": "col/1 2",
+        "shareToken": "shr+a/b="
+      },
+      "expect": "https://app.example.com/studio/share?collection_id=col%2F1+2&share_token=shr%2Ba%2Fb%3D"
+    },
+    {
+      "name": "a-read-forwards-the-token-as-a-header",
+      "input": {
+        "ask": "read",
+        "origin": "https://app.example.com",
+        "itineraryId": "itn_1",
+        "shareToken": "share_abc"
+      },
+      "expect": {
+        "headers": {
+          "X-Share-Token": "share_abc"
+        },
+        "query": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+description: |-
+  Stream frame carrying a member's uncommitted draft of an entity they are
+  editing, so the other members see the edit in progress before it is saved. It
+  is the broadcast of a draft update signal from the member holding that
+  entity's soft lock, with the sender's identity stamped on by the server rather
+  than taken from what the client sent.
+
+  It is live-only: it carries no stream id and is never replayed. A draft is not
+  the resource, and nothing in it has been saved, so a consumer renders it as a
+  preview and still reads the resource itself from the change frames.
+type: object
+required:
+- type
+- entity
+- user_id
+- draft
+properties:
+  type:
+    description: |-
+      Always `draft.update` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type a collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  entity:
+    description: |-
+      Which entity the broadcast draft belongs to, by kind and identifier.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+  user_id:
+    description: |-
+      Identifier of the member whose draft this is.
+    type: string
+    format: uuid
+  draft:
+    description: |-
+      The draft payload, forwarded verbatim from the member who sent it. Its
+      shape is agreed between the clients sharing the session and is not
+      interpreted on the way through.
+    type: object
+    additionalProperties: true
+example:
+  type: draft.update
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  draft:
+    name: Col du Bonhomme

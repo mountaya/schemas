@@ -1,0 +1,34 @@
+description: |-
+  The display details of a SEPA Direct Debit mandate. Only what a payer needs
+  to recognize which account it is: the last four characters of the IBAN, the
+  country the account is held in, and the bank and branch codes when they are
+  known. The IBAN itself is never carried by this contract.
+type: object
+required:
+- last4
+- country
+properties:
+  last4:
+    description: |-
+      The last four characters of the IBAN.
+    type: string
+  country:
+    description: |-
+      The two-letter ISO 3166-1 alpha-2 code of the country the account is
+      held in. Always exactly two characters here, unlike the country on a
+      billing address, which an update may send empty to clear.
+    type: string
+    minLength: 2
+    maxLength: 2
+  bank_code:
+    description: |-
+      The code identifying the bank holding the account.
+    type: string
+  branch_code:
+    description: |-
+      The code identifying the branch holding the account.
+    type: string
+example:
+  last4: '3000'
+  country: FR
+  bank_code: '30003'

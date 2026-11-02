@@ -1,0 +1,25 @@
+description: |-
+  A ceiling a write can meet, as `limit` names it on the
+  `ResponseMetadataLimitReached` of every refusal coded `LIMIT_REACHED`. Each
+  is a count of something the organization or the person holds, never a rate:
+  a rate is a `429`.
+type: string
+enum:
+- pending-invitations
+- personal-itineraries
+- published-itineraries
+- published-zones
+- seats
+x-enum-varnames:
+- LimitKeyPendingInvitations
+- LimitKeyPersonalItineraries
+- LimitKeyPublishedItineraries
+- LimitKeyPublishedZones
+- LimitKeySeats
+x-enum-descriptions:
+- The invitations an organization may have waiting for an answer at once, 500. A `403`, since no agreement changes it.
+- The itineraries a person's personal space keeps, three. A `403`, since no agreement and no card changes it.
+- The itineraries an organization may have published at once, as its agreement sets. A `402`.
+- The zones an organization may have published at once, as its agreement sets. A `402`.
+- The members an organization may have, counting the invitations waiting for an answer, as its agreement sets. A `402`.
+example: seats

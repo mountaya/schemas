@@ -1,0 +1,261 @@
+{
+  "capability": "geo.camera.bounds-of",
+  "description": "The box [west, south, east, north] covering every position of a list of geometries, a collection of any depth flattened first. A longitude is read in two frames, as written and with the western hemisphere turned a turn east, and the box is the narrower of the two: a set as written more than half a turn wide that the turned frame reads narrower is framed across the antimeridian, its west edge within [-180, 180] and its east edge past 180. A set whose every position lies on the antimeridian, written as both 180 and -180, keeps its written width. A position short of a longitude or a latitude bounds nothing, and with nothing to bound the expectation is null.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "one-line",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9,
+                45.92
+              ],
+              [
+                6.88,
+                45.8
+              ]
+            ],
+            "type": "LineString"
+          }
+        ]
+      },
+      "expect": [
+        6.86,
+        45.8,
+        6.9,
+        45.92
+      ]
+    },
+    {
+      "name": "a-collection-bounds-its-vias-too",
+      "input": {
+        "geometries": [
+          {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.85
+                  ],
+                  [
+                    6.9,
+                    45.92
+                  ]
+                ],
+                "type": "LineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    6.95,
+                    45.7
+                  ]
+                ],
+                "type": "MultiPoint"
+              }
+            ],
+            "type": "GeometryCollection"
+          }
+        ]
+      },
+      "expect": [
+        6.86,
+        45.7,
+        6.95,
+        45.92
+      ]
+    },
+    {
+      "name": "straddling-the-antimeridian",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                179.5,
+                -16
+              ],
+              [
+                -179.5,
+                -17
+              ]
+            ],
+            "type": "LineString"
+          }
+        ]
+      },
+      "expect": [
+        179.5,
+        -17,
+        180.5,
+        -16
+      ]
+    },
+    {
+      "name": "a-shape-cut-in-two-at-the-antimeridian",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                [
+                  179,
+                  1
+                ],
+                [
+                  180,
+                  1
+                ],
+                [
+                  180,
+                  2
+                ],
+                [
+                  179,
+                  2
+                ],
+                [
+                  179,
+                  1
+                ]
+              ]
+            ],
+            "type": "Polygon"
+          },
+          {
+            "coordinates": [
+              [
+                [
+                  -180,
+                  1
+                ],
+                [
+                  -179,
+                  1
+                ],
+                [
+                  -179,
+                  2
+                ],
+                [
+                  -180,
+                  2
+                ],
+                [
+                  -180,
+                  1
+                ]
+              ]
+            ],
+            "type": "Polygon"
+          }
+        ]
+      },
+      "expect": [
+        179,
+        1,
+        181,
+        2
+      ]
+    },
+    {
+      "name": "wider-than-half-the-world-across-the-prime-meridian-reads-the-narrow-way",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                -170,
+                0
+              ],
+              [
+                170,
+                1
+              ]
+            ],
+            "type": "LineString"
+          }
+        ]
+      },
+      "expect": [
+        170,
+        0,
+        190,
+        1
+      ]
+    },
+    {
+      "name": "every-position-on-the-antimeridian-keeps-its-written-width",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                180,
+                -10
+              ],
+              [
+                -180,
+                10
+              ]
+            ],
+            "type": "LineString"
+          }
+        ]
+      },
+      "expect": [
+        -180,
+        -10,
+        180,
+        10
+      ]
+    },
+    {
+      "name": "a-position-short-of-a-coordinate-bounds-nothing",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9
+              ],
+              [
+                6.88,
+                45.8
+              ]
+            ],
+            "type": "LineString"
+          }
+        ]
+      },
+      "expect": [
+        6.86,
+        45.8,
+        6.88,
+        45.85
+      ]
+    },
+    {
+      "name": "nothing-to-bound",
+      "input": {
+        "geometries": []
+      },
+      "expect": null
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/RunIdPath
+get:
+  operationId: getAgentRunEvents
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-sdk-namespace: agent.runs
+  summary: Stream an agent run's events over Server-Sent Events.
+  description: |-
+    Opens a Server-Sent Events (SSE) stream of the run's live output. The
+    response Content-Type is `text/event-stream` and the connection stays open
+    until the run reaches its terminal `done` event, the credential it was
+    opened with ends, the member's hold on the run is lost, the server cannot
+    keep delivering it, or the client disconnects.
+
+    Each event is framed as `id: <stream-id>`, `event: <type>`, and `data:
+    <json>`. The `id:` field is the durable, monotonic stream id within the run;
+    the `event:` field is the event type; the `data:` field is the type-specific
+    JSON payload for that type. A `message-delta` is the one frame without an
+    `id:`: deltas are live-only and never replayed, and the `message` that ends
+    the turn is durable.
+
+    To resume after a dropped connection, the client reconnects with the
+    `Last-Event-ID` request header set to the last `id:` it received; the server
+    replays events after that id from the run's durable stream before resuming
+    the live feed. Without the header, the replay starts from the oldest event
+    the stream still holds. The durable stream keeps about the last thousand
+    events, for an hour after the run's latest event and for five minutes after
+    its `done`. Past that a reconnect replays nothing, and the stream of a run
+    that has ended closes at once. A `Last-Event-ID` that is not a stream id
+    (two numbers joined by a hyphen, the form of every `id:`) is a **400**,
+    answered before the stream opens.
+
+    The stream ends with its credential. When the session token it was opened
+    with expires, or the publishable key is revoked, loses the
+    `studio-embedded` scope, or its organization is canceled, the stream
+    writes one last record, `event: reconnect` with the data
+    `{"type":"reconnect","reason":"credential-expired"}` or
+    `{"type":"reconnect","reason":"credential-revoked"}`, and closes. It is not
+    a failure and the run goes on: reopen the stream at once with a fresh
+    session token and `Last-Event-ID`, and the events written in between are
+    replayed. A `401` on that reopen means the credential itself is gone, and
+    the stream ends there.
+
+    The stream also ends when the member it was opened for loses their hold on
+    the run while it is open: removed from the organization, left without the
+    role a run asks, or in an organization that has lost Map Studio.
+    That is not the credential ending, so no `reconnect` event is written: the
+    stream writes the comment `: session-ended` and closes, and a reopen is
+    answered as the run's grant now stands.
+
+    And it ends when the server cannot keep delivering its events, because
+    the reader fell behind or the server's subscription was lost: it writes a
+    last `reconnect` event whose `reason` is `interrupted`, and closes. Reopen
+    at once with `Last-Event-ID`, and the events written in between are
+    replayed.
+
+    A replay can hold a call that has its outcome: one the client
+    answered before a page reload, after which it reconnects without the
+    header, or one that timed out while the client was away. A replayed
+    `tool-call` or `confirm-required` whose outcome the replay also holds, a
+    `tool-result` or a `tool-abandoned` for the same `tool_call_id`, carries
+    `settled: true`. The client neither runs it nor asks about it again. One
+    replayed without the marker has no outcome on the stream yet, and the
+    client answers it as it would a live one.
+
+    While the stream is open past its replay, the server writes a comment (a
+    line beginning with a colon) every 15 seconds, whatever else the stream
+    carries. A comment is not an event: it has no `id:` and no `data:`, and a
+    client discards it. It keeps the connection, and any proxy in between,
+    from closing a quiet stream as idle.
+
+    A run that ended because the provider rate-limited it answers **502** here
+    rather than opening a stream, so its closing frames are not replayed. The
+    run is over; after a short wait start a new run with `postAgentRun`.
+
+    The `event:` type and the shape of the matching `data:` payload are the
+    AgentRunEvent schema: it is a union discriminated on `type`, so every frame
+    kind, the run's terminal reason, and the per-call abandon reason are stated
+    once and cannot drift from one another.
+
+    A `HEAD` request on this path is answered with the headers a `GET` would
+    get, and opens no subscription.
+
+    Opening the stream is limited to 60 opens a minute for each user and 1200
+    for each organization. Past either, the answer is a **429** with
+    `Retry-After`, and no stream opens. Like every read made with a session
+    token, each open also counts toward the 1200 reads a minute each user is
+    allowed and the 6000 each organization is allowed.
+
+    At most 20 streams are held open at once for each user, 50 for each calling
+    address and 1,000 for each organization, counted across every event stream.
+    An open past any of them is a `429` with `Retry-After`, and no stream
+    starts; a stream gives its place back when it ends.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, the member who started
+    the run. Whether that member may still follow the run is answered by the
+    run itself, as the **404** states, and not by the key or the token. A
+    publishable key without a session token minted for `studio-embedded` naming
+    a user, a token minted for another surface included, is refused with
+    **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Follow the run
+    source: |
+      # Server-Sent Events, so keep the connection open and read frames as they land.
+      # -N disables curl's buffering; without it nothing prints until the run ends.
+      curl -sN "https://api.mountaya.com/v1/agent/runs/b6f19d02-84ae-4c37-9153-70de2ac8b4f6/events" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+
+      # Reconnecting? Send the id of the last frame you processed and the run replays
+      # from just after it rather than from the beginning.
+      curl -sN "https://api.mountaya.com/v1/agent/runs/b6f19d02-84ae-4c37-9153-70de2ac8b4f6/events" \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Last-Event-ID: 1778577393417-0"
+  - lang: js
+    label: Read frames as they arrive
+    source: |
+      const runId = "b6f19d02-84ae-4c37-9153-70de2ac8b4f6";
+      let lastEventId = null;
+
+      // EventSource cannot send the session token, so the stream is read with fetch,
+      // and the id of the last frame goes back by hand on a reopen: the run resumes
+      // from the frame after it rather than repeating itself. mintSessionToken is
+      // your own call to your backend, which mints one with postSession.
+      async function follow(render, sessionToken) {
+        const response = await fetch(`https://api.mountaya.com/v1/agent/runs/${runId}/events`, {
+          headers: {
+            "X-API-Key": "pk_...",
+            "X-Session-Token": sessionToken,
+            ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
+          },
+        });
+        // A 401 on a reopen means the credential itself is gone: stop there.
+        if (response.status === 401) return;
+
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += value;
+          let end;
+          while ((end = buffer.indexOf("\n\n")) !== -1) {
+            const record = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            for (const line of record.split("\n")) {
+              if (line.startsWith("id:")) lastEventId = line.slice(3).trim();
+              if (!line.startsWith("data:")) continue;
+              const event = JSON.parse(line.slice(5));
+              switch (event.type) {
+                case "message-delta":
+                  render(event.text);
+                  break;
+                case "confirm-required":
+                  // A replayed confirmation whose outcome the stream already holds.
+                  if (event.settled) break;
+                  // The run is waiting: answer with postAgentRunInput, quoting
+                  // event.tool_call_id, before it will go on.
+                  break;
+                case "awaiting-input":
+                  // The run wants a follow-up message. Same endpoint, a user-message input.
+                  break;
+                case "reconnect":
+                  // The session token expired or the key was revoked. Not a failure:
+                  // reopen at once with a fresh token, and the run replays what it
+                  // wrote in between.
+                  await reader.cancel();
+                  return follow(render, await mintSessionToken());
+                case "done":
+                case "error":
+                  await reader.cancel();
+                  return;
+              }
+            }
+          }
+        }
+      }
+
+      follow(appendToTranscript, await mintSessionToken());
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. An agent run
+  # spends the organization's AI budget, and a key written to be shipped in a browser
+  # cannot be sufficient on its own to start one, or to reach one somebody started.
+  # The same argument as the `management` operations make, arrived at from cost
+  # rather than from what a read exposes, and the one every `studio-embedded`
+  # operation makes besides: the session token names the member the run acts as.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Agent
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/LastEventIdHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        A `text/event-stream` of the run's events, framed as
+        `id:`/`event:`/`data:` records, terminated by a `done` event, save for
+        a run stopped from outside, whose stream closes without one; a stream
+        whose credential ends first, or that the server cannot keep
+        delivering, which closes after a `reconnect` event; and a stream whose
+        member loses their hold on the run, which closes after a
+        `: session-ended` comment, a comment and not an event. The schema
+        describes one decoded frame, the `data:` JSON of a single record, not
+        the byte stream as a whole.
+      content:
+        text/event-stream:
+          schema:
+            $ref: ../../../components/schemas/agent/AgentRunEvent.yaml
+          # Named examples rather than one, because the schema is a discriminated
+          # union and a single example can only ever show one member of it. These
+          # are decoded `data:` frames (what the schema describes), not the
+          # framed stream text.
+          examples:
+            messageDelta:
+              summary: A token of the assistant's answer, as it is produced
+              value:
+                type: message-delta
+                text: Looking at the second day
+            toolCall:
+              summary: The run asking the client to execute one of its tools
+              value:
+                type: tool-call
+                tool_call_id: 6f0b8e91-d245-4a71-9c2e-1f0a5b8c3d21
+                name: searchPois
+                target: client
+                input:
+                  category: shelter
+            done:
+              summary: The terminal frame every run ends with
+              value:
+                type: done
+                reason: completed
+            reconnect:
+              summary: The last frame of a stream whose session token expired, reopened at once with a fresh one
+              value:
+                type: reconnect
+                reason: credential-expired
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a member. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected.
+
+        It is also a plain `PAYMENT_REQUIRED` when the organization the run
+        acts in does not hold Map Studio, which the agent needs to change the
+        organization's itineraries, collections and zones. The run answers this
+        one itself, to the member who started it while they hold a write role
+        there, and the answer closes the run.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope. The membership and role of
+        the user the session token names in the organization are not asked
+        here: the run answers for them, with the **404**. The blanket refusal
+        in this document's introduction, an `Origin` or `Referer` the
+        organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No agent run with that identifier is reachable: none exists, or it was
+        started in another organization, or by somebody other than the user the
+        session token names. The three answer alike, so a run id cannot be
+        probed here. A run stays reachable for 24 hours from its start; after
+        that it answers as one that does not exist. It is also unreachable when
+        the member who started it holds no write role in the organization it
+        acts in, because they left it, were removed from it, or hold a role
+        that reads only. That answer is the one a run that does not exist gets,
+        and it closes the run, so no further turn is taken for them.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '502':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/502.yaml

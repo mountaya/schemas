@@ -1,0 +1,271 @@
+extend type Query {
+  """
+  Generate route suggestions matching distance constraints for a given
+  activity. Returns multiple route candidates with elevation data, allowing
+  the client to select based on elevation gain, distance, or shape preference.
+
+  Suggested routes NEVER cross a tollway or an access-restricted way. There is
+  no opt-out: proposing somewhere to go is a different act from a user
+  deliberately routing across such a way, which `directions` still allows. Every
+  candidate's `analysis.advisories` therefore reports no hazard. When no
+  hazard-free candidate can be generated from the given points, this fails with
+  VALIDATION_FAILED at ["input", "start"] rather than returning one that crosses
+  something, and so does a request for which no candidate can be routed at all.
+  BACKCOUNTRY_SKIING, GRAVEL_BIKE and MOUNTAIN_BIKE have no routing and are
+  VALIDATION_FAILED at ["input", "activity"].
+
+  For SKI_TOURING, CROSS_COUNTRY_SKIING and SNOWSHOE_WALKING the hazard check
+  reads the routing engine's route-level warning, as there is no per-stretch data
+  for those three (see RouteAdvisories). That warning is raised by any access
+  tag, so a candidate crossing a PERMISSIVE, AGRICULTURAL or FORESTRY way is
+  dropped as well.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  suggestions(
+    """
+    The constraints a suggested route must satisfy: where it starts and ends, the activity, and the target distance or ascent.
+    """
+    input: SuggestionsInput!
+  ): SuggestionsResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for generating route suggestions matching distance constraints.
+"""
+input SuggestionsInput {
+  """
+  Activity to use for routing.
+  """
+  activity: ActivitySlug!
+
+  """
+  Target elevation gain (ascent) in meters, a finite number, 0 or more (a
+  negative value, NaN or Infinity is VALIDATION_FAILED at ["input", "ascent"]).
+  A positive target ranks fresh
+  candidates by their distance and ascent gaps combined, and drops every fresh
+  candidate whose ascent is more than 50% above or below it, so fewer routes than
+  `candidates`, or none, can come back with no error. A pinned seed is kept
+  whatever its ascent.
+  Example: 800.0 for 800 m of climbing.
+  """
+  ascent: Float
+
+  """
+  Number of route candidates to generate. Must be between 1 and 10. Each
+  candidate uses a different random seed, producing different route shapes.
+  Example: 3 for three route options.
+  """
+  candidates: Int!
+
+  """
+  Target total distance for the route in meters, greater than 0 and at most
+  100 km, the routing engine's own ceiling for a route and for a loop. For a
+  point-to-point route it must also be at least the straight-line distance
+  from `start` to `end`. Either refusal is VALIDATION_FAILED at
+  ["input", "distance"].
+  Example: 20000 for a 20 km route.
+
+  A target, not a promise. Candidates are shaped toward it while they are being
+  built, and the distance reported back is measured from each candidate's
+  finished geometry, so a loop in particular may land short of it. Rank on the
+  returned value rather than assuming the target was met.
+  """
+  distance: Float!
+
+  """
+  End point as [longitude, latitude] (WGS 84): exactly two numbers, a longitude
+  between -180 and 180 and a latitude between -90 and 90 (VALIDATION_FAILED at
+  ["input", "end"] otherwise). When omitted, the route loops back to the start
+  point. When provided and different from start, generates a point-to-point
+  route shaped to meet the target distance.
+  Example: [6.9100, 45.9200] (Saint-Gervais).
+  """
+  end: [Float!]
+
+  """
+  Number of route shaping points (2-10, default 5). Higher values produce
+  rounder, more circular loops. Only applies to loop routes.
+  Example: 5 (default). Higher values (8-10) produce rounder loops.
+  """
+  points: Int = 5
+
+  """
+  Optional directives to pin specific seeds into the result (include) and/or
+  avoid specific seeds when generating fresh candidates (exclude). Useful to
+  reproduce previously-returned routes, discover new variations different
+  from ones already seen, or both in one call. See SuggestionSeedsInput for
+  details.
+  """
+  seeds: SuggestionSeedsInput
+
+  """
+  Travel speed in km/h on LEVEL ground, a finite number greater than 0 (anything
+  else, NaN and Infinity included, is VALIDATION_FAILED at ["input", "speed"]).
+  When provided, it replaces the
+  selected activity's default as the flat pace the travel-time model starts
+  from.
+
+  It is not the speed the route is travelled at: the model resolves a speed per
+  stretch from this pace and the ground (slower on a climb, faster on a
+  descent, and slower again over a coarse surface or a technical trail), caps
+  each stretch at the activity's maximum speed (see SpeedInfo), and integrates
+  the duration over that. Read `analysis.speedInfo` for what each stretch
+  resolved to. While no stretch reaches that cap, duration is inversely
+  proportional to this figure, so halving it doubles the duration.
+  Example: 4.5 for hiking, 25.0 for road cycling.
+  """
+  speed: Float
+
+  """
+  Starting point as [longitude, latitude] (WGS 84): exactly two numbers, a
+  longitude between -180 and 180 and a latitude between -90 and 90
+  (VALIDATION_FAILED at ["input", "start"] otherwise).
+  Example: [6.8712, 45.9231] (Chamonix).
+  """
+  start: [Float!]!
+}
+
+"""
+Seed directives controlling which route candidates the server returns.
+Combined with SuggestionsInput.candidates (the total result size), include
+pins specific seeds into the result and exclude filters them out of the
+fresh candidate pool. A seed appearing in both lists is VALIDATION_FAILED at
+["input", "seeds"]. The caller is responsible for passing the same
+start/end/distance/points as the original request when reproducing a seed. The
+server does not validate this, and mismatched inputs will produce a different
+route even with the same seed.
+"""
+input SuggestionSeedsInput {
+  """
+  Seeds to exclude from the fresh candidate pool, at most 100 (more is
+  VALIDATION_FAILED at ["input", "seeds", "exclude"]). Any
+  deterministically-generated seed matching a value in this list is skipped,
+  so clients can ask for new variations that differ from ones they have
+  already seen.
+  """
+  exclude: [Int!]
+
+  """
+  Seeds to pin into the result, in the order provided, each returned as long as
+  it still routes without crossing a hazard. There may be no more of them than
+  `candidates`, and none may repeat; either refusal is VALIDATION_FAILED at
+  ["input", "seeds", "include"]. Any remaining slots are filled with fresh
+  candidates.
+  """
+  include: [Int!]
+}
+
+"""
+Result of a suggestions query, containing multiple route candidates.
+"""
+type SuggestionsResult {
+  """
+  Suggested route candidates: pinned seeds first, in the order given, then
+  fresh candidates nearest the target distance first, or nearest the distance
+  and ascent targets combined when `ascent` is positive. Can hold fewer routes
+  than `candidates`.
+  """
+  routes: [SuggestionRoute!]!
+}
+
+"""
+A single suggested route candidate with distance, duration, elevation,
+geometry, and analysis.
+"""
+type SuggestionRoute {
+  """
+  Total route distance in meters, measured as the planimetric great-circle
+  length of the geometry field, with elevation ignored. This is measured from
+  the candidate, so it may differ from the requested target distance.
+  """
+  distance: Float!
+
+  """
+  Estimated route duration in seconds, computed over the terrain the candidate
+  crosses rather than over its distance, anchored on the requested `speed` (or
+  the activity default) as the pace on level ground. Integrating
+  `analysis.speedInfo` over the geometry reproduces this number exactly.
+  """
+  duration: Float!
+
+  """
+  Elevation summary including altitude bounds, total gain/loss, and gradient
+  extremes.
+  """
+  elevation: ElevationSummary!
+
+  """
+  GeoJSON geometry representing the route path.
+  """
+  geometry: GeoJSON!
+
+  """
+  Surface and way type analysis for the route geometry. Its `advisories` raise
+  no flag, because a candidate that crosses a tollway or an access-restricted
+  way is never returned.
+  """
+  analysis: GeometryAnalysis!
+
+  """
+  Human-readable route summary.
+  Example: "20.1 km, ~5h30m, +850m / -850m elevation, 45% path, 38% track."
+  """
+  summary: String!
+
+  "Turn-by-turn direction steps along this candidate, in travel order."
+  steps: [DirectionsStep!]!
+
+  """
+  Seed value used to generate this route candidate. Pass this seed back in
+  SuggestionsInput.seeds.include to pin this route into a future result, or
+  in .exclude to filter it out of the fresh candidate pool. Reproducing a
+  route also requires passing the same start/end/distance/points as the
+  original request. Mismatched inputs will produce a different route even
+  with the same seed.
+  """
+  seed: Int!
+}
+
+"""
+A minimum/maximum range. Units depend on the context in which it is used.
+"""
+type MetricRange {
+  """
+  Upper bound of the range.
+  """
+  max: Float!
+
+  """
+  Lower bound of the range.
+  """
+  min: Float!
+}
+
+"""
+Elevation summary for a computed route, including altitude bounds, total
+elevation gain/loss, and gradient extremes.
+"""
+type ElevationSummary {
+  """
+  Altitude range along the route in meters above sea level.
+  """
+  altitude: MetricRange!
+
+  """
+  Total elevation gain (ascent) in meters.
+  """
+  ascent: Float!
+
+  """
+  Total elevation loss (descent) in meters.
+  """
+  descent: Float!
+
+  """
+  Gradient range along the route in degrees. Positive values indicate uphill,
+  negative values indicate downhill.
+  """
+  gradient: MetricRange!
+}

@@ -1,0 +1,137 @@
+{
+  "capability": "transport.errors.idempotency-key",
+  "description": "Which `Idempotency-Key` the error a call raises carries. Every case is a call whose every attempt fails as `failure` says: `status` is the answer's status, with one entry coded `code`, or null for a request that never arrived. `method` is the operation's method, `declaresKey` says it declares the `Idempotency-Key` header, `idempotent` is its `x-idempotent`, `idempotencyKey` is the key the caller passes, left out where it passes none, and `randomSource` is false where the runtime offers no cryptographic random source. The retry policy allows two attempts after the first and waits no time of its own. In the expectation, `class` is the contract's name of the error the call raised and `idempotencyKey` the key that error carries: as given where the caller passed one, `drawn` where the client drew it, which is then the key every attempt sent, and null where the call sent none. An error raised by a call that sent a key carries that key, whatever the error: an answer that never came, a 5xx and a refusal do not say the write was not made, and the key is what lets its caller send the same call again and have the write made once, where a new key would be a second write. A call that sent no key raises an error carrying none, the key its caller passed to an operation that declares none included.",
+  "cases": [
+    {
+      "name": "a-server-error-carries-the-drawn-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "code": "INTERNAL_ERROR",
+          "status": 500
+        },
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "ServerError",
+        "idempotencyKey": "drawn"
+      }
+    },
+    {
+      "name": "a-503-after-its-repeats-carries-the-drawn-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "code": "SERVICE_UNAVAILABLE",
+          "status": 503
+        },
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "ServerError",
+        "idempotencyKey": "drawn"
+      }
+    },
+    {
+      "name": "a-dropped-connection-carries-the-callers-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "code": null,
+          "status": null
+        },
+        "idempotencyKey": "order-7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "ConnectionError",
+        "idempotencyKey": "order-7f3a"
+      }
+    },
+    {
+      "name": "a-refusal-carries-the-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "code": "VALIDATION_FAILED",
+          "status": 400
+        },
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "BadRequestError",
+        "idempotencyKey": "drawn"
+      }
+    },
+    {
+      "name": "a-stale-tag-carries-the-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "code": "PRECONDITION_FAILED",
+          "status": 412
+        },
+        "idempotent": true,
+        "method": "PATCH"
+      },
+      "expect": {
+        "class": "PreconditionFailedError",
+        "idempotencyKey": "drawn"
+      }
+    },
+    {
+      "name": "a-write-that-declares-no-key-carries-none",
+      "input": {
+        "declaresKey": false,
+        "failure": {
+          "code": "INTERNAL_ERROR",
+          "status": 500
+        },
+        "idempotencyKey": "order-7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "ServerError",
+        "idempotencyKey": null
+      }
+    },
+    {
+      "name": "a-read-carries-none",
+      "input": {
+        "declaresKey": false,
+        "failure": {
+          "code": "NOT_FOUND",
+          "status": 404
+        },
+        "idempotent": true,
+        "method": "GET"
+      },
+      "expect": {
+        "class": "NotFoundError",
+        "idempotencyKey": null
+      }
+    },
+    {
+      "name": "no-cryptographic-source-carries-none",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "code": "INTERNAL_ERROR",
+          "status": 500
+        },
+        "idempotent": false,
+        "method": "POST",
+        "randomSource": false
+      },
+      "expect": {
+        "class": "ServerError",
+        "idempotencyKey": null
+      }
+    }
+  ]
+}

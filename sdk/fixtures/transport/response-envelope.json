@@ -1,0 +1,184 @@
+{
+  "capability": "transport.response.envelope",
+  "description": "What a method returns from a success. `body` is the JSON the surface answers with a 200. On `rest`, the Map Studio API and the Tile API, a success is an envelope carrying the payload at `data`, with `extensions.metadata` beside it on the operations that document one, and the method returns that envelope whole: `returned` is the body unchanged. A resource the contract tags carries its tag as its own `etag` field, which is the `ETag` header's value and what a conditional write sends back as `ifMatch` (`transport.conditional.if-match`); it is returned as sent, never rebuilt from a header. A page names the cursor of the next at `extensions.metadata.pagination.next_cursor`, and a part a write created names its id at `extensions.metadata.created.id`. A write whose answer has no payload, a removal, answers `data` typed null, and the envelope still comes back whole; so does an accepted answer, which names what it started at `data`. On `data`, the Data API, a success is GraphQL's `data` keyed by the operation's own field, named here by `operation`, and the method returns that field's value. An answer without the field is refused, and `refused` names the class.",
+  "cases": [
+    {
+      "name": "rest-returns-the-envelope-whole",
+      "input": {
+        "body": {
+          "data": [
+            {
+              "etag": "\"d7\"",
+              "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "name": "Tour du Mont Blanc"
+            }
+          ],
+          "extensions": {
+            "metadata": {
+              "pagination": {
+                "limit": 50,
+                "next_cursor": "eyJrIjpbIjIwMjYtMDUtMTIiXX0"
+              }
+            }
+          }
+        },
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": null,
+        "returned": {
+          "data": [
+            {
+              "etag": "\"d7\"",
+              "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "name": "Tour du Mont Blanc"
+            }
+          ],
+          "extensions": {
+            "metadata": {
+              "pagination": {
+                "limit": 50,
+                "next_cursor": "eyJrIjpbIjIwMjYtMDUtMTIiXX0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rest-a-resource-carries-its-etag-as-sent",
+      "input": {
+        "body": {
+          "data": {
+            "etag": "\"d8\"",
+            "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+            "name": "Tour du Mont Blanc",
+            "segments": [
+              {
+                "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80"
+              }
+            ]
+          },
+          "extensions": {
+            "metadata": {
+              "created": {
+                "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80"
+              }
+            }
+          }
+        },
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": null,
+        "returned": {
+          "data": {
+            "etag": "\"d8\"",
+            "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+            "name": "Tour du Mont Blanc",
+            "segments": [
+              {
+                "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80"
+              }
+            ]
+          },
+          "extensions": {
+            "metadata": {
+              "created": {
+                "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rest-an-accepted-answer-names-what-it-started",
+      "input": {
+        "body": {
+          "data": {
+            "created_at": "2026-05-12T09:14:07Z",
+            "id": "b6f19d02-84ae-4c37-9153-70de2ac8b4f6",
+            "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+            "profile": "studio"
+          }
+        },
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": null,
+        "returned": {
+          "data": {
+            "created_at": "2026-05-12T09:14:07Z",
+            "id": "b6f19d02-84ae-4c37-9153-70de2ac8b4f6",
+            "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+            "profile": "studio"
+          }
+        }
+      }
+    },
+    {
+      "name": "rest-an-answer-with-no-payload-comes-back-with-null-data",
+      "input": {
+        "body": {
+          "data": null
+        },
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": null,
+        "returned": {
+          "data": null
+        }
+      }
+    },
+    {
+      "name": "data-returns-the-operation-field",
+      "input": {
+        "body": {
+          "data": {
+            "directions": {
+              "routes": []
+            }
+          }
+        },
+        "operation": "directions",
+        "surface": "data"
+      },
+      "expect": {
+        "refused": null,
+        "returned": {
+          "routes": []
+        }
+      }
+    },
+    {
+      "name": "data-answer-without-the-field",
+      "input": {
+        "body": {
+          "data": {}
+        },
+        "operation": "directions",
+        "surface": "data"
+      },
+      "expect": {
+        "refused": "DataError",
+        "returned": null
+      }
+    },
+    {
+      "name": "data-answer-with-null-data",
+      "input": {
+        "body": {
+          "data": null
+        },
+        "operation": "directions",
+        "surface": "data"
+      },
+      "expect": {
+        "refused": "DataError",
+        "returned": null
+      }
+    }
+  ]
+}

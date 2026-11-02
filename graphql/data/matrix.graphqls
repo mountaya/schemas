@@ -1,0 +1,107 @@
+extend type Query {
+  """
+  Compute a time-distance matrix between locations for a given activity.
+  Returns duration and/or distance grids between all source-destination pairs.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  matrix(
+    """
+    The origins and destinations to measure between, the activity, and which metrics to compute.
+    """
+    input: MatrixInput!
+  ): MatrixResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for computing a time-distance matrix.
+"""
+input MatrixInput {
+  """
+  Activity to use for routing. BACKCOUNTRY_SKIING, GRAVEL_BIKE and
+  MOUNTAIN_BIKE have no routing and are VALIDATION_FAILED at
+  ["input", "activity"].
+  """
+  activity: ActivitySlug!
+
+  """
+  Locations as [longitude, latitude] coordinate pairs (WGS 84), 2 to 50 (fewer
+  or more is VALIDATION_FAILED at ["input", "locations"]). Each is exactly two
+  numbers, a longitude between -180 and 180 and a latitude between -90 and 90,
+  and one that is not is VALIDATION_FAILED at ["input", "locations", i]. A
+  request the routing engine refuses within those bounds is VALIDATION_FAILED
+  at ["input"], and its message is the engine's own, in English whatever the
+  Accept-Language header asks for.
+  Example: [[6.8712, 45.9231], [4.8357, 45.7640], [5.7245, 45.1885]] (Chamonix, Lyon, Grenoble).
+  """
+  locations: [[Float!]!]!
+
+  """
+  Indices of locations to use as sources. When omitted, all locations are used.
+  At most 50 (more is VALIDATION_FAILED at ["input", "sources"]). Each must be
+  the index of one of the locations, and one that is not is VALIDATION_FAILED
+  at ["input", "sources", i]. A repeated index is accepted.
+  Example: [0] to compute only from the first location to all others.
+  """
+  sources: [Int!]
+
+  """
+  Indices of locations to use as destinations. When omitted, all locations are
+  used. At most 50 (more is VALIDATION_FAILED at ["input", "destinations"]).
+  Each must be the index of one of the locations, and one that is not is
+  VALIDATION_FAILED at ["input", "destinations", i]. A repeated index is
+  accepted.
+  Example: [0] to compute only from all locations to the first one.
+  """
+  destinations: [Int!]
+
+  """
+  Metrics to compute. At least one metric is required (an empty list is
+  VALIDATION_FAILED at ["input", "metrics"]).
+  """
+  metrics: [MatrixMetric!]!
+}
+
+"""
+Metric type for matrix computation.
+"""
+enum MatrixMetric {
+  """
+  Distance in meters.
+  """
+  DISTANCE
+
+  """
+  Duration in seconds.
+  """
+  DURATION
+}
+
+"""
+Result of a matrix computation.
+
+These two grids are the only sparse lists in this schema. Everywhere else a
+list of non-null elements is exactly that; here an inner value may be null,
+because a pair with no route between it has no number to report. A client
+that has generalized "lists here are never sparse" will get these wrong, so
+check each cell before using it.
+"""
+type MatrixResult {
+  """
+  Duration grid in seconds, one row per source and one column per destination.
+  These are the routing engine's own estimates: they take no `speed` and do not
+  use the terrain-aware model behind `duration` on `directions`, `suggestions`
+  and `analyzeGeometry`, so they are not comparable with it. Null inner values
+  indicate unreachable pairs. Only present when DURATION metric is requested.
+  """
+  durations: [[Float]!]
+
+  """
+  Distance grid in meters, one row per source and one column per destination:
+  the routing engine's own figures, with no geometry returned to measure them
+  against. Null inner values indicate unreachable pairs. Only present when
+  DISTANCE metric is requested.
+  """
+  distances: [[Float]!]
+}

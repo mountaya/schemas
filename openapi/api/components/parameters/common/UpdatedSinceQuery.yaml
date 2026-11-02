@@ -1,0 +1,12 @@
+# The change filter every listing of created resources takes, in one wording.
+name: updated_since
+in: query
+required: false
+description: |-
+  Lists only what changed at or after this instant, compared with each item's
+  `updated_at`. With `sort=updated_at`, it is how a client picks up what
+  changed since its last read without walking the whole listing.
+example: '2026-10-01T00:00:00Z'
+schema:
+  type: string
+  format: date-time

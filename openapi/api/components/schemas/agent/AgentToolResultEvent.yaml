@@ -1,0 +1,45 @@
+description: |-
+  Stream event carrying the outcome of a tool call, server- or client-side, for
+  display. It mirrors back what the run recorded, so a caller that executed the
+  tool itself sees the same settled outcome the model did.
+type: object
+required:
+- type
+- tool_call_id
+- ok
+properties:
+  type:
+    description: |-
+      Always `tool-result` on this event, and the value of the record's `event:`
+      field. Branch on it to route the event; the enum carries every type an
+      agent run's stream can send.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunEventType.yaml
+  tool_call_id:
+    description: |-
+      The provider's tool-call id this outcome belongs to.
+    type: string
+  ok:
+    description: |-
+      Whether the tool call succeeded. When false, the failure is in `error`
+      and the run carries on rather than ending.
+    type: boolean
+  summary:
+    description: |-
+      Short human-readable line describing what the tool did, for the chat
+      transcript. Omitted when the tool has nothing worth saying.
+    type: string
+  data:
+    description: |-
+      The tool's structured result payload when ok is true.
+    type: object
+    additionalProperties: true
+  error:
+    description: |-
+      The tool's failure message when ok is false.
+    type: string
+example:
+  type: tool-result
+  tool_call_id: call_7f2a9c
+  ok: true
+  summary: Published the itinerary.

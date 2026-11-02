@@ -1,0 +1,23 @@
+description: |-
+  The setup intent to save a card from, after Stripe Elements has confirmed it
+  in the browser. It is checked against the organization before anything is
+  saved: one that is unknown or belongs to another organization is a `404`,
+  the two answered alike, and one of this organization that has not been
+  confirmed, or that carries no payment method, is a `409` naming
+  `setup_intent_id`. One that is still processing, as a SEPA Direct Debit
+  mandate is for a while, is accepted.
+type: object
+additionalProperties: false
+required:
+- setup_intent_id
+properties:
+  setup_intent_id:
+    description: |-
+      Identifier of the confirmed setup intent, as returned by
+      `postOrganizationBillingPaymentMethodSetup` and confirmed by Stripe
+      Elements: `seti_` and at most 250 more letters, digits and underscores.
+    type: string
+    maxLength: 255
+    pattern: ^seti_[A-Za-z0-9_]+$
+example:
+  setup_intent_id: seti_1QeChamonix

@@ -1,0 +1,57 @@
+description: |-
+  A change to an organization's billing information. Every field is optional
+  and every field present is a replacement, so a form that submits the whole
+  record writes the whole record and one that submits a single group leaves the
+  rest as it stands.
+
+  What each field does when it is absent, present, or present and empty:
+  - `name` absent leaves the invoicing name as it is. Present and empty
+    restores the organization's own name rather than clearing it, which is why
+    no minimum length is declared; any other value is at least two characters.
+  - `email` absent leaves the invoicing address as it is.
+  - `address` absent leaves the address as it is. An address object whose
+    fields are all empty clears it.
+  - `tax_id` absent leaves the tax identifier as it is. A `tax_id` with an
+    empty value clears it, and one with a value replaces it.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description: |-
+      The name to address invoices to. Present and empty restores the
+      organization's own name, which is why no minimum is declared: any OTHER
+      value is at least two characters, and the empty string is the one way to
+      ask for the default back. A minimum here would take that away from every
+      generated client.
+    type: string
+    maxLength: 100
+  email:
+    description: |-
+      The address to send invoices and payment notices to. Optional and not
+      nullable: omit it to keep the current address.
+    type: string
+    format: email
+    maxLength: 254
+  address:
+    description: |-
+      The billing address to write. Optional and not nullable: omit it to keep
+      the address on file; an object whose fields are all empty clears it.
+    allOf:
+    - $ref: ./Address.yaml
+  tax_id:
+    description: |-
+      The tax identifier to register. Optional and not nullable: omit it to keep
+      the one on file; a `value` of the empty string clears it.
+    allOf:
+    - $ref: ./BillingInfoTaxIdParams.yaml
+example:
+  name: Compagnie des Guides
+  email: billing@example.com
+  address:
+    line1: 190 place de l'Église
+    city: Chamonix-Mont-Blanc
+    postal_code: '74400'
+    country: FR
+  tax_id:
+    type: eu_vat
+    value: FR40303265045

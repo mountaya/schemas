@@ -1,0 +1,166 @@
+get:
+  operationId: getElevationTile
+  x-idempotent: true
+  x-pkey-scope: tiles
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-ignore: true
+  tags:
+  - Terrains
+  summary: Retrieve a tile of the elevation raster.
+  description: |-
+    Returns one tile of the elevation raster at the given zoom level, x and y
+    coordinates: an image whose pixels encode height rather than colour, in the
+    `encoding` the elevation TileJSON document, `getElevationTileJson`, names.
+    It is that document's `tiles` template, with the `{z}`, `{x}` and `{y}`
+    placeholders intact, and a map renderer expands and fetches it on its own
+    schedule, so the generated SDKs bind no method for it.
+
+    Mountaya fetches it from its base-map provider and answers it with every
+    address it holds rewritten to point at this API, so a map renderer reaches
+    the whole base map here, under the credential it sends here, and no answer
+    carries a credential of Mountaya's.
+
+    A publishable key needs the `tiles` scope, or `publishing` on a request from
+    a page on Mountaya's own domain, exactly as an overlay tile does. A share
+    token carries its own authority and needs none. A session token beside the
+    key changes nothing about what is served: a base map is the same for every
+    caller.
+
+    Recorded as the organization's Tile API usage under the resource type
+    `terrain`, on the surface the request comes from, and never counted toward
+    the organization's per-minute limit or its monthly allowance: a base map is
+    the frame every other layer is drawn in, and drawing it is Mountaya's cost
+    rather than the organization's, so a spent monthly allowance never
+    refuses it either. One bound holds it instead, on every surface and in
+    place of the surface's others: 6,000 a minute per calling address, policy
+    `"address"`, and a request past it is a `429` with `Retry-After`. The
+    organization's zoom bounds and geographic boundaries do not apply to it.
+  x-codeSamples:
+  - lang: js
+    label: Use the TileJSON source
+    source: |
+      // Register the elevation raster by its TileJSON document; the renderer
+      // fetches these tiles from the template it reads there.
+      map.addSource("elevation", {
+        type: "raster-dem",
+        url: "https://tiles.mountaya.com/v1/elevation/tiles.json?publishable_key=pk_...",
+        tileSize: 512,
+      });
+  - lang: curl
+    label: Fetch it directly
+    source: |
+      # The body is the tile's bytes, not JSON.
+      curl -s "https://tiles.mountaya.com/v1/elevation/12/2126/1458" \
+        -H "X-API-Key: pk_..." -o elevation.webp
+
+  # The terrain routes take exactly the credentials an overlay tile does: a
+  # publishable key, with or without a session token, and a share token in
+  # either spelling, so a share page draws its base map through this API too.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+
+  responses:
+    "200":
+      description: |-
+        The tile, as a WebP (`image/webp`) or PNG (`image/png`) image, as the
+        `Content-Type` header says.
+      headers:
+        Cache-Control:
+          description: |-
+            The base-map provider's own `Cache-Control`, passed through: the answer
+            carries no organization's data, so it is stored for as long as the
+            provider says it may be. Every response that carries it also carries
+            `Vary` naming `Origin`, `X-API-Key`, `X-Session-Token` and
+            `X-Share-Token`, so a shared cache never hands one credential's answer
+            to another.
+          required: false
+          schema:
+            type: string
+        RateLimit-Policy:
+          $ref: ../../../index.yaml#/components/headers/RateLimitPolicy
+        RateLimit:
+          $ref: ../../../index.yaml#/components/headers/RateLimit
+      content:
+        # An image is binary, so its bytes have no readable form to show as an example.
+        # Hand the response body to the map library as it arrives.
+        image/webp:
+          schema:
+            type: string
+            format: binary
+        image/png:
+          schema:
+            type: string
+            format: binary
+    "400":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    "401":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    "402":
+      description: |-
+        A publishable-key request from an organization whose entitlements do not
+        grant the capability the request needs: `tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain. Both are granted by the
+        organization's agreement with Mountaya, so this clears when the
+        agreement changes rather than when the request does. The capability is
+        checked before the key's scope, so a key that lacks the scope as well is
+        answered this rather than a `403`. A share-token request is never
+        answered with this status: a share link is never refused for a
+        capability.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    "403":
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the scope the request needs (`tiles`, or `publishing` on a
+        request from a page on Mountaya's own domain), or the request's page is
+        not an allowed one: under a key, one outside the organization's allowed
+        domains, and under a share token, any page not on Mountaya's own domain.
+        No overlay allowlist and no overlay time control applies here: a base map
+        is not an overlay.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "404":
+      description: |-
+        The raster holds no tile at those coordinates: a square past the zoom
+        range or outside the bounds its TileJSON document declares, which a
+        renderer that follows that document never asks for.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    "405":
+      description: |-
+        The path takes `GET`, `HEAD`, which answers the headers a `GET` would
+        with no body, and `OPTIONS` as a CORS preflight, and nothing else.
+        Every route on this surface reads, so a write method is refused before
+        the credential is even looked at, which is why this answers ahead of
+        `401`. The `Allow` response header names the methods the path does
+        take.
+      headers:
+        Allow:
+          $ref: ../../../index.yaml#/components/headers/Allow
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+    "429":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+    "500":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    "504":
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ZPath
+- $ref: ../../../index.yaml#/components/parameters/XPath
+- $ref: ../../../index.yaml#/components/parameters/YPath
+- $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

@@ -1,0 +1,57 @@
+description: |-
+  A user's own display preferences: the language they read in, the theme they
+  see, and the four units every figure this API returns is rendered in. They
+  belong to the PERSON rather than to an organization, so they follow the user
+  across every organization they are a member of.
+
+  They shape rendering only. Nothing here changes what an operation returns: a
+  distance comes back in meters whichever length unit is set, and a client
+  formats it. The organization's own defaults, which seed what an embed shows a
+  visitor who has no preferences of their own, are in `OrganizationSettings`.
+type: object
+required:
+- language
+- length
+- pace
+- slope
+- temperature
+- theme
+properties:
+  language:
+    description: |-
+      The language user-facing content is written in.
+    allOf:
+    - $ref: ../../enums/common/Language.yaml
+  theme:
+    description: |-
+      The color theme the interface is painted in.
+    allOf:
+    - $ref: ../../enums/common/Theme.yaml
+  length:
+    description: |-
+      The measurement system distances, elevations and lengths are shown in.
+    allOf:
+    - $ref: ../../enums/common/UnitLength.yaml
+  pace:
+    description: |-
+      The form a travel rate is shown in, time over distance or distance over
+      time.
+    allOf:
+    - $ref: ../../enums/common/UnitPace.yaml
+  slope:
+    description: |-
+      The unit a gradient is shown in.
+    allOf:
+    - $ref: ../../enums/common/UnitSlope.yaml
+  temperature:
+    description: |-
+      The unit a temperature is shown in.
+    allOf:
+    - $ref: ../../enums/common/UnitTemperature.yaml
+example:
+  language: fr
+  theme: dark
+  length: metric
+  pace: per-distance
+  slope: percentage
+  temperature: celsius

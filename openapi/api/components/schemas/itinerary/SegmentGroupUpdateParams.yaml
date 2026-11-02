@@ -1,0 +1,62 @@
+description: |-
+  Parameters for updating a segment group. Only provided fields are updated;
+  omitting segment_ids leaves the group's membership untouched.
+type: object
+additionalProperties: false
+properties:
+  color:
+    description: |-
+      Hex color code used to paint the whole run as one band. Both the
+      three-digit and the six-digit forms are accepted, in either case, and
+      either is stored as six lowercase digits (`#F60` and `#FF6600` both as
+      `#ff6600`), which is the form every read returns. Optional and not
+      nullable: omit it to keep the current color. A group always has one, so
+      there is nothing for `null` to clear.
+    type: string
+    pattern: '^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$'
+  name:
+    description: |-
+      Display name of the segment group, 2 to 30 characters as sent. Leading and
+      trailing whitespace is then trimmed, and what remains must still be at
+      least 2 characters. Optional and not nullable: omit it to keep the current
+      name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  segment_ids:
+    description: |-
+      The group's new membership, replacing the current one. Optional and not
+      nullable: omit it to leave the membership untouched. Same rules as on
+      creation: the segments must form a contiguous run of the itinerary's
+      chain, none may already belong to another group, and at least two are
+      required. Segments dropped from the array are un-grouped; to dissolve the
+      group entirely, delete it instead. The upper bound is the one every
+      identifier array on this surface carries, and a repeated identifier is
+      refused rather than collapsed, for the reason creation gives.
+    type: array
+    minItems: 2
+    maxItems: 256
+    uniqueItems: true
+    items:
+      type: string
+      format: uuid
+  speed:
+    description: |-
+      Travel speed in km/h applied to the whole run when computing the displayed
+      duration. At least 0.01 and at most 999.99, and stored rounded to two
+      decimal places. Omit it to keep the current override; `null` removes it,
+      and each member segment falls back to its own speed.
+    type:
+    - number
+    - "null"
+    format: double
+    minimum: 0.01
+    maximum: 999.99
+example:
+  name: Days 1-3
+  color: "#27ae60"
+  segment_ids:
+  - 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  - 7e1c5a92-4b60-4d38-a7f2-0c9e6b3d854a
+  - 15a9d3c7-8e02-4b6f-9d41-6f7a2c8e0b53
+  speed: null

@@ -1,0 +1,471 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ItineraryIdPath
+get:
+  operationId: getItineraryExport
+  x-idempotent: true
+  x-pkey-scope: publishing
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.itineraries
+  summary: Export an itinerary as a downloadable file.
+  description: |-
+    Exports the itinerary in the requested format. The optional segment_id query
+    parameter limits the export to a single segment within the itinerary. Every
+    format carries track point elevation when the geometry holds it. GPX emits a
+    single track with one segment per itinerary segment; GeoJSON returns a
+    FeatureCollection; KML and KMZ carry per-segment styling; FIT and TCX are
+    time-series formats whose file type the optional variant query parameter
+    selects; CSV is a flat coordinate table and is lossy. The format query
+    parameter is required.
+
+    WHICH VERSION is exported depends on the credential, exactly as on
+    getItinerary. A publishable key alone, and a share token, export the last
+    PUBLISHED snapshot; the same key with a session token naming a member
+    exports its own organization's DRAFT unless it passes
+    `surface=published`, and a session token naming nobody exports the
+    published snapshot as the key alone does.
+    Whenever the published snapshot is what a request is served, an itinerary
+    that has never been published answers 404, and so does one that has been
+    taken down, before any refusal below is reached, exactly as getItinerary
+    answers it. A
+    `format` or `variant` that is not one of its values is a `400` before that,
+    since the request is validated before the itinerary is looked up; a
+    `variant` sent with a format it does not apply to is refused only once the
+    itinerary is found.
+
+    Refused with 403 when the itinerary is PERSONAL, that is, owned by no
+    organization, and the request reads its draft, which only the person whose
+    itinerary it is does. A downloadable file is an output of an organization's
+    products, like the embed and the share link, and a personal itinerary, owned
+    by none, has none of them. Every other caller, every publishable key
+    included, reads a personal itinerary as published, and since one is never
+    published it is answered the `404` below instead. A share token minted for a
+    personal itinerary never resolves, so it answers `401` before this refusal
+    is reached.
+
+    Refused with a plain 402 `PAYMENT_REQUIRED` when the DRAFT is what the
+    request is served and its organization does not hold Map Publishing: a
+    draft leaves the studio as a file only for an organization whose agreement
+    with Mountaya includes Map Publishing, the product downloads belong to,
+    and the refusal clears when the agreement changes rather than when the
+    request does. This refusal never asks for Map Studio: a download changes
+    nothing. It is decided after the personal refusal above and before
+    `format` and `variant` are checked against each other. A request served
+    the published snapshot is never refused this way: an organization whose
+    agreement does not include Map Publishing has its publications withdrawn,
+    so its published snapshot answers the `404` below, which tells a visitor
+    nothing about its owner.
+
+    Refused with 413 when the itinerary holds more than 500,000 positions,
+    every position of its segments' geometry, the vias of its routed lines
+    included, plus one per waypoint: more than one answer carries. They are
+    counted over the whole itinerary, before anything is loaded, so a single
+    segment's export is refused as well. This is decided after every other
+    refusal, the `404` of a surface not served included.
+
+    Reads are limited per minute. A publishable key sent without a session
+    token, or with one naming nobody, is held to 600 per calling address and
+    then 6000 per organization; a key with a session token naming a user to 1200
+    per user the token names and then 6000 per organization, counted apart from
+    the reads made under the key alone; and a share token to 600 per calling
+    address and then 6000 per organization that owns the link. Past any of them
+    the read is a `429` carrying `Retry-After`. A share token not resolved
+    moments earlier is refused the same way when its calling address has
+    presented too many unknown share tokens within the minute.
+
+    A publishable key needs the `publishing` scope, or the `studio-embedded`
+    scope that includes it. A share token carries its own authority and needs
+    none.
+  x-codeSamples:
+  - lang: curl
+    label: Download a GPX file
+    source: |
+      # The body is the file itself, not an envelope. -OJ keeps the filename the
+      # Content-Disposition header names.
+      curl -s -OJ \
+        "https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/export?format=gpx" \
+        -H "X-API-Key: pk_..."
+  - lang: curl
+    label: Export one segment as GeoJSON
+    source: |
+      curl -s -OJ \
+        "https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/export?format=geojson&segment_id=2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c" \
+        -H "X-API-Key: pk_..."
+  - lang: js
+    label: Download a GPX file
+    source: |
+      const id = "9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245";
+
+      // The body is the file itself, not an envelope, so read it as a blob.
+      const response = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}/export?format=gpx`,
+        { headers: { "X-API-Key": "pk_..." } },
+      );
+
+      const file = await response.blob();
+
+      // A share link downloads the same file with its own credential and no key.
+      const shared = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}/export?format=gpx`,
+        { headers: { "X-Share-Token": "share_..." } },
+      );
+  tags:
+  - Itineraries
+  # Three credentials open this operation, and they are alternatives rather than a
+  # pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot comes
+  # back. A session naming nobody is in that entry and still reads as the key
+  # alone does.
+  #
+  # Export is authorized exactly as the detail read and the tile are, so one
+  # share token covers the JSON, the tiles and the download alike: it is accepted
+  # for the itinerary it was minted for, and for one inside a collection whose
+  # link was minted, never for any other.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+  parameters:
+  - name: format
+    in: query
+    required: true
+    description: |-
+      File format to render. Required: there is no default, because a download
+      whose format the caller did not choose is never the right guess. One of
+      `gpx`, `geojson`, `kml`, `kmz`, `fit`, `tcx`, or `csv`; the schema below
+      describes what each one carries. The value also decides the response
+      `Content-Type` and the extension in `Content-Disposition`, so it is the
+      single input that determines what the browser saves.
+    example: gpx
+    schema:
+      $ref: ../../../components/enums/itinerary/ExportFormat.yaml
+  - name: variant
+    in: query
+    required: false
+    description: |-
+      File type of a time-series export, applicable to the `fit` and `tcx`
+      formats only and defaulting to `course` when omitted. Supplying it for any
+      other format is rejected.
+    example: course
+    schema:
+      $ref: ../../../components/enums/itinerary/ExportVariant.yaml
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  # Written out here rather than $ref'd from SegmentIdPath, for the reason the
+  # `organization_id` filter on `getItineraries` is: this one is an optional
+  # QUERY that narrows an export, and that one is a required PATH segment naming
+  # the segment written to.
+  - name: segment_id
+    in: query
+    required: false
+    description: |-
+      Narrows the export to one segment of the itinerary. Omit it to export the
+      whole itinerary. A single-segment export carries that segment's geometry
+      alone and no waypoints, since a waypoint belongs to the itinerary rather
+      than to any one segment, and the download is named `<itinerary name> -
+      <segment name>`. An id that names no segment of this itinerary answers
+      404, the same as an unknown itinerary, so the response never confirms that
+      a segment exists elsewhere.
+
+      The id is matched against the version exported. A published snapshot's
+      segments carry their own ids, which change at every publish, so a draft
+      segment's id answers 404 there. So does a segment of this itinerary that
+      holds no geometry, which a whole-itinerary export leaves out.
+    example: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+    schema:
+      type: string
+      format: uuid
+  - $ref: ../../../index.yaml#/components/parameters/SurfaceQuery
+  responses:
+    '200':
+      description: |-
+        The rendered file, not an envelope. Its Content-Type is determined by
+        the `format` query parameter: `gpx` → `application/gpx+xml`, `geojson` →
+        `application/geo+json`, `kml` → `application/vnd.google-earth.kml+xml`,
+        `kmz` → `application/vnd.google-earth.kmz`, `fit` →
+        `application/vnd.ant.fit`, `tcx` → `application/vnd.garmin.tcx+xml`,
+        `csv` → `text/csv`. In a CSV, a name beginning with `=`, `+`, `-`, `@`,
+        a tab or a carriage return, or with the full-width `=`, `+`, `-` or `@`,
+        is prefixed with a single quote (`'`), as the second waypoint of the
+        example is, so a spreadsheet reads it as text rather than as a formula.
+      headers:
+        Content-Disposition:
+          description: |-
+            Set to `attachment; filename="<name>.<extension>"` so the browser
+            saves the response as a file download, where `<extension>` is the
+            one matching the requested format. `<name>` is the itinerary's name,
+            or `<itinerary name> - <segment name>` for a single segment, with
+            every character removed that is not an ASCII letter or digit, a
+            space, `.`, `_`, `-`, or one of `àâäéèêëïîôùûüÿçœæ` and their
+            capitals; a name left empty becomes `export`. A name keeping a
+            non-ASCII letter carries `_` in its place in `filename`, and is sent
+            as well as an RFC 5987 `filename*` parameter, which conforming
+            clients prefer over the ASCII `filename`.
+          required: true
+          schema:
+            type: string
+        Content-Length:
+          description: |-
+            Byte length of the rendered export payload.
+          required: true
+          schema:
+            type: string
+        Referrer-Policy:
+          description: |-
+            Set to `no-referrer` to prevent the export URL leaking via the
+            `Referer` header on subsequent navigation.
+          required: true
+          schema:
+            type: string
+      content:
+        # Every payload here is declared `type: string, format: binary` because
+        # the body is a rendered file rather than an envelope, so an example has
+        # to be the file's TEXT: a YAML mapping would be a different type and
+        # would not validate. The five textual formats below carry one; `kmz`
+        # and `fit` are opaque containers (a zip and a binary record stream)
+        # with no readable form to show.
+        application/gpx+xml:
+          schema:
+            type: string
+            format: binary
+          example: |-
+            <?xml version="1.0" encoding="UTF-8"?>
+            <gpx version="1.1" creator="Mountaya" xmlns="http://www.topografix.com/GPX/1/1">
+              <wpt lat="45.9237" lon="6.8694">
+                <name>Refuge du Plan de l&#39;Aiguille</name>
+                <sym>Lodging</sym>
+              </wpt>
+              <trk>
+                <name>Tour du Mont Blanc - Stage 1</name>
+                <trkseg>
+                  <trkpt lat="45.9237" lon="6.8694">
+                    <ele>2207</ele>
+                  </trkpt>
+                  <trkpt lat="45.9281" lon="6.8752">
+                    <ele>2318</ele>
+                  </trkpt>
+                </trkseg>
+              </trk>
+            </gpx>
+        application/geo+json:
+          schema:
+            type: string
+            format: binary
+          example: |-
+            {
+              "type": "FeatureCollection",
+              "features": [
+                {
+                  "type": "Feature",
+                  "geometry": {
+                    "type": "LineString",
+                    "coordinates": [
+                      [6.8694, 45.9237, 2207],
+                      [6.8752, 45.9281, 2318]
+                    ]
+                  },
+                  "properties": {
+                    "color": "#e8590c",
+                    "name": "Tour du Mont Blanc - Stage 1",
+                    "position": 0,
+                    "type": "track"
+                  }
+                },
+                {
+                  "type": "Feature",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [6.8694, 45.9237]
+                  },
+                  "properties": {
+                    "icon": "bed",
+                    "name": "Refuge du Plan de l'Aiguille",
+                    "type": "waypoint"
+                  }
+                }
+              ]
+            }
+        application/vnd.google-earth.kml+xml:
+          schema:
+            type: string
+            format: binary
+          example: |-
+            <?xml version="1.0" encoding="UTF-8"?>
+            <kml xmlns="http://www.opengis.net/kml/2.2">
+              <Document>
+                <name>Tour du Mont Blanc - Stage 1</name>
+                <Style id="section-0">
+                  <LineStyle>
+                    <color>ff0c59e8</color>
+                    <width>4</width>
+                  </LineStyle>
+                </Style>
+                <Placemark>
+                  <name>Stage 1</name>
+                  <styleUrl>#section-0</styleUrl>
+                  <LineString>
+                    <tessellate>1</tessellate>
+                    <altitudeMode>absolute</altitudeMode>
+                    <coordinates>6.8694,45.9237,2207 6.8752,45.9281,2318</coordinates>
+                  </LineString>
+                </Placemark>
+                <Placemark>
+                  <name>Refuge du Plan de l&#39;Aiguille</name>
+                  <Point>
+                    <coordinates>6.8694,45.9237</coordinates>
+                  </Point>
+                </Placemark>
+              </Document>
+            </kml>
+        # A zip container around the KML above, so its bytes have no readable
+        # form to show as an example.
+        application/vnd.google-earth.kmz:
+          schema:
+            type: string
+            format: binary
+        # A binary record stream, so its bytes have no readable form to show as
+        # an example.
+        application/vnd.ant.fit:
+          schema:
+            type: string
+            format: binary
+        application/vnd.garmin.tcx+xml:
+          schema:
+            type: string
+            format: binary
+          example: |-
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+              <Courses>
+                <Course>
+                  <Name>Tour du Mont Bl</Name>
+                  <Lap>
+                    <TotalTimeSeconds>720</TotalTimeSeconds>
+                    <DistanceMeters>742.3</DistanceMeters>
+                    <BeginPosition>
+                      <LatitudeDegrees>45.9237</LatitudeDegrees>
+                      <LongitudeDegrees>6.8694</LongitudeDegrees>
+                    </BeginPosition>
+                    <EndPosition>
+                      <LatitudeDegrees>45.9281</LatitudeDegrees>
+                      <LongitudeDegrees>6.8752</LongitudeDegrees>
+                    </EndPosition>
+                    <Intensity>Active</Intensity>
+                  </Lap>
+                  <Track>
+                    <Trackpoint>
+                      <Time>2026-07-04T07:30:00Z</Time>
+                      <Position>
+                        <LatitudeDegrees>45.9237</LatitudeDegrees>
+                        <LongitudeDegrees>6.8694</LongitudeDegrees>
+                      </Position>
+                      <AltitudeMeters>2207</AltitudeMeters>
+                      <DistanceMeters>0</DistanceMeters>
+                    </Trackpoint>
+                    <Trackpoint>
+                      <Time>2026-07-04T07:42:00Z</Time>
+                      <Position>
+                        <LatitudeDegrees>45.9281</LatitudeDegrees>
+                        <LongitudeDegrees>6.8752</LongitudeDegrees>
+                      </Position>
+                      <AltitudeMeters>2318</AltitudeMeters>
+                      <DistanceMeters>742.3</DistanceMeters>
+                    </Trackpoint>
+                  </Track>
+                </Course>
+              </Courses>
+            </TrainingCenterDatabase>
+        text/csv:
+          schema:
+            type: string
+            format: binary
+          example: |-
+            type,position,index,name,icon,longitude,latitude,elevation,distance_m
+            track,0,0,Tour du Mont Blanc - Stage 1,,6.8694,45.9237,2207,0.00
+            track,0,1,Tour du Mont Blanc - Stage 1,,6.8752,45.9281,2318,742.30
+            waypoint,,0,Refuge du Plan de l'Aiguille,bed,6.8694,45.9237,,
+            waypoint,,1,'-10 °C bivouac,camping,6.8752,45.9281,,
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Map Publishing, for one of two reasons. Map
+        Publishing is granted by the organization's agreement with Mountaya, so
+        either is answered to an organization whose agreement does not include
+        it, and clears when the agreement changes rather than when the request
+        does. A share-token request is never refused this way.
+
+        Map Publishing is the product the `publishing` scope belongs to. It is
+        checked before the key's scopes, so a key that lacks the scope as well
+        is answered this rather than a `403`. Under a key carrying
+        `studio-embedded`, the organization is refused for it here only when it
+        holds neither Map Publishing nor Embedded Studio with Map Studio, so an
+        organization that edits in an Embedded Studio reads its work back
+        without Map Publishing.
+
+        The request is served the DRAFT, which leaves the studio as a file only
+        for an organization holding Map Publishing, whatever the credential and
+        whatever the scope above let through. This refusal never asks for Map
+        Studio: a download changes nothing. A request served the published
+        snapshot is never refused this way.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        carries neither the `publishing` scope nor the `studio-embedded` scope
+        that includes it, or the itinerary is personal, owned by no
+        organization, and the request reads its draft (see the description
+        above). The blanket refusal in this document's introduction, an `Origin`
+        or `Referer` the organization does not allow, answers here as well; a
+        share token is held to Mountaya's own origin rather than to that list.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Either no itinerary with that identifier is reachable, or the
+        `segment_id` query parameter names a segment that does not belong to it.
+        An itinerary that does not exist and one this credential cannot view
+        answer alike, and so does one that has never been published, or has been
+        taken down, when the published snapshot is what the request is served,
+        or whose organization's agreement does not include Map Publishing when it
+        is. Such an itinerary answers here before anything the operation itself
+        checks, a `variant` that does not fit `format` included, and so does a
+        personal itinerary to every caller but the person whose itinerary it is,
+        since it is never published. A share token asking for anything outside
+        its grant is answered the same way, while one of an organization whose
+        agreement does not include Map Publishing does not resolve at all and
+        answers `401`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '413':
+      description: |-
+        The itinerary holds more than 500,000 positions, every position of its
+        segments' geometry, the vias of its routed lines included, plus one per
+        waypoint: more than one answer carries. They are counted over the whole
+        itinerary, a single segment's export included. Answered after every
+        other refusal, the `404` of a surface not served included. Its one
+        entry names no field, since what is too large is the itinerary rather
+        than anything the request carries.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

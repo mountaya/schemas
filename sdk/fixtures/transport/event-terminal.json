@@ -1,0 +1,492 @@
+{
+  "capability": "transport.events.terminal",
+  "description": "When an event stream is over, and where a reader that opens it again resumes from. `stream` is `agent` for an agent run's event stream and `collaboration` for a collaboration feed. `frames` are the records one open of the stream delivers, in order, each an `event:` name, the JSON of its `data:` and the `id:` it carries, left out where the record carries none, and the connection closes after the last one. A frame that states an `id` alone is a record with no `data:`, which hands its reader nothing and still moves the position, and a frame that states no `id` leaves the position where it was. `endedAt` is the index in `frames` of the frame that ended the stream, or null where none did. `reason` is how the run ended, read off that frame, or null. `surfaced` lists what the reader reported as a failure on the way: the `code` of an `error`, and `budget-exhausted` for a budget event. `reopened` is whether the reader opened the stream again after the connection closed, and `resumedFrom` is the `Last-Event-ID` that second open sends: the last id the first open named, and null where it named none or the reader does not reopen. Only `done` ends an agent run's stream. An `error` or a `budget-exhausted` is surfaced and read past, `awaiting-input` ends a turn and not the run, nothing after `done` is read, and a stream that closes without a `done` is reopened, one that delivered nothing at all included: that is an open without progress, which the reader opens again on the reconnect schedule. A collaboration feed has no end of its own: a close from the far side is a drop like any other, one that delivered nothing included, and the reader opens the feed again. Its presence and lock frames are live only and carry no id, so the position a reopen resumes from is the last change frame's. A record its reader passes over, one that names an event the reader does not know, hands the reader nothing and leaves the position where it was, whatever id it carries, so a reopen has it sent again. An id on a live frame of a collaboration feed, which the API never writes, leaves the position where it was too. A case that names `handlerFailsAt` has the handler of whoever reads the stream fail on the frame at that index of `frames`, with a failure of its own and none of the stream's. The stream is then over: a reopen resumes from the reader's position and hands the same record to the same handler, so the reader does not open the feed again.",
+  "cases": [
+    {
+      "name": "message-then-done",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "content": "The second day is the long one.",
+              "message_index": 0
+            },
+            "event": "message",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "reason": "completed"
+            },
+            "event": "done",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": 1,
+        "reason": "completed",
+        "reopened": false,
+        "resumedFrom": null,
+        "surfaced": []
+      }
+    },
+    {
+      "name": "error-then-done",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "code": "rate-limited",
+              "message": "The routing provider did not answer in time."
+            },
+            "event": "error",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "reason": "rate-limited"
+            },
+            "event": "done",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": 1,
+        "reason": "rate-limited",
+        "reopened": false,
+        "resumedFrom": null,
+        "surfaced": [
+          "rate-limited"
+        ]
+      }
+    },
+    {
+      "name": "budget-exhausted-then-done",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "reason": "cost"
+            },
+            "event": "budget-exhausted",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "reason": "budget-exhausted"
+            },
+            "event": "done",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": 1,
+        "reason": "budget-exhausted",
+        "reopened": false,
+        "resumedFrom": null,
+        "surfaced": [
+          "budget-exhausted"
+        ]
+      }
+    },
+    {
+      "name": "error-then-a-hang-up-reopens",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "code": "provider-failed",
+              "message": "The routing provider did not answer in time."
+            },
+            "event": "error",
+            "id": "1778577393417-0"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-0",
+        "surfaced": [
+          "provider-failed"
+        ]
+      }
+    },
+    {
+      "name": "awaiting-input-is-not-an-end",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "content": "The second day is the long one.",
+              "message_index": 0
+            },
+            "event": "message",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {},
+            "event": "awaiting-input",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-1",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "a-record-that-carries-only-an-id-moves-the-position",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "content": "The second day is the long one.",
+              "message_index": 0
+            },
+            "event": "message",
+            "id": "1778577393417-0"
+          },
+          {
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-1",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "a-frame-that-names-no-id-leaves-the-position",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "content": "The second day is the long one.",
+              "message_index": 0
+            },
+            "event": "message",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "text": "The"
+            },
+            "event": "message-delta"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-0",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "nothing-after-done-is-read",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "reason": "completed"
+            },
+            "event": "done",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "code": "run-failed",
+              "message": "The routing provider did not answer in time."
+            },
+            "event": "error",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": 0,
+        "reason": "completed",
+        "reopened": false,
+        "resumedFrom": null,
+        "surfaced": []
+      }
+    },
+    {
+      "name": "a-stream-that-closes-empty-is-opened-again",
+      "input": {
+        "frames": [],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": null,
+        "surfaced": []
+      }
+    },
+    {
+      "name": "collaboration-close-is-not-an-end",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "members": []
+            },
+            "event": "presence.snapshot"
+          },
+          {
+            "data": {
+              "locks": []
+            },
+            "event": "lock.snapshot"
+          },
+          {
+            "data": {
+              "action": "updated",
+              "actor_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c",
+              "id": "5e2a9c41-7d03-4b68-a1f5-0c9e8d7b6a52",
+              "itinerary_id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "kind": "waypoint",
+              "occurred_at": "2026-05-12T09:14:07Z",
+              "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+              "revision": 2
+            },
+            "event": "waypoint.changed",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "action": "updated",
+              "actor_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c",
+              "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80",
+              "itinerary_id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "kind": "segment",
+              "occurred_at": "2026-05-12T09:14:07Z",
+              "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+              "revision": 4
+            },
+            "event": "segment.changed",
+            "id": "1778577393417-1"
+          },
+          {
+            "data": {
+              "connected_at": "2026-05-12T09:14:09Z",
+              "user_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c"
+            },
+            "event": "presence.join"
+          }
+        ],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-1",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "collaboration-record-that-carries-only-an-id-moves-the-position",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "members": []
+            },
+            "event": "presence.snapshot"
+          },
+          {
+            "data": {
+              "locks": []
+            },
+            "event": "lock.snapshot"
+          },
+          {
+            "data": {
+              "action": "updated",
+              "actor_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c",
+              "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80",
+              "itinerary_id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "kind": "segment",
+              "occurred_at": "2026-05-12T09:14:07Z",
+              "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+              "revision": 4
+            },
+            "event": "segment.changed",
+            "id": "1778577393417-0"
+          },
+          {
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-1",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "collaboration-close-that-delivered-nothing-is-not-an-end",
+      "input": {
+        "frames": [],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": null,
+        "surfaced": []
+      }
+    },
+    {
+      "name": "a-record-the-reader-passes-over-leaves-the-position",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "content": "The second day is the long one.",
+              "message_index": 0
+            },
+            "event": "message",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "detail": "An event this reader was written before."
+            },
+            "event": "an-event-no-reader-knows",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "agent"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-0",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "collaboration-live-frame-that-carries-an-id-leaves-the-position",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "members": []
+            },
+            "event": "presence.snapshot"
+          },
+          {
+            "data": {
+              "locks": []
+            },
+            "event": "lock.snapshot"
+          },
+          {
+            "data": {
+              "action": "updated",
+              "actor_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c",
+              "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80",
+              "itinerary_id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "kind": "segment",
+              "occurred_at": "2026-05-12T09:14:07Z",
+              "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+              "revision": 4
+            },
+            "event": "segment.changed",
+            "id": "1778577393417-0"
+          },
+          {
+            "data": {
+              "connected_at": "2026-05-12T09:14:09Z",
+              "user_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c"
+            },
+            "event": "presence.join",
+            "id": "1778577393417-1"
+          }
+        ],
+        "stream": "collaboration"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": true,
+        "resumedFrom": "1778577393417-0",
+        "surfaced": []
+      }
+    },
+    {
+      "name": "collaboration-failure-of-the-readers-own-handler-ends-the-feed",
+      "input": {
+        "frames": [
+          {
+            "data": {
+              "members": []
+            },
+            "event": "presence.snapshot"
+          },
+          {
+            "data": {
+              "locks": []
+            },
+            "event": "lock.snapshot"
+          },
+          {
+            "data": {
+              "action": "updated",
+              "actor_id": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c",
+              "id": "c1f0a3d2-5b7e-4a86-9f21-3e4d5c6b7a80",
+              "itinerary_id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47",
+              "kind": "segment",
+              "occurred_at": "2026-05-12T09:14:07Z",
+              "organization_id": "0d9c2b7a-1e4f-4c3b-8a6d-5f7e9b1c2d3e",
+              "revision": 4
+            },
+            "event": "segment.changed",
+            "id": "1778577393417-0"
+          }
+        ],
+        "handlerFailsAt": 2,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "endedAt": null,
+        "reason": null,
+        "reopened": false,
+        "resumedFrom": null,
+        "surfaced": []
+      }
+    }
+  ]
+}

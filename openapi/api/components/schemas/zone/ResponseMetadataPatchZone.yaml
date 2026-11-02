@@ -1,0 +1,18 @@
+description: |-
+  Response metadata returned when updating a zone results in a name conflict.
+  Carries the identifier of the existing zone that conflicts with the requested
+  name.
+type: object
+required:
+- zone
+properties:
+  zone:
+    description: |-
+      The zone whose name conflicted, so a client can read it back and decide
+      what to call this one rather than guess which one collided. Present on a
+      409 and on nothing else.
+    allOf:
+    - $ref: ../common/ConflictMetadata.yaml
+example:
+  zone:
+    id: 5b2e9c71-3d48-4f06-a9e1-7c3f0d8b6a24

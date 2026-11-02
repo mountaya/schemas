@@ -1,0 +1,73 @@
+description: |-
+  An organization's AI provider configuration for the studio co-pilot, created
+  when it has none. The credential is write-only: it is accepted here, encrypted
+  at rest, and never returned by any operation. Only owners and admins may
+  submit it.
+type: object
+additionalProperties: false
+required:
+- credential
+- model
+- provider
+properties:
+  provider:
+    description: |-
+      The AI provider to use. It cannot be changed afterwards: delete the
+      configuration and create one to switch providers.
+    allOf:
+    - $ref: ../../enums/aiconfig/AiProvider.yaml
+  model:
+    description: |-
+      The model id to use. It must be one of the provider's models in the
+      catalog `getAiProviders` returns, which is what decides whether a value
+      is accepted; the ceiling below is the envelope bound, not the
+      vocabulary.
+    type: string
+    minLength: 1
+    maxLength: 200
+  base_url:
+    description: |-
+      A provider API base URL override, for routing completions through a
+      gateway of the organization's own. Optional and not nullable: omit it to
+      use the provider's default endpoint.
+
+      Must be an absolute `https` URL on a public host, with no credentials in
+      the URL and no query or fragment. Requests to this endpoint carry the
+      configured provider credential, so plaintext `http`, loopback and private
+      addresses, and internal-only names are all refused.
+    type: string
+    format: uri
+    pattern: '^https://'
+    maxLength: 253
+  credential:
+    description: |-
+      The provider credential as a set of named fields. Each provider declares
+      the fields it requires in the catalog `getAiProviders` returns; read
+      them from there rather than assuming a shape. Every field the catalog
+      names is sent, each non-empty, or the missing ones are a `400`; a field
+      the catalog does not name is a `400` naming it. Write-only: never
+      returned by any operation; a read answers with `credential_hint`
+      instead.
+
+      At most eight fields, each named in snake_case and holding at most 4096
+      characters.
+    type: object
+    # Declared, not only described. `writeOnly` is what tells a generator to
+    # accept this field on the way in and leave it off the response type, so the
+    # "never returned" above becomes a fact about the generated client rather
+    # than a sentence a reader has to notice.
+    writeOnly: true
+    maxProperties: 8
+    x-max-bytes: 40960
+    propertyNames:
+      type: string
+      pattern: ^[a-z][a-z0-9_]{0,63}$
+    additionalProperties:
+      type: string
+      minLength: 1
+      maxLength: 4096
+example:
+  provider: anthropic
+  model: claude-sonnet-5
+  credential:
+    api_key: sk-ant-api03-REPLACE_ME

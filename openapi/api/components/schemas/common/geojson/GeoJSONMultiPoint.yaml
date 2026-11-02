@@ -1,0 +1,37 @@
+description: |-
+  GeoJSON MultiPoint geometry (RFC 7946). `coordinates` is a list of [longitude,
+  latitude] positions.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description: |-
+      Discriminator for the geometry type. Always `MultiPoint` for this schema.
+    type: string
+    enum: [MultiPoint]
+  coordinates:
+    description: |-
+      The positions in the collection, each `[longitude, latitude]` with an
+      optional third value carrying altitude in meters. No position carries
+      fewer than two values or more than three. RFC 7946 permits an empty
+      collection, so no `minItems` is declared and a client must handle one.
+    type: array
+    # Spelled out rather than $ref'd into GeoJSONPoint's own `coordinates`.
+    # A ref to a sub-path the bundler cannot name makes it invent one
+    # ("coordinates-2"), and invented names become types in a published SDK.
+    items:
+      type: array
+      minItems: 2
+      items:
+        type: number
+        format: double
+required:
+- type
+- coordinates
+# A position is two numbers or three, and why neither that ceiling nor the angle
+# ranges are declared as bounds is set out once, on GeoJSONPoint.yaml.
+example:
+  type: MultiPoint
+  coordinates:
+  - [6.8694, 45.9237]
+  - [6.8752, 45.9281]

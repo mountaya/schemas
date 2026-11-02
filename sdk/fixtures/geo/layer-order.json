@@ -1,0 +1,150 @@
+{
+  "capability": "geo.layers.order",
+  "description": "Which rank a tile layer draws at. A hillshade is always the terrain rank whatever its source layer says; everything else reads the source-layer table and falls back to the overlay rank. The table is a RECORD rather than a map because a consumer may patch it.",
+  "constants": {
+    "poiSourceLayerNames": [
+      "parking",
+      "poi_accommodation",
+      "poi_food",
+      "poi_healthcare",
+      "poi_tourism",
+      "road",
+      "street_furniture"
+    ],
+    "poiSourceLayers": {},
+    "tileSourceLayerRanks": {
+      "itinerary_lines": 50,
+      "itinerary_points": 90,
+      "fills": 40,
+      "parking": 80,
+      "poi_accommodation": 80,
+      "poi_food": 80,
+      "poi_healthcare": 80,
+      "poi_tourism": 80,
+      "road": 80,
+      "street_furniture": 80
+    }
+  },
+  "cases": [
+    {
+      "name": "itinerary_lines",
+      "input": {
+        "layer": {
+          "source_layer": "itinerary_lines",
+          "type": "line"
+        }
+      },
+      "expect": 50
+    },
+    {
+      "name": "itinerary_points",
+      "input": {
+        "layer": {
+          "source_layer": "itinerary_points",
+          "type": "line"
+        }
+      },
+      "expect": 90
+    },
+    {
+      "name": "fills",
+      "input": {
+        "layer": {
+          "source_layer": "fills",
+          "type": "line"
+        }
+      },
+      "expect": 40
+    },
+    {
+      "name": "parking",
+      "input": {
+        "layer": {
+          "source_layer": "parking",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "poi_accommodation",
+      "input": {
+        "layer": {
+          "source_layer": "poi_accommodation",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "poi_food",
+      "input": {
+        "layer": {
+          "source_layer": "poi_food",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "poi_healthcare",
+      "input": {
+        "layer": {
+          "source_layer": "poi_healthcare",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "poi_tourism",
+      "input": {
+        "layer": {
+          "source_layer": "poi_tourism",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "road",
+      "input": {
+        "layer": {
+          "source_layer": "road",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "street_furniture",
+      "input": {
+        "layer": {
+          "source_layer": "street_furniture",
+          "type": "line"
+        }
+      },
+      "expect": 80
+    },
+    {
+      "name": "hillshade-wins-over-its-source-layer",
+      "input": {
+        "layer": {
+          "source_layer": "itinerary_line",
+          "type": "hillshade"
+        }
+      },
+      "expect": 10
+    },
+    {
+      "name": "unknown-source-layer-falls-back",
+      "input": {
+        "layer": {
+          "source_layer": "not_a_layer",
+          "type": "fill"
+        }
+      },
+      "expect": 20
+    }
+  ]
+}

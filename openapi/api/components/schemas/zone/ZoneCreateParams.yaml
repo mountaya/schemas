@@ -1,0 +1,116 @@
+description: |-
+  Parameters for creating a new zone annotation.
+type: object
+additionalProperties: false
+required:
+- is_private
+- level
+- mode
+- name
+properties:
+  description:
+    description: |-
+      Free-text description of the zone, at most 100 characters as sent, stored
+      with leading and trailing whitespace trimmed. Omit it, or send one that
+      trims to nothing, to create the zone without one.
+    type: string
+    maxLength: 100
+  end_at:
+    description: |-
+      End of the temporal validity window. Optional and not nullable: omit it
+      for a zone with no expiration. One earlier than `start_at` is a `400`
+      naming `end_at`.
+    type: string
+    format: date-time
+  geojson:
+    description: |-
+      The area of a zone drawn by hand. Provide exactly one of `geojson` or
+      `source`. An `id` on the feature becomes the zone's id; one that another
+      zone already has is a `409`.
+
+      The ring rules stated on `GeoJSONPolygon` are enforced here. A ring whose
+      ends differ, a ring of fewer than four positions, a polygon carrying no
+      ring, and a position outside the angle ranges the feature's `geometry`
+      states are each a `400` naming the ring or position at fault, and so is
+      an area of more than 10,000 positions in total, naming `geojson`.
+    allOf:
+    - $ref: ./ZoneFeature.yaml
+  is_private:
+    description: |-
+      Whether the zone is private. A private zone is reached only with the key
+      of the organization that owns it, so a private personal zone, owned by no
+      organization, is reached by no key. A public zone is readable by id,
+      read-only, by any publishable key, as last published, and it is listed
+      only in its own organization's listings. A collection's share token
+      reaches the zones that collection holds whatever this says. Public never
+      grants editing, which takes a write role in the owning organization.
+      Privacy is read from the draft, so a change takes effect at once rather
+      than at the next publish.
+    type: boolean
+  level:
+    description: |-
+      How serious the zone is, which is what a renderer picks its styling from.
+      It carries no access meaning: a zone is visible or not by `is_private`
+      and its publication, never by its level.
+    allOf:
+    - $ref: ../../enums/zone/ZoneLevel.yaml
+  mode:
+    description: |-
+      How the zone's area is drawn or computed. A zone given a `source` must be
+      `polygon`; any other mode beside a `source` is a 400.
+    allOf:
+    - $ref: ../../enums/zone/ZoneMode.yaml
+  name:
+    description: |-
+      Display name of the zone, at most 30 characters as sent, and at least 2
+      once leading and trailing whitespace is trimmed. Refused with a `409` when
+      another zone in the organization already carries it. Names are compared
+      exactly after trimming, case included, so `Alps` and `alps` are two
+      different names.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization that will own the zone. It must be the
+      key's organization; omitted, it is that organization.
+    type: string
+    format: uuid
+  source:
+    description: |-
+      Provenance inputs for a computed zone. Provide exactly one of `geojson` or
+      `source`; when `source` is given the zone's polygon is computed from these
+      inputs and the source is kept, so the zone can be refreshed by sending it
+      again on an update.
+
+      Optional and not nullable: send it for a computed zone, or leave it out
+      and send `geojson`. The update operation types the same field nullable,
+      because there `null` detaches an existing source and keeps the computed
+      area as it stands.
+    allOf:
+    - $ref: ./ZoneSource.yaml
+  start_at:
+    description: |-
+      Start of the temporal validity window. Optional and not nullable: omit it
+      for a zone that is active immediately.
+    type: string
+    format: date-time
+example:
+  name: Tricot rockfall closure
+  description: Rockfall closure below the Col du Tricot.
+  level: danger
+  mode: polygon
+  is_private: true
+  start_at: 2026-07-01T00:00:00Z
+  end_at: 2026-08-31T23:59:59Z
+  geojson:
+    type: Feature
+    properties: {}
+    geometry:
+      type: Polygon
+      coordinates:
+      - - [6.7845, 45.8612]
+        - [6.7961, 45.8612]
+        - [6.7961, 45.8698]
+        - [6.7845, 45.8698]
+        - [6.7845, 45.8612]

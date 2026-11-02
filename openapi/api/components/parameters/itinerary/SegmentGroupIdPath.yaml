@@ -1,0 +1,10 @@
+name: group_id
+in: path
+required: true
+description: |-
+  Identifier of the segment group within the itinerary named by
+  `itinerary_id`.
+example: 5d7c3a81-9e24-4b06-8f1d-3a6c9b204e78
+schema:
+  type: string
+  format: uuid

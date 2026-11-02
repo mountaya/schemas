@@ -1,0 +1,198 @@
+{
+  "capability": "geo.camera.ground-meters",
+  "description": "The distance covered on the ground to reach each vertex of a route's line, in meters, which is the itinerary's distance axis read at the route's vertices. `line` is the route's line, written [longitude, latitude], and `jumps` the indexes of the vertices a jump lands on (`geo.camera.itinerary-route`), left out where the route states none. A flight charges every leg of its line, the leg that joins two lines included, while the ground distance charges nothing for that leg, so the vertex a jump lands on stands at the distance of the vertex it left. A route with no jump answers its cumulative length along the line on the mean sphere (`geo.camera.route-geometry`), and a jump at an index the line has no leg to (zero, past the end, or no whole number) is no jump. The expectation is one distance per vertex, ascending.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "no-jump-is-the-line-s-own-length",
+      "input": {
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ]
+      },
+      "expect": [
+        0,
+        952.543779427426,
+        1905.0309496519576,
+        2857.4615076298287,
+        3809.835450319783,
+        4762.152774680362,
+        7117.508508284167
+      ]
+    },
+    {
+      "name": "a-jump-charges-nothing-for-its-leg",
+      "input": {
+        "jumps": [
+          3
+        ],
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ]
+      },
+      "expect": [
+        0,
+        952.543779427426,
+        1905.0309496519576,
+        1905.0309496519576,
+        2857.404892341912,
+        3809.722216702491,
+        6165.077950306296
+      ]
+    },
+    {
+      "name": "two-jumps",
+      "input": {
+        "jumps": [
+          1,
+          6
+        ],
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ]
+      },
+      "expect": [
+        0,
+        0,
+        952.4871702245316,
+        1904.9177282024027,
+        2857.2916708923567,
+        3809.6089952529364,
+        3809.6089952529364
+      ]
+    },
+    {
+      "name": "a-jump-the-line-has-no-leg-to-is-none",
+      "input": {
+        "jumps": [
+          0,
+          7,
+          2.5
+        ],
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ]
+      },
+      "expect": [
+        0,
+        952.543779427426,
+        1905.0309496519576,
+        2857.4615076298287,
+        3809.835450319783,
+        4762.152774680362,
+        7117.508508284167
+      ]
+    }
+  ]
+}

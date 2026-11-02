@@ -1,0 +1,246 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/ItineraryIdPath
+get:
+  operationId: getItineraryPace
+  x-idempotent: true
+  x-pkey-scope: publishing
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-namespace: studio.itineraries
+  summary: Re-time an itinerary at a travel pace the caller names.
+  description: |-
+    Answers how long the itinerary takes at the flat pace the `speed` query
+    parameter names, for the caller asking and for nobody else. The itinerary's
+    stored speeds are not touched, no revision is written, and the next reader
+    without a pace of their own is served the author's figures. This is what
+    lets an embedded visitor read a route at their own rate: a fast walker and a
+    slow one are looking at the same published itinerary.
+
+    The requested pace REPLACES every per-segment `speed` and every segment
+    group's `speed` override for the length of the answer. One pace means one
+    pace: a group override that survived would produce a run whose duration
+    disagreed with the total returned beside it.
+
+    Only the flat pace moves. The ground does not: the model still slows a
+    climb, speeds a descent, and charges for a coarse surface or a technical
+    trail, exactly as it does for the committed durations. That is why the
+    answer carries `speed_info`, the per-stretch speed each duration was
+    integrated over, and no other info-family member: a pace does not change
+    what is underfoot. It also costs no routing call and no elevation read, the
+    ground is already on the stored segments, so this is a re-integration of
+    what the itinerary already holds.
+
+    WHICH VERSION is re-timed depends on the credential, exactly as on
+    getItinerary. A publishable key alone, and a share token, re-time the last
+    PUBLISHED snapshot; the same key with a session token naming a member
+    re-times its own organization's DRAFT unless it passes
+    `surface=published`, and a session token naming nobody re-times the
+    published snapshot as the key alone does.
+    Whenever the published snapshot is what a request is served, an itinerary
+    that has never been published answers 404.
+
+    Reads are limited per minute. A publishable key sent without a session
+    token, or with one naming nobody, is held to 600 per calling address and
+    then 6000 per organization; a key with a session token naming a user to 1200
+    per user the token names and then 6000 per organization, counted apart from
+    the reads made under the key alone; and a share token to 600 per calling
+    address and then 6000 per organization that owns the link. Past any of them
+    the read is a `429` carrying `Retry-After`. A share token not resolved
+    moments earlier is refused the same way when its calling address has
+    presented too many unknown share tokens within the minute.
+
+    A publishable key needs the `publishing` scope, or the `studio-embedded`
+    scope that includes it. A share token carries its own authority and needs
+    none.
+
+    Refused with 403 when `surface=published` names a PERSONAL itinerary, that
+    is, one owned by no organization. The published-surface opt-in is how the
+    studio's video and embed previews re-time an itinerary, and a video and an
+    embed are outputs of an organization's products, which a personal itinerary,
+    owned by none, never has, whatever the credential. A request without the
+    opt-in is not refused this way. Only the person whose itinerary it is reads
+    it as its draft and is refused this way; every other caller, every
+    publishable key included, reads it as published, is served nothing of a
+    personal itinerary, which is never published, and is answered `404` before
+    this refusal is reached, as a caller who cannot view it is.
+  x-codeSamples:
+  - lang: curl
+    label: Re-time at 4.5 km/h
+    source: |
+      # `speed` is km/h on LEVEL ground, the flat pace the model starts from,
+      # never a speed actually travelled anywhere on the line.
+      curl -s "https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/pace?speed=4.5" \
+        -H "X-API-Key: pk_..." | jq '.data.duration'
+  - lang: curl
+    label: Re-time the published snapshot
+    source: |
+      # Each entry of `segments` names the segment it times by its own id, so a
+      # client joins by id rather than by array position.
+      curl -s "https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245/pace?speed=3&surface=published" \
+        -H "X-API-Key: pk_..." | jq '.data.segments[] | {id, duration}'
+  - lang: js
+    label: Overlay the re-time onto an itinerary already read
+    source: |
+      const id = "9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245";
+      const headers = { "X-API-Key": "pk_..." };
+
+      const itinerary = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}`,
+        { headers },
+      ).then((response) => response.json());
+
+      // The envelope is the usual one: the pace lives under `data`.
+      const { data: pace } = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}/pace?speed=4.5`,
+        { headers },
+      ).then((response) => response.json());
+
+      // `duration` is the sum of `segments[].duration`, so the total and the
+      // per-segment figures cannot disagree.
+      const bySegment = new Map(pace.segments.map((entry) => [entry.id, entry]));
+      const retimed = itinerary.data.segments.map((segment) => ({
+        ...segment,
+        duration: bySegment.get(segment.id).duration,
+        speed_info: bySegment.get(segment.id).speed_info,
+      }));
+
+      // A share link re-times the same itinerary with its own credential and no key.
+      const shared = await fetch(
+        `https://api.mountaya.com/v1/itineraries/${id}/pace?speed=4.5`,
+        { headers: { "X-Share-Token": "share_..." } },
+      );
+  tags:
+  - Itineraries
+  # Three credentials open this operation, and they are alternatives rather than a
+  # pair. An operation-level `security` REPLACES the document-level one, so the
+  # key-plus-session entry is repeated here: omitting it would tell every
+  # generated client that a key alone is always enough, on exactly the operations
+  # where a session decides whether the draft or the published snapshot comes
+  # back. A session naming nobody is in that entry and still reads as the key
+  # alone does.
+  #
+  # The re-time is authorized exactly as the detail read and the export are, so
+  # one share token covers the JSON, the tiles, the download and the re-time
+  # alike: it is accepted for the itinerary it was minted for, and for one inside
+  # a collection whose link was minted, never for any other.
+  security:
+  - ApiKey: []
+  - ApiKey: []
+    SessionToken: []
+  - ShareToken: []
+  - ShareTokenQuery: []
+  parameters:
+  - name: speed
+    in: query
+    required: true
+    description: |-
+      Travel speed in km/h on LEVEL ground: the flat pace the travel-time model
+      starts from, the same quantity `ItinerarySegment.speed` carries and never
+      the resolved per-stretch speed `speed_info` reports. Required: there is no
+      default, because the itinerary already has one and a caller who did not
+      name a pace should read that instead.
+
+      km/h regardless of what the caller displays. Units are a display
+      preference and the wire carries one unit, so a client showing mph, min/km
+      or min/mi converts before sending. Outside 0.5 and 100 the value is
+      REJECTED rather than clamped: a pace nobody walks is a mistake worth
+      reporting, not one worth guessing at.
+    example: 4.5
+    schema:
+      type: number
+      format: double
+      minimum: 0.5
+      maximum: 100
+  - $ref: ../../../index.yaml#/components/parameters/SurfaceQuery
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The itinerary's total duration at the requested pace, and the duration
+        and resolved speeds of every segment that made it up.
+      headers:
+        Cache-Control:
+          description: |-
+            `public, max-age=300, stale-while-revalidate=60` when the response
+            is computed over the published snapshot of a public itinerary: a
+            re-time is a pure function of the itinerary and the pace, so a
+            reader nudging a pace control back to a value they already asked for
+            is answered without reaching the model again. A re-time of a draft,
+            and any response about a private itinerary, carries `private`
+            instead, so it never lands in a shared cache. Every such response
+            also carries `Vary` naming `X-API-Key`, `X-Session-Token` and
+            `X-Share-Token` beside `Origin`, because each of them changes what
+            is served.
+          required: false
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/itinerary/ItineraryPace.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Map Publishing, the product the `publishing`
+        scope belongs to. Map Publishing is granted by the organization's
+        agreement with Mountaya, so this is answered to an organization whose
+        agreement does not include it, and it clears when the agreement changes
+        rather than when the request does. The product is checked before
+        the key's scopes, so a key that lacks the scope as well is answered this
+        rather than a `403`. A share-token request is never refused this way.
+
+        Under a key carrying `studio-embedded`, the organization is refused for
+        Map Publishing only when it holds neither Map Publishing nor Embedded
+        Studio with Map Studio, so an organization that edits in an Embedded
+        Studio reads its work back without Map Publishing.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        carries neither the `publishing` scope nor the `studio-embedded` scope
+        that includes it. The blanket refusal in this document's introduction,
+        an `Origin` or `Referer` the organization does not allow, answers here
+        as well; a share token is held to Mountaya's own origin rather than to
+        that list.
+        A request that passes `surface=published` for a personal itinerary, one
+        owned by no organization, is refused here as well: see the description
+        above.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No itinerary with that identifier is reachable: either none exists, or
+        this credential cannot view it. The two answer alike, so this status
+        cannot be used to learn which itinerary ids exist. So does an itinerary
+        that has never been published, or has been taken down, or whose
+        organization's agreement does not include Map Publishing, when the
+        published snapshot is what the request is served. A share token asking
+        for anything outside its grant is answered the same way, while one of
+        an organization whose agreement does not include Map Publishing does not
+        resolve at all and answers `401`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

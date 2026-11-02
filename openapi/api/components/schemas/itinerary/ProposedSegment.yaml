@@ -1,0 +1,98 @@
+description: |-
+  One proposed segment of an import preview: a single source sub-track rendered
+  as up to two candidates (directions and/or linestring) with a server
+  recommendation the user can accept or override. `directions` is absent when
+  the activity cannot route or routing failed; `linestring` is always present.
+type: object
+required:
+- recommendation
+- recommendation_reason
+- linestring
+- name
+- color
+properties:
+  recommendation:
+    description: |-
+      Mode the server suggests defaulting to. Reuses the segment mode enum
+      rather than introducing a separate recommendation type.
+    allOf:
+    - $ref: ../../enums/itinerary/SegmentMode.yaml
+  recommendation_reason:
+    description: |-
+      Why `linestring` is recommended over `directions`. Null when `directions`
+      is recommended.
+    oneOf:
+    - $ref: ../../enums/itinerary/ImportRecommendationReason.yaml
+    - type: "null"
+  directions:
+    description: |-
+      Routed candidate. Absent when the activity cannot route or the route could
+      not be computed faithfully.
+    allOf:
+    - $ref: ./ProposedCandidate.yaml
+  linestring:
+    description: |-
+      Faithful freehand-line candidate. Always present.
+    allOf:
+    - $ref: ./ProposedCandidate.yaml
+  name:
+    description: |-
+      Proposed segment name: always `Segment #<n>`, numbered from 1 in chain
+      order, which is the name the studio gives a new segment. A source's own
+      track names are not carried over. Sent back unchanged, it is accepted by
+      the import confirm step.
+    type: string
+    minLength: 2
+    maxLength: 30
+  color:
+    description: |-
+      Hex color code for rendering this segment on the map. Always the empty
+      string: a preview carries no color over from the source. The import
+      confirm step refuses an empty `color`, so leave it out there, which gives
+      the segment the default activity color, or send one the reviewer chose.
+    type: string
+    pattern: '^$|^#[0-9a-f]{6}$'
+  speed:
+    description: |-
+      Best-effort travel speed in km/h derived from the source file's per-point
+      timing (moving speed, excluding dwell). At least 0.01 and at most 999.99
+      when present, the bounds the import confirm step accepts, so it can be
+      sent back unchanged. Null when the source carries no timestamps or they
+      describe a speed outside those bounds, in which case the segment falls
+      back to the activity default.
+    type:
+    - number
+    - "null"
+    format: double
+    minimum: 0.01
+    maximum: 999.99
+example:
+  name: "Segment #1"
+  color: ''
+  recommendation: directions
+  recommendation_reason: null
+  speed: 4.2
+  linestring:
+    mode: linestring
+    geojson:
+      type: LineString
+      coordinates:
+      - [6.7986, 45.8918]
+      - [6.7621, 45.8842]
+    distance: 17600
+    duration: 15100
+  directions:
+    mode: directions
+    geojson:
+      type: GeometryCollection
+      geometries:
+      - type: LineString
+        coordinates:
+        - [6.7986, 45.8918]
+        - [6.7621, 45.8842]
+      - type: MultiPoint
+        coordinates:
+        - [6.7986, 45.8918]
+        - [6.7621, 45.8842]
+    distance: 17400
+    duration: 14760

@@ -1,0 +1,21 @@
+# The Map Studio API's 429, written once because it carries what the shared
+# envelope cannot: a header. Every operation that is limited answers it in the
+# same words, and each says in its own description which limit it is held to.
+#
+# It keeps the name the shared one would have been hoisted under, as the Tile
+# API's does, so a client names the error the same on every surface.
+description: |-
+  A limit on this operation's requests is spent: this document's introduction
+  lists every one, the unknown publishable keys one address may present among
+  them, and the operation's description names any of its own. The request was
+  counted and nothing was done. `Retry-After` says how long until the limit
+  lifts; wait that long, with a little jitter of your own, and send the
+  request again. Where the operation takes an `Idempotency-Key`, a write sent
+  again with the same key runs once.
+headers:
+  Retry-After:
+    $ref: ../../../../shared/headers/RetryAfter.yaml
+content:
+  application/json:
+    schema:
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/429.yaml

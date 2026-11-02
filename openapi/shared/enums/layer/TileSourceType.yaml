@@ -1,0 +1,19 @@
+description: |-
+  Source kind. `vector` for Mapbox Vector Tile sources (itineraries, zones, and
+  the weather, snow and POI overlays), `raster` for image overlays (the
+  terrain analyses, such as slope steepness and aspect/slope), and
+  `raster-dem` for elevation-encoded sources that drive hillshade and terrain.
+type: string
+enum:
+- vector
+- raster
+- raster-dem
+x-enum-varnames:
+- TileSourceTypeVector
+- TileSourceTypeRaster
+- TileSourceTypeRasterDem
+x-enum-descriptions:
+- Mapbox Vector Tile source, carrying itinerary, zone, weather and POI geometry.
+- Raster image source, used for terrain analysis overlays such as slope steepness.
+- Elevation-encoded raster source driving hillshade and 3D terrain.
+example: vector

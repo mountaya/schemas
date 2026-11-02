@@ -1,0 +1,294 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/RunIdPath
+post:
+  operationId: postAgentRunInput
+  x-idempotent: false
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: agent.runs
+  summary: Send an input signal into a running agent run.
+  description: |-
+    Delivers an input signal into a running agent run. The request body shape is
+    selected by its `type` discriminator:
+
+    - `user-message`: a follow-up user message delivered into the conversation
+      (AgentUserMessageInput).
+
+    - `tool-result`: the outcome of a browser-executed client tool, correlated
+      by tool call id (AgentToolResultInput).
+
+    - `confirm`: an approval or rejection of a destructive server tool gated
+      behind a confirmation (AgentConfirmInput).
+
+    - `close`: a request that the run finish; the run ends successfully with a
+      `done` terminal event (AgentCloseInput).
+
+    - `manifest-update`: a replacement client-tool manifest, sent when the set
+      of tools the browser can service changes mid-run
+      (AgentManifestUpdateInput).
+
+    The response is 202 Accepted with no data once the signal is accepted; the
+    run's reaction is observed over the event stream (`getAgentRunEvents`).
+    The run must have been started by the user the session token names. A
+    signal is delivered once per `Idempotency-Key`: a retried request with the
+    same key is answered the first one's 202 and delivers nothing again, while
+    the same body sent without one is a second signal, a second message
+    among them.
+
+    A **502** means the run already ended because the provider rate-limited it,
+    so the signal could never be acted on. The run is over; after a short wait
+    start a new run. A **409** (`CONFLICT`) means the run ended any other way:
+    it went quiet and completed, was closed, exhausted its budget, was stopped
+    for looping, or failed. It takes no more input, so start a new run. Both
+    are returned only for `user-message` and `close`, which are the caller's
+    own instructions. A `tool-result`, a `confirm` and a `manifest-update`
+    answer something the run asked for, so if the run is gone the pending call
+    is already orphaned and they are accepted with 202 rather than paying for
+    the check. So is a `tool-result` or a `confirm` sent more than two minutes
+    after the frame that asked for it: the run has already given up on that
+    call (`tool-abandoned`) and ignores the late answer.
+
+    Inputs are limited to 120 a minute for each user and 1,200 a minute for
+    each organization; past either, the answer is a **429** with
+    `Retry-After`, and the signal is not delivered.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session
+    token minted for `studio-embedded` naming a user, the member who started
+    the run. Whether that member may still send to the run is answered by the
+    run itself, as the **404** states, and not by the key or the token. A
+    publishable key without a session token minted for `studio-embedded` naming
+    a user, a token minted for another surface included, is refused with
+    **401**.
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  x-codeSamples:
+  - lang: curl
+    label: Answer a confirmation, then say more
+    source: |
+      # The run asked to run a destructive tool. Approve exactly the call it named.
+      curl -s https://api.mountaya.com/v1/agent/runs/b6f19d02-84ae-4c37-9153-70de2ac8b4f6/input \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{
+          "type": "confirm",
+          "tool_call_id": "call_9f3c2a71",
+          "approved": true
+        }'
+
+      # A follow-up message into the same conversation.
+      curl -s https://api.mountaya.com/v1/agent/runs/b6f19d02-84ae-4c37-9153-70de2ac8b4f6/input \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Content-Type: application/json" \
+        -d '{"type": "user-message", "content": "Make day two shorter."}'
+  - lang: js
+    label: Send input while the stream stays open
+    source: |
+      const runId = "b6f19d02-84ae-4c37-9153-70de2ac8b4f6";
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+        "Content-Type": "application/json",
+      };
+
+      const send = (input) =>
+        fetch(`https://api.mountaya.com/v1/agent/runs/${runId}/input`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(input),
+        });
+
+      // Answering a confirm-required frame: quote the tool_call_id it carried.
+      await send({ type: "confirm", tool_call_id: "call_9f3c2a71", approved: true });
+
+      // Answering an awaiting-input frame. A message sent mid-turn does not interrupt:
+      // the run queues it and reads it once the current answer ends.
+      await send({ type: "user-message", content: "Make day two shorter." });
+
+      // The answer to each of these is 202. What the run does with it comes back on
+      // the event stream you already have open, never in this response.
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. An agent run
+  # spends the organization's AI budget, and a key written to be shipped in a browser
+  # cannot be sufficient on its own to start one, or to reach one somebody started.
+  # The same argument as the `management` operations make, arrived at from cost
+  # rather than from what a read exposes, and the one every `studio-embedded`
+  # operation makes besides: the session token names the member the run acts as.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Agent
+  requestBody:
+    description: |-
+      The signal to deliver to a waiting run: a user message, a confirmation, a
+      client tool's result, an updated tool manifest, or a close.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/agent/AgentRunInputParams.yaml
+        # Named examples rather than one: the schema is a discriminated union, so
+        # a single example can only ever show one of the five signals a caller
+        # can send.
+        examples:
+          userMessage:
+            summary: A follow-up message continuing the conversation
+            value:
+              type: user-message
+              content: Use the northern approach instead.
+          confirm:
+            summary: Approving an action the run asked permission for
+            value:
+              type: confirm
+              tool_call_id: 6f0b8e91-d245-4a71-9c2e-1f0a5b8c3d21
+              approved: true
+          close:
+            summary: Asking the run to finish
+            value:
+              type: close
+  responses:
+    '202':
+      description: |-
+        Accepted. A `tool-result`, `confirm` or `manifest-update` sent to a run
+        that has ended, or answering a call already given up on, is accepted
+        and dropped.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/202.yaml
+            - type: object
+              properties:
+                data:
+                  description: |-
+                    Always null: this operation answers with no payload.
+                  type: 'null'
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
+        organization does not hold Embedded Studio, the product the
+        `studio-embedded` scope belongs to and the one a publishable key needs
+        to act as a member. It is agreed rather than bought, so it clears when
+        the organization's agreement changes rather than when the request does.
+        The product is checked before the key's scopes, so a key that lacks the
+        scope as well is answered this rather than a `403`. The reads that take
+        `publishing` are unaffected.
+
+        It is also a plain `PAYMENT_REQUIRED` when the organization the run
+        acts in does not hold Map Studio: the agent changes the organization's
+        itineraries, collections and zones, which needs Map Studio. The run
+        answers this one itself, to the member who started it while they hold
+        a write role there, and the answer closes the run. Map Studio is
+        granted by the organization's agreement, so this too clears when the
+        agreement changes rather than when the request does.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `studio-embedded` scope. The membership and role of
+        the user the session token names in the organization are not asked
+        here: the run answers for them, with the **404**. The blanket refusal
+        in this document's introduction, an `Origin` or `Referer` the
+        organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        No agent run with that identifier is reachable: none exists, or it was
+        started in another organization, or by somebody other than the user the
+        session token names. The three answer alike, so a run id cannot be
+        probed here. A run stays reachable for 24 hours from its start; after
+        that it answers as one that does not exist. It is also unreachable when
+        the member who started it holds no write role in the organization it
+        acts in, because they left it, were removed from it, or hold a role
+        that reads only. That answer is the one a run that does not exist gets,
+        and it closes the run, so no further turn is taken for them.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The run has already ended, for a reason other than the provider's rate
+        limit (that one is the **502**): it went quiet and completed, was closed,
+        exhausted its budget, was stopped for looping, or failed. Only a
+        `user-message` or a `close` is refused this way, with the code
+        `CONFLICT`; a `tool-result`, a `confirm` or a `manifest-update` to an
+        ended run is accepted with 202. The conversation takes no more input,
+        so start a new run with `postAgentRun`.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata`, the first answer
+                    the write was given, on the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    '413':
+      description: |-
+        The body is over the 1 MiB ceiling of the agent operations, measured
+        before anything reads it, whatever else is wrong with the request and
+        whatever its credential. That refusal is never stored for the
+        `Idempotency-Key`, so a retry runs again.
+
+        A body within that ceiling is refused this way too when what the input would be delivered to the run as
+        would weigh more than 1 MiB and 16 KiB: its content is encoded as JSON
+        with `<`, `>`, `&`, U+2028 and U+2029 each written as a six-byte
+        escape, so tool descriptions and parameters dense with them grow to
+        several times what the body weighs. It is answered once the request
+        has been validated and authorized, after this operation's other
+        checks, and nothing is delivered. Its one entry names no field. It is stored for the
+        `Idempotency-Key`, so a repeat of the key is refused again in the same
+        words, marked `Idempotent-Replayed: true`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '502':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/502.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

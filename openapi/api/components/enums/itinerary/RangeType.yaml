@@ -1,0 +1,17 @@
+description: |-
+  Unit family a range value is measured in. Shared vocabulary: it names the
+  measure an isochrone is computed against on the Data API, and the measure a
+  sourced zone's range values carry here, because a sourced zone is the polygon
+  an isochrone computed. One vocabulary gets one name on both surfaces, spelled
+  idiomatically on each: `time` here, `TIME` there.
+type: string
+enum:
+- time
+- distance
+x-enum-varnames:
+- RangeTypeTime
+- RangeTypeDistance
+x-enum-descriptions:
+- A budget of travel time, in seconds.
+- A budget of travel distance, in meters.
+example: time

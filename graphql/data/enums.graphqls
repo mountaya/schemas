@@ -1,0 +1,642 @@
+"""
+Activity identifier. Each activity uses a different routing profile optimized
+for its terrain and movement style.
+
+The REST surfaces spell these values the way they spell every shared enum:
+lowercased, with each underscore turned into a hyphen, so `HIKING_AND_TRAIL`
+here is `hiking-and-trail` there.
+"""
+enum ActivitySlug {
+  "Hiking and trail running on footpaths. Balanced routing that favors trails, paths, and quieter, greener ways; waypoints must lie within about 400 m of a routable path. Default speed: ~4.5 km/h."
+  HIKING_AND_TRAIL
+  "Expert trail routing on the same trail network as HIKING_AND_TRAIL, tuned for maximum reach: most-direct routing, no scenic bias, and unlimited waypoint snapping, so routes can start or end far off-network and follow very unconventional lines (only ferries are excluded). Also supports freehand line editing. Default speed: ~8 km/h."
+  PROFESSIONAL_TRAIL
+  "Road and path running. Fastest-preference routing that favors runnable surfaces; waypoints must lie within about 400 m of a routable way. For trail running, use HIKING_AND_TRAIL. Default speed: ~10 km/h."
+  RUNNING
+  "Backcountry (off-piste) skiing. Freehand line editing only; turn-by-turn directions are not available, so you draw the route yourself. Default speed: ~4 km/h."
+  BACKCOUNTRY_SKIING
+  "Ski touring, ascending and descending off-piste. Routes on the trail network with unlimited waypoint snapping, so high-alpine points far from mapped trails still route; also supports freehand line editing. Default speed: ~4 km/h."
+  SKI_TOURING
+  "Cross-country (nordic) skiing on groomed trails. Balanced routing that favors designated tracks; waypoints must lie within about 400 m of a routable way. Default speed: ~8 km/h."
+  CROSS_COUNTRY_SKIING
+  "Snowshoe walking on snow-covered terrain. Routes on the trail network with relaxed waypoint snapping (up to a few km) for off-trail backcountry points; also supports freehand line editing. Default speed: ~3.5 km/h."
+  SNOWSHOE_WALKING
+  "Gravel biking on mixed-surface roads and tracks. Freehand line editing only; neither directions nor surface analysis is available, so you draw the route yourself. Default speed: ~20 km/h."
+  GRAVEL_BIKE
+  "Mountain biking on off-road trails and singletrack. Freehand line editing only; neither directions nor surface analysis is available, so you draw the route yourself. Default speed: ~15 km/h."
+  MOUNTAIN_BIKE
+  "Road cycling on paved roads and cycleways. Routes on the paved network with surface analysis. Default speed: ~25 km/h."
+  ROAD_CYCLING
+}
+
+"""
+Trail difficulty as tagged in OpenStreetMap. Walking activities are graded on
+the SAC hiking scale (`sac_scale`) and cycling activities on the mountain-biking
+scale (`mtb:scale`); a stretch carries a value from whichever scale matches the
+activity, and the value names its own scale.
+
+Most ways carry no difficulty tag at all, so UNKNOWN is the common value and
+means "not classified", not "easy". On the SAC hiking scale a way tagged below
+HIKING is reported as UNKNOWN too, because the routing engine does not tell it
+apart from an untagged one.
+"""
+enum TrailDifficultyType {
+  "No difficulty tag on this stretch. The most common value; it carries no difficulty claim."
+  UNKNOWN
+  "Hiking. Trail is well cleared; flat or slightly sloped, no fall hazard."
+  HIKING
+  "Mountain hiking. Trail is continuous, may have exposed sections; sure-footedness required."
+  MOUNTAIN_HIKING
+  "Demanding mountain hiking. Partly exposed with fall hazard; hands occasionally needed; sure-footedness, good boots and alpine experience required."
+  DEMANDING_MOUNTAIN_HIKING
+  "Alpine hiking. Often pathless with exposed scrambling; familiarity with exposed terrain and an ice axe may be required."
+  ALPINE_HIKING
+  "Demanding alpine hiking. Frequent scrambling with climbing up to UIAA grade II; high alpine experience required."
+  DEMANDING_ALPINE_HIKING
+  "Difficult alpine hiking. Sustained exposed scrambling and climbing; mountaineering equipment and experience required."
+  DIFFICULT_ALPINE_HIKING
+  "mtb:scale=0. Solid surface, mostly gravel or packed dirt; no significant obstacles."
+  MTB_0
+  "mtb:scale=1. Mostly solid with loose sections and small obstacles such as roots or stones."
+  MTB_1
+  "mtb:scale=2. Loose surface with larger roots and stones; occasional dismounting expected."
+  MTB_2
+  "mtb:scale=3. Slippery ground with large obstacles and switchbacks; advanced technique required."
+  MTB_3
+  "mtb:scale=4. Loose scree, large boulders and tight switchbacks; expert technique required."
+  MTB_4
+  "mtb:scale=5. Very steep and blocked with boulders and scree; extreme technique required."
+  MTB_5
+  "mtb:scale=6. Barely rideable; sustained extreme obstacles and exposure."
+  MTB_6
+}
+
+"""
+Whether a stretch of route crosses a way that charges a toll, as tagged in
+OpenStreetMap (`toll`). Resolved per activity: a way tolled only for heavy
+goods vehicles is not a tollway on foot, while a way tolled for everyone is.
+"""
+enum TollwayType {
+  "No toll on this stretch. Never reported: `tollwayInfo` lists only the stretches that cross a tollway."
+  NONE
+  "This stretch crosses a way that charges a toll for the activity's mode of travel."
+  TOLLWAY
+}
+
+"""
+An access restriction tagged on a way in OpenStreetMap (the `access` key and
+its mode-specific variants such as `foot`), resolved for the activity's mode of
+travel.
+
+A stretch carries a LIST of these rather than a single value: a way can be
+tagged with several restrictions at once, and every one found is reported. An
+unrestricted stretch, the common case, is not reported at all.
+
+PERMISSIVE, AGRICULTURAL and FORESTRY are told apart from a genuine restriction
+only where the routing engine returns per-stretch access data. Where it returns
+none, the route-level warning that stands in for that data is raised by any
+access tag, those three included (see RouteAdvisories).
+"""
+enum RoadAccessRestrictionType {
+  "Access is forbidden (`access=no`)."
+  NO
+  "Access is limited to customers of the adjoining premises (`access=customers`)."
+  CUSTOMERS
+  "Access is limited to reaching a destination on the way itself, not passing through (`access=destination`)."
+  DESTINATION
+  "Access is limited to deliveries (`access=delivery`)."
+  DELIVERY
+  "Access is limited to the owner and their guests (`access=private`)."
+  PRIVATE
+  "The owner tolerates passage and may withdraw it at any time (`access=permissive`). This grants access rather than restricting it, so it is reported but is not treated as a hazard."
+  PERMISSIVE
+  "Access requires an individual permit (`access=permit`)."
+  PERMIT
+  "Access is restricted without the tagging saying to whom (`access=restricted`). Treated as a genuine restriction."
+  RESTRICTED
+  "The way carries an access restriction whose nature is not recorded (`access=unknown`). Treated as a genuine restriction, because an unrecorded restriction is not an absent one."
+  UNKNOWN
+  "Access is limited to vehicles servicing the way or the premises on it (`access=service`)."
+  SERVICE
+  "Access is limited to agricultural traffic (`access=agricultural`). Reported so a route over a farm track is never a surprise, but NOT treated as a hazard: farm tracks are ordinary terrain on foot."
+  AGRICULTURAL
+  "Access is limited to forestry traffic (`access=forestry`). Reported but, like AGRICULTURAL, not treated as a hazard."
+  FORESTRY
+}
+
+"""
+A route-level hazard a directions request can ask to route around.
+"""
+enum RouteHazard {
+  "A way that charges a toll for the activity's mode of travel."
+  TOLLWAY
+  "A way carrying a genuine access restriction. PERMISSIVE, AGRICULTURAL and FORESTRY ways do not count: the owner tolerates passage on the first, and the other two are ordinary terrain on foot."
+  RESTRICTED_ACCESS
+}
+
+"""
+What a directions request's `avoid` list actually achieved. Without it an
+unchanged route is ambiguous: a caller cannot tell "there was nothing to avoid"
+from "no route survived the constraint".
+"""
+enum AvoidanceOutcome {
+  "The request carried no `avoid` list."
+  NOT_REQUESTED
+  "Avoidance was requested and no stretch of the route was found on a named hazard, so nothing was re-routed. A hazard known only from the routing engine's route-level warning leaves no stretch to route around, so read the advisories as well."
+  NOT_NEEDED
+  "The route returned was re-routed with the offending ways excluded, up to about 10 km of hazardous way in total, so a longer hazard can still be crossed. It may also carry a DIFFERENT hazard, so read the advisories rather than assuming."
+  APPLIED
+  "The hazards were found and excluded, but no route survived, so the route returned is the original one and still crosses them. Usually means a waypoint sits on the hazardous way itself, which no exclusion can route around."
+  NO_ROUTE
+}
+
+"""
+Classification of the ground surface a stretch of route is carried on: what it
+is paved with, rather than the character of the way.
+"""
+enum SurfaceType {
+  "Unknown or unclassified surface."
+  UNKNOWN
+  "Generic paved surface."
+  PAVED
+  "Generic unpaved surface."
+  UNPAVED
+  "Asphalt surface."
+  ASPHALT
+  "Concrete surface."
+  CONCRETE
+  "Cobblestone surface."
+  COBBLESTONE
+  "Metal surface."
+  METAL
+  "Wooden surface."
+  WOOD
+  "Compacted gravel surface."
+  COMPACTED_GRAVEL
+  "Fine gravel surface."
+  FINE_GRAVEL
+  "Gravel surface."
+  GRAVEL
+  "Dirt surface."
+  DIRT
+  "Natural ground surface."
+  GROUND
+  "Ice surface."
+  ICE
+  "Paving stones surface."
+  PAVING_STONES
+  "Sand surface."
+  SAND
+  "Woodchips surface."
+  WOODCHIPS
+  "Grass surface."
+  GRASS
+  "Grass paver surface."
+  GRASS_PAVER
+}
+
+"""
+Classification of the kind of way a stretch of route follows: the character of
+the path itself, rather than what it is paved with.
+"""
+enum WayType {
+  "Unknown or unclassified way type."
+  UNKNOWN
+  "State road or highway."
+  STATE_ROAD
+  "Standard road."
+  ROAD
+  "Urban street."
+  STREET
+  "Walking or hiking path."
+  PATH
+  "Unpaved track."
+  TRACK
+  "Designated cycleway."
+  CYCLEWAY
+  "Pedestrian footway."
+  FOOTWAY
+  "Stairs or steps."
+  STEPS
+  "Ferry crossing."
+  FERRY
+  "Road under construction."
+  CONSTRUCTION
+}
+
+"""
+Maneuver type for a turn-by-turn direction step, derived from the routing
+engine's instruction analysis. Clients template localized instruction text from
+this type plus the step's name.
+"""
+enum ManeuverType {
+  "Turn left."
+  TURN_LEFT
+  "Turn right."
+  TURN_RIGHT
+  "Sharp left."
+  SHARP_LEFT
+  "Sharp right."
+  SHARP_RIGHT
+  "Slight left."
+  SLIGHT_LEFT
+  "Slight right."
+  SLIGHT_RIGHT
+  "Continue straight."
+  CONTINUE
+  "Enter a roundabout."
+  ENTER_ROUNDABOUT
+  "Exit a roundabout."
+  EXIT_ROUNDABOUT
+  "Make a U-turn."
+  UTURN
+  "Arrive at the destination."
+  GOAL
+  "Depart from the start."
+  DEPART
+  "Keep left."
+  KEEP_LEFT
+  "Keep right."
+  KEEP_RIGHT
+  "Unknown or unclassified maneuver."
+  UNKNOWN
+}
+
+"""
+User-facing locale code. Determines the language of localized strings returned
+by the API.
+"""
+enum Language {
+  "English."
+  EN
+  "French."
+  FR
+  "Spanish."
+  ES
+  "Italian."
+  IT
+  "German."
+  DE
+  "Chinese (Simplified)."
+  ZH
+  "Japanese."
+  JA
+}
+
+"""
+Geocoding result layer. Indicates the administrative or feature scope of a
+geocoded place, ordered from coarsest (country) to finest (house, natural
+feature).
+
+This is a different axis from PlaceCategory, and a Place carries both. The layer
+is the scope the geocoder resolved to and is what `layers` filters on; the
+category is the coarse kind of thing the result is and is what
+PlaceCategoriesInput filters on. Only COUNTRY is spelled the same in both, and
+even there the two answer different questions. Read them independently.
+"""
+enum GeocodeLayer {
+  "Country-level administrative boundary."
+  COUNTRY
+  "Region or state within a country."
+  REGION
+  "County or department within a region."
+  COUNTY
+  "City, town, or village."
+  CITY
+  "District or neighborhood within a city."
+  DISTRICT
+  "Postal code area."
+  POSTCODE
+  "Street or road."
+  STREET
+  "House or building address."
+  HOUSE
+  "Point of interest."
+  POI
+  "Natural feature such as a mountain, lake, or forest."
+  NATURAL
+}
+
+"""
+OpenStreetMap primitive type identifying how a feature is represented in the
+OSM data model.
+"""
+enum OSMType {
+  "OSM node (a single point with coordinates)."
+  NODE
+  "OSM way (an ordered list of nodes forming a line or polygon)."
+  WAY
+  "OSM relation (a grouping of nodes, ways, or other relations)."
+  RELATION
+}
+
+"""
+Coarse classification of a geocoded place. Used both as a response field
+on Place (clients can render category-specific UI) and as the dimension
+along which PlaceCategoriesInput filters forward / reverse geocoding
+output.
+
+This is a different axis from GeocodeLayer, and a Place carries both: the layer
+is the scope the geocoder resolved to, this is the coarse kind of thing the
+result is. Only COUNTRY is spelled the same in both. Read them independently.
+"""
+enum PlaceCategory {
+  "Populated places like cities, towns, villages, hamlets, and suburbs."
+  POPULATED_PLACE
+  "Administrative boundaries like regions, counties, departments, districts, and localities."
+  ADMINISTRATIVE_AREA
+  "Country-level results such as France or Switzerland."
+  COUNTRY
+  "Natural features like mountain peaks, lakes, glaciers, rivers, and forests."
+  NATURAL_FEATURE
+  "Transit stations like train stations, bus terminals, airports, and cable car stations."
+  TRANSIT_STATION
+  "Amenities like cafes, restaurants, shops, tourist attractions, and leisure venues."
+  AMENITY
+  "Addresses like streets, house numbers, and postcodes."
+  ADDRESS
+  "Catch-all for places that do not fit any of the other categories."
+  OTHER
+}
+
+"""
+Point-of-interest category. Classifies POIs surfaced by search and on the
+map by their primary outdoor function.
+
+Six members (VIEWPOINT, PARKING, TOILETS, SHELTER, CABLE_CAR and
+ACCOMMODATION) are spelled the same as members of WaypointAmenity, and the
+two are not interchangeable. This enum says what a place *is*; WaypointAmenity
+says what a waypoint *offers*. A hut POI is HUT here and may offer
+ACCOMMODATION there. Do not map one enum onto the other by name.
+"""
+enum POICategory {
+  "Mountain hut or refuge providing shelter and meals."
+  HUT
+  "Mountain summit or peak."
+  PEAK
+  "Mountain pass or col between valleys."
+  PASS
+  "Scenic viewpoint or panorama spot."
+  VIEWPOINT
+  "Parking area for vehicles, often at a trailhead."
+  PARKING
+  "Drinkable water source such as a spring or fountain."
+  WATER_SOURCE
+  "Cafe or coffee shop."
+  CAFE
+  "Restaurant serving meals."
+  RESTAURANT
+  "Supermarket or grocery store."
+  SUPERMARKET
+  "Pharmacy or chemist."
+  PHARMACY
+  "Public toilets."
+  TOILETS
+  "Campsite or camping pitch."
+  CAMPSITE
+  "Bivouac shelter or emergency refuge with no staff."
+  SHELTER
+  "Cable car, gondola, or chairlift station."
+  CABLE_CAR
+  "Bus station or major bus stop."
+  BUS_STATION
+  "Train station."
+  TRAIN_STATION
+  "Airport or airfield."
+  AIRPORT
+  "Hotel, hostel, guest house, or chalet."
+  ACCOMMODATION
+  "Caravan or camper site."
+  CARAVAN_SITE
+  "Hospital."
+  HOSPITAL
+}
+
+"""
+Search target entity. Identifies which kind of entity a unified search query
+should match against.
+"""
+enum SearchTarget {
+  "Named places from the geocoder (cities, regions, natural features)."
+  PLACES
+  "Points of interest such as huts, peaks, parking, and amenities."
+  POIS
+  "Named ways such as trails, paths, and roads."
+  WAYS
+  "Itineraries of your key's organization."
+  ITINERARIES
+  "Collections of your key's organization."
+  COLLECTIONS
+  "Zones of your key's organization."
+  ZONES
+}
+
+"""
+Field on a searchable entity that matched a search query. Used by full-text
+search to indicate which property produced the match.
+"""
+enum MatchedField {
+  "The entity's name field matched the query."
+  NAME
+  "The entity's description field matched the query."
+  DESCRIPTION
+}
+
+"""
+Severity level of a zone annotation.
+"""
+enum ZoneLevel {
+  "Informational notice with no hazard."
+  INFO
+  "Previously reported issue that has been resolved."
+  RESOLVED
+  "Moderate hazard or caution area."
+  WARNING
+  "Serious hazard or danger area."
+  DANGER
+}
+
+"""
+How a zone's area was drawn or computed. Every mode stores a single Polygon;
+the mode records the tool that produced it, so a client can reopen the zone in
+the same editor. A zone computed from a source is always POLYGON.
+"""
+enum ZoneMode {
+  "Drawn vertex by vertex, or computed from a `source`."
+  POLYGON
+  "A circle around a center, stored as the polygon that traces it."
+  CIRCLE
+  "A sensor's coverage band between two radii, stored as the polygon that traces it."
+  SENSOR
+  "A pie slice swept from a center, stored as the polygon that traces it."
+  SECTOR
+  "Drawn freehand."
+  FREEHAND
+}
+
+"""
+Publishable-key scope that can authorize a Data API field, as declared by the
+@pkeyScope directive. The two are alternatives, never a pair: a key reaches this
+API directly with DATA, or through Mountaya's MCP server with MCP, and holding
+one grants nothing about the other.
+"""
+enum PkeyScope {
+  "Query this API directly, sending the key and a session token yourself."
+  DATA
+  "Reach this API through Mountaya's MCP server."
+  MCP
+}
+
+"""
+A service or facility available at a waypoint. An amenity is a fact about the
+place, independent of the icon its author chose to draw it with: a waypoint drawn
+as a hut may offer WATER, HOT_MEAL and ACCOMMODATION, and the two vocabularies
+never substitute for one another.
+
+Six members (VIEWPOINT, PARKING, TOILETS, SHELTER, CABLE_CAR and
+ACCOMMODATION) are also POICategory members. That enum classifies what a place
+is; this one lists what a waypoint offers. Matching names do not mean matching
+meanings, so do not map one onto the other.
+"""
+enum WaypointAmenity {
+  "Drinking water available, from a tap, spring or refill point."
+  WATER
+  "Non-water drinks served, such as tea, coffee or soft drinks."
+  DRINKS
+  "Solid food available, without implying a cooked meal."
+  FOOD
+  "A cooked, hot meal is served."
+  HOT_MEAL
+  "Light snacks, bars or fruit available."
+  SNACKS
+  "Staffed medical post with qualified personnel."
+  MEDICAL
+  "First-aid kit or basic care available, not necessarily staffed."
+  FIRST_AID
+  "Public toilets."
+  TOILETS
+  "Showers or washing facilities."
+  SHOWERS
+  "Drop bags may be deposited or collected here."
+  DROP_BAG
+  "Luggage may be left in storage, beyond race drop bags."
+  LUGGAGE_STORAGE
+  "Personal assistance or a support crew is permitted here."
+  ASSISTANCE
+  "A dedicated area to sit and recover."
+  REST_AREA
+  "Beds or overnight accommodation available."
+  ACCOMMODATION
+  "Unstaffed shelter from weather, such as a bothy or refuge."
+  SHELTER
+  "Tents may be pitched here."
+  CAMPING
+  "Picnic tables or an outdoor eating area."
+  PICNIC
+  "A shop where supplies can be bought."
+  SHOP
+  "Vehicle parking available."
+  PARKING
+  "A shuttle service serves this point."
+  SHUTTLE
+  "Public transport, such as a bus or train, serves this point."
+  PUBLIC_TRANSPORT
+  "A cable car, gondola or chairlift serves this point."
+  CABLE_CAR
+  "Electric bike or vehicle charging available."
+  POWER_CHARGING
+  "Wireless internet access available."
+  WIFI
+  "Reliable mobile network coverage at this point."
+  MOBILE_SIGNAL
+  "Waste and recycling disposal available."
+  WASTE
+  "Dogs or other pets are allowed here."
+  PET_FRIENDLY
+  "Reachable and usable by wheelchair."
+  WHEELCHAIR_ACCESS
+  "A notable view or scenic overlook."
+  VIEWPOINT
+  "Timing is recorded here, such as a chip mat or manual check-in."
+  TIMING_CHECKPOINT
+}
+
+"""
+How a custom waypoint property's value should be rendered. The value is always
+carried as a string; this says how to interpret it, so a renderer never has to
+guess from the content.
+"""
+enum WaypointPropertyFormat {
+  "Plain text, rendered verbatim."
+  TEXT
+  "A number, rendered with the reader's locale grouping and decimal separator."
+  NUMBER
+  "A duration in seconds, zero or more, rendered as hours and minutes."
+  DURATION
+  "A distance in meters, zero or more, rendered in the reader's length unit."
+  DISTANCE
+  "An absolute URL, rendered as a link."
+  URL
+  "An RFC 3339 date-time, or a bare YYYY-MM-DD date, rendered in the reader's locale."
+  DATE
+}
+
+"""
+The closed vocabulary of `extensions.code` on an error entry.
+
+It is declared as an enum so a client can switch on it exhaustively and have the
+compiler say when a new code appears, rather than string-matching against a list
+transcribed out of a description.
+
+This API sends BAD_REQUEST, VALIDATION_FAILED, UNAUTHORIZED, PAYMENT_REQUIRED,
+FORBIDDEN, NOT_FOUND, METHOD_NOT_ALLOWED, PAYLOAD_TOO_LARGE, TOO_MANY_REQUESTS,
+INTERNAL_ERROR, NOT_IMPLEMENTED and GATEWAY_TIMEOUT, and SERVICE_UNAVAILABLE to
+Mountaya's web application alone. CONFLICT and BAD_GATEWAY are never sent here:
+they complete the vocabulary this API shares with the REST surfaces, so one
+switch handles all three.
+
+The REST surfaces also define codes this API never sends.
+AI_PROVIDER_NOT_CONFIGURED (on the Map Studio API) refines a 409 answered when an
+agent run starts, which this API cannot do. IDEMPOTENCY_KEY_IN_USE and
+IDEMPOTENCY_ANSWER_UNAVAILABLE (on the Map Studio API) refine the 409 of a write
+sent with an Idempotency-Key, whose first request is still running or whose
+first answer cannot be replayed, and PRECONDITION_FAILED (on the Map Studio
+API) is the 412 of a write whose If-Match names a version the resource has moved
+on from; this API takes no write, so it takes neither header. LIMIT_REACHED (on
+the Map Studio API) refines the 402 or 403 that refuses a ceiling, the seats,
+the published itineraries, the published zones, the invitations an organization may have waiting at
+once (`pending-invitations`) or the personal space's itineraries, none of which
+this API reaches.
+"""
+enum ErrorCode {
+  "The request was malformed: on this API, a body not sent as application/json or that does not decode as a JSON object, or a request asking to upgrade its connection. The body is never echoed back."
+  BAD_REQUEST
+  "One or more input fields were rejected. One entry is emitted per refused field, each carrying its own `path`. An input is checked in stages and a later stage runs only once the earlier ones pass, so correct what was reported and send again."
+  VALIDATION_FAILED
+  "No publishable key, a secret key sent in its place, or an unknown or revoked key, including any key of a canceled organization; or a session token that is absent, invalid, expired or minted for another key."
+  UNAUTHORIZED
+  "The organization does not hold the Data API, or it is billed by card and has no payment method on file. The Data API is held while the metered subscription the organization's first card opens is in force, or by the organization's agreement with Mountaya. The product is checked before the key's scope, so a key without the scope in an organization that does not hold the Data API is answered this rather than FORBIDDEN. The payment method is checked after the scope, so the same key in an organization with no payment method on file is answered FORBIDDEN. `exportItinerary` also answers it for the draft of an itinerary whose organization does not hold Map Publishing."
+  PAYMENT_REQUIRED
+  "The key does not carry a scope that authorizes this field, or the request's Origin or Referer is not among the organization's allowed domains."
+  FORBIDDEN
+  "The addressed resource does not exist or is not visible to your key. The two are one answer, so it never confirms that an id exists."
+  NOT_FOUND
+  "The request used an HTTP method other than POST."
+  METHOD_NOT_ALLOWED
+  "Never sent by this API, which changes no state. Part of the shared vocabulary."
+  CONFLICT
+  "The request body is over 32 MiB, the ceiling the Map Studio API holds most bodies to. It is refused once the credential has been checked and before anything reads the body, and no field runs. Or, as the entry of `itinerary` or `exportItinerary` in a 200 response, the itinerary holds more than 500,000 positions, more than one answer carries: that field is refused, its entry at the input as a whole rather than at any one of its fields, and the rest of the request runs."
+  PAYLOAD_TOO_LARGE
+  "A limit on the organization's requests to this API is spent, and the response carries `Retry-After`, the whole seconds until it lifts. Either its per-minute limit, 60 requests a minute unless its agreement sets another figure, which every key of the organization draws on: wait out the minute. Or the monthly allowance its agreement may set, which counts the root fields answered without an error over the current calendar month in UTC, the MCP server's included: every request of the organization's own clients is refused until the next month begins in UTC. A request made with a session token minted for studio-embedded counts toward neither, and is refused instead once a bound of its own is spent, as this API's introduction states."
+  TOO_MANY_REQUESTS
+  "An unexpected server-side failure. Opaque by construction: no field path, no metadata."
+  INTERNAL_ERROR
+  "The field cannot be answered here. Sent only by `exportItinerary`, when downloads are unavailable."
+  NOT_IMPLEMENTED
+  "Never sent by this API. Part of the shared vocabulary."
+  BAD_GATEWAY
+  "Sent only to a request from Mountaya's web application, made signed in to it rather than with a key, whose session cannot be checked yet: too many sessions sent from the calling address have been refused within the minute, so one not checked moments earlier is not checked until the minute's window turns. The session may be perfectly valid, which is why it is not a 401: send the request again after `Retry-After`, the whole seconds until then. A request made with a publishable key is never answered it."
+  SERVICE_UNAVAILABLE
+  "The request was still running when its time budget of 30 seconds ran out, and it is answered with HTTP status 504 in place of whatever was in flight, with no data. It is the same code the REST surfaces answer a spent budget with. Nothing about the request is wrong: send it again, or narrow it, a smaller matrix or fewer root fields, where it asks a lot."
+  GATEWAY_TIMEOUT
+}

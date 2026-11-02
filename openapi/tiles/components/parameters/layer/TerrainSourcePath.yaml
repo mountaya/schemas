@@ -1,0 +1,14 @@
+name: terrain_source
+in: path
+required: true
+description: |-
+  The identifier of one of the tile sources a terrain's style draws from, as
+  the `tiles` URL template of that source in the style names it. The set
+  follows the terrains and changes with them, so read it from the style
+  rather than writing it. An identifier no terrain's style names is a `404`.
+example: topo-planet
+schema:
+  type: string
+  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+  minLength: 1
+  maxLength: 64

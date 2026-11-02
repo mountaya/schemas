@@ -1,0 +1,98 @@
+{
+  "capability": "studio.activities.engines",
+  "description": "What a new segment of an activity may be drawn with, read from the activity as the catalog serves it. `input` is one activity: its `slug`, and its `capabilities` with the two members the rule reads, spelled as the catalog spells them, where `directions` says the router can route the activity and `linestring` that a freehand line may be drawn for it. `expect.engines` is the list a picker offers, directions first, and `expect.default` is the engine a new segment opens in: directions where the router can route the activity and a line otherwise, which is the first of that list wherever the list holds an engine. The capabilities decide alone: a case gives `gravel-bike`, which the catalog serves as a line-only activity, the capabilities `hiking-and-trail` carries, and it gets the answer `hiking-and-trail` does, so an SDK that keeps a list of its own of the slugs it believes cannot be routed fails it. `capabilities: null` is a catalog that has not resolved, where a line alone is offered so a person can still draw. An activity the catalog gives neither engine is offered none: the list is empty, so a surface draws no picker and no add control for it. `default` answers for every activity and reads a line there, as it does wherever directions are not offered. No served activity is in that state.",
+  "cases": [
+    {
+      "name": "an-activity-that-routes-and-draws-no-line",
+      "input": {
+        "slug": "hiking-and-trail",
+        "capabilities": {
+          "directions": true,
+          "linestring": false
+        }
+      },
+      "expect": {
+        "engines": [
+          "directions"
+        ],
+        "default": "directions"
+      }
+    },
+    {
+      "name": "an-activity-that-does-both-opens-in-directions",
+      "input": {
+        "slug": "professional-trail",
+        "capabilities": {
+          "directions": true,
+          "linestring": true
+        }
+      },
+      "expect": {
+        "engines": [
+          "directions",
+          "linestring"
+        ],
+        "default": "directions"
+      }
+    },
+    {
+      "name": "an-activity-that-cannot-be-routed-is-a-line",
+      "input": {
+        "slug": "backcountry-skiing",
+        "capabilities": {
+          "directions": false,
+          "linestring": true
+        }
+      },
+      "expect": {
+        "engines": [
+          "linestring"
+        ],
+        "default": "linestring"
+      }
+    },
+    {
+      "name": "a-cycling-activity-is-read-from-its-capabilities-and-not-its-slug",
+      "input": {
+        "slug": "gravel-bike",
+        "capabilities": {
+          "directions": true,
+          "linestring": false
+        }
+      },
+      "expect": {
+        "engines": [
+          "directions"
+        ],
+        "default": "directions"
+      }
+    },
+    {
+      "name": "a-catalog-that-has-not-resolved-offers-a-line",
+      "input": {
+        "slug": "hiking-and-trail",
+        "capabilities": null
+      },
+      "expect": {
+        "engines": [
+          "linestring"
+        ],
+        "default": "linestring"
+      }
+    },
+    {
+      "name": "an-activity-given-neither-engine-is-offered-none",
+      "input": {
+        "slug": "hiking-and-trail",
+        "capabilities": {
+          "directions": false,
+          "linestring": false
+        }
+      },
+      "expect": {
+        "engines": [],
+        "default": "linestring"
+      }
+    }
+  ]
+}

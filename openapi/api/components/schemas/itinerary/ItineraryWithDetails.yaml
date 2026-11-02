@@ -1,0 +1,228 @@
+description: |-
+  An itinerary with its full list of segments, waypoints, and segment groups
+  included, plus its derived publication state.
+allOf:
+- $ref: ./Itinerary.yaml
+- type: object
+  required:
+  - groups
+  - has_unpublished_changes
+  - published_at
+  - segments
+  - waypoints
+  properties:
+    groups:
+      description: |-
+        Segment groups defined on this itinerary. Flat, not nested inside the
+        segments: the ordered segment chain stays the primary structure, and
+        each segment points back at its group through its group_id. Empty when
+        the itinerary has no groups.
+      type: array
+      items:
+        $ref: ./ItinerarySegmentGroup.yaml
+    has_unpublished_changes:
+      description: |-
+        Whether the draft has been edited since the last publish, so the public
+        surfaces are serving something older than what the studio shows. Derived
+        server-side by comparing the itinerary's computed updated_at against its
+        latest publication; read-only and never accepted as an input. Because
+        updated_at counts only writes to the itinerary, its segments and its
+        waypoints, three edits leave it false: any change to a segment group,
+        deleting a waypoint, and deleting the last segment of the chain.
+        Always false while status is draft. status itself is on Itinerary, so a
+        listing answers "is this live" without this read.
+      # Declared, not only described. `readOnly` is what tells a generator to
+      # return this field and leave it off the request type, so the "never
+      # accepted as an input" above becomes a fact about the generated client
+      # rather than a sentence a reader has to notice. It is the mirror of the
+      # `writeOnly` on AiProviderConfigParams.credential, and the argument is the
+      # same one.
+      readOnly: true
+      type: boolean
+    published_at:
+      description: |-
+        Timestamp of the itinerary's live publication, or null when it has none:
+        when it has never been published, or has been taken down. Derived
+        server-side: publishing is the only thing that sets it, taking the
+        itinerary down clears it, and it is never accepted as an input.
+      # Declared for the reason has_unpublished_changes above gives.
+      readOnly: true
+      type:
+      - string
+      - "null"
+      format: date-time
+    segments:
+      description: |-
+        Ordered list of segments belonging to this itinerary.
+      type: array
+      items:
+        $ref: ./ItinerarySegment.yaml
+    waypoints:
+      description: |-
+        Ordered list of waypoints belonging to this itinerary.
+      type: array
+      items:
+        $ref: ./ItineraryWaypoint.yaml
+example:
+  id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  activity_id: a1c4e7b2-3d59-4f08-8b6a-2e5c9d0f7134
+  name: Tour du Mont-Blanc
+  description: Ten stages from Les Houches, anticlockwise.
+  is_private: false
+  is_verified: true
+  distance: 169800
+  ascent: 9800
+  count:
+    groups: 3
+    segments: 10
+    waypoints: 24
+  revision: 42
+  etag: '"d118"'
+  created_by:
+    id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+  created_at: '2026-05-12T09:14:00Z'
+  updated_at: '2026-06-28T16:02:00Z'
+  status: published
+  published_at: '2026-06-28T16:05:00Z'
+  has_unpublished_changes: false
+  groups:
+  - id: 5c6e2a71-3f84-4b9d-90e5-8a1c7b4f6d23
+    itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+    name: Days 1-2
+    color: '#2f80ed'
+    speed: 4.5
+    revision: 2
+    created_by:
+      id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+    created_at: '2026-05-12T09:14:00Z'
+  segments:
+  - id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+    itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+    group_id: 5c6e2a71-3f84-4b9d-90e5-8a1c7b4f6d23
+    name: "Day 1: Col de Voza"
+    description: From Les Houches over the Col de Voza, down the Bon Nant valley.
+    mode: directions
+    position: 0
+    color: '#2f80ed'
+    speed: 4.5
+    start_at: '2026-07-04T07:30:00Z'
+    distance: 17400
+    duration: 14760
+    ascent: 1080
+    descent: 720
+    altitude_min: 942
+    altitude_max: 1653
+    gradient_min: -18.4
+    gradient_max: 21.7
+    geojson:
+      type: GeometryCollection
+      geometries:
+      - type: LineString
+        coordinates:
+        - - 6.7986
+          - 45.8918
+        - - 6.7621
+          - 45.8842
+        - - 6.728
+          - 45.8215
+      - type: MultiPoint
+        coordinates:
+        - - 6.7986
+          - 45.8918
+        - - 6.728
+          - 45.8215
+    slope_info:
+    - from_index: 0
+      to_index: 1
+      value: 12.4
+    - from_index: 1
+      to_index: 2
+      value: -8.1
+    speed_info:
+    - from_index: 0
+      to_index: 1
+      value: 2.9
+    - from_index: 1
+      to_index: 2
+      value: 5.6
+    surface_info:
+    - from_index: 0
+      to_index: 1
+      value: compacted-gravel
+    - from_index: 1
+      to_index: 2
+      value: dirt
+    way_type_info:
+    - from_index: 0
+      to_index: 2
+      value: path
+    trail_difficulty_info:
+    - from_index: 0
+      to_index: 2
+      value: mountain-hiking
+    steps:
+    - from_index: 0
+      to_index: 1
+      type: depart
+      name: Route des Chavants
+      distance: 8400
+      duration: 7200
+      exit_number: null
+    - from_index: 1
+      to_index: 2
+      type: goal
+      name: '-'
+      distance: 9000
+      duration: 7560
+      exit_number: null
+    revision: 7
+    created_by:
+      id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+    created_at: '2026-05-12T09:14:00Z'
+  waypoints:
+  - id: e8b1d740-2a96-4c53-b7f8-15d0a3c69e42
+    itinerary_id: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
+    mode: poi
+    position: 0
+    name: Refuge du Fioux
+    description: Half-board, book ahead in July.
+    icon: hut
+    color: '#f2994a'
+    geojson:
+      type: Point
+      coordinates:
+      - 6.7612
+      - 45.8479
+    amenities:
+    - water
+    - hot-meal
+    - accommodation
+    - toilets
+    - timing-checkpoint
+    timing:
+      cutoff_at: '2026-08-28T21:30:00Z'
+      stop_duration: 900
+    contact:
+      website: https://www.example.com/refuge
+      phone: '+33 4 50 12 34 56'
+      email: contact@example.com
+      address: 74170 Les Contamines-Montjoie, France
+      opening_hours: Mid-June to mid-September, 07:00-21:00 daily.
+      booking_url: https://www.example.com/refuge/reserver
+    media:
+      photos:
+      - url: https://cdn.example.com/refuge-du-fioux/terrace.jpg
+        caption: The terrace at sunrise.
+      links:
+      - label: Access from Les Contamines
+        url: https://www.example.com/access/les-contamines
+    properties:
+    - key: bib-check
+      label: Bib check
+      value: Mandatory, both sides
+      format: text
+    revision: 3
+    created_by:
+      id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+    created_at: '2026-05-12T09:14:00Z'

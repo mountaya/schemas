@@ -1,0 +1,22 @@
+description: |-
+  Parameters for converting a segment to the other way of defining its
+  geometry, which `postItinerarySegmentConvert` takes.
+
+  This is deliberately its own request shape rather than a field on
+  SegmentUpdateParams: a conversion re-derives the geometry (and can fail
+  routing) where a metadata update cannot, so the two have different failure
+  semantics and belong on different operations.
+type: object
+additionalProperties: false
+required:
+- mode
+properties:
+  mode:
+    description: |-
+      How the segment's path is defined, which decides what `geojson` must
+      carry: `directions` routes between the waypoints of a MultiPoint,
+      `linestring` keeps the drawn line rather than routing it.
+    allOf:
+    - $ref: ../../enums/itinerary/SegmentMode.yaml
+example:
+  mode: directions

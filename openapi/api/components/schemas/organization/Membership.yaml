@@ -1,0 +1,101 @@
+description: |-
+  A person's membership of one organization they have joined. It pairs the
+  person and the organization, so it has no identifier of its own and names
+  both: `user_id` and `organization_id`. It carries the organization's
+  identity with the role, so a client can name the organization and read the
+  person's role in it without a second read.
+
+  It is not a trimmed `Organization`: this one is about a PERSON's
+  relationship to an organization. It carries the products the organization
+  holds, so a client can tell whether the organization holds Map Studio
+  without reading the organization itself, and what that person may use of
+  Map Studio there, in `studio_entitlements`, which Mountaya resolves from the
+  organization's agreement and the member's role, so a studio shows what the
+  agreement covers without deciding it itself. An invitation waiting for an
+  answer is not a membership: it is a `UserInvitation`.
+type: object
+required:
+- joined_at
+- organization_capabilities
+- organization_id
+- organization_name
+- role
+- studio_entitlements
+- user_id
+properties:
+  user_id:
+    description: |-
+      Identifier of the person, the user the session token names.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization. It is what every organization-scoped
+      operation takes as its `organization_id` path parameter.
+    type: string
+    format: uuid
+  organization_name:
+    description: |-
+      The organization's display name, as it appears to its members.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_capabilities:
+    description: |-
+      The products the organization holds, as `Capability` members, each at
+      most once and sorted alphabetically. Empty when it holds none, as a new
+      organization does. It is what the organization holds, never what this
+      member may do with it: the role and `studio_entitlements` say that.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/organization/Capability.yaml
+  studio_entitlements:
+    description: |-
+      What this person may use of Map Studio in this organization, as
+      `StudioEntitlement` members, each at most once and sorted
+      alphabetically. Mountaya resolves it from what the organization holds
+      and from the role, as `StudioEntitlement` describes: `embed`,
+      `publish`, `video-export` and `video-organization-modes` only where the
+      organization holds Map Publishing, and `white-label` only where it holds
+      White label. A change of agreement or of role reaches it on the
+      next read. Read with a publishable key, it is narrowed by the
+      organization's safety rules, as what the key is served is:
+      `profile-insights` only when `with_profile_analysis` is set, `map-pois`
+      only when `with_overlays` admits the points of interest, and
+      `map-overlays` only when it admits another overlay. It authorizes
+      nothing by itself, since every request is still refused by its own rule.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/organization/StudioEntitlement.yaml
+  role:
+    description: |-
+      What this person may do in this organization.
+    allOf:
+    - $ref: ../../enums/organization/OrganizationRole.yaml
+  joined_at:
+    description: |-
+      When the person joined: when the invitation was accepted, or when the
+      organization was created for its owner.
+    type: string
+    format: date-time
+example:
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  organization_name: Compagnie des Guides
+  organization_capabilities:
+  - publishing
+  - studio-online
+  role: contributor
+  studio_entitlements:
+  - context-menu-insights
+  - copilot
+  - embed
+  - map-overlays
+  - map-pois
+  - profile-insights
+  - publish
+  - video-export
+  - video-organization-modes
+  joined_at: '2026-01-14T09:20:11Z'

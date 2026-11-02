@@ -1,0 +1,42 @@
+# One declaration of `Last-Event-ID`, `$ref`d by the four streaming operations
+# rather than written out in each. What the four must agree on is what a client
+# sends on a reconnect, and a per-operation copy is where that agreement breaks:
+# a client that reads "events after this id" on one stream and "change events
+# after this id" on another has no way to tell whether the two streams resume
+# differently.
+name: Last-Event-ID
+in: header
+required: false
+description: |-
+  The last stream id the client received, `<milliseconds>-<sequence>` as the
+  stream wrote it, for example `1778577393417-0`. A value of any other shape
+  is a `400`, answered before the stream opens. When set, the server replays
+  the events after that id that the stream still holds before resuming the
+  live feed. A stream holds about its last thousand events, for an hour after
+  the latest one, or for five minutes after an agent run's `done` event, so a
+  client that reconnects within that window misses no event that carries an
+  id. An id older than what the stream still holds is not refused: the replay
+  starts at the oldest event held, and nothing marks the gap.
+
+  Live-only signals carry no id and are never replayed: cursors, selections
+  and uncommitted drafts on a collaboration stream, whose presence and locks
+  are sent again as snapshots instead, and the partial text of an agent's
+  answer, which its final message supersedes.
+
+  A browser's own `EventSource` sends this by itself on a reconnect. A client
+  reading the stream some other way sends it explicitly. Without it the stream
+  does not start at the live edge: the server replays every event the stream
+  still holds, from the oldest, before the live feed, so a client that omits
+  it on a reconnect receives again what it has already seen.
+
+  A replayed event is written as it was first sent, with one exception. On an
+  agent run's stream, a replayed `tool-call` or `confirm-required` whose
+  outcome the replay also holds, a `tool-result` or a `tool-abandoned` for
+  the same tool call id, carries `settled: true`, so a client that reads a run
+  again neither runs that call nor asks about that confirmation a second
+  time. One replayed without the marker has no outcome on the stream yet, and
+  the client answers it as it would a live one.
+example: "1778577393417-0"
+schema:
+  type: string
+  pattern: ^[0-9]+-[0-9]+$

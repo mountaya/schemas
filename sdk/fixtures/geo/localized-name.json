@@ -1,0 +1,226 @@
+{
+  "capability": "geo.i18n.localized-name",
+  "description": "The display name of a catalogue entry (an activity, an overlay, a terrain) in a language: its name in that language, else its English name, else its slug. The language is read by its primary subtag, as a label language is, so a regional tag reads its language and one the entry's locales are not keyed by reads English. An empty name falls through as a missing one does. The expectation is the name.",
+  "cases": [
+    {
+      "expect": "Hauteur de neige",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": {
+              "name": "Hauteur de neige"
+            },
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "fr"
+      },
+      "name": "its-own-language"
+    },
+    {
+      "expect": "Snow depth",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": null,
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "fr"
+      },
+      "name": "a-missing-language-reads-english"
+    },
+    {
+      "expect": "Snow depth",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": {
+              "name": ""
+            },
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "fr"
+      },
+      "name": "an-empty-name-falls-through-as-a-missing-one"
+    },
+    {
+      "expect": "snow-depth",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": null,
+            "es": null,
+            "fr": null,
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "fr"
+      },
+      "name": "no-name-reads-the-slug"
+    },
+    {
+      "expect": "snow-depth",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": ""
+            },
+            "es": null,
+            "fr": null,
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "de"
+      },
+      "name": "an-empty-english-name-reads-the-slug"
+    },
+    {
+      "expect": "Hauteur de neige",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": {
+              "name": "Hauteur de neige"
+            },
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "fr-CA"
+      },
+      "name": "a-regional-tag-reads-its-primary-subtag"
+    },
+    {
+      "expect": "Hauteur de neige",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": {
+              "name": "Hauteur de neige"
+            },
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "FR"
+      },
+      "name": "a-tag-is-read-without-regard-to-case"
+    },
+    {
+      "expect": "Schneehöhe",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": {
+              "name": "Schneehöhe"
+            },
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": null,
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "de_CH"
+      },
+      "name": "an-underscore-separates-subtags"
+    },
+    {
+      "expect": "Snow depth",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": {
+              "name": "Hauteur de neige"
+            },
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "frr"
+      },
+      "name": "a-subtag-is-compared-whole"
+    },
+    {
+      "expect": "Snow depth",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": null,
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "pt"
+      },
+      "name": "a-language-the-catalogue-does-not-carry-reads-english"
+    }
+  ]
+}

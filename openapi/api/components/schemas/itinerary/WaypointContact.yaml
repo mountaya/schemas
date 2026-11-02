@@ -1,0 +1,76 @@
+description: |-
+  How to reach the place a waypoint marks: a hut to book, a shop to call, an aid
+  station to find. Deliberately a flat, single-line shape rather than a
+  structured postal address: an itinerary waypoint is a place on a map, not a
+  billing party. Null when the waypoint carries no contact details.
+type: object
+additionalProperties: false
+properties:
+  address:
+    description: |-
+      Postal address on a single line, as it would be written on an envelope or
+      typed into a navigation app. Null when not provided.
+    type:
+    - string
+    - "null"
+    maxLength: 200
+  booking_url:
+    description: |-
+      Absolute `http` or `https` URL where a stay, table or slot at this place
+      can be booked. Any other scheme is rejected: a renderer turns this into a
+      link a reader clicks, so `javascript:` and `data:` are refused at the API
+      rather than left for each client to remember. Null when not provided.
+    type:
+    - string
+    - "null"
+    format: uri
+    pattern: '^https?://'
+    maxLength: 500
+  email:
+    description: |-
+      Contact email address for this place, parsed as an RFC 5322 address; a
+      value that does not parse as one is a 400. Null when not provided.
+    type:
+    - string
+    - "null"
+    format: email
+    maxLength: 200
+  opening_hours:
+    description: |-
+      Opening hours in free text, as published by the place itself: seasons,
+      days and hours vary too much between huts, shops and aid stations to be
+      worth structuring. Null when not provided.
+    type:
+    - string
+    - "null"
+    maxLength: 300
+  phone:
+    description: |-
+      Contact phone number, in international format where known. Digits, spaces
+      and the punctuation a printed number uses (`+ - . ( ) /`), starting with a
+      digit, a `+` or a `(` and carrying at least three digits. Free text is
+      refused: a renderer turns this into a `tel:` link, and a number that
+      cannot be dialled is worse than no number at all. Null when not provided.
+    type:
+    - string
+    - "null"
+    pattern: '^[+0-9(][0-9 ()./-]*$'
+    minLength: 3
+    maxLength: 40
+  website:
+    description: |-
+      Absolute `http` or `https` URL of this place's website. Any other scheme
+      is rejected, for the reason `booking_url` states. Null when not provided.
+    type:
+    - string
+    - "null"
+    format: uri
+    pattern: '^https?://'
+    maxLength: 500
+example:
+  website: https://www.example.com/refuge
+  phone: '+33 4 50 12 34 56'
+  email: contact@example.com
+  address: 74170 Les Contamines-Montjoie, France
+  opening_hours: Mid-June to mid-September, 07:00-21:00 daily.
+  booking_url: https://www.example.com/refuge/reserver

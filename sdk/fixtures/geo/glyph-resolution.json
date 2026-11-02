@@ -1,0 +1,90 @@
+{
+  "capability": "geo.icons.resolution",
+  "description": "How a waypoint, an amenity and an activity resolve to a glyph name and a sprite id. The sprite id is a pure function of icon and colour, so the same waypoint always resolves to the same image.",
+  "constants": {
+    "activityMarkerPrefix": "activity-",
+    "defaultWaypointColor": "#3b82f6",
+    "defaultWaypointIcon": "map-pin",
+    "waypointAmenities": [
+      "water",
+      "drinks",
+      "food",
+      "hot-meal",
+      "snacks",
+      "medical",
+      "first-aid",
+      "toilets",
+      "showers",
+      "drop-bag",
+      "luggage-storage",
+      "assistance",
+      "rest-area",
+      "accommodation",
+      "shelter",
+      "camping",
+      "picnic",
+      "shop",
+      "parking",
+      "shuttle",
+      "public-transport",
+      "cable-car",
+      "power-charging",
+      "wifi",
+      "mobile-signal",
+      "waste",
+      "pet-friendly",
+      "wheelchair-access",
+      "viewpoint",
+      "timing-checkpoint"
+    ],
+    "waypointFallbackGlyph": "map-pin",
+    "waypointIconPrefix": "section-icon-"
+  },
+  "cases": [
+    {
+      "name": "amenity-water",
+      "input": {
+        "amenity": "water"
+      },
+      "expect": "amenity-water"
+    },
+    {
+      "name": "amenity-hut",
+      "input": {
+        "amenity": "hut"
+      },
+      "expect": "amenity-hut"
+    },
+    {
+      "name": "amenity-medical-post",
+      "input": {
+        "amenity": "medical-post"
+      },
+      "expect": "amenity-medical-post"
+    },
+    {
+      "name": "sprite-hut-#3b82f6",
+      "input": {
+        "color": "#3b82f6",
+        "icon": "hut"
+      },
+      "expect": "section-icon-hut-3b82f6"
+    },
+    {
+      "name": "sprite-hut-#3B82F6",
+      "input": {
+        "color": "#3B82F6",
+        "icon": "hut"
+      },
+      "expect": "section-icon-hut-3b82f6"
+    },
+    {
+      "name": "sprite-map-pin-#3b82f6",
+      "input": {
+        "color": "#3b82f6",
+        "icon": "map-pin"
+      },
+      "expect": "section-icon-map-pin-3b82f6"
+    }
+  ]
+}

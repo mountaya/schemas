@@ -1,0 +1,14 @@
+# One declaration of the usage window's closing day, for the reason
+# UsageStartAtQuery beside it gives.
+name: end_at
+in: query
+required: false
+description: |-
+  Last day to report, inclusive, as a UTC calendar day. Sent alone, the range
+  starts on the day 365 days before it, so it spans 366 calendar days, the
+  most a range may. A wider range, an `end_at` more than 365 days after
+  `start_at`, is a `400` with one entry at `start_at` and one at `end_at`.
+example: '2026-08-31'
+schema:
+  type: string
+  format: date

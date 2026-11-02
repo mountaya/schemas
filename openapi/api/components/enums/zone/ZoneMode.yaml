@@ -1,0 +1,24 @@
+description: |-
+  How a zone's area was drawn or computed. Every mode stores a single Polygon;
+  the mode records the tool that produced it, so a client can reopen the zone in
+  the same editor. A zone computed from a `source` is always `polygon`.
+type: string
+enum:
+- polygon
+- circle
+- sensor
+- sector
+- freehand
+x-enum-varnames:
+- ZoneModePolygon
+- ZoneModeCircle
+- ZoneModeSensor
+- ZoneModeSector
+- ZoneModeFreehand
+x-enum-descriptions:
+- Drawn vertex by vertex, or computed from a `source`.
+- A circle around a center, stored as the polygon that traces it.
+- A sensor's coverage band between two radii, stored as the polygon that traces it.
+- A pie slice swept from a center, stored as the polygon that traces it.
+- Drawn freehand.
+example: polygon

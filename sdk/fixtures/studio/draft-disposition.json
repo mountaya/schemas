@@ -1,0 +1,38 @@
+{
+  "capability": "studio.drafts.disposition",
+  "description": "What an editing surface does with one change its map reports to a draft: a segment's line, a zone's shape, a waypoint's place. `input.programmatic` says the change is the echo of a write the studio made itself (an undo, a redo, an applied draft, the co-pilot's own proposal) and not a person's gesture, and `input.agentDriving` says the co-pilot is running a turn that drives the studio. `expect` is `record` where the change is recorded and shown, `preview` where it is shown and never recorded, since recording an echo would loop it back into the history, and `drop` where nothing is recorded, shown or sent to a collaborator, since a person's change would move the edit the co-pilot has in flight. The cases are the whole table.",
+  "cases": [
+    {
+      "name": "a-persons-change-is-recorded",
+      "input": {
+        "agentDriving": false,
+        "programmatic": false
+      },
+      "expect": "record"
+    },
+    {
+      "name": "a-programmatic-change-is-previewed",
+      "input": {
+        "agentDriving": false,
+        "programmatic": true
+      },
+      "expect": "preview"
+    },
+    {
+      "name": "a-persons-change-while-the-co-pilot-drives-is-dropped",
+      "input": {
+        "agentDriving": true,
+        "programmatic": false
+      },
+      "expect": "drop"
+    },
+    {
+      "name": "a-programmatic-change-while-the-co-pilot-drives-is-previewed",
+      "input": {
+        "agentDriving": true,
+        "programmatic": true
+      },
+      "expect": "preview"
+    }
+  ]
+}

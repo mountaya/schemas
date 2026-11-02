@@ -1,0 +1,345 @@
+extend type Query {
+  """
+  Sample elevation, slope, and aspect at standalone [longitude, latitude] points.
+  Use it for readings at known coordinates; for an existing line use terrainProfile,
+  and to search an area for features you have not located use terrainGrid.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  terrainSamples(
+    """
+    The positions to sample terrain at.
+    """
+    input: TerrainSamplesInput!
+  ): TerrainSamplesResult! @pkeyScope(anyOf: [DATA, MCP])
+
+  """
+  Sample the surface along a geometry at a fixed interval, producing an elevation
+  profile as data. Use it to answer how steep a route is and where the hard
+  sections sit.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  terrainProfile(
+    """
+    The line to profile, and the spacing to sample it at.
+    """
+    input: TerrainProfileInput!
+  ): TerrainProfileResult! @pkeyScope(anyOf: [DATA, MCP])
+
+  """
+  Sample the surface over a rectangular grid inside a bounding box, for area
+  reconnaissance: finding high ground, a steep band, or a slope facing a given
+  direction before routing through it.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  terrainGrid(
+    """
+    The bounding box to grid, and the resolution to sample it at.
+    """
+    input: TerrainGridInput!
+  ): TerrainGridResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Input for a point terrain query.
+"""
+input TerrainSamplesInput {
+  """
+  Locations as [longitude, latitude] coordinate pairs (WGS 84).
+  Example: [[6.8712, 45.9231], [6.9212, 45.8802]] (Chamonix, Les Houches).
+  Must contain between 1 and 100 locations; any other count is
+  VALIDATION_FAILED at ["input", "locations"]. Each is exactly two numbers, a
+  longitude between -180 and 180 and a latitude between -90 and 90, and one that
+  is not is VALIDATION_FAILED at ["input", "locations", i]. The locations fall in
+  at most 256 distinct elevation tiles at zoom 14, counted before any is
+  fetched, and more is VALIDATION_FAILED at ["input", "locations"]; the 100
+  locations a query may carry reach at most 100.
+  """
+  locations: [[Float!]!]!
+}
+
+"""
+Input for a terrain profile along a geometry.
+"""
+input TerrainProfileInput {
+  """
+  Ordered list of [longitude, latitude] coordinate pairs forming the geometry (WGS 84).
+  Between 2 and 10,000 positions; any other count is VALIDATION_FAILED at
+  ["input", "coordinates"]. Each is exactly two numbers, a longitude between -180
+  and 180 and a latitude between -90 and 90, and one that is not is
+  VALIDATION_FAILED at ["input", "coordinates", i]. The line, measured along its
+  positions, is at most 500 km long, and its samples fall in at most 256
+  distinct elevation tiles at zoom 14, counted from the laid-out samples before
+  any is fetched; a line past either is VALIDATION_FAILED at
+  ["input", "coordinates"], before any elevation is read.
+  Example: [[6.8667, 45.9195], [6.8712, 45.9231], [6.8790, 45.9160]] (a short trail segment).
+  """
+  coordinates: [[Float!]!]!
+
+  """
+  Target sampling interval along the geometry in meters. Must be between 10 and
+  1000 (VALIDATION_FAILED at ["input", "spacingMeters"] otherwise).
+
+  It is a target, not a guarantee, in both directions. Every input vertex is
+  retained, so the interval across a bend is SHORTER; and a line long enough to
+  need more than 2,000 samples between its vertices is sampled at a coarser
+  interval, so one profile holds at most 12,000 samples. Read each sample's own
+  distanceMeters rather than assuming the interval.
+  """
+  spacingMeters: Float = 100
+}
+
+"""
+Input for a gridded terrain query over an area.
+"""
+input TerrainGridInput {
+  """
+  [minLongitude, minLatitude, maxLongitude, maxLatitude] bounding box to sample:
+  exactly four values, each minimum strictly below its maximum, both corners
+  valid coordinates, and an area of at most 100 km². A box that breaks any of
+  these is VALIDATION_FAILED at or below ["input", "bbox"]. The grid's cells
+  also fall in at most 256 distinct elevation tiles at zoom 14, counted from
+  the laid-out cells before any is fetched, and more is VALIDATION_FAILED at
+  ["input", "bbox"]. A tile's ground shrinks toward the poles, so a full 64 by
+  64 grid over 100 km² fits up to about 70 degrees of latitude, and nearer the
+  poles needs a smaller box or fewer cells.
+  Example: [6.81, 45.90, 6.87, 45.94] (the Aiguille du Midi cirque).
+  """
+  bbox: [Float!]!
+
+  """
+  Number of grid columns. Must be between 2 and 64 (VALIDATION_FAILED at
+  ["input", "cols"] otherwise).
+  """
+  cols: Int = 16
+
+  """
+  Number of grid rows. Must be between 2 and 64 (VALIDATION_FAILED at
+  ["input", "rows"] otherwise).
+  """
+  rows: Int = 16
+}
+
+"""
+A single surface reading. Shared by all three terrain queries.
+
+A reading is reported as outside DEM coverage, with a null elevation, slope and
+aspect, both when the point lies beyond the DEM and when the DEM tile holding it
+could not be fetched. A query fails with INTERNAL_ERROR only when no tile at all
+could be fetched.
+"""
+type TerrainSample {
+  """
+  Echo of the sampled [longitude, latitude] point (WGS 84).
+  """
+  point: [Float!]!
+
+  """
+  Elevation in meters above sea level; null when the point falls outside DEM
+  coverage.
+  """
+  elevation: Float
+
+  """
+  Slope angle in degrees; null when the point falls outside DEM coverage.
+  """
+  slope: Float
+
+  """
+  Downhill aspect as a compass bearing in degrees (0-360, 0 = north); null when
+  the point falls outside DEM coverage or the surface is flat.
+  """
+  aspect: Float
+
+  """
+  Compass octant of the downhill aspect; null whenever aspect is null.
+  """
+  aspectOctant: AspectOctant
+
+  """
+  Steepness band derived from the slope, matching the steepness overlay's legend;
+  null below 25 degrees or outside DEM coverage.
+  """
+  steepnessBand: SteepnessBand
+
+  """
+  Distance along the geometry from its start, in meters; null outside a
+  terrainProfile result.
+
+  It is carried per sample rather than implied by the index because
+  `spacingMeters` is a target, not a constant: every input vertex is retained, so
+  a sample immediately after a bend sits closer than the interval, and a very long
+  line is sampled more coarsely. Multiplying the index by the spacing would place
+  every sample after the first bend in the wrong place.
+  """
+  distanceMeters: Float
+}
+
+"""
+Result of a point terrain query.
+"""
+type TerrainSamplesResult {
+  """
+  Total number of samples returned, one per input location, in input order.
+  """
+  count: Int!
+
+  """
+  Number of samples that fall inside DEM coverage. Weight any average by this
+  rather than by count.
+  """
+  coveredCount: Int!
+
+  """
+  Zoom level of the sampled DEM tiles, so a result can be reproduced exactly.
+  A standard Web Mercator XYZ zoom, chosen by the server rather than the
+  caller: every request samples at the same zoom, the deepest the elevation
+  source serves, so two answers about the same ground are always comparable.
+  Treat it as reported, not requested.
+  """
+  zoom: Int!
+
+  """
+  Ground resolution of one DEM pixel in meters, measured at the first sample's
+  latitude. It varies with latitude, so over a result spanning a wide range of
+  latitudes it describes the first sample's ground rather than every sample's.
+  """
+  resolutionMeters: Float!
+
+  """
+  Surface readings, one per input location, in input order.
+  """
+  samples: [TerrainSample!]!
+}
+
+"""
+Result of a terrain profile along a geometry.
+"""
+type TerrainProfileResult {
+  """
+  Total number of samples returned, ordered along the geometry.
+  """
+  count: Int!
+
+  """
+  Number of samples that fall inside DEM coverage. Weight any average by this
+  rather than by count.
+  """
+  coveredCount: Int!
+
+  """
+  Zoom level of the sampled DEM tiles, so a result can be reproduced exactly.
+  A standard Web Mercator XYZ zoom, chosen by the server rather than the
+  caller: every request samples at the same zoom, the deepest the elevation
+  source serves, so two answers about the same ground are always comparable.
+  Treat it as reported, not requested.
+  """
+  zoom: Int!
+
+  """
+  Ground resolution of one DEM pixel in meters, measured at the first sample's
+  latitude. It varies with latitude, so over a result spanning a wide range of
+  latitudes it describes the first sample's ground rather than every sample's.
+  """
+  resolutionMeters: Float!
+
+  """
+  Surface readings ordered along the geometry. Read each sample's own
+  distanceMeters rather than deriving it from the index: the interval is a target
+  that shortens across a retained input vertex and widens on a very long line.
+  """
+  samples: [TerrainSample!]!
+}
+
+"""
+Result of a gridded terrain query over an area.
+"""
+type TerrainGridResult {
+  """
+  Total number of cells returned (cols * rows).
+  """
+  count: Int!
+
+  """
+  Number of cells that fall inside DEM coverage. Weight any average by this
+  rather than by count.
+  """
+  coveredCount: Int!
+
+  """
+  Zoom level of the sampled DEM tiles, so a result can be reproduced exactly.
+  A standard Web Mercator XYZ zoom, chosen by the server rather than the
+  caller: every request samples at the same zoom, the deepest the elevation
+  source serves, so two answers about the same ground are always comparable.
+  Treat it as reported, not requested.
+  """
+  zoom: Int!
+
+  """
+  Ground resolution of one DEM pixel in meters, measured at the first sample's
+  latitude. It varies with latitude, so over a result spanning a wide range of
+  latitudes it describes the first sample's ground rather than every sample's.
+  """
+  resolutionMeters: Float!
+
+  """
+  Number of grid columns.
+  """
+  cols: Int!
+
+  """
+  Number of grid rows.
+  """
+  rows: Int!
+
+  """
+  Grid cells in row-major order: the cell at (col, row) is at index row * cols + col.
+  Row 0 runs along the northern edge of the box and column 0 along its western
+  edge, and each cell is read at its centre rather than at a corner.
+  """
+  cells: [TerrainSample!]!
+}
+
+"""
+Compass octant of a downhill aspect direction.
+"""
+enum AspectOctant {
+  "North-facing (337.5-22.5 degrees)."
+  NORTH
+  "Northeast-facing (22.5-67.5 degrees)."
+  NORTH_EAST
+  "East-facing (67.5-112.5 degrees)."
+  EAST
+  "Southeast-facing (112.5-157.5 degrees)."
+  SOUTH_EAST
+  "South-facing (157.5-202.5 degrees)."
+  SOUTH
+  "Southwest-facing (202.5-247.5 degrees)."
+  SOUTH_WEST
+  "West-facing (247.5-292.5 degrees)."
+  WEST
+  "Northwest-facing (292.5-337.5 degrees)."
+  NORTH_WEST
+}
+
+"""
+Slope steepness band, matching the steepness overlay's legend. Covers 25 to 45+
+degrees, the angle range where slopes become most hazardous.
+"""
+enum SteepnessBand {
+  "25 to 30 degrees."
+  FROM_25_TO_30
+  "30 to 35 degrees."
+  FROM_30_TO_35
+  "35 to 40 degrees."
+  FROM_35_TO_40
+  "40 to 45 degrees."
+  FROM_40_TO_45
+  "Above 45 degrees. Terrain rarely holds a deep snowpack at this angle but often presents other hazards such as cliffs."
+  ABOVE_45
+}

@@ -1,0 +1,10 @@
+name: key_id
+in: path
+required: true
+description: |-
+  Identifier of the publishable key the operation acts on. It is the key's
+  `id`, not the `pk_` value the key itself is.
+example: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+schema:
+  type: string
+  format: uuid

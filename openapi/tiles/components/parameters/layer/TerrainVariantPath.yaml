@@ -1,0 +1,9 @@
+name: variant
+in: path
+required: true
+description: |-
+  The rendition of the terrain: `light` for a light color scheme, `dark` for a
+  dark one. Every terrain the catalog lists publishes both.
+example: light
+schema:
+  $ref: ../../../../shared/enums/layer/TerrainVariant.yaml

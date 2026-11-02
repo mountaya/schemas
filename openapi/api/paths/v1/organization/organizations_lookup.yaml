@@ -1,0 +1,127 @@
+post:
+  operationId: postOrganizationLookup
+  x-idempotent: true
+  x-pkey-scope: none
+  x-acting-user: none
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.organizations
+  summary: Resolve the organization a publishable key belongs to.
+  description: |-
+    Takes a publishable key and returns the organization it was minted for. It
+    is the bootstrap read an embed host makes before it knows anything: given
+    only the key it was configured with, it needs the branding, the theme and
+    the `safety_rules` its host page will be checked against, and it has no
+    organization id to ask `getOrganization` with.
+
+    It is the one operation here that takes NO credential. The key travels in
+    the body as the subject of the question rather than in `X-API-Key` as the
+    answer to one, which is why sending it as a header does nothing. The answer
+    is the organization exactly as `getOrganization` serves it: its identity,
+    its settings and `white_label`, which is everything an embed paints by and
+    nothing about the account behind it. Neither blanket refusal in this
+    document's introduction applies here.
+
+    UNKNOWN, REVOKED and UNDER-SCOPED keys, and every key of a canceled
+    organization, all answer `404` with the same body. What an embed needs is
+    the `publishing` scope, or the `studio-embedded` scope that includes it, and
+    no other scope is asked for. A key that exists but carries neither is
+    refused exactly as one that never existed, so this cannot be used to sort
+    real keys from invented ones, and there is deliberately no `403` for the
+    same reason: a refusal that said "this key is real but not for you" would
+    be the oracle the single answer exists to close.
+
+    Whether the organization holds Map Publishing is not asked here: an
+    organization whose agreement does not include it is answered `200` all the
+    same, and the reads its embed then makes, `getOrganization` among them,
+    answer the plain `402` `PAYMENT_REQUIRED` while it does not. So a `200`
+    says the key can open an embed, not that the embed will draw.
+
+    It is rate limited per calling IP address rather than per organization,
+    since there is no organization until it answers, an IPv6 address counted
+    by its `/64` prefix. The limit is best effort.
+  x-codeSamples:
+  - lang: curl
+    label: Resolve an organization from a key
+    source: |
+      # The key goes in the BODY. Sending it as X-API-Key does nothing here.
+      curl -s -X POST https://api.mountaya.com/v1/organizations/lookup \
+        -H "Content-Type: application/json" \
+        -d '{"publishable_key": "pk_9f3c2a71b845d0e4c7a6b3f180d92e5a"}' | jq '.data'
+  - lang: js
+    label: Bootstrap an embed from its key alone
+    source: |
+      const response = await fetch(
+        "https://api.mountaya.com/v1/organizations/lookup",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publishable_key: "pk_..." }),
+        },
+      );
+
+      if (response.status === 404) {
+        // Unknown, revoked, carrying neither `publishing` nor `studio-embedded`,
+        // or of a canceled organization. All four answer alike, so there is
+        // nothing to tell apart here.
+        throw new Error("This key cannot embed a map.");
+      }
+
+      const { data } = await response.json();
+      const allowed = data.settings.safety_rules.domains;
+  tags:
+  - Organizations
+  # No credential at all, and stated rather than inherited. An empty requirement
+  # REPLACES the document-level pair, which is the whole point: a generated
+  # client must not attach an API key to this, because the key it would attach is
+  # the one being asked about and belongs in the body.
+  security: []
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The publishable key to resolve.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/organization/OrganizationLookupParams.yaml
+  responses:
+    '200':
+      description: |-
+        The organization the key belongs to, as `getOrganization` serves it,
+        with its settings and `white_label`.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/Organization.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '404':
+      description: |-
+        No organization is reachable from that key. It does not exist, or it is
+        revoked, or it carries neither the `publishing` scope nor the
+        `studio-embedded` scope that includes it, or its organization is
+        canceled. These answer alike and always will, so a caller can learn
+        that this key will not embed a map and nothing further.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

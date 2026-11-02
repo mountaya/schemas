@@ -1,0 +1,117 @@
+description: |-
+  Rendering specification for a tile resource. Returned by every
+  `/specification` endpoint and consumed once while a map is initializing:
+  iterate `sources` and call `map.addSource()` for each, then iterate the
+  `layers` inside each source and call `map.addLayer()` for each. The map
+  library then fetches the `{z}/{x}/{y}` tiles automatically. A collection's
+  specification also carries `bbox`, the extent of the itineraries its tiles
+  draw, which is where to fit the camera once the sources are registered.
+
+  Served to a publishable key, every `zoom_min` and `zoom_max` in it is already
+  narrowed to the organization's zoom-bounds safety rule, so a map that follows
+  it asks only for tiles that rule serves. A layer's range is intersected with
+  the bounds, and a layer whose range lies wholly outside them is left out, as
+  is a source left with no layer. A source's own range is clamped into the
+  bounds rather than intersected, so a source whose tiles stop below the
+  bounds still reports a range inside them, and the tiles past its own ceiling
+  are cut from their ancestors.
+type: object
+required:
+- sources
+properties:
+  bbox:
+    description: |-
+      The extent of the itineraries this specification's tiles draw, as
+      [west, south, east, north] in WGS 84 decimal degrees. This is the flat
+      four-tuple every bounding box on every Mountaya surface uses. Exactly four
+      numbers, longitude first in each pair, every longitude between -180 and
+      180.
+
+      Of the two boxes the longitudes allow, read as written and read across
+      the antimeridian, it is the narrower, the one as written when they are
+      as wide. One across the antimeridian has west greater than east, as RFC
+      7946 section 5.2 writes such a box: itineraries near 179.8 and -179.9
+      degrees answer `[179.8, s, -179.9, n]`, a box 0.3 degrees wide, rather
+      than the 359.7 degrees the same longitudes span as written. Any other
+      box this answers has west at or below east, the minimum corner first. A
+      map library that takes a box only with west below east, MapLibre's
+      `fitBounds()` among them, is handed east plus 360 for one that crosses:
+      `[179.8, s, 180.1, n]`.
+
+      Fit the map's camera to it once the sources are registered, with
+      MapLibre's `fitBounds()` for instance, so the map opens on every
+      itinerary the tiles draw rather than on the `center` and `zoom` it was
+      created with. When it is null there is nothing to fit to, and the map
+      keeps its own camera.
+
+      Carried by a collection's specification and by no other: every other
+      specification leaves it out. On a collection's it is always present. It
+      spans every line and point of the collection's itineraries that its
+      tiles draw for the same credential, the same `surface` and the same
+      resolved `with_itineraries`, each as it is drawn: under a publishable
+      key alone, and under a key with a session token naming nobody, the
+      public ones of the key's organization, as last published; under a key
+      with a session token naming a member, every one the key's organization
+      owns, as its draft, or as last published when `surface=published` asks
+      for the published snapshots; under a collection share token, every one
+      the collection holds, as last published. Zones never count toward it,
+      drawn or not. It is not clipped to the organization's geographic
+      boundaries, so under a publishable key it can reach past them, where a
+      tile is refused.
+
+      Null when none of those itineraries is drawn: the collection holds none
+      this credential is served, none it is served has a geometry yet, or
+      `with_itineraries` resolves to off, which on a publishable-key request
+      includes the organization's safety rule keeping collection itineraries
+      off. Under a key, another organization's collection draws none, so its
+      box is null.
+    type:
+    - array
+    - "null"
+    minItems: 4
+    maxItems: 4
+    items:
+      type: number
+      format: double
+      minimum: -180
+      maximum: 180
+  sources:
+    description: |-
+      Map sources to register, in order. Each becomes one `map.addSource()` call
+      and carries the render-layers to draw from it.
+    type: array
+    items:
+      $ref: ./TileSource.yaml
+example:
+  sources:
+  - id: fc79978a-0e9c-4491-a5e4-b0de35a8b508
+    type: vector
+    attribution: <a href="https://mountaya.com/" target="_blank">&copy; Mountaya</a>
+    tiles:
+    - https://tiles.mountaya.com/v1/zones/{z}/{x}/{y}
+    zoom_min: 5
+    zoom_max: 18
+    layers:
+    - id: zones/fc79978a-0e9c-4491-a5e4-b0de35a8b508/fills
+      key: ''
+      type: fill
+      source: fc79978a-0e9c-4491-a5e4-b0de35a8b508
+      source_layer: fills
+      zoom_min: 5
+      zoom_max: 18
+      layout: null
+      paint:
+        fill-color:
+        - match
+        - - get
+          - level
+        - info
+        - '#1c7ed6'
+        - warning
+        - '#f59f00'
+        - danger
+        - '#f03e3e'
+        - resolved
+        - '#37b24d'
+        - '#1c7ed6'
+        fill-opacity: 0.3

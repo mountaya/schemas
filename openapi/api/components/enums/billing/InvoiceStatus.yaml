@@ -1,0 +1,35 @@
+description: |-
+  Where an invoice stands. The order is the lifecycle: an invoice is drafted,
+  opened for payment, and then ends paid or void, or is left uncollectible
+  and still owed.
+
+  These five are the payment provider's own set, echoed rather than translated.
+  A client may switch on them, and should treat a value outside them as
+  unrecognized rather than as an error: it would mean the provider had added a
+  status, which is not something this contract gets to refuse on its behalf.
+
+  `hosted_invoice_url` and `invoice_pdf` are absent while the status is `draft`
+  and carry a link from `open` onwards, so a client that renders a pay button
+  reads this field before it reads either of those.
+type: string
+enum:
+- draft
+- open
+- paid
+- void
+- uncollectible
+x-enum-varnames:
+- InvoiceStatusDraft
+- InvoiceStatusOpen
+- InvoiceStatusPaid
+- InvoiceStatusVoid
+- InvoiceStatusUncollectible
+x-enum-descriptions:
+- >-
+  A draft, not finalized: it cannot be paid, and no link to pay it exists.
+- Finalized and payable. This is the status a payer is asked to act on.
+- Settled in full. Terminal.
+- Canceled before it was paid, and owed by nobody. Terminal.
+- >-
+  Finalized and unpaid after every retry, and still owed: the organization's card is charged for it before another Data API subscription opens, and the open is refused with a `402` while it stays unpaid. Paying it moves it to `paid`.
+example: paid

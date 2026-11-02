@@ -1,0 +1,90 @@
+description: |-
+  A named group of overlay layers in the built-in layer catalog. The group is
+  not itself renderable: `children` holds the overlays that can be added to a
+  map, and `locales` carries the group's display name per language.
+type: object
+required:
+- children
+- id
+- locales
+- slug
+properties:
+  children:
+    description: |-
+      The overlays in this group. These are the renderable entries; the group
+      itself is not.
+    type: array
+    items:
+      $ref: ./Overlay.yaml
+  id:
+    description: |-
+      Identifier of the overlay group.
+    type: string
+    format: uuid
+  locales:
+    description: |-
+      The category's display name per language. Render from here rather than
+      from `slug`: the slug is a stable identifier and is not translated.
+    allOf:
+    - $ref: ../common/Locales.yaml
+  slug:
+    description: |-
+      Stable, URL-safe identifier of the overlay group. Unlike the display name
+      in `locales`, it does not change between languages or releases. Lowercase
+      letters, digits and single hyphens, the same shape every slug on this
+      surface carries.
+    type: string
+    pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+    minLength: 1
+    maxLength: 64
+example:
+  id: 3c8f1a25-6e07-4d93-b5a2-91f4c0d7e682
+  slug: weather
+  locales:
+    en:
+      name: Weather
+    fr:
+      name: Meteo
+    es: null
+    it: null
+    de: null
+    zh: null
+    ja: null
+  children:
+  - id: 5e1de8a6-7930-445a-8145-5301cf3c25f7
+    slug: wind
+    content_type: application/x-protobuf
+    sources:
+    - id: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+      type: vector
+      attribution: <a href="https://www.meteoblue.com/" target="_blank">&copy; meteoblue</a>
+      tiles:
+      - https://tiles.mountaya.com/v1/overlays/wind/{z}/{x}/{y}
+      zoom_min: 7
+      zoom_max: 18
+      layers:
+      - id: overlay/b2618568-38a1-449b-8318-386b9b42cb4e
+        key: wind
+        type: fill
+        source: 0e9788ba-f680-4a74-8354-e7b7fe5ee061
+        source_layer: windLayer
+        zoom_min: 7
+        zoom_max: 18
+        layout: null
+        paint:
+          fill-antialias: false
+    capabilities:
+      client:
+        timestamp: false
+      server:
+        timestamp: true
+    locales:
+      en:
+        name: Wind
+      fr:
+        name: Vent
+      es: null
+      it: null
+      de: null
+      zh: null
+      ja: null

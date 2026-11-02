@@ -1,0 +1,10 @@
+description: |-
+  A map of locale keys (e.g. "name", "description") to nullable string values.
+type: object
+additionalProperties:
+  type:
+  - string
+  - "null"
+example:
+  name: Wind
+  description: Wind speed and direction 10 meters above ground.

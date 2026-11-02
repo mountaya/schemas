@@ -1,0 +1,19 @@
+description: |-
+  A terrain rendition as a complete map style document, referenced by URL and
+  ready to hand to a map renderer unmodified. The URL is the Tile API's
+  `getTerrainStyle`, and every address the style holds is the Tile API's as
+  well, so a map draws the whole base map under the credential it sends there,
+  and no URL carries a credential of Mountaya's.
+type: object
+required:
+- url
+properties:
+  url:
+    description: |-
+      URL of the style document, ready to hand to a map renderer unmodified.
+      Uncapped, unlike a URL a caller supplies: Mountaya issues this one, so
+      there is no untrusted input for a ceiling to bound.
+    type: string
+    format: uri
+example:
+  url: https://tiles.mountaya.com/v1/terrains/topo/light/style

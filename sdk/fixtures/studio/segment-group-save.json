@@ -1,0 +1,721 @@
+{
+  "capability": "studio.segments.group-save",
+  "description": "What a save of one segment group's form sends, in which order, and whether it writes anything. `input.segments` is the itinerary's chain as it stands at the save, each segment's id and the group it stands in, and `input.form` is what the form holds: the colour, the name as typed, the run as the ids it holds in order, the speed override in km/h or null, and under `opened` the display fields of the group it edits as the form opened with that group's `groupId`, or null for a form that creates a group. `expect.steps` are the dispatches in the order a caller sends them, each a verb's `name` and the `input` it is sent with, and a caller stops at the first one refused. A create is one `studio.itinerary.group.create` with every field and the name trimmed. A save of an existing group sends `studio.itinerary.group.setRange` first, only where the run differs from the one the chain holds for the group, order included, and then `studio.itinerary.group.update` with the name (trimmed), the colour and the speed that differ from `opened` and no other. `expect.refusal` names the first field that withholds the save, `minMembers` for a run of fewer than `constants.groupMinMembers` segments and then `nameError` for a name that, trimmed, is shorter than `constants.nameMinLength` or longer than `constants.nameMaxLength` characters, and while it names one no step is sent. `expect.changed` is whether a save would write anything: always for a create, and for a save wherever the run or a display field moved, a withheld save included. Where a case gives `input.group`, a saved group's `id`, `color`, `name` and `speed`, in place of `input.form`, the form is the one an editor opens on that group: its display fields, the run the chain holds for it in chain order, and under `opened` the display fields as they stand, so a save of it writes nothing.",
+  "constants": {
+    "groupMinMembers": 2,
+    "nameMaxLength": 30,
+    "nameMinLength": 2
+  },
+  "cases": [
+    {
+      "name": "a-create-sends-one-create-with-every-field-and-the-name-trimmed",
+      "input": {
+        "form": {
+          "color": "#00ff00",
+          "name": "  Approach ",
+          "opened": null,
+          "segmentIds": [
+            "seg-1",
+            "seg-2"
+          ],
+          "speed": 5
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": null,
+        "steps": [
+          {
+            "input": {
+              "color": "#00ff00",
+              "itineraryId": "itin-1",
+              "name": "Approach",
+              "segmentIds": [
+                "seg-1",
+                "seg-2"
+              ],
+              "speed": 5
+            },
+            "name": "studio.itinerary.group.create"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-create-below-the-floor-is-withheld-ahead-of-a-name-in-error",
+      "input": {
+        "form": {
+          "color": "#00ff00",
+          "name": "A",
+          "opened": null,
+          "segmentIds": [
+            "seg-1"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": "minMembers",
+        "steps": []
+      }
+    },
+    {
+      "name": "a-create-whose-trimmed-name-is-too-short-is-withheld",
+      "input": {
+        "form": {
+          "color": "#00ff00",
+          "name": " A ",
+          "opened": null,
+          "segmentIds": [
+            "seg-1",
+            "seg-2"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": "nameError",
+        "steps": []
+      }
+    },
+    {
+      "name": "a-create-whose-name-is-too-long-is-withheld",
+      "input": {
+        "form": {
+          "color": "#00ff00",
+          "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "opened": null,
+          "segmentIds": [
+            "seg-1",
+            "seg-2"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": "nameError",
+        "steps": []
+      }
+    },
+    {
+      "name": "a-save-where-nothing-moved-sends-nothing",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": false,
+        "refusal": null,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-save-sends-the-membership-first-then-the-display-fields-that-moved",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "High ridge ",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3",
+            "seg-4"
+          ],
+          "speed": 4
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": null,
+        "steps": [
+          {
+            "input": {
+              "groupId": "grp-1",
+              "itineraryId": "itin-1",
+              "segmentIds": [
+                "seg-2",
+                "seg-3",
+                "seg-4"
+              ]
+            },
+            "name": "studio.itinerary.group.setRange"
+          },
+          {
+            "input": {
+              "groupId": "grp-1",
+              "itineraryId": "itin-1",
+              "name": "High ridge",
+              "speed": 4
+            },
+            "name": "studio.itinerary.group.update"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-save-compares-the-membership-with-the-chain-as-it-stands",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": null,
+        "steps": [
+          {
+            "input": {
+              "groupId": "grp-1",
+              "itineraryId": "itin-1",
+              "segmentIds": [
+                "seg-2",
+                "seg-3"
+              ]
+            },
+            "name": "studio.itinerary.group.setRange"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-save-of-the-run-the-chain-already-holds-sends-no-membership",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3",
+            "seg-4"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": false,
+        "refusal": null,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-save-reads-the-order-of-the-run-as-part-of-the-membership",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-3",
+            "seg-2"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": null,
+        "steps": [
+          {
+            "input": {
+              "groupId": "grp-1",
+              "itineraryId": "itin-1",
+              "segmentIds": [
+                "seg-3",
+                "seg-2"
+              ]
+            },
+            "name": "studio.itinerary.group.setRange"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-save-sends-a-cleared-speed-as-null",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": 6
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": null,
+        "steps": [
+          {
+            "input": {
+              "groupId": "grp-1",
+              "itineraryId": "itin-1",
+              "speed": null
+            },
+            "name": "studio.itinerary.group.update"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-save-sends-a-colour-alone",
+      "input": {
+        "form": {
+          "color": "#0000ff",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": null,
+        "steps": [
+          {
+            "input": {
+              "color": "#0000ff",
+              "groupId": "grp-1",
+              "itineraryId": "itin-1"
+            },
+            "name": "studio.itinerary.group.update"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-save-counts-white-space-around-a-name-that-did-not-move-as-no-change",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": " Ridge  ",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": false,
+        "refusal": null,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-save-withheld-by-a-field-still-says-whether-anything-moved",
+      "input": {
+        "form": {
+          "color": "#0000ff",
+          "name": "Ridge",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": "minMembers",
+        "steps": []
+      }
+    },
+    {
+      "name": "a-save-withheld-by-its-name-sends-no-membership-either",
+      "input": {
+        "form": {
+          "color": "#ff0000",
+          "name": "R",
+          "opened": {
+            "color": "#ff0000",
+            "groupId": "grp-1",
+            "name": "Ridge",
+            "speed": null
+          },
+          "segmentIds": [
+            "seg-2",
+            "seg-3",
+            "seg-4"
+          ],
+          "speed": null
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": true,
+        "refusal": "nameError",
+        "steps": []
+      }
+    },
+    {
+      "name": "the-form-a-saved-group-opens-on-sends-nothing",
+      "input": {
+        "group": {
+          "color": "#ff0000",
+          "id": "grp-1",
+          "name": "Ridge",
+          "speed": 18
+        },
+        "itineraryId": "itin-1",
+        "segments": [
+          {
+            "group_id": "grp-1",
+            "id": "seg-3"
+          },
+          {
+            "group_id": null,
+            "id": "seg-1"
+          },
+          {
+            "group_id": "grp-1",
+            "id": "seg-2"
+          },
+          {
+            "group_id": null,
+            "id": "seg-4"
+          }
+        ]
+      },
+      "expect": {
+        "changed": false,
+        "refusal": null,
+        "steps": []
+      }
+    }
+  ]
+}

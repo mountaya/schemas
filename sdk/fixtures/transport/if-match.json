@@ -1,0 +1,203 @@
+{
+  "capability": "transport.conditional.if-match",
+  "description": "What a conditional write sends as `If-Match`. `method` is the operation's method and `declaresIfMatch` says it declares the `If-Match` header, as the writes to a tagged resource do. `ifMatch` is the tag the caller passes for the call, left out where it passes none, and `seenEtag` is an `etag` the client has read off the same resource before the call, which changes nothing. Every operation here declares `Idempotency-Key` as well, so each attempt carries the call's key. `answers` are the statuses the attempts are answered with, in order, each a body with one entry coded as the status's own; the retry policy allows two attempts after the first and waits no time of its own. In the expectation, `ifMatch` is the `If-Match` each attempt sent, null where it sent none, `attempts` how many were sent, and `outcome` how the call settled: `answered`, or the contract's name of the error raised. A tag is written exactly as the caller passed it, quotes, a weak prefix and a wildcard included: it is the resource's `etag` as the API wrote it, and judging it is the API's, which answers one it cannot read with a 400. It rides every attempt of the call. The client never writes one the caller did not pass, whatever tag it has seen, so a write without one replaces what is there. A 412 says the resource changed since the tag was read: it is a `PreconditionFailedError` and is never repeated, since repeating it is answered the same and only the caller can decide what the write should be now. A resource that is gone answers 404 before its tag is read. A tag no header can carry, an empty one or one holding a control character or a character outside Latin-1, is refused before any request.",
+  "cases": [
+    {
+      "name": "the-tag-is-sent-as-given",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "\"d42\"",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "\"d42\""
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "a-delete-sends-its-tag",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "\"p3\"",
+        "method": "DELETE"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "\"p3\""
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "a-wildcard-is-sent-as-given",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "*",
+        "method": "POST"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "*"
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "a-weak-tag-is-sent-as-given",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "W/\"d42\"",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "W/\"d42\""
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "an-unquoted-tag-is-sent-as-given",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "d42",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "d42"
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "no-tag-sends-no-header",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "method": "PATCH",
+        "seenEtag": "\"d42\""
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          null
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "the-tag-rides-every-attempt",
+      "input": {
+        "answers": [
+          503,
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "\"d42\"",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 2,
+        "ifMatch": [
+          "\"d42\"",
+          "\"d42\""
+        ],
+        "outcome": "answered"
+      }
+    },
+    {
+      "name": "a-stale-tag-is-not-repeated",
+      "input": {
+        "answers": [
+          412,
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "\"d42\"",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "\"d42\""
+        ],
+        "outcome": "PreconditionFailedError"
+      }
+    },
+    {
+      "name": "a-gone-resource-answers-before-its-tag",
+      "input": {
+        "answers": [
+          404
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "\"d42\"",
+        "method": "DELETE"
+      },
+      "expect": {
+        "attempts": 1,
+        "ifMatch": [
+          "\"d42\""
+        ],
+        "outcome": "NotFoundError"
+      }
+    },
+    {
+      "name": "an-empty-tag-is-refused",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 0,
+        "ifMatch": [],
+        "outcome": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-tag-with-a-line-break-inside-is-refused",
+      "input": {
+        "answers": [
+          200
+        ],
+        "declaresIfMatch": true,
+        "ifMatch": "\"d4\n2\"",
+        "method": "PATCH"
+      },
+      "expect": {
+        "attempts": 0,
+        "ifMatch": [],
+        "outcome": "ConfigurationError"
+      }
+    }
+  ]
+}

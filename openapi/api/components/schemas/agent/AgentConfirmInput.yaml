@@ -1,0 +1,33 @@
+description: |-
+  Input signal approving or rejecting a destructive server tool the run gated
+  behind a confirmation.
+type: object
+additionalProperties: false
+required:
+- type
+- tool_call_id
+- approved
+properties:
+  type:
+    description: |-
+      Always `confirm` on this input, and what the server routes the request
+      body on. The enum carries every input an open run accepts.
+    allOf:
+    - $ref: ../../enums/agent/AgentRunInputType.yaml
+  tool_call_id:
+    description: |-
+      The provider's tool-call id this decision applies to, as the
+      `confirm-required` event carried it.
+    type: string
+    minLength: 1
+    maxLength: 128
+    pattern: ^[A-Za-z0-9_.:-]+$
+  approved:
+    description: |-
+      Whether the caller approved the destructive tool. A false value cancels
+      the tool and reports the rejection back to the model.
+    type: boolean
+example:
+  type: confirm
+  tool_call_id: 6f0b8e91-d245-4a71-9c2e-1f0a5b8c3d21
+  approved: true

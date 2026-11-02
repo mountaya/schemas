@@ -1,0 +1,499 @@
+{
+  "capability": "transport.retry.eligibility",
+  "description": "Whether an attempt may be repeated. `attempt` is the attempt that failed, 0 for the first, and `maxRetries` the attempts the policy allows after the first. `idempotent` is what the operation declares (`x-idempotent` on REST, every operation on the Data API). `keyed` says the request carried an `Idempotency-Key`, which every write that declares the header carries on every attempt (`transport.idempotency.key`). `status` is the failed answer's status, left out for a request that never arrived, `code` the code of its one entry, and `retryAfterHeader` the `Retry-After` it names, left out where it names none. The policy waits no time of its own between attempts, so the only wait is the one `Retry-After` names, with its jitter, against the call's budget of 60 seconds (`transport.retry.backoff`). A 429 is repeated whatever the operation declares, since the API did nothing. A 502, a 503, a 504 and a request that never arrived are repeated where the operation declares itself idempotent or the request carried a key, which the API answers by replaying the answer it stored rather than running the write twice. A 409 coded `IDEMPOTENCY_KEY_IN_USE` is repeated where the request carried a key: the first attempt with that key is still running, and the repeat carries the same key. Every other status is not repeated: a 412 says the tag the write named is stale, which only its caller can settle, and a 500 or another 409 says something no repeat changes. Nothing is repeated past `maxRetries` but a 409 coded `IDEMPOTENCY_KEY_IN_USE`, whose repeat asks whether the first attempt has finished and is counted against no ceiling, and nothing is repeated where the wait its answer names would not fit the budget: the attempt settles with the error its status maps to.",
+  "cases": [
+    {
+      "name": "network-idempotent",
+      "input": {
+        "attempt": 0,
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2
+      },
+      "expect": true
+    },
+    {
+      "name": "network-unsafe",
+      "input": {
+        "attempt": 0,
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2
+      },
+      "expect": false
+    },
+    {
+      "name": "network-keyed-write",
+      "input": {
+        "attempt": 0,
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2
+      },
+      "expect": true
+    },
+    {
+      "name": "400-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "VALIDATION_FAILED",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 400
+      },
+      "expect": false
+    },
+    {
+      "name": "400-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "VALIDATION_FAILED",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 400
+      },
+      "expect": false
+    },
+    {
+      "name": "401-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "UNAUTHORIZED",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 401
+      },
+      "expect": false
+    },
+    {
+      "name": "401-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "UNAUTHORIZED",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 401
+      },
+      "expect": false
+    },
+    {
+      "name": "403-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "FORBIDDEN",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 403
+      },
+      "expect": false
+    },
+    {
+      "name": "403-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "FORBIDDEN",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 403
+      },
+      "expect": false
+    },
+    {
+      "name": "404-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "NOT_FOUND",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 404
+      },
+      "expect": false
+    },
+    {
+      "name": "404-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "NOT_FOUND",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 404
+      },
+      "expect": false
+    },
+    {
+      "name": "413-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "PAYLOAD_TOO_LARGE",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 413
+      },
+      "expect": false
+    },
+    {
+      "name": "413-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "PAYLOAD_TOO_LARGE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 413
+      },
+      "expect": false
+    },
+    {
+      "name": "409-conflict-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "CONFLICT",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 409
+      },
+      "expect": false
+    },
+    {
+      "name": "409-conflict-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "CONFLICT",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 409
+      },
+      "expect": false
+    },
+    {
+      "name": "409-key-in-use-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "retryAfterHeader": "1",
+        "status": 409
+      },
+      "expect": true
+    },
+    {
+      "name": "409-key-in-use-naming-no-wait",
+      "input": {
+        "attempt": 0,
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 409
+      },
+      "expect": true
+    },
+    {
+      "name": "409-key-in-use-without-a-key-sent",
+      "input": {
+        "attempt": 0,
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "retryAfterHeader": "1",
+        "status": 409
+      },
+      "expect": false
+    },
+    {
+      "name": "412-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "PRECONDITION_FAILED",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 412
+      },
+      "expect": false
+    },
+    {
+      "name": "412-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "PRECONDITION_FAILED",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 412
+      },
+      "expect": false
+    },
+    {
+      "name": "429-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "TOO_MANY_REQUESTS",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 429
+      },
+      "expect": true
+    },
+    {
+      "name": "429-unsafe",
+      "input": {
+        "attempt": 0,
+        "code": "TOO_MANY_REQUESTS",
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 429
+      },
+      "expect": true
+    },
+    {
+      "name": "429-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "TOO_MANY_REQUESTS",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 429
+      },
+      "expect": true
+    },
+    {
+      "name": "500-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "INTERNAL_ERROR",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 500
+      },
+      "expect": false
+    },
+    {
+      "name": "500-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "INTERNAL_ERROR",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 500
+      },
+      "expect": false
+    },
+    {
+      "name": "502-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "BAD_GATEWAY",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 502
+      },
+      "expect": true
+    },
+    {
+      "name": "502-unsafe",
+      "input": {
+        "attempt": 0,
+        "code": "BAD_GATEWAY",
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 502
+      },
+      "expect": false
+    },
+    {
+      "name": "502-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "BAD_GATEWAY",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 502
+      },
+      "expect": true
+    },
+    {
+      "name": "503-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "SERVICE_UNAVAILABLE",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 503
+      },
+      "expect": true
+    },
+    {
+      "name": "503-unsafe",
+      "input": {
+        "attempt": 0,
+        "code": "SERVICE_UNAVAILABLE",
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 503
+      },
+      "expect": false
+    },
+    {
+      "name": "503-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "SERVICE_UNAVAILABLE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 503
+      },
+      "expect": true
+    },
+    {
+      "name": "504-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "GATEWAY_TIMEOUT",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 504
+      },
+      "expect": true
+    },
+    {
+      "name": "504-unsafe",
+      "input": {
+        "attempt": 0,
+        "code": "GATEWAY_TIMEOUT",
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 504
+      },
+      "expect": false
+    },
+    {
+      "name": "504-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "GATEWAY_TIMEOUT",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 504
+      },
+      "expect": true
+    },
+    {
+      "name": "exhausted",
+      "input": {
+        "attempt": 2,
+        "code": "TOO_MANY_REQUESTS",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 429
+      },
+      "expect": false
+    },
+    {
+      "name": "exhausted-keyed-write",
+      "input": {
+        "attempt": 2,
+        "code": "SERVICE_UNAVAILABLE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 503
+      },
+      "expect": false
+    },
+    {
+      "name": "409-key-in-use-past-the-attempt-ceiling",
+      "input": {
+        "attempt": 2,
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "retryAfterHeader": "1",
+        "status": 409
+      },
+      "expect": true
+    },
+    {
+      "name": "409-key-in-use-with-no-attempt-to-count",
+      "input": {
+        "attempt": 0,
+        "code": "IDEMPOTENCY_KEY_IN_USE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 0,
+        "retryAfterHeader": "1",
+        "status": 409
+      },
+      "expect": true
+    },
+    {
+      "name": "429-retry-after-within-the-budget",
+      "input": {
+        "attempt": 0,
+        "code": "TOO_MANY_REQUESTS",
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "retryAfterHeader": "30",
+        "status": 429
+      },
+      "expect": true
+    },
+    {
+      "name": "429-retry-after-past-the-budget",
+      "input": {
+        "attempt": 0,
+        "code": "TOO_MANY_REQUESTS",
+        "idempotent": false,
+        "keyed": false,
+        "maxRetries": 2,
+        "retryAfterHeader": "61",
+        "status": 429
+      },
+      "expect": false
+    },
+    {
+      "name": "503-keyed-write-retry-after-past-the-budget",
+      "input": {
+        "attempt": 0,
+        "code": "SERVICE_UNAVAILABLE",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "retryAfterHeader": "61",
+        "status": 503
+      },
+      "expect": false
+    }
+  ]
+}

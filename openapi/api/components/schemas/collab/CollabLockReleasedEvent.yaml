@@ -1,0 +1,39 @@
+description: |-
+  Stream frame announcing that the soft edit lock on an entity was given up, so
+  the other members can clear its badge and edit it themselves. It follows
+  either a lock release signal from the holder or a connection of the holder's
+  closing, one frame per lock released. A closing connection releases the
+  locks held through it even while the member has another connection open,
+  and the member's last connection releases every lock they still held.
+
+  Releasing a lock nobody holds changes nothing and produces no frame, and so
+  does a lock that lapses on its own: the next lock snapshot stops listing it.
+type: object
+required:
+- type
+- entity
+- user_id
+properties:
+  type:
+    description: |-
+      Always `lock.released` on this event, and the value of the record's
+      `event:` field. Branch on it to route the event; the enum carries every
+      type a collaboration stream can send.
+    allOf:
+    - $ref: ../../enums/collab/CollabStreamEventType.yaml
+  entity:
+    description: |-
+      Which entity the lock was released on, by kind and identifier.
+    allOf:
+    - $ref: ./CollabEntity.yaml
+  user_id:
+    description: |-
+      Identifier of the member who released the lock.
+    type: string
+    format: uuid
+example:
+  type: lock.released
+  entity:
+    kind: segment
+    id: 2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1

@@ -1,0 +1,110 @@
+{
+  "capability": "geo.search.viewport-bounds",
+  "description": "The box [west, south, east, north] a viewport-restricted search sends, from a camera's centre and zoom. The centre's longitude is wrapped into [-180, 180) and its latitude clamped to [-90, 90]. The longitude span is 360 / 2^zoom degrees, capped at 90; the latitude span is that times the cosine of the centre's latitude, the cosine floored at 0.05. Each edge is half its span from the centre, clamped to [-180, 180] and [-90, 90], so the box never crosses the antimeridian or a pole.",
+  "constants": {
+    "cosineFloor": 0.05,
+    "maxSpanDegrees": 90
+  },
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "a-valley-at-zoom-twelve",
+      "input": {
+        "center": [
+          6.8652,
+          45.9237
+        ],
+        "zoom": 12
+      },
+      "expect": [
+        6.821254687499959,
+        45.893130951161474,
+        6.909145312499959,
+        45.95426904883852
+      ]
+    },
+    {
+      "name": "at-the-equator",
+      "input": {
+        "center": [
+          0,
+          0
+        ],
+        "zoom": 8
+      },
+      "expect": [
+        -0.703125,
+        -0.703125,
+        0.703125,
+        0.703125
+      ]
+    },
+    {
+      "name": "zoomed-out-past-zoom-two-caps-each-axis",
+      "input": {
+        "center": [
+          6.8652,
+          45.9237
+        ],
+        "zoom": 1
+      },
+      "expect": [
+        -38.13480000000004,
+        14.620993989349468,
+        51.86519999999996,
+        77.22640601065052
+      ]
+    },
+    {
+      "name": "a-centre-counted-past-the-antimeridian-is-wrapped",
+      "input": {
+        "center": [
+          197.5,
+          45
+        ],
+        "zoom": 10
+      },
+      "expect": [
+        -162.67578125,
+        44.87570388611955,
+        -162.32421875,
+        45.12429611388045
+      ]
+    },
+    {
+      "name": "an-edge-past-the-antimeridian-is-clamped-there",
+      "input": {
+        "center": [
+          179.9,
+          -17
+        ],
+        "zoom": 6
+      },
+      "expect": [
+        177.08749999999998,
+        -19.689607126146036,
+        180,
+        -14.310392873853964
+      ]
+    },
+    {
+      "name": "near-the-pole-the-cosine-is-floored",
+      "input": {
+        "center": [
+          20,
+          89.9
+        ],
+        "zoom": 6
+      },
+      "expect": [
+        17.1875,
+        89.759375,
+        22.8125,
+        90
+      ]
+    }
+  ]
+}

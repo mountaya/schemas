@@ -1,0 +1,18 @@
+description: |-
+  Parameters for repositioning one itinerary within a collection. Other members
+  shift to close the gap the move leaves behind.
+type: object
+additionalProperties: false
+required:
+- position
+properties:
+  position:
+    description: |-
+      Zero-based display order of the itinerary within the collection,
+      between 0 and 9999. A position beyond the last slot is clamped to it.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 9999
+example:
+  position: 2

@@ -1,0 +1,18 @@
+description: |-
+  Which mutation a collaboration change frame reports. A consumer refetches the
+  resource on a create or an update and drops it on a delete; the frame says
+  what happened, never how.
+type: string
+enum:
+- created
+- updated
+- deleted
+x-enum-varnames:
+- CollabChangeActionCreated
+- CollabChangeActionUpdated
+- CollabChangeActionDeleted
+x-enum-descriptions:
+- The resource was created.
+- The resource was updated.
+- The resource was deleted, and the frame is the last one about it.
+example: updated

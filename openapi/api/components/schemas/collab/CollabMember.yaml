@@ -1,0 +1,24 @@
+description: |-
+  One member present in a collaboration session: who they are, and when their
+  session began. It is the entry shape inside a presence snapshot, so a client
+  can render the roster of who else has the resource open.
+type: object
+required:
+- user_id
+- connected_at
+properties:
+  user_id:
+    description: |-
+      Identifier of the member present in the session.
+    type: string
+    format: uuid
+  connected_at:
+    description: |-
+      When the member's session began. A member with several tabs open appears
+      once, timed from the earliest of them, so opening a second tab never moves
+      their displayed join time forward.
+    type: string
+    format: date-time
+example:
+  user_id: 4d9a2f13-7c60-4b85-9e12-3a8f6b0c5d74
+  connected_at: 2026-07-04T09:12:41Z

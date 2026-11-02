@@ -1,0 +1,40 @@
+{
+  "capability": "transport.data.apq-digest",
+  "description": "The digest an automatic-persisted-query request sends. It is SHA-256 over the document's exact UTF-8 bytes, hex-encoded in lowercase, because the server recomputes it from the bytes it stored and compares strings. A substitute digest is not slower, it is wrong: an SDK in a language with no SHA-256 sends the document in full and hand-rolls nothing. Whitespace is part of the document, so two documents that differ only in it are two documents.",
+  "constants": {
+    "algorithm": "SHA-256",
+    "bytes": "utf-8",
+    "encoding": "lowercase-hex",
+    "extensionVersion": 1
+  },
+  "cases": [
+    {
+      "name": "an-ordinary-document",
+      "input": {
+        "document": "query Directions { directions { distance } }"
+      },
+      "expect": "9974f6119be398dbe7263214788ac8741299b9dd637bc45e7aa5967a44a4830d"
+    },
+    {
+      "name": "a-document-carrying-a-non-ascii-character",
+      "input": {
+        "document": "query Directions { … }"
+      },
+      "expect": "4fa90df59d65ba47a9d93ecf3c703c9ffce8eb928c979bdc1f75313d8f0d2d4d"
+    },
+    {
+      "name": "whitespace-is-part-of-the-document",
+      "input": {
+        "document": "query Directions {  directions { distance } }"
+      },
+      "expect": "9a6aead72f8e5264af0ea0e3f34ebf6912e9ac610c71f0d475f956f4326b3d19"
+    },
+    {
+      "name": "the-empty-document",
+      "input": {
+        "document": ""
+      },
+      "expect": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

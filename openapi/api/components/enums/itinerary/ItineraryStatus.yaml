@@ -1,0 +1,15 @@
+description: |-
+  Publication state of an itinerary. Derived server-side from whether the
+  itinerary has a live publication right now; it is read-only and is never
+  accepted as an input.
+type: string
+enum:
+- draft
+- published
+x-enum-varnames:
+- ItineraryStatusDraft
+- ItineraryStatusPublished
+x-enum-descriptions:
+- The itinerary has no live publication, because it has never been published or because it was taken down. It is fully editable and readable in the studio, but the public surfaces (share links and embeds) serve nothing for it.
+- The itinerary has a live publication. The public surfaces serve that published snapshot, which is unaffected by any subsequent draft edit until the next publish.
+example: published

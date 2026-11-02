@@ -1,0 +1,76 @@
+description: |-
+  Parameters for creating a session. Requires a valid publishable key value,
+  and names the user the session acts as where it will act as one.
+type: object
+additionalProperties: false
+required:
+- publishable_key
+properties:
+  publishable_key:
+    description: |-
+      The publishable key value to bind the session to. Always the `pk_` prefix
+      followed by 32 lowercase hexadecimal characters, 35 in all, the shape
+      every key is minted with.
+    type: string
+    # The shape every publishable key is minted with, and the only shape: the
+    # `pk_` prefix and 32 lowercase hex characters, 35 in all. The bounds are
+    # equal to the length rather than a range, so a generated validator refuses
+    # a value that could never have been issued.
+    pattern: '^pk_[0-9a-f]{32}$'
+    minLength: 35
+    maxLength: 35
+  user_id:
+    description: |-
+      The user the session acts as, which your backend asserts: a member of the
+      publishable key's organization, or a user whose invitation to it is still
+      pending, matched by an address the user's account has verified. The
+      token is signed with it, and every operation whose `x-acting-user` is
+      `required` acts as the user the token names, so a page holding the token
+      acts as this user and nobody else. A `management` read under the token is answered only while this
+      user holds the role that read asks of a member of the organization. The
+      session governs the members with at most an admin's say, whoever it
+      names: a session naming the owner is answered as an admin's on the
+      owner's own acts, which are made only signed in to Mountaya's web
+      application. A user who is neither a member nor invited answers `403`,
+      the same answer whether or not the user exists, and nothing is minted.
+
+      Omitted, the session names no user, and no operation whose
+      `x-acting-user` is `required` accepts it. Whatever its surface, it reads
+      what the publishable key alone does: the last published snapshot and
+      never a draft, and public-only listings. Minted for `api` it also makes
+      every `management` read its key's `management` scope allows, so a
+      session naming nobody for a key carrying `management` stays on your own
+      backend, and one you hand to a page is minted for a key without
+      `management`; minted for `studio-embedded`, for an Embedded
+      Studio's read-only viewer, it makes no `management` read, which answers
+      it `401`. Name a member when a backend or a viewer must read drafts. A
+      malformed value, or the nil UUID, is a `400` naming the field.
+    type: string
+    format: uuid
+  surface:
+    description: |-
+      The surface the session is minted for, which it keeps for its whole
+      life. Omitted, it is `api`, the surface of your own clients.
+
+      Ask for `studio-embedded` for every Embedded Studio you mount, the
+      editor and its read-only viewer alike: it is the only session a
+      `studio-embedded` operation accepts, and what the studio then reaches on
+      the Data API and the Tile API is recorded as `studio-embedded` usage and
+      never counted toward the organization's limits, allowances or invoice.
+      It is minted only for a publishable key that reaches the
+      `studio-embedded` scope, and a key that does not is a `403`, and only
+      for an organization that holds Embedded Studio, one that does not being
+      the `402` a `studio-embedded` operation answers. It may name a member,
+      for the editor, or nobody, for a viewer that only reads, which is then
+      served what the publishable key alone is: published content and never a
+      draft, and the organization's private resources only by their id, never
+      in a listing.
+
+      `mcp` is minted only for Mountaya's MCP server, and asked for here it is
+      a `403`.
+    allOf:
+    - $ref: ../../enums/apikey/SessionSurface.yaml
+example:
+  publishable_key: pk_9f3c2a71b845d0e4c7a6b3f180d92e5a
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  surface: studio-embedded

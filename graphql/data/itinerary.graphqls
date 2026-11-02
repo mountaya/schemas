@@ -1,0 +1,391 @@
+extend type Query {
+  """
+  Read a single itinerary by identifier, with its ordered segments and waypoints.
+
+  What is served depends on who owns it. An itinerary of your key's own
+  organization, public or private, is served as its current draft under a
+  session token naming a member. Under a session token naming nobody, such as
+  the one an Embedded Studio's read-only viewer runs on, it is served as it was
+  last published, exactly as a bare publishable key is served it on the Map
+  Studio API, and one never published, taken down, or whose organization's
+  agreement does not include Map Publishing answers NOT_FOUND; the token
+  Mountaya's MCP server holds for its own requests is the one exception, and
+  is served the draft. Another organization's public itinerary ('anyone with
+  the link') is served as it was last published, and one that organization
+  has never published answers
+  NOT_FOUND, as does one whose organization's agreement does not include Map
+  Publishing;
+  another organization's private itinerary is never served. A
+  personal itinerary, made from an individual account and owned by no
+  organization, is readable only when it is public, and then exactly like
+  another organization's public itinerary. An id no itinerary carries and an
+  itinerary you may not read both answer NOT_FOUND, so the answer never confirms
+  that an id exists.
+
+  An itinerary of more than 500,000 positions, every position of its segments'
+  geometry, the vias of its routed lines included, plus one per waypoint, is
+  more than one answer carries: it is refused with PAYLOAD_TOO_LARGE at
+  ["input"], naming none of its fields, as `exportItinerary` refuses it. The
+  positions are counted over the whole itinerary before anything is loaded,
+  whatever the selection asks for, and the refusal comes after every other,
+  NOT_FOUND included. Within that ceiling, the geometry and the points are
+  decoded only when the selection asks for them, which changes nothing in what
+  is answered.
+
+  This is the companion to the itineraries target of `search`, which returns
+  references only. Pair it with `terrainProfile` or `analyzeGeometry` to answer
+  questions about the ground a saved route actually covers, sending a segment's
+  LineString positions reduced to [longitude, latitude], as
+  `ItinerarySegment.geometry` describes.
+
+  Requires a publishable key with the DATA scope, or with the MCP scope when the
+  call arrives through Mountaya's MCP server, and a session token.
+  """
+  itinerary(
+    """
+    The itinerary to read.
+    """
+    input: ItineraryInput!
+  ): ItineraryResult! @pkeyScope(anyOf: [DATA, MCP])
+}
+
+"""
+Which itinerary to read.
+
+The identifier is the only input: the whole itinerary is returned with its ordered
+segments and waypoints, and there is no field selection or windowing to declare
+here. An id you may not read answers NOT_FOUND rather than FORBIDDEN, so an
+unknown id and an inaccessible one are indistinguishable by design.
+"""
+input ItineraryInput {
+  """
+  Identifier of the itinerary to read, a UUID in its canonical form of 36
+  characters with four hyphens. Any other value, the nil UUID included, is
+  refused with VALIDATION_FAILED at ["input", "id"].
+  Example: "0b6d1a4e-6d3f-4f7a-9c2e-1f0a5b8c3d21".
+  """
+  id: ID!
+}
+
+"""
+A single itinerary with its segments and waypoints.
+"""
+type ItineraryResult {
+  "Itinerary identifier."
+  id: ID!
+
+  "Display name of the itinerary."
+  name: String!
+
+  "Free-text description of the itinerary. Null when it has none."
+  description: String
+
+  "Itinerary activity slug; null when no activity is assigned."
+  activitySlug: ActivitySlug
+
+  """
+  Total distance across all of the itinerary's segments, in meters; null when no
+  segment contributes a distance value (for example the itinerary has no segments,
+  or none have been computed).
+  """
+  distance: Float
+
+  """
+  Total elevation gain across all of the itinerary's segments, in meters; null when
+  no segment contributes an ascent value.
+  """
+  ascent: Int
+
+  """
+  Whether the itinerary is private. A private itinerary is served only to a key
+  of the organization that owns it; no other organization's key reaches it, even
+  with its id. A public one ('anyone with the link') is also served by id to any
+  other organization's key, as last published, but is never listed in another
+  organization's search results.
+  """
+  isPrivate: Boolean!
+
+  """
+  Identifier of the organization that owns this itinerary. Null for a personal
+  itinerary, made from an individual account and owned by no organization.
+  """
+  organizationId: ID
+
+  "Segments in itinerary order."
+  segments: [ItinerarySegment!]!
+
+  "Waypoints in itinerary order."
+  waypoints: [ItineraryWaypoint!]!
+
+  """
+  Segment groups defined on this itinerary, in no guaranteed order: key them by
+  `id` rather than by position. Flat rather than nested inside the segments: the
+  ordered segment chain stays the itinerary's primary structure, and each segment
+  points back at its group through `groupId`. Empty when the itinerary has no
+  groups.
+  """
+  groups: [ItinerarySegmentGroup!]!
+
+  "Number of segments on the itinerary. Always equals the length of `segments`."
+  segmentCount: Int!
+
+  "Number of waypoints on the itinerary. Always equals the length of `waypoints`."
+  waypointCount: Int!
+
+  "Number of segment groups on the itinerary. Always equals the length of `groups`."
+  groupCount: Int!
+}
+
+"""
+A named, colored grouping over a contiguous run of an itinerary's segments, so
+several physically-separate segments read as one logical leg ("Day 1", "Stage 3").
+
+A group is presentation only. Its members are unchanged by grouping: each keeps its
+own geometry, metrics, and position. The group overrides only the name, color, and
+(when set) the speed shown for that run. Membership is carried on each member
+segment's `groupId` rather than nested here.
+"""
+type ItinerarySegmentGroup {
+  "Group identifier."
+  id: ID!
+
+  "Display name of the group. Example: \"Day 1\"."
+  name: String!
+
+  """
+  Hex color code used to paint the whole run as one band. Always set, because a
+  group with no color would be indistinguishable from no group at all.
+  """
+  color: String!
+
+  """
+  Travel speed in km/h applied to the whole run when computing the displayed
+  duration; null means no override, so each member keeps its own speed and the run's
+  duration is the sum of its members'.
+  """
+  speed: Float
+}
+
+"""
+One segment of an itinerary: a single routed or drawn leg, with its geometry and
+the elevation figures computed for it.
+"""
+type ItinerarySegment {
+  "Segment identifier."
+  id: ID!
+
+  "Display name of the segment. Example: \"Day 1\"."
+  name: String!
+
+  "Free-text description of the segment. Null when it has none."
+  description: String
+
+  """
+  Zero-based position of the segment within the itinerary's ordered chain.
+  """
+  position: Int!
+
+  """
+  Identifier of the segment group this segment belongs to, matching an entry of the
+  itinerary's `groups`; null when the segment belongs to none. Grouping is
+  presentation only and never changes the segment itself.
+  """
+  groupId: ID
+
+  "Segment distance in meters; null when the segment has not been computed."
+  distance: Float
+
+  "Segment duration in seconds; null when the segment has not been computed."
+  duration: Float
+
+  "Elevation gain along the segment in meters; null when unknown."
+  ascent: Int
+
+  "Elevation loss along the segment in meters; null when unknown."
+  descent: Int
+
+  """
+  Altitude range along the segment in meters above sea level; null when the segment
+  carries no elevation data.
+  """
+  altitude: MetricRange
+
+  """
+  Gradient range along the segment in degrees, positive uphill and negative
+  downhill; null when the segment carries no elevation data.
+  """
+  gradient: MetricRange
+
+  """
+  GeoJSON Geometry object for the segment path; null when the segment has no
+  geometry yet. It is one of two shapes. A drawn segment is a bare LineString,
+  simplified and resampled to about one position every 50 m. A routed segment
+  is a GeometryCollection holding the routed LineString and a MultiPoint of
+  the waypoints it was routed through, and so is a drawn one when resampling
+  added positions between the vertices it was drawn with and those vertices
+  number fewer than its sample budget, one position per 50 m of its distance
+  plus two, never fewer than 400 and never more than 4,000: its MultiPoint
+  then holds the vertices drawn. A dense recorded track is therefore a bare
+  LineString even where resampling filled a gap in it. A collection of one
+  member is never sent.
+
+  Each position is [longitude, latitude, altitude] once the segment's
+  elevation has been read, and [longitude, latitude] otherwise. To reason
+  about the ground the segment covers with terrainProfile or analyzeGeometry,
+  take the LineString, the geometry itself or the collection's LineString
+  member, and send its positions reduced to [longitude, latitude] as their
+  `coordinates`: both take exactly two numbers per position and at most
+  10,000 positions, so a longer line is sent in parts.
+  """
+  geometry: GeoJSON
+}
+
+"""
+One waypoint of an itinerary: a single point along it.
+"""
+type ItineraryWaypoint {
+  "Waypoint identifier."
+  id: ID!
+
+  """
+  Display name of the waypoint. Null only for a POINT, a standalone marker, which
+  may be unnamed; a POI, a point of interest, always carries one.
+  """
+  name: String
+
+  "Free-text description of the waypoint. Null when it has none."
+  description: String
+
+  """
+  Zero-based position of the waypoint within the itinerary's ordered chain.
+  """
+  position: Int!
+
+  """
+  Waypoint location as [longitude, latitude] (WGS 84); null when the waypoint has
+  no geometry.
+  """
+  point: [Float!]
+
+  """
+  Services and facilities available at this waypoint, in no particular order and
+  without duplicates. Empty when none are declared, never null, so it can be
+  iterated unconditionally.
+  """
+  amenities: [WaypointAmenity!]!
+
+  "Cut-off and planned stop; null when the waypoint carries no timing."
+  timing: WaypointTiming
+
+  "How to reach the place this waypoint marks; null when the waypoint carries no contact detail."
+  contact: WaypointContact
+
+  "Photos and external links; null when none are attached, so a non-null value carries at least one of the two lists."
+  media: WaypointMedia
+
+  """
+  Customer-defined fields, in the order they should be shown. Keys are unique
+  within a waypoint. Null when the waypoint defines none. The empty case is
+  carried as null rather than as an empty list, so check for null before
+  iterating.
+  """
+  properties: [WaypointProperty!]
+}
+
+"""
+Timing published for a waypoint: the instant a participant must have left it
+by, and how long they are expected to spend there. A cut-off is an absolute
+instant and nothing else.
+"""
+type WaypointTiming {
+  """
+  Absolute instant by which this waypoint must be left, as an RFC 3339 timestamp;
+  null when none is published.
+  """
+  cutoffAt: DateTime
+
+  "Seconds expected to be spent here; null when no stop is planned."
+  stopDuration: Int
+}
+
+"""
+How to reach the place a waypoint marks. Deliberately flat and single-line rather
+than a structured postal address: an itinerary waypoint is a place on a map, not
+a billing party.
+"""
+type WaypointContact {
+  "Absolute URL of this place's website; null when not provided."
+  website: URL
+
+  "Contact phone number, in international format where known; null when not provided."
+  phone: String
+
+  "Contact email address; null when not provided."
+  email: String
+
+  "Postal address on a single line; null when not provided."
+  address: String
+
+  "Opening hours in free text, as published by the place itself; null when not provided."
+  openingHours: String
+
+  "Absolute URL where a stay, table or slot can be booked; null when not provided."
+  bookingUrl: URL
+}
+
+"""
+Photos and external links attached to a waypoint. Media is referenced by URL
+rather than uploaded: Mountaya stores the address, never the bytes.
+"""
+type WaypointMedia {
+  """
+  Photographs of the place, in display order. Null when none are attached: the
+  empty case is carried as null rather than as an empty list.
+  """
+  photos: [WaypointPhoto!]
+
+  """
+  Labelled external links, in display order. Null when none are attached: the
+  empty case is carried as null rather than as an empty list.
+  """
+  links: [WaypointLink!]
+}
+
+"A photograph of the place a waypoint marks."
+type WaypointPhoto {
+  "Absolute URL of the image."
+  url: URL!
+
+  "Short caption describing the photo; null when not provided."
+  caption: String
+}
+
+"A labelled external link attached to a waypoint."
+type WaypointLink {
+  "Text shown for the link."
+  label: String!
+
+  "Absolute URL the link points to."
+  url: URL!
+}
+
+"""
+A customer-defined fact about a waypoint, carried as a labelled key-value pair.
+
+The shape is fixed even though the vocabulary is not: key identifies the field
+across waypoints so it can be read programmatically, label is what a reader sees,
+and format says how to present value without inspecting it.
+"""
+type WaypointProperty {
+  "Stable lowercase-slug identifier, unique within the waypoint."
+  key: String!
+
+  "Human-readable name of this field, shown to readers."
+  label: String!
+
+  "The field's value, always carried as a string. `format` says how to interpret it."
+  value: String!
+
+  "How `value` should be rendered; null is equivalent to TEXT."
+  format: WaypointPropertyFormat
+}

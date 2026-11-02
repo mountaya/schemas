@@ -1,0 +1,181 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- $ref: ../../../index.yaml#/components/parameters/PaymentMethodIdPath
+delete:
+  operationId: deleteOrganizationBillingPaymentMethod
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.billing
+  summary: Detach a payment method from an organization.
+  description: |-
+    Removes a saved payment method from the organization.
+    - Owner or admin only (403 otherwise), and refused for an organization whose
+      billing is settled by its agreement with Mountaya (403).
+    - The method must belong to this organization: an identifier naming none of
+      its methods is a 404, whether it names another organization's method or
+      nothing at all, and the two answer alike. A method already detached names
+      none of them, so a second detach is that 404 too; send a retried detach
+      with the same `Idempotency-Key` and it is answered with the first one's
+      200.
+    - Detaching the default while another method is saved is a 409: make
+      another one the default with
+      `postOrganizationBillingPaymentMethodSetDefault` first. Detaching the
+      default when it is the only method leaves the organization without one:
+      while its Data API subscription is in force, a key's Data API request
+      then answers 402 until another is saved.
+    - The organization must already have a billing account, which
+      `postOrganizationBillingProvision` opens. One that does not answers 404.
+
+    The payment provider is asked as the call is made, so it is limited,
+    together with the six other billing writes this document's introduction
+    lists, to 30 a minute per user the token names and then to 300 a minute
+    per organization, an allowance apart from the billing reads'. Past
+    either, the answer is a `429` carrying `Retry-After`, and nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token
+    naming a user, a member with the owner or admin role, whom the request acts
+    as. A session token naming no user is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Detach a card
+    source: |
+      curl -s -X DELETE https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/billing/payment-methods/pm_1QeChamonix \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..."
+  - lang: js
+    label: Promote another card before detaching
+    source: |
+      const orgId = "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b";
+      const headers = {
+        "X-API-Key": "pk_...",
+        "X-Session-Token": "sess_...",
+      };
+      const base = `https://api.mountaya.com/v1/organizations/${orgId}/billing/payment-methods`;
+
+      // Detaching the default is refused while another method is saved, so make the
+      // replacement the default first: the organization never passes through a state
+      // with no card on file.
+      await fetch(`${base}/${keeping}/set-default`, { method: "POST", headers });
+      await fetch(`${base}/${dropping}`, { method: "DELETE", headers });
+  # Narrowed, not widened: this REPLACES the document-level pair with its second
+  # alternative alone, so a bare publishable key is not accepted here. The
+  # argument is written once beside the document-level `security` in index.yaml,
+  # and check-auth-consistency.mjs enforces it for every `management` operation.
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Billing
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The method is detached. `data` is null; read
+        `getOrganizationBillingPaymentMethods` to see what is left.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  description: |-
+                    Always null: this operation answers with no payload.
+                  type: 'null'
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key
+        does not carry the `management` scope, or the path names an organization
+        other than the key's own, whether or not it exists, or the user the
+        session token names is not a member of the key's organization, or is a
+        member who is neither owner nor admin. A user outside the organization
+        and a member without the role answer alike. It is also refused for an
+        organization whose billing is settled by its agreement with Mountaya.
+        The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        Answered for a payment method that is none of the organization's:
+        another organization's method, one already detached and an identifier
+        naming nothing answer alike, so the path cannot be used to learn which
+        methods exist. Answered as well for an organization with no billing
+        account yet: open one with `postOrganizationBillingProvision`. The path
+        names the key's own organization, so another organization is a 403
+        rather than this.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The method is the organization's default and another method is saved:
+        detaching it would leave saved methods and no default to charge.
+        Nothing is detached. Make another method the default with
+        `postOrganizationBillingPaymentMethodSetDefault`, then detach this one.
+
+        A request carrying the same `Idempotency-Key` as one still running is
+        refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
+        carries `Retry-After`, after which the same request is answered with the
+        first one's outcome.
+
+        A request repeating the key of one whose answer cannot be replayed is
+        refused here as well, its entry coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+        the answer was too large to keep whole, or the request failed with a
+        `5xx` after its write was made. Either way that write was made, and
+        `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
+        how it was answered, so read the resource again rather than sending the
+        write once more.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - type: object
+              properties:
+                extensions:
+                  description: |-
+                    The envelope's second half, everything the answer carries that is
+                    not the answer itself. Here that is `metadata`, the first answer
+                    the write was given, on the refusal coded
+                    `IDEMPOTENCY_ANSWER_UNAVAILABLE` alone.
+                  type: object
+                  properties:
+                    metadata:
+                      $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The change did not run, because another billing change for this
+        organization was still running, or it could not be established that
+        none was. The payment method was not detached, so the same request can
+        be sent again after a short delay.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

@@ -1,0 +1,226 @@
+description: |-
+  A geographic annotation drawn on the map, such as a hazard zone, an
+  information marker, or a custom area.
+type: object
+required:
+- created_at
+- created_by
+- description
+- end_at
+- etag
+- geojson
+- has_unpublished_changes
+- id
+- is_private
+- level
+- mode
+- name
+- organization_id
+- published_at
+- revision
+- source
+- start_at
+- status
+- updated_at
+properties:
+  created_at:
+    description: |-
+      Timestamp of the zone's creation.
+    type: string
+    format: date-time
+  created_by:
+    description: |-
+      The user who created the zone. It is the author rather than the last
+      editor, and it does not move when another member edits the zone.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  description:
+    description: |-
+      Free-text description of the zone. Null when it has none.
+    type:
+    - string
+    - "null"
+    maxLength: 100
+  end_at:
+    description: |-
+      End of the temporal validity window. After this time the zone is not in
+      force. Null when the zone has no expiration.
+    type:
+    - string
+    - "null"
+    format: date-time
+  etag:
+    description: |-
+      The version of everything a read of this zone returns, the one the
+      `ETag` of that read carries, opaque and compared whole. It moves on
+      every write to the zone and on a publish or unpublish, so a client
+      holding it knows whether anything it shows is stale. A draft read and a
+      read served the published snapshot carry different tags. Send it as
+      `If-Match` to make `patchZone`, `deleteZone`, `postZonePublication` or
+      `deleteZonePublication` conditional.
+    type: string
+    maxLength: 64
+  geojson:
+    description: |-
+      The zone's area, as a GeoJSON Feature whose `id` is the zone id. On a
+      sourced zone this is the polygon the source computed, not the inputs that
+      produced it; `source` carries those.
+    allOf:
+    - $ref: ./ZoneFeature.yaml
+  has_unpublished_changes:
+    description: |-
+      Whether the draft has been edited since the last publish, so the public
+      surfaces are serving something older than what the studio shows.
+      Derived server-side by comparing the zone's updated_at against its
+      latest publication; read-only and never accepted as an input. Always
+      false while status is draft.
+    # Declared, not only described, for the reason
+    # ItineraryWithDetails.has_unpublished_changes gives: `readOnly` is what
+    # tells a generator to return this field and leave it off the request type.
+    readOnly: true
+    type: boolean
+  id:
+    description: |-
+      Unique identifier of the zone.
+    type: string
+    format: uuid
+  is_private:
+    description: |-
+      Whether the zone is private. A private zone is reached only with the key
+      of the organization that owns it, so a private personal zone, owned by no
+      organization, is reached by no key. A public zone is readable by id,
+      read-only, by any publishable key, as last published, and it is listed
+      only in its own organization's listings. A collection's share token
+      reaches the zones that collection holds whatever this says. Public never
+      grants editing, which takes a write role in the owning organization.
+      Privacy is read from the draft, so a change takes effect at once rather
+      than at the next publish.
+    type: boolean
+  level:
+    description: |-
+      How serious the zone is, which is what a renderer picks its styling from.
+      It carries no access meaning: a zone is visible or not by `is_private`
+      and its publication, never by its level.
+    allOf:
+    - $ref: ../../enums/zone/ZoneLevel.yaml
+  mode:
+    description: |-
+      How the zone's area was drawn or computed. A zone computed from `source`
+      is `polygon`.
+    allOf:
+    - $ref: ../../enums/zone/ZoneMode.yaml
+  name:
+    description: |-
+      Display name of the zone.
+    type: string
+    minLength: 2
+    maxLength: 30
+  organization_id:
+    description: |-
+      Identifier of the organization that owns this zone. Null for a personal
+      zone, made from an individual account and owned by no organization.
+    type:
+    - string
+    - "null"
+    format: uuid
+  published_at:
+    description: |-
+      Timestamp of the zone's live publication, or null when it has none: when
+      it has never been published, or has been taken down. Derived
+      server-side: publishing is the only thing that sets it, taking the zone
+      down clears it, and it is never accepted as an input.
+    # Declared for the reason has_unpublished_changes above gives.
+    readOnly: true
+    type:
+    - string
+    - "null"
+    format: date-time
+  revision:
+    description: |-
+      Revision number of the zone, incremented by every `patchZone`, even one
+      that changes nothing. Publishing and unpublishing leave it where it is.
+      On a read served the published snapshot it is the publication number
+      instead. A consumer holding an older copy compares it with the
+      `revision` a change frame carries; no request takes it.
+    type: integer
+    format: int32
+  source:
+    description: |-
+      Provenance of the zone's geometry. Populated for a computed zone and null
+      for a zone drawn by hand. The polygon is computed from these inputs on
+      create and recomputed only by a `patchZone` that sends `source`. A
+      `patchZone` sending `geojson` replaces the area and clears this, one
+      sending `source: null` clears it and keeps the area, and every other
+      write keeps both.
+    oneOf:
+    - $ref: ./ZoneSource.yaml
+    - type: "null"
+  start_at:
+    description: |-
+      Start of the temporal validity window. Before this time the zone is not in
+      force. Null when the zone is in force at once.
+    type:
+    - string
+    - "null"
+    format: date-time
+  status:
+    description: |-
+      Whether the zone is published right now, that is whether it has a live
+      publication. Derived server-side; read-only and never accepted as an
+      input. Taking a zone down returns it to `draft`, although its publication
+      number is kept, so a later publish takes the next one. Note this is
+      independent of is_private: a draft is invisible on the public surfaces
+      however public its privacy setting says it is.
+    allOf:
+    - $ref: ../../enums/zone/ZoneStatus.yaml
+  updated_at:
+    description: |-
+      When the zone's latest revision was written. Every `patchZone` moves it,
+      even one that changes nothing. Always present: it equals `created_at`
+      until the first patch.
+    type: string
+    format: date-time
+example:
+  id: c40f8a25-7e63-4d19-b8a0-9f2e5c31d764
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Tricot trailhead, one hour
+  description: Terrain reachable on foot within an hour of the Col du Tricot trailhead.
+  level: info
+  mode: polygon
+  is_private: false
+  status: published
+  published_at: '2026-06-28T16:05:00Z'
+  has_unpublished_changes: false
+  start_at: '2026-07-01T00:00:00Z'
+  end_at: '2026-08-31T23:59:59Z'
+  source:
+    kind: isochrones
+    activity: hiking-and-trail
+    location:
+    - 6.7845
+    - 45.8612
+    range_type: time
+    range: 3600
+  geojson:
+    type: Feature
+    id: c40f8a25-7e63-4d19-b8a0-9f2e5c31d764
+    properties: {}
+    geometry:
+      type: Polygon
+      coordinates:
+      - - - 6.7845
+          - 45.8612
+        - - 6.7961
+          - 45.8612
+        - - 6.7961
+          - 45.8698
+        - - 6.7845
+          - 45.8698
+        - - 6.7845
+          - 45.8612
+  revision: 4
+  etag: '"d4"'
+  created_by:
+    id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607
+  created_at: '2026-05-12T09:14:00Z'
+  updated_at: '2026-06-28T16:02:00Z'

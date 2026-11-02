@@ -1,0 +1,109 @@
+{
+  "capability": "geo.style.label-language",
+  "description": "The language a map labels in, read from one language tag. The tag is read by its primary subtag, the run before the first hyphen or underscore, compared whole and without regard to case against the languages the contract's Locales schema is keyed by. A tag naming none of them, a tag that states no language (und, the wildcard), an empty tag and no tag at all label in the fallback. An underscore separates subtags as a hyphen does, which is how the API reads the Accept-Language header it answers in. Each case's input is one tag, or null for no tag, and its expectation is the language.",
+  "constants": {
+    "fallback": "en",
+    "languages": [
+      "en",
+      "fr",
+      "es",
+      "it",
+      "de",
+      "zh",
+      "ja"
+    ]
+  },
+  "cases": [
+    {
+      "name": "bare-language",
+      "input": {
+        "tag": "fr"
+      },
+      "expect": "fr"
+    },
+    {
+      "name": "regional-tag",
+      "input": {
+        "tag": "fr-CA"
+      },
+      "expect": "fr"
+    },
+    {
+      "name": "uppercase-tag",
+      "input": {
+        "tag": "JA-JP"
+      },
+      "expect": "ja"
+    },
+    {
+      "name": "mixed-case-language",
+      "input": {
+        "tag": "De"
+      },
+      "expect": "de"
+    },
+    {
+      "name": "script-and-region",
+      "input": {
+        "tag": "zh-Hant-TW"
+      },
+      "expect": "zh"
+    },
+    {
+      "name": "underscore-separator",
+      "input": {
+        "tag": "fr_CA"
+      },
+      "expect": "fr"
+    },
+    {
+      "name": "regional-english",
+      "input": {
+        "tag": "en-GB"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "unsupported-language",
+      "input": {
+        "tag": "pt-BR"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "subtag-compared-whole",
+      "input": {
+        "tag": "frr"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "region-without-a-language",
+      "input": {
+        "tag": "und-FR"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "wildcard",
+      "input": {
+        "tag": "*"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "empty-tag",
+      "input": {
+        "tag": ""
+      },
+      "expect": "en"
+    },
+    {
+      "name": "no-tag",
+      "input": {
+        "tag": null
+      },
+      "expect": "en"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# One declaration of `Idempotency-Key`, `$ref`d by every write on this surface:
+# every POST, every PATCH and every DELETE but the four check:http names in
+# NO_IDEMPOTENCY_KEY. What a key promises is the same on every one of them,
+# which is exactly what a per-operation copy would let drift.
+name: Idempotency-Key
+in: header
+required: false
+description: |-
+  A value the caller chooses once per logical write and sends again, unchanged,
+  on every retry of it, so a write whose answer was lost runs at most once. A
+  UUID is the usual choice; any 1 to 255 printable ASCII characters without a
+  space are accepted. The key is held for 12 hours, for the credential that
+  sent it (the publishable key and the user its session token names) and for
+  this operation.
+
+  The first request runs. A request repeating the key with the same method,
+  path, query and body, sent as the same media type, is answered with the first
+  one's stored status and body, its `Location` and `ETag` included, and carries
+  `Idempotent-Replayed: true`; nothing runs a second time and no limit is
+  charged again. `Content-Type` is compared as the media type it names, with its
+  `charset`, rather than as the header was written, so the letter case of the
+  type and the spacing around its parameters do not make two requests different.
+  `If-Match` is not compared: a key sent again after a `412`, with a fresh tag,
+  is answered with that same `412`, so a write retried with a new tag takes a
+  new key. Every answer below `500` other than a `429` is stored that way, a
+  refusal included, so a retried request that was refused is refused again in
+  the same words. A request refused before the write is reached stores
+  nothing, and a retry with the same key runs again: every `401`, and every
+  `413` refusing a body over the operation's ceiling. The `413` that
+  `postItineraryPreview` answers for the source it has read, a file or a
+  track too large, is stored as any other refusal is.
+
+  A `5xx` answered before anything was written stores nothing and releases
+  the key: a retry with the same key runs again. A `5xx` answered after the
+  write was made keeps the key, and a request repeating it is a `409` whose
+  entry is coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`, as is a request repeating
+  the key of an answer too large to store whole. Either way the write was
+  made: the `409` carries no `Location`, and its `extensions.metadata`
+  (`ResponseMetadataIdempotentAnswer`) names the `status` the first request
+  was answered with and, where that answer carried them, its `location` and
+  `etag`. Read the resource again rather than sending the write once more,
+  which is answered the same way.
+
+  The same key with a different request is a `400` at
+  `["request", "headers", "Idempotency-Key"]`, and nothing runs, whether the
+  first request is still running or was answered. The same request while its
+  first one is still running is a `409` whose entry is coded
+  `IDEMPOTENCY_KEY_IN_USE`, carrying `Retry-After`: send it again once that has
+  passed. Without the header a write runs every time it is sent, which is
+  harmless on the writes `x-idempotent` marks safe to repeat and creates a
+  second resource on the others. A stream's answer is never stored.
+
+  Keys are kept on a best-effort basis. While Mountaya cannot read or record
+  them, a write runs as if it carried no key, so a retry sent in that moment
+  can run it a second time.
+example: 2b0f6c4e-8a51-4e37-9d2c-61f0a4b8e7d3
+schema:
+  type: string
+  pattern: ^[!-~]{1,255}$

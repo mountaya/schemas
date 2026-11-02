@@ -1,0 +1,100 @@
+description: |-
+  A service or facility available at a waypoint. An amenity is a fact about the
+  place, independent of the `icon` the author chose to draw it with: a waypoint
+  drawn with a `hut` icon may offer `water`, `hot-meal` and `accommodation`, and
+  the two vocabularies never substitute for one another.
+type: string
+enum:
+- water
+- drinks
+- food
+- hot-meal
+- snacks
+- medical
+- first-aid
+- toilets
+- showers
+- drop-bag
+- luggage-storage
+- assistance
+- rest-area
+- accommodation
+- shelter
+- camping
+- picnic
+- shop
+- parking
+- shuttle
+- public-transport
+- cable-car
+- power-charging
+- wifi
+- mobile-signal
+- waste
+- pet-friendly
+- wheelchair-access
+- viewpoint
+- timing-checkpoint
+x-enum-varnames:
+- WaypointAmenityWater
+- WaypointAmenityDrinks
+- WaypointAmenityFood
+- WaypointAmenityHotMeal
+- WaypointAmenitySnacks
+- WaypointAmenityMedical
+- WaypointAmenityFirstAid
+- WaypointAmenityToilets
+- WaypointAmenityShowers
+- WaypointAmenityDropBag
+- WaypointAmenityLuggageStorage
+- WaypointAmenityAssistance
+- WaypointAmenityRestArea
+- WaypointAmenityAccommodation
+- WaypointAmenityShelter
+- WaypointAmenityCamping
+- WaypointAmenityPicnic
+- WaypointAmenityShop
+- WaypointAmenityParking
+- WaypointAmenityShuttle
+- WaypointAmenityPublicTransport
+- WaypointAmenityCableCar
+- WaypointAmenityPowerCharging
+- WaypointAmenityWifi
+- WaypointAmenityMobileSignal
+- WaypointAmenityWaste
+- WaypointAmenityPetFriendly
+- WaypointAmenityWheelchairAccess
+- WaypointAmenityViewpoint
+- WaypointAmenityTimingCheckpoint
+x-enum-descriptions:
+- Drinking water available, from a tap, spring or refill point.
+- Non-water drinks served, such as tea, coffee or soft drinks.
+- Solid food available, without implying a cooked meal.
+- A cooked, hot meal is served.
+- Light snacks, bars or fruit available.
+- Staffed medical post with qualified personnel.
+- First-aid kit or basic care available, not necessarily staffed.
+- Public toilets.
+- Showers or washing facilities.
+- Drop bags may be deposited or collected here.
+- Luggage may be left in storage, beyond race drop bags.
+- Personal assistance or a support crew is permitted here.
+- A dedicated area to sit and recover.
+- Beds or overnight accommodation available.
+- Unstaffed shelter from weather, such as a bothy or refuge.
+- Tents may be pitched here.
+- Picnic tables or an outdoor eating area.
+- A shop where supplies can be bought.
+- Vehicle parking available.
+- A shuttle service serves this point.
+- Public transport, such as a bus or train, serves this point.
+- A cable car, gondola or chairlift serves this point.
+- Electric bike or vehicle charging available.
+- Wireless internet access available.
+- Reliable mobile network coverage at this point.
+- Waste and recycling disposal available.
+- Dogs or other pets are allowed here.
+- Reachable and usable by wheelchair.
+- A notable view or scenic overlook.
+- Timing is recorded here, such as a chip mat or manual check-in.
+example: water
