@@ -38,8 +38,9 @@ extend type Query {
   published, and 404 when it has no publication. Downloads beyond 60 a
   minute from one address, an IPv6 address counted by its /64 prefix, answer
   429, and so do downloads beyond 6,000 a minute of the URLs one organization's
-  keys minted, counted once a link is known to be genuine and before the file
-  is rendered. An expired or altered link, or one whose key has been revoked,
+  keys minted, or beyond 3,000 a minute of the URLs one person signed in to
+  Mountaya's web application minted, counted once a link is known to be genuine
+  and before the file is rendered. An expired or altered link, or one whose key has been revoked,
   answers 404. The refusal a mint gives for the itinerary itself is given again by the
   download when it has come to apply since, as it is rather than as that 404: a
   plain 402 PAYMENT_REQUIRED for a draft whose organization does not hold Map

@@ -116,8 +116,8 @@ get:
     because it is the live editing session an embedded studio opens on behalf
     of a member, not a change feed on a resource.
 
-    Opening the stream is limited to 60 opens per user and 1200 per organization
-    per minute, and each open is also a read made with a session token, held to
+    Opening the stream is limited to 60 opens a minute per user and 1,200 per
+    organization, and each open is also a read made with a session token, held to
     the 1200 reads per user and the 6000 per organization per minute every such
     read shares; over any of them, the open is a `429` carrying `Retry-After`,
     and no stream starts.

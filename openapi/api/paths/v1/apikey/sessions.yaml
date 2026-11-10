@@ -85,7 +85,13 @@ post:
     - Each calling address, an IPv6 address counted by its `/64` prefix, may
       fail 60 times a minute. Only a request that fails counts toward it, so a
       backend minting tokens for many users from one address is never held to
-      it while its requests succeed.
+      it while its requests succeed. A request Mountaya's MCP server forwards
+      is counted against the address of the person it acts for, which the
+      server forwards, rather than against the server's own, and that address
+      may fail 6,000 times a minute there: an assistant reaches the MCP server
+      from a few addresses its provider shares among all its users, so one
+      organization's failing key would otherwise lock out every other
+      organization's sessions behind the same address.
     - Each secret key may fail 10 times a minute with a `401`, `403` or `404`.
       Past that it is refused for the rest of the minute, even on a request
       that is otherwise correct: a deployment pairing its secret key with a

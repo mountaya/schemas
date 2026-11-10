@@ -19,8 +19,8 @@ get:
     the reads made under the key alone; and a share token to 600 per calling
     address and then 6000 per organization that owns the link. Past any of them
     the read is a `429` carrying `Retry-After`. A share token not resolved
-    moments earlier is refused the same way when its calling address has
-    presented too many unknown share tokens within the minute.
+    moments earlier is refused the same way when its calling address has had
+    60 unknown share tokens refused within the minute.
 
     Requires a publishable key with the `publishing` scope, or the
     `studio-embedded` scope that includes it, or a share token: a share view

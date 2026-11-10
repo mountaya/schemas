@@ -36,9 +36,11 @@ post:
     answer the plain `402` `PAYMENT_REQUIRED` while it does not. So a `200`
     says the key can open an embed, not that the embed will draw.
 
-    It is rate limited per calling IP address rather than per organization,
-    since there is no organization until it answers, an IPv6 address counted
-    by its `/64` prefix. The limit is best effort.
+    It is limited to 60 requests a minute per calling address rather than per
+    organization, since there is no organization until it answers, an IPv6
+    address counted by its `/64` prefix. Every request counts, a `404`
+    included, and one past the limit is a `429` carrying `Retry-After`, the
+    seconds left in the minute. The limit is best effort.
   x-codeSamples:
   - lang: curl
     label: Resolve an organization from a key
