@@ -428,12 +428,12 @@ which rebuilds and compares bytes.
 
 ```bash
 # Either fetch the bundles of the current tag, with nothing checked out …
-curl -sO https://docs.mountaya.com/schemas/v0.7.0/openapi/api.yaml
-curl -sO https://docs.mountaya.com/schemas/v0.7.0/openapi/tiles.yaml
+curl -sO https://docs.mountaya.com/schemas/v0.8.0/openapi/api.yaml
+curl -sO https://docs.mountaya.com/schemas/v0.8.0/openapi/tiles.yaml
 
 # … or hand the versioned URL straight to the generator
 npx @openapitools/openapi-generator-cli generate \
-  -i https://docs.mountaya.com/schemas/v0.7.0/openapi/api.yaml \
+  -i https://docs.mountaya.com/schemas/v0.8.0/openapi/api.yaml \
   -g typescript-fetch -o ./client
 ```
 
