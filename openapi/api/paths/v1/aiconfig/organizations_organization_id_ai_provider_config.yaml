@@ -102,7 +102,7 @@ get:
                   # shown.
                   example:
                     provider: anthropic
-                    model: claude-sonnet-5
+                    model: claude-sonnet-5-5
                     base_url: null
                     credential_hint: IjkL
                     etag: '"d2"'
@@ -189,7 +189,7 @@ post:
         -H "Content-Type: application/json" \
         -d '{
           "provider": "anthropic",
-          "model": "claude-sonnet-5",
+          "model": "claude-sonnet-5-5",
           "credential": {
             "api_key": "sk-ant-api03-REPLACE_ME"
           }
@@ -211,7 +211,7 @@ post:
           },
           body: JSON.stringify({
             provider: "anthropic",
-            model: "claude-sonnet-5",
+            model: "claude-sonnet-5-5",
             credential: {
               api_key: "sk-ant-api03-REPLACE_ME",
             },
@@ -401,7 +401,7 @@ patch:
         -H "X-API-Key: pk_..." \
         -H "X-Session-Token: sess_..." \
         -H "Content-Type: application/json" \
-        -d '{"model": "claude-opus-5"}'
+        -d '{"model": "claude-opus-5-5"}'
   - lang: js
     label: Rotate the credential and clear the base URL
     source: |
@@ -608,7 +608,7 @@ delete:
         },
         body: JSON.stringify({
           provider: "mistral",
-          model: "mistral-large-latest",
+          model: "mistral-large-4",
           credential: { api_key: "REPLACE_ME" },
         }),
       });
