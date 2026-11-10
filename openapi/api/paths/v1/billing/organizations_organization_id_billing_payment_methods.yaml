@@ -20,7 +20,8 @@ get:
       role in the organization, and is a 403 otherwise. The path names the key's
       own organization: another is a 403, whether or not it exists.
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers 404.
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers 404.
     - The listing is paged, 50 methods to a page unless `limit` says
       otherwise, the most recently saved first; the order is not the
       caller's to choose, so the listing takes no `sort`. Send the page's
@@ -256,7 +257,8 @@ post:
       `postOrganizationBillingPaymentMethodSetup`; sending the same intent
       again is answered the same way until it succeeds.
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers 409.
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers 409.
     - A method that settles slowly, such as a SEPA Direct Debit mandate, is
       accepted while it is still confirming: it is saved and returned with
       `is_default` false, and the subscription is left as it was. It becomes

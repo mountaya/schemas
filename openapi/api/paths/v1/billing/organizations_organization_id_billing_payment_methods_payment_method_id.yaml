@@ -26,7 +26,8 @@ delete:
       while its Data API subscription is in force, a key's Data API request
       then answers 402 until another is saved.
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers 404.
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers 404.
 
     The payment provider is asked as the call is made, so it is limited,
     together with the six other billing writes this document's introduction

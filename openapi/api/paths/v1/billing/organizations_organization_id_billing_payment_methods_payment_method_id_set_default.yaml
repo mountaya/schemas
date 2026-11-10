@@ -19,7 +19,8 @@ post:
       its methods is a 404, whether it names another organization's method or
       nothing at all, and the two answer alike.
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers 404.
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers 404.
     - Every subscription that is charged automatically and has not ended moves
       onto this method, and the invoices such a subscription still has
       outstanding are charged to it at once. A charge the issuer refuses does

@@ -26,6 +26,12 @@ post:
       Map Publishing, the Tile API, Embedded Studio and White label are only
       ever granted this way. Until then `awaiting_agreement` reads true and
       the organization is not asked for a card.
+    - Creating it also opens its billing account, whichever of the two ways
+      it takes, normally within seconds of the answer and otherwise by the
+      next weekly check at the latest: nothing is charged and no subscription
+      is opened. Until the account is open, the billing
+      operations that need one answer as they do for an organization without
+      one, and `postOrganizationBillingProvision` opens it at once.
     - The optional `website` seeds the embed domain allowlist from its host, so
       a new organization starts restricted to its own site. Omit it and the
       allowlist starts empty, which allows every origin to call the API with

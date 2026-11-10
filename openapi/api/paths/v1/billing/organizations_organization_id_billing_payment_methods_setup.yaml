@@ -25,7 +25,8 @@ post:
     - Owner or admin only (403 otherwise), and refused for an organization whose
       billing is settled by its agreement with Mountaya (403).
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers 409.
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers 409.
 
     The payment provider is asked as the call is made, so it is limited,
     together with the six other billing writes this document's introduction

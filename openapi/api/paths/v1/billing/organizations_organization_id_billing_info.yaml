@@ -164,7 +164,8 @@ patch:
     - Owner or admin only (403 otherwise), and refused for an organization whose
       billing is settled by its agreement with Mountaya (403).
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers
       409, and nothing is written.
     - A tax identifier the payment provider refuses is a 400 at `tax_id.value`,
       or at `tax_id.type` when the type is at fault, and nothing is changed: the
