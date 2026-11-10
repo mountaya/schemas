@@ -9,8 +9,10 @@ description: |-
   status, which is not something this contract gets to refuse on its behalf.
 
   `hosted_invoice_url` and `invoice_pdf` are absent while the status is `draft`
-  and carry a link from `open` onwards, so a client that renders a pay button
-  reads this field before it reads either of those.
+  and carry a link from `open` onwards (`hosted_invoice_url` never does for an
+  organization billed by its agreement with Mountaya, or awaiting one), so a
+  client that renders a pay button reads this field and offers the button only
+  when `hosted_invoice_url` is present.
 type: string
 enum:
 - draft
@@ -29,7 +31,7 @@ x-enum-descriptions:
   A draft, not finalized: it cannot be paid, and no link to pay it exists.
 - Finalized and payable. This is the status a payer is asked to act on.
 - Settled in full. Terminal.
-- Canceled before it was paid, and owed by nobody. Terminal.
+- Canceled before it was paid, and owed by nobody. Terminal. An organization's invoice history never lists one.
 - >-
   Finalized and unpaid after every retry, and still owed: the organization's card is charged for it before another Data API subscription opens, and the open is refused with a `402` while it stays unpaid. Paying it moves it to `paid`.
 example: paid

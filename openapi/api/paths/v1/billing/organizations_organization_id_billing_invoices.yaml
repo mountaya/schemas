@@ -12,8 +12,7 @@ get:
     Returns the organization's invoices, most recent first, each with its
     number, date, total, what is still owed, and the links a payer follows to
     view or download it. Amounts are in the currency's minor unit and are
-    reported as the payment provider holds them: nothing here is recomputed,
-    except that a void invoice reports nothing owed.
+    reported as the payment provider holds them: nothing here is recomputed.
     - A session token minted for `api` without a user is what authorizes this
       read, and no member role is checked on top of it; one minted for
       `studio-embedded` without a user is the `401` a key alone gets. One that
@@ -21,13 +20,21 @@ get:
       role in the organization, and is a 403 otherwise. The path names the key's
       own organization: another is a 403, whether or not it exists.
     - The organization must already have a billing account, which
-      `postOrganizationBillingProvision` opens. One that does not answers 404.
-    - The history is empty until the organization's first card opens its
-      Data API subscription. From then it grows by one invoice for each billing
-      period the subscription is in force, a period running from the day of
-      the month it opened to the same day of the next, each billing the Data
-      API requests of the period that has just closed, and by the closing
-      invoice of a subscription that ends. It never shrinks.
+      creating the organization opens, or `postOrganizationBillingProvision` when
+      it comes first. One that does not answers 404.
+    - For a self-serve organization, the history is empty until its first
+      card opens its Data API subscription. From then it grows by one invoice
+      for each billing period the subscription is in force, a period running
+      from the day of the month it opened to the same day of the next, each
+      billing the Data API requests of the period that has just closed, and by
+      the closing invoice of a subscription that ends. It never shrinks.
+    - For an organization billed by its agreement with Mountaya, or awaiting
+      one, the history holds the invoices issued to it and never a draft, so
+      `status=draft` lists none for it. Its invoices carry no
+      `hosted_invoice_url`: it settles them as its agreement says, never through
+      the payment provider's page, and downloads each one as a PDF.
+    - A void invoice is never listed: it was withdrawn and nobody owes it, so
+      `status=void` lists none.
     - `status` keeps the invoices that stand at it, so `status=open` lists
       what is still to be paid.
     - The listing is paged, 50 invoices to a page unless `limit` says

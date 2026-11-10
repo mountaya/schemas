@@ -2,7 +2,8 @@ description: |-
   An invoice on the organization's billing account, open or already settled.
   Amounts are in the currency's minor unit, for example cents. The two links
   are where the payer views and downloads the document, and neither is present
-  while an invoice is still a draft.
+  while an invoice is still a draft. An organization billed by its agreement
+  with Mountaya, or awaiting one, is given the PDF alone.
 type: object
 required:
 - id
@@ -53,8 +54,10 @@ properties:
     - $ref: ../../enums/billing/InvoiceStatus.yaml
   hosted_invoice_url:
     description: |-
-      A link the payer follows to view and settle the invoice. Absent while the
-      invoice is a draft.
+      A link the payer follows to view and settle the invoice online. Absent
+      while the invoice is a draft, and on every invoice of an organization
+      billed by its agreement with Mountaya, or awaiting one, which settles its
+      invoices as the agreement says rather than online.
     type: string
     format: uri
   invoice_pdf:
