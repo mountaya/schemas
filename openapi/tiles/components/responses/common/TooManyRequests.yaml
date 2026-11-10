@@ -14,15 +14,15 @@ description: |-
   organization's; for a share link, the calling address's bound or the bound
   of the organization that owns the link; for Mountaya's web application, the
   6,000 a minute of the person signed in to it, which carries no rate-limit
-  fields. Or the calling address has presented too many unknown share tokens,
-  or has had too many unknown publishable keys refused, 60 within the minute,
-  a key refused again within seconds counted once, and the key it sends was
-  not resolved moments earlier. Every one carries `Retry-After`: for a
+  fields. Or the calling address has had 60 unknown share tokens refused
+  within the minute, or 60 unknown publishable keys, a key refused again
+  within seconds counted once, and the token or the key it sends was not
+  resolved moments earlier. Every one carries `Retry-After`: for a
   per-minute bound, the seconds left in the minute; for a spent monthly
-  allowance, the whole seconds until the next calendar month begins in UTC,
-  until which every request of the organization's own clients and of its
-  hosted embed, specifications included, is refused; for a share token or a
-  publishable key refused because its address presented too many unknown ones,
+  allowance, the whole seconds until the organization's next billing period
+  begins, until which every request of the organization's own clients and of
+  its hosted embed, specifications included, is refused; for a share token or a
+  publishable key refused because its address had 60 unknown ones refused,
   the seconds left in that minute. A share token or a publishable key resolved
   moments earlier is never refused that last way. `RateLimit-Policy` and
   `RateLimit` say which bound was spent, except on the refusal of an unknown

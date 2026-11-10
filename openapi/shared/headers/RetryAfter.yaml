@@ -1,15 +1,21 @@
-# The `Retry-After` every `429` on both REST surfaces carries. Required, because a
-# refusal for a limit always knows when the limit lifts, and a client that waits
-# exactly that long is the client every limit here is sized for.
+# The `Retry-After` of every `429` on both REST surfaces that only a limit counted over a
+# window can answer. Required, because such a refusal always knows when the limit lifts,
+# and a client that waits exactly that long is the client every limit here is sized for.
+# A Map Studio operation that can also meet a ceiling answers `TooManyRequestsOrLimitReached`,
+# whose `LimitReachedRetryAfter` is absent on the ceiling, since no wait lifts one.
 description: |-
   The whole seconds until the refusal lifts, rounded up, so it is at least 1.
   For a per-minute limit it counts to the end of the minute the request was
   counted in, so it is at most 60; for a daily bound, such as the
   organizations one user creates or the invitations one organization sends,
   to the next day in UTC, so it is at most 86400; for a spent monthly
-  allowance, to the next calendar month in UTC. Send the request again once
-  it has passed, with a little jitter of your own; a request sent before then
-  is refused again and counts toward the same window.
+  allowance, to the start of the organization's next billing period, the
+  first day after the days its Data API subscription's current invoice
+  bills, the next occurrence of the day of the month its agreement names, or
+  else the first day of the next calendar month, each at midnight in UTC.
+  Send the request again once it has passed, with a little jitter of your
+  own; a request sent before then is refused again and counts toward the
+  same window.
 required: true
 schema:
   type: integer
