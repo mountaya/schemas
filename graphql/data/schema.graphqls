@@ -82,18 +82,21 @@ code names:
   earlier and the calling address has had too many unknown publishable keys
   refused within the minute, 60, a key refused again within seconds counted
   once. A key resolved moments earlier is never refused that way, and that
-  429, answered before any limit is weighed, carries no rate-limit fields.
+  429, answered before any limit is weighed, carries no rate-limit fields, nor
+  does the 429 of a request from Mountaya's web application whose session
+  cannot be checked yet, described below.
   Every 429 carries `Retry-After`, the
   whole seconds until the limit lifts, rounded up so it is at least 1: the
   seconds left in the minute for the per-minute limit, and the seconds until
-  the next month begins in UTC for a spent allowance, until which every
+  the organization's next billing period begins for a spent allowance, until
+  which every
   request of the organization's own clients is refused. Every key of the organization draws on the same
   per-minute limit, 60 a minute unless the organization's agreement sets
   another figure, and it counts HTTP requests: one request is one unit
   however many root fields it asks, and a request carries at most four. The
   agreement may also set a monthly allowance, which counts something else:
-  root fields answered without an error over the current calendar month in
-  UTC, the MCP server's requests included, so an operation asking two root
+  root fields answered without an error over the organization's current
+  billing period, the MCP server's requests included, so an operation asking two root
   fields counts two once both are answered, and a field refused counts
   nothing. The allowance is checked before the per-minute limit, so a request
   it refuses is not counted against that limit; the per-minute limit counts a
@@ -117,9 +120,9 @@ A failure while checking a credential, as opposed to a verdict on it, is an
 opaque 500 INTERNAL_ERROR, never a 401, and so is a failure to read the
 organization's entitlements, never a 402. A request from Mountaya's web
 application whose session cannot be checked yet, because too many sessions
-sent from its address were refused within the minute, is a 503
-SERVICE_UNAVAILABLE with Retry-After, never a 401; no request made with a key
-is answered it. Every 401 carries the same message and a WWW-Authenticate
+sent from its address were refused within the minute, is a 429
+TOO_MANY_REQUESTS with Retry-After, never a 401; no request made with a key
+is answered it, and it carries no rate-limit fields. Every 401 carries the same message and a WWW-Authenticate
 header.
 
 Rate-limit fields: every answer the limits weighed under a key carries the IETF
@@ -180,8 +183,11 @@ Errors follow the GraphQL spec error envelope. Each entry carries:
 - "message": a human-readable string localized by the Accept-Language header. A
   region tag falls back to its primary language, so fr-CA reads French, and a
   language this API does not carry reads English. A refusal relayed from the
-  routing engine or the geocoder carries that service's own message, in English,
-  and so does a refusal by the GraphQL protocol itself, described below.
+  routing engine, which `directions` alone relays, carries the engine's own
+  message, in English, and so does a refusal by the GraphQL protocol itself,
+  described below. An upstream's answer is the caller's to fix only where a
+  field says so; every other failure of the routing engine, the geocoder or the
+  elevation source is INTERNAL_ERROR.
 - "extensions.code": an ErrorCode value, whose description says which of them
   this API sends.
 - "extensions.path": on every VALIDATION_FAILED entry, the field path within
@@ -211,7 +217,9 @@ credential is read, costs no rate-limit unit, and names POST in its Allow
 header. The 413 and the 400 are answered once the credential, the product, the
 key's scope and the per-minute limit have passed, and count against that
 limit. Once fields run, their errors arrive in a 200 response beside
-whatever data resolved.
+whatever data resolved. A field answered only in part because an upstream
+failed on Mountaya's side keeps the data it resolved and carries an
+INTERNAL_ERROR entry at its own path, and counts as a failed field.
 
 A few requests are refused by the GraphQL protocol itself, before any field
 runs, with codes outside ErrorCode: GRAPHQL_PARSE_FAILED for a document that
@@ -230,13 +238,19 @@ unchanged gets the same answer. Mountaya's SDKs also recognize
 PERSISTED_QUERY_NOT_SUPPORTED, the answer of a server that declines the
 protocol, which this API never sends.
 
-Every operation is held to a complexity ceiling of 500 before any field runs. A
-field costs one plus what its selection costs, and a root field costs 100 on
-top, so an operation carries at most four root fields, aliases included, however
-small their selections, while any single query of this schema fits with its full
-selection. An operation over the ceiling is refused as a whole: `data` is null
-and the one error carries the code COMPLEXITY_LIMIT_EXCEEDED, outside ErrorCode,
-with a message in English, in a 200 response. Split a larger batch across
+Every operation is held to a depth limit of 15 and then to a complexity ceiling
+of 500 before any field runs. A root field is at depth one and each selection
+nested inside a field one deeper, through fragments as written in place, and
+the introspection fields are not counted. An operation whose selections nest
+deeper than 15 levels is refused as a whole: `data` is null and the one error
+carries the code DEPTH_LIMIT_EXCEEDED, outside ErrorCode, with a message in
+English, in a 200 response. No query of this schema needs that depth with its
+full selection. A field costs one plus what its selection costs, and a root
+field costs 100 on top, so an operation carries at most four root fields,
+aliases included, however small their selections, while any single query of
+this schema fits with its full selection. An operation over the ceiling is
+refused as a whole the same way, its one error carrying the code
+COMPLEXITY_LIMIT_EXCEEDED, outside ErrorCode. Split a larger batch across
 requests.
 
 An enum value sent in the variables must be spelled as this schema spells it.
@@ -287,7 +301,8 @@ problem, if there is one. The checks run in this order.
 12. The GraphQL protocol, as described above: the persisted query
     (PERSISTED_QUERY_NOT_FOUND, or BAD_REQUEST in a 200 response), then the
     document (GRAPHQL_PARSE_FAILED, GRAPHQL_VALIDATION_FAILED), then the
-    complexity ceiling (COMPLEXITY_LIMIT_EXCEEDED), then an enum value in the
+    depth limit (DEPTH_LIMIT_EXCEEDED), then the complexity ceiling
+    (COMPLEXITY_LIMIT_EXCEEDED), then an enum value in the
     variables spelled in another case (GRAPHQL_VALIDATION_FAILED, in a 200
     response).
 13. The fields: VALIDATION_FAILED, NOT_FOUND and the rest, each entry in a 200
