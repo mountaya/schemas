@@ -36,13 +36,13 @@ post:
     the same body sent without one is a second signal, a second message
     among them.
 
-    A **502** means the run already ended because the provider rate-limited it,
-    so the signal could never be acted on. The run is over; after a short wait
-    start a new run. A **409** (`CONFLICT`) means the run ended any other way:
+    A **409** (`CONFLICT`) means the run has already ended, however it ended:
     it went quiet and completed, was closed, exhausted its budget, was stopped
-    for looping, or failed. It takes no more input, so start a new run. Both
-    are returned only for `user-message` and `close`, which are the caller's
-    own instructions. A `tool-result`, a `confirm` and a `manifest-update`
+    for looping, failed, or was ended by the rate limit of the organization's
+    AI provider. It takes no more input, so start a new run, after a short
+    wait when the provider's rate limit ended it. It is returned only for
+    `user-message` and `close`, which are the caller's own instructions. A
+    `tool-result`, a `confirm` and a `manifest-update`
     answer something the run asked for, so if the run is gone the pending call
     is already orphaned and they are accepted with 202 rather than paying for
     the check. So is a `tool-result` or a `confirm` sent more than two minutes
@@ -224,13 +224,14 @@ post:
             $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
-        The run has already ended, for a reason other than the provider's rate
-        limit (that one is the **502**): it went quiet and completed, was closed,
-        exhausted its budget, was stopped for looping, or failed. Only a
-        `user-message` or a `close` is refused this way, with the code
-        `CONFLICT`; a `tool-result`, a `confirm` or a `manifest-update` to an
-        ended run is accepted with 202. The conversation takes no more input,
-        so start a new run with `postAgentRun`.
+        The run has already ended: it went quiet and completed, was closed,
+        exhausted its budget, was stopped for looping, failed, or was ended by
+        the rate limit of the organization's AI provider, after which a new run
+        is best started after a short wait. Only a `user-message` or a `close`
+        is refused this way, with the code `CONFLICT`; a `tool-result`, a
+        `confirm` or a `manifest-update` to an ended run is accepted with 202.
+        The conversation takes no more input, so start a new run with
+        `postAgentRun`.
 
         A request carrying the same `Idempotency-Key` as one still running is
         refused here too: its entry is coded `IDEMPOTENCY_KEY_IN_USE` and it
@@ -288,7 +289,5 @@ post:
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
-    '502':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/502.yaml
     '504':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

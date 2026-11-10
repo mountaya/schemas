@@ -71,9 +71,10 @@ get:
     client discards it. It keeps the connection, and any proxy in between,
     from closing a quiet stream as idle.
 
-    A run that ended because the provider rate-limited it answers **502** here
-    rather than opening a stream, so its closing frames are not replayed. The
-    run is over; after a short wait start a new run with `postAgentRun`.
+    A run that the rate limit of the organization's AI provider ended answers
+    **409** (`CONFLICT`) here rather than opening a stream, so its closing
+    frames are not replayed. The run is over; after a short wait start a new
+    run with `postAgentRun`.
 
     The `event:` type and the shape of the matching `data:` payload are the
     AgentRunEvent schema: it is a union discriminated on `type`, so every frame
@@ -293,9 +294,18 @@ get:
         application/json:
           schema:
             $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      description: |-
+        The run has already ended, by the rate limit of the organization's AI
+        provider, so no stream is opened and its closing frames are not
+        replayed. The run takes no more input: after a short wait, start a new
+        run with `postAgentRun`. A run that ended any other way opens its
+        stream, which replays what it still holds and closes.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
-    '502':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/502.yaml
