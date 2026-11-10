@@ -1,0 +1,1067 @@
+{
+  "capability": "geo.navigation.status",
+  "description": "The status a navigation reports after each event it is told, from `idle`. `events` is what happens, in order, and the expectation is the status after each. `start` asks for a route to a destination; `route-received` and `route-failed` are the answer to the route request the navigation acts on (`geo.navigation.route-request`); `on-route` and `off-route` are a position read against the route followed (`geo.navigation.off-route`); `reroute` asks for a new route from the traveller's position; `arrived` is the arrival; and `stop` ends the navigation. `statuses` and `events` are the two closed sets, and `transitions` is the whole table: for each status, the status each event moves it to. A `start` moves every status to `routing` and a `stop` every status to `idle`. A first route that fails is `failed`, while a new route that fails leaves the traveller `off-route`, still following the route they hold. While a new route is awaited, a position on or off the route moves nothing, and an answer the navigation is not awaiting moves nothing either. Each case named for a status and an event plays the events that reach the status, then the event.",
+  "constants": {
+    "events": [
+      "start",
+      "route-received",
+      "route-failed",
+      "on-route",
+      "off-route",
+      "reroute",
+      "arrived",
+      "stop"
+    ],
+    "initial": "idle",
+    "statuses": [
+      "idle",
+      "routing",
+      "navigating",
+      "off-route",
+      "rerouting",
+      "arrived",
+      "failed"
+    ],
+    "transitions": {
+      "arrived": {
+        "arrived": "arrived",
+        "off-route": "arrived",
+        "on-route": "arrived",
+        "reroute": "arrived",
+        "route-failed": "arrived",
+        "route-received": "arrived",
+        "start": "routing",
+        "stop": "idle"
+      },
+      "failed": {
+        "arrived": "failed",
+        "off-route": "failed",
+        "on-route": "failed",
+        "reroute": "failed",
+        "route-failed": "failed",
+        "route-received": "failed",
+        "start": "routing",
+        "stop": "idle"
+      },
+      "idle": {
+        "arrived": "idle",
+        "off-route": "idle",
+        "on-route": "idle",
+        "reroute": "idle",
+        "route-failed": "idle",
+        "route-received": "idle",
+        "start": "routing",
+        "stop": "idle"
+      },
+      "navigating": {
+        "arrived": "arrived",
+        "off-route": "off-route",
+        "on-route": "navigating",
+        "reroute": "navigating",
+        "route-failed": "navigating",
+        "route-received": "navigating",
+        "start": "routing",
+        "stop": "idle"
+      },
+      "off-route": {
+        "arrived": "arrived",
+        "off-route": "off-route",
+        "on-route": "navigating",
+        "reroute": "rerouting",
+        "route-failed": "off-route",
+        "route-received": "off-route",
+        "start": "routing",
+        "stop": "idle"
+      },
+      "rerouting": {
+        "arrived": "arrived",
+        "off-route": "rerouting",
+        "on-route": "rerouting",
+        "reroute": "rerouting",
+        "route-failed": "off-route",
+        "route-received": "navigating",
+        "start": "routing",
+        "stop": "idle"
+      },
+      "routing": {
+        "arrived": "routing",
+        "off-route": "routing",
+        "on-route": "routing",
+        "reroute": "routing",
+        "route-failed": "failed",
+        "route-received": "navigating",
+        "start": "routing",
+        "stop": "idle"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a-journey-with-a-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "on-route",
+          "off-route",
+          "reroute",
+          "route-received",
+          "on-route",
+          "arrived",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "navigating",
+        "navigating",
+        "arrived",
+        "idle"
+      ]
+    },
+    {
+      "name": "a-reroute-that-fails-keeps-the-route-held",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "route-failed",
+          "reroute",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "off-route",
+        "rerouting",
+        "navigating"
+      ]
+    },
+    {
+      "name": "back-on-the-route-before-a-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "on-route",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "navigating",
+        "arrived"
+      ]
+    },
+    {
+      "name": "a-position-moves-nothing-while-a-new-route-is-awaited",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "on-route",
+          "off-route",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "rerouting",
+        "rerouting",
+        "navigating"
+      ]
+    },
+    {
+      "name": "a-first-route-that-fails-and-a-new-start",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "on-route",
+          "start",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed",
+        "routing",
+        "navigating"
+      ]
+    },
+    {
+      "name": "idle-on-start",
+      "input": {
+        "events": [
+          "start"
+        ]
+      },
+      "expect": [
+        "routing"
+      ]
+    },
+    {
+      "name": "idle-on-route-received",
+      "input": {
+        "events": [
+          "route-received"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "idle-on-route-failed",
+      "input": {
+        "events": [
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "idle-on-on-route",
+      "input": {
+        "events": [
+          "on-route"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "idle-on-off-route",
+      "input": {
+        "events": [
+          "off-route"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "idle-on-reroute",
+      "input": {
+        "events": [
+          "reroute"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "idle-on-arrived",
+      "input": {
+        "events": [
+          "arrived"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "idle-on-stop",
+      "input": {
+        "events": [
+          "stop"
+        ]
+      },
+      "expect": [
+        "idle"
+      ]
+    },
+    {
+      "name": "routing-on-start",
+      "input": {
+        "events": [
+          "start",
+          "start"
+        ]
+      },
+      "expect": [
+        "routing",
+        "routing"
+      ]
+    },
+    {
+      "name": "routing-on-route-received",
+      "input": {
+        "events": [
+          "start",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating"
+      ]
+    },
+    {
+      "name": "routing-on-route-failed",
+      "input": {
+        "events": [
+          "start",
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed"
+      ]
+    },
+    {
+      "name": "routing-on-on-route",
+      "input": {
+        "events": [
+          "start",
+          "on-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "routing"
+      ]
+    },
+    {
+      "name": "routing-on-off-route",
+      "input": {
+        "events": [
+          "start",
+          "off-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "routing"
+      ]
+    },
+    {
+      "name": "routing-on-reroute",
+      "input": {
+        "events": [
+          "start",
+          "reroute"
+        ]
+      },
+      "expect": [
+        "routing",
+        "routing"
+      ]
+    },
+    {
+      "name": "routing-on-arrived",
+      "input": {
+        "events": [
+          "start",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "routing"
+      ]
+    },
+    {
+      "name": "routing-on-stop",
+      "input": {
+        "events": [
+          "start",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "idle"
+      ]
+    },
+    {
+      "name": "navigating-on-start",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "start"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "routing"
+      ]
+    },
+    {
+      "name": "navigating-on-route-received",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "navigating"
+      ]
+    },
+    {
+      "name": "navigating-on-route-failed",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "navigating"
+      ]
+    },
+    {
+      "name": "navigating-on-on-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "on-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "navigating"
+      ]
+    },
+    {
+      "name": "navigating-on-off-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route"
+      ]
+    },
+    {
+      "name": "navigating-on-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "reroute"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "navigating"
+      ]
+    },
+    {
+      "name": "navigating-on-arrived",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived"
+      ]
+    },
+    {
+      "name": "navigating-on-stop",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "idle"
+      ]
+    },
+    {
+      "name": "off-route-on-start",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "start"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "routing"
+      ]
+    },
+    {
+      "name": "off-route-on-route-received",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "off-route"
+      ]
+    },
+    {
+      "name": "off-route-on-route-failed",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "off-route"
+      ]
+    },
+    {
+      "name": "off-route-on-on-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "on-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "navigating"
+      ]
+    },
+    {
+      "name": "off-route-on-off-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "off-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "off-route"
+      ]
+    },
+    {
+      "name": "off-route-on-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting"
+      ]
+    },
+    {
+      "name": "off-route-on-arrived",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "arrived"
+      ]
+    },
+    {
+      "name": "off-route-on-stop",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "idle"
+      ]
+    },
+    {
+      "name": "rerouting-on-start",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "start"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "routing"
+      ]
+    },
+    {
+      "name": "rerouting-on-route-received",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "navigating"
+      ]
+    },
+    {
+      "name": "rerouting-on-route-failed",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "off-route"
+      ]
+    },
+    {
+      "name": "rerouting-on-on-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "on-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "rerouting"
+      ]
+    },
+    {
+      "name": "rerouting-on-off-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "off-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "rerouting"
+      ]
+    },
+    {
+      "name": "rerouting-on-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "reroute"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "rerouting"
+      ]
+    },
+    {
+      "name": "rerouting-on-arrived",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "arrived"
+      ]
+    },
+    {
+      "name": "rerouting-on-stop",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "off-route",
+          "reroute",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "off-route",
+        "rerouting",
+        "idle"
+      ]
+    },
+    {
+      "name": "arrived-on-start",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "start"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "routing"
+      ]
+    },
+    {
+      "name": "arrived-on-route-received",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "arrived"
+      ]
+    },
+    {
+      "name": "arrived-on-route-failed",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "arrived"
+      ]
+    },
+    {
+      "name": "arrived-on-on-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "on-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "arrived"
+      ]
+    },
+    {
+      "name": "arrived-on-off-route",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "off-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "arrived"
+      ]
+    },
+    {
+      "name": "arrived-on-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "reroute"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "arrived"
+      ]
+    },
+    {
+      "name": "arrived-on-arrived",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "arrived"
+      ]
+    },
+    {
+      "name": "arrived-on-stop",
+      "input": {
+        "events": [
+          "start",
+          "route-received",
+          "arrived",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "navigating",
+        "arrived",
+        "idle"
+      ]
+    },
+    {
+      "name": "failed-on-start",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "start"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "routing"
+      ]
+    },
+    {
+      "name": "failed-on-route-received",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "route-received"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "name": "failed-on-route-failed",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "route-failed"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "name": "failed-on-on-route",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "on-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "name": "failed-on-off-route",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "off-route"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "name": "failed-on-reroute",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "reroute"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "name": "failed-on-arrived",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "arrived"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "failed"
+      ]
+    },
+    {
+      "name": "failed-on-stop",
+      "input": {
+        "events": [
+          "start",
+          "route-failed",
+          "stop"
+        ]
+      },
+      "expect": [
+        "routing",
+        "failed",
+        "idle"
+      ]
+    }
+  ]
+}

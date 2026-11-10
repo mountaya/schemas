@@ -151,6 +151,13 @@ written here, one sentence each.
 | `geo.search.filters` | ✅ | · | · | · |
 | `geo.timezone.viewport` | ✅ | · | · | · |
 | `geo.format.locale-services` | ✅ | · | · | · |
+| `geo.navigation.steps` | ✅ | · | · | · |
+| `geo.navigation.stepless-route` | ✅ | · | · | · |
+| `geo.navigation.instruction-keys` | ✅ | · | · | · |
+| `geo.navigation.progress` | ✅ | · | · | · |
+| `geo.navigation.off-route` | ✅ | · | · | · |
+| `geo.navigation.status` | ✅ | · | · | · |
+| `geo.navigation.route-request` | ✅ | · | · | · |
 
 ## Map
 

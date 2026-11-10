@@ -1,0 +1,615 @@
+{
+  "capability": "geo.navigation.steps",
+  "description": "A route's turn-by-turn steps, read into the one vocabulary every navigation rule takes. `surface` names who wrote them: `data` for the Data API's `DirectionsStep`, with camelCase fields and a SCREAMING_SNAKE `type`, and `rest` for REST's `ItineraryDirectionsStep`, with snake_case fields and a kebab-case `type`. `steps` is the list as that surface sends it, null where REST sends none, and `coordinateCount` is the number of vertices in the route's geometry, the index basis of both. The vocabulary is REST's: each step is `fromIndex` and `toIndex`, the inclusive range of vertices it covers, `maneuver`, a member of REST's `ManeuverType`, `name`, the way's name or null, `distance` and `duration` as sent, and `exitNumber`, the roundabout exit as sent or null. A Data API member reads as its REST member, lowercased with each underscore turned into a hyphen, and a value its own surface does not spell, a member this build does not know or the other surface's spelling, reads as `unknown`. An empty name and the `-` the API writes for an unnamed way read as no name, and any other name is kept as written. The expectation is whether the list is `refused` and the `steps` read, empty where the surface sent none and where the list is refused. A list is refused whole, and never repaired, unless its ranges tile the geometry in travel order: the first starts on vertex 0, each later step starts on the vertex the one before it ends on, the last ends on the last vertex, and none ends before it starts, which also holds every index within the geometry. A step may start and end on one vertex.",
+  "cases": [
+    {
+      "name": "rest-steps-read-as-written",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [
+          {
+            "distance": 8400,
+            "duration": 7200,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route des Chavants",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 9000,
+            "duration": 7560,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "-",
+            "to_index": 2,
+            "type": "goal"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 8400,
+            "duration": 7200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 9000,
+            "duration": 7560,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "data-api-steps-read-into-the-same-vocabulary",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [
+          {
+            "distance": 8400,
+            "duration": 7200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route des Chavants",
+            "toIndex": 1,
+            "type": "DEPART"
+          },
+          {
+            "distance": 9000,
+            "duration": 7560,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "name": "-",
+            "toIndex": 2,
+            "type": "GOAL"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 8400,
+            "duration": 7200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 9000,
+            "duration": 7560,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-roundabout-keeps-its-exit-and-an-empty-name-is-no-name",
+      "input": {
+        "coordinateCount": 5,
+        "steps": [
+          {
+            "distance": 320,
+            "duration": 240,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Rue du Docteur Paccard",
+            "toIndex": 1,
+            "type": "DEPART"
+          },
+          {
+            "distance": 180,
+            "duration": 150,
+            "exitNumber": 2,
+            "fromIndex": 1,
+            "name": "Avenue Michel Croz",
+            "toIndex": 3,
+            "type": "ENTER_ROUNDABOUT"
+          },
+          {
+            "distance": 610,
+            "duration": 420,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "name": "Route des Pèlerins",
+            "toIndex": 4,
+            "type": "TURN_RIGHT"
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "name": "",
+            "toIndex": 4,
+            "type": "GOAL"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 320,
+            "duration": 240,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Rue du Docteur Paccard",
+            "toIndex": 1
+          },
+          {
+            "distance": 180,
+            "duration": 150,
+            "exitNumber": 2,
+            "fromIndex": 1,
+            "maneuver": "enter-roundabout",
+            "name": "Avenue Michel Croz",
+            "toIndex": 3
+          },
+          {
+            "distance": 610,
+            "duration": 420,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route des Pèlerins",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-rest-maneuver-this-build-does-not-know-is-unknown",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [
+          {
+            "distance": 400,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route des Chavants",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "Route Blanche",
+            "to_index": 2,
+            "type": "merge"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 400,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-data-api-maneuver-this-build-does-not-know-is-unknown",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [
+          {
+            "distance": 400,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route des Chavants",
+            "toIndex": 1,
+            "type": "DEPART"
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "name": "Route Blanche",
+            "toIndex": 2,
+            "type": "MERGE"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 400,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-data-api-does-not-read-the-rest-spelling",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route Blanche",
+            "toIndex": 1,
+            "type": "turn-left"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "rest-does-not-read-the-data-api-spelling",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "TURN_LEFT"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "rest-sends-no-steps",
+      "input": {
+        "coordinateCount": 3,
+        "steps": null,
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": []
+      }
+    },
+    {
+      "name": "the-data-api-sends-no-steps",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-step-that-ends-before-it-starts-is-refused",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 2,
+            "type": "depart"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 2,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "uturn"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "-",
+            "to_index": 2,
+            "type": "goal"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "an-index-past-the-geometry-is-refused",
+      "input": {
+        "coordinateCount": 3,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "-",
+            "to_index": 3,
+            "type": "goal"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "overlapping-steps-are-refused",
+      "input": {
+        "coordinateCount": 4,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 2,
+            "type": "depart"
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "Chemin du Lac",
+            "to_index": 3,
+            "type": "turn-left"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "steps-out-of-travel-order-are-refused",
+      "input": {
+        "coordinateCount": 4,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 2,
+            "name": "-",
+            "to_index": 3,
+            "type": "goal"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "Chemin du Lac",
+            "to_index": 2,
+            "type": "turn-left"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-stretch-no-step-covers-is-refused",
+      "input": {
+        "coordinateCount": 4,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 2,
+            "name": "Chemin du Lac",
+            "to_index": 3,
+            "type": "turn-left"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "steps-that-stop-short-of-the-last-vertex-are-refused",
+      "input": {
+        "coordinateCount": 4,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "Chemin du Lac",
+            "to_index": 2,
+            "type": "turn-left"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "steps-that-start-past-the-first-vertex-are-refused",
+      "input": {
+        "coordinateCount": 4,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "name": "Route Blanche",
+            "toIndex": 2,
+            "type": "DEPART"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "name": "-",
+            "toIndex": 3,
+            "type": "GOAL"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    }
+  ]
+}

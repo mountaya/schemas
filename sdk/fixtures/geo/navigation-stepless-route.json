@@ -1,0 +1,226 @@
+{
+  "capability": "geo.navigation.stepless-route",
+  "description": "The steps a route is followed by. `line` is the route's geometry as `[longitude, latitude]` vertices, `duration` the route's own estimate in seconds, null where it states none, and `steps` its steps as `geo.navigation.steps` reads them, empty where it has none or they were refused. A route with steps is followed by them, unchanged. A route with none is followed as two steps in the same vocabulary: a `depart` over the whole geometry, from vertex 0 to the last, carrying the route's duration and the geometry's great-circle length as `geo.camera.route-geometry` measures it, then a `goal` on the last vertex, of no distance and no duration. Neither names a way or an exit. A geometry with no vertex is no route to follow, and the expectation is null.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "a-route-with-no-steps-departs-and-arrives",
+      "input": {
+        "duration": 6300,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ],
+        "steps": []
+      },
+      "expect": [
+        {
+          "distance": 7117.508508284167,
+          "duration": 6300,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "depart",
+          "name": null,
+          "toIndex": 6
+        },
+        {
+          "distance": 0,
+          "duration": 0,
+          "exitNumber": null,
+          "fromIndex": 6,
+          "maneuver": "goal",
+          "name": null,
+          "toIndex": 6
+        }
+      ]
+    },
+    {
+      "name": "a-route-that-states-no-duration-departs-with-none",
+      "input": {
+        "duration": null,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ],
+        "steps": []
+      },
+      "expect": [
+        {
+          "distance": 7117.508508284167,
+          "duration": null,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "depart",
+          "name": null,
+          "toIndex": 6
+        },
+        {
+          "distance": 0,
+          "duration": 0,
+          "exitNumber": null,
+          "fromIndex": 6,
+          "maneuver": "goal",
+          "name": null,
+          "toIndex": 6
+        }
+      ]
+    },
+    {
+      "name": "a-route-with-steps-is-followed-by-them",
+      "input": {
+        "duration": 14760,
+        "line": [
+          [
+            6.7986,
+            45.8918
+          ],
+          [
+            6.7621,
+            45.8842
+          ],
+          [
+            6.728,
+            45.8215
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 8400,
+            "duration": 7200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 9000,
+            "duration": 7560,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 2
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 8400,
+          "duration": 7200,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "depart",
+          "name": "Route des Chavants",
+          "toIndex": 1
+        },
+        {
+          "distance": 9000,
+          "duration": 7560,
+          "exitNumber": null,
+          "fromIndex": 1,
+          "maneuver": "goal",
+          "name": null,
+          "toIndex": 2
+        }
+      ]
+    },
+    {
+      "name": "a-route-of-one-vertex-departs-and-arrives-on-it",
+      "input": {
+        "duration": 0,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ]
+        ],
+        "steps": []
+      },
+      "expect": [
+        {
+          "distance": 0,
+          "duration": 0,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "depart",
+          "name": null,
+          "toIndex": 0
+        },
+        {
+          "distance": 0,
+          "duration": 0,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "goal",
+          "name": null,
+          "toIndex": 0
+        }
+      ]
+    },
+    {
+      "name": "a-route-of-no-vertex-is-not-followed",
+      "input": {
+        "duration": null,
+        "line": [],
+        "steps": []
+      },
+      "expect": null
+    }
+  ]
+}

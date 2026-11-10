@@ -1,0 +1,126 @@
+{
+  "capability": "geo.navigation.off-route",
+  "description": "Whether a traveller is off the route they follow. A case gives either `meters`, a distance to the route already measured, which is how the threshold itself is held, or the route's `line` and the traveller's `position`, measured as `geo.corridor.meters-to-route` measures a point to a line: in the local plane on the mean sphere, each segment kept in one piece the short way round the antimeridian. The traveller is off route where that distance is greater than `offRouteMeters`, and on route at it and within it. A line of one vertex has no segment to measure to, so its distance is no distance at all and every position is off it. The expectation is whether the traveller is off route. The threshold is one number for every activity and every SDK, never a setting, so two apps following one route agree on where a traveller left it.",
+  "constants": {
+    "offRouteMeters": 50
+  },
+  "cases": [
+    {
+      "name": "at-the-threshold-is-on-route",
+      "input": {
+        "meters": 50
+      },
+      "expect": false
+    },
+    {
+      "name": "just-within-the-threshold-is-on-route",
+      "input": {
+        "meters": 49.99
+      },
+      "expect": false
+    },
+    {
+      "name": "just-past-the-threshold-is-off-route",
+      "input": {
+        "meters": 50.01
+      },
+      "expect": true
+    },
+    {
+      "name": "on-the-route",
+      "input": {
+        "line": [
+          [
+            6.86,
+            45.85
+          ],
+          [
+            6.9,
+            45.85
+          ]
+        ],
+        "position": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "beside-the-route-within-the-threshold",
+      "input": {
+        "line": [
+          [
+            6.86,
+            45.85
+          ],
+          [
+            6.9,
+            45.85
+          ]
+        ],
+        "position": [
+          6.88,
+          45.8503
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "beside-the-route-past-the-threshold",
+      "input": {
+        "line": [
+          [
+            6.86,
+            45.85
+          ],
+          [
+            6.9,
+            45.85
+          ]
+        ],
+        "position": [
+          6.88,
+          45.8506
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "across-the-antimeridian-within-the-threshold",
+      "input": {
+        "line": [
+          [
+            -179.9998,
+            -1
+          ],
+          [
+            -179.9998,
+            1
+          ]
+        ],
+        "position": [
+          179.9999,
+          0
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "a-route-of-one-vertex-is-off-route-everywhere",
+      "input": {
+        "line": [
+          [
+            6.88,
+            45.85
+          ]
+        ],
+        "position": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": true
+    }
+  ]
+}

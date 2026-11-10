@@ -56,7 +56,10 @@ const NON_FINITE_SPELLINGS = new Set(["-Infinity", "Infinity", "NaN"]);
 // 6: `transport.data.apq-refusal` reads the Data API's own answer with the extension off,
 // GRAPHQL_VALIDATION_FAILED with `no operation provided`, as the declined protocol, and a parse
 // failure as an ordinary one.
-const REGISTRY_VERSION = 6;
+// 7: a ceiling is a 429 coded LIMIT_REACHED naming no wait: `transport.errors.ladder` classifies
+// it as a `RateLimitError` in place of the 402 it was, `transport.retry.eligibility` never repeats
+// it, and `studio.tool-errors.thrown` reads it as `limit-reached` in place of the 402 and the 403.
+const REGISTRY_VERSION = 7;
 
 const registry = load(readFileSync(join(SDK, "registry.yaml"), "utf8"));
 

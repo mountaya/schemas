@@ -31,7 +31,7 @@
 # Adding a capability means adding a fixture. A rule with no fixture is a rule the next SDK
 # reimplements from prose, which is the failure this tree exists to end.
 
-version: 6
+version: 7
 
 capabilities:
   # ── transport ───────────────────────────────────────────────────────────────
@@ -96,8 +96,9 @@ capabilities:
     api: true
     rule: >-
       Every 4xx maps to a declared error of its own and the whole 5xx range maps to one, a
-      412 is a `PreconditionFailedError`, 402 and 409 are each one class whatever code their
-      entry carries, the two subclasses of `ConflictError` that answer a request's
+      412 is a `PreconditionFailedError`, 402, 409 and 429 are each one class whatever code
+      their entry carries, a ceiling's 429 coded `LIMIT_REACHED` a `RateLimitError` as any
+      other, the two subclasses of `ConflictError` that answer a request's
       `Idempotency-Key` aside, an `IdempotencyKeyInUseError` for a key still in use and the
       one `transport.idempotency.answer-unavailable` proves, and a Data API answer that
       carries errors under a success status is a `DataError`.
@@ -107,8 +108,8 @@ capabilities:
     layer: transport
     api: false
     rule: >-
-      A `Retry-After` header, which the API sends on every 429 and on a 409 whose key is
-      still in use, is read as a whole number of seconds in digits alone or as an HTTP date,
+      A `Retry-After` header, which the API sends on every 429 but a ceiling's and on a 409
+      whose key is still in use, is read as a whole number of seconds in digits alone or as an HTTP date,
       and ignored where it is neither, and a client never waits for one the API does not
       send.
     fixture: transport/retry-after-header.json
@@ -194,8 +195,9 @@ capabilities:
     layer: transport
     api: false
     rule: >-
-      Only 409, 429, 502, 503 and 504 are repeated: a 429 whatever the operation declares, a
-      502, a 503, a 504 and a network failure where the operation declares itself
+      Only 409, 429, 502, 503 and 504 are repeated: a 429 whatever the operation declares
+      unless it is coded `LIMIT_REACHED`, a ceiling no wait lifts, a 502, a 503, a 504 and a
+      network failure where the operation declares itself
       idempotent, which on REST is its `x-idempotent` and on the Data API every operation,
       or the request carried an `Idempotency-Key`, and a 409 only where it is coded
       `IDEMPOTENCY_KEY_IN_USE` and the request carried a key, a 412 never, none of them past
@@ -872,6 +874,72 @@ capabilities:
       every word around them.
     fixture: geo/locale-services.json
 
+  - id: geo.navigation.steps
+    layer: geo
+    api: true
+    rule: >-
+      A route's turn-by-turn steps, as the Data API or REST writes them, read into REST's one
+      vocabulary, a maneuver this build does not know read as `unknown` and an empty name or
+      the `-` the API writes as no name, and a list whose vertex ranges do not tile the route's
+      geometry in travel order is refused whole rather than repaired.
+    fixture: geo/navigation-steps.json
+
+  - id: geo.navigation.stepless-route
+    layer: geo
+    api: true
+    rule: >-
+      A route with no steps is followed as a departure over its whole geometry, carrying the
+      route's duration and its great-circle length, then an arrival on its last vertex, while a
+      route with steps is followed by them as read.
+    fixture: geo/navigation-stepless-route.json
+
+  - id: geo.navigation.instruction-keys
+    layer: geo
+    api: true
+    rule: >-
+      A step's instruction resolves to a copy key and its arguments, never to a sentence: its
+      maneuver's own key with the way's name where one is named and that key's `Plain` twin
+      where none is, and at a roundabout naming an exit greater than 0 `roundaboutExit` with
+      the exit and the name, or `roundaboutExitPlain` with the exit alone.
+    fixture: geo/navigation-instruction-keys.json
+
+  - id: geo.navigation.progress
+    layer: geo
+    api: true
+    rule: >-
+      The distance and the time left, to the next maneuver and to the arrival, are read from the
+      traveller's foot on the nearest segment ahead of their last progress, measured along the
+      route's great-circle length and timed by the steps' own durations prorated by distance
+      within the current step, and progress never moves back.
+    fixture: geo/navigation-progress.json
+
+  - id: geo.navigation.off-route
+    layer: geo
+    api: false
+    rule: >-
+      A traveller is off route where their distance to the route, as
+      `geo.corridor.meters-to-route` measures it, is greater than one declared threshold, and
+      on route at it or within it.
+    fixture: geo/navigation-off-route.json
+
+  - id: geo.navigation.status
+    layer: geo
+    api: false
+    rule: >-
+      A navigation is always in one status of a closed set, and each event it is told moves it
+      to the one status a closed table names, a first route that fails leaving it failed and a
+      new route that fails leaving it off route on the route it holds.
+    fixture: geo/navigation-status.json
+
+  - id: geo.navigation.route-request
+    layer: geo
+    api: false
+    rule: >-
+      At most one route request is in flight: one made meanwhile waits, taking the place of any
+      already waiting, an answer is acted on only where nothing waits behind it, and a cancel
+      abandons both.
+    fixture: geo/navigation-route-request.json
+
   # ── map ─────────────────────────────────────────────────────────────────────
   - id: map.engine.patch
     layer: map
@@ -931,8 +999,9 @@ capabilities:
     api: true
     rule: >-
       An API error a tool's handler throws is classified by its entry code before its
-      status, an entry coded `LIMIT_REACHED` and a 429 whose wait is longer than a minute
-      both reading as `limit-reached`, and a 412 reading as `conflict` as a 409 does.
+      status, an entry coded `LIMIT_REACHED`, a ceiling's 429 naming no wait, and a 429
+      whose wait is longer than a minute both reading as `limit-reached`, and a 412 reading
+      as `conflict` as a 409 does.
     fixture: studio/thrown-classification.json
 
   - id: studio.plugins.ids

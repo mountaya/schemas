@@ -1,0 +1,293 @@
+{
+  "capability": "geo.navigation.route-request",
+  "description": "Which route requests a navigation sends, and which answers it acts on. `events` is what happens, in order: `request` asks for a route, named by `request`; `answer` and `fail` are the answer to a request already sent, a route or a failure, named by the `request` it answers; and `cancel` abandons what is in flight and what waits. At most one request is in flight. A request made while one is in flight waits, and is sent when that one's answer comes; a later request made meanwhile takes its place, so only the newest waits. An answer is acted on only where no request waits behind it: where one does, the answer is to a question already replaced, so it is dropped and the waiting request is sent. A cancel drops the waiting request and abandons the one in flight, so the next request is sent at once and an answer to the abandoned one, should it still come, is dropped. The expectation is `sent`, the requests in the order they leave, and `delivered`, each answer acted on, with the `request` it answers and whether it is a `route` or a `failure`.",
+  "cases": [
+    {
+      "name": "a-request-is-sent-and-its-route-delivered",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "answer",
+            "request": "a"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "route",
+            "request": "a"
+          }
+        ],
+        "sent": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "a-failure-is-delivered-as-one",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "fail",
+            "request": "a"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "failure",
+            "request": "a"
+          }
+        ],
+        "sent": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "a-request-made-in-flight-waits",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [],
+        "sent": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "an-answer-a-waiting-request-replaced-is-dropped",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          },
+          {
+            "event": "answer",
+            "request": "a"
+          },
+          {
+            "event": "answer",
+            "request": "b"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "route",
+            "request": "b"
+          }
+        ],
+        "sent": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "the-newest-request-takes-the-place-of-the-one-waiting",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          },
+          {
+            "event": "request",
+            "request": "c"
+          },
+          {
+            "event": "answer",
+            "request": "a"
+          },
+          {
+            "event": "answer",
+            "request": "c"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "route",
+            "request": "c"
+          }
+        ],
+        "sent": [
+          "a",
+          "c"
+        ]
+      }
+    },
+    {
+      "name": "a-replaced-failure-is-dropped-too",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          },
+          {
+            "event": "fail",
+            "request": "a"
+          },
+          {
+            "event": "answer",
+            "request": "b"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "route",
+            "request": "b"
+          }
+        ],
+        "sent": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "requests-made-in-turn-are-each-sent",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "answer",
+            "request": "a"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          },
+          {
+            "event": "fail",
+            "request": "b"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "route",
+            "request": "a"
+          },
+          {
+            "answer": "failure",
+            "request": "b"
+          }
+        ],
+        "sent": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "a-cancel-drops-the-waiting-request",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          },
+          {
+            "event": "cancel"
+          },
+          {
+            "event": "answer",
+            "request": "a"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [],
+        "sent": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "a-request-after-a-cancel-is-sent-at-once",
+      "input": {
+        "events": [
+          {
+            "event": "request",
+            "request": "a"
+          },
+          {
+            "event": "cancel"
+          },
+          {
+            "event": "request",
+            "request": "b"
+          },
+          {
+            "event": "answer",
+            "request": "a"
+          },
+          {
+            "event": "answer",
+            "request": "b"
+          }
+        ]
+      },
+      "expect": {
+        "delivered": [
+          {
+            "answer": "route",
+            "request": "b"
+          }
+        ],
+        "sent": [
+          "a",
+          "b"
+        ]
+      }
+    }
+  ]
+}
