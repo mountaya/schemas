@@ -147,7 +147,9 @@ get:
         (`application/x-protobuf`); raster overlays (hillshade, slope steepness
         and aspect/slope) return an image, WebP (`image/webp`) or PNG
         (`image/png`) as the `Content-Type` header says. Which kind an overlay
-        serves is given by its source `type` in the specification.
+        serves is given by its source `type` in the specification. A square its
+        upstream holds no tile on is a zero-length vector tile for a vector
+        overlay, which is a valid empty one, and a `404` for a raster one.
       headers:
         Cache-Control:
           description: |-
@@ -248,7 +250,9 @@ get:
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
     "404":
       description: |-
-        No overlay is published under that slug. An overlay that exists but is
+        No overlay is published under that slug, or the slug names a raster
+        overlay whose upstream holds no tile on that square, in whose place a
+        renderer draws the parent tile. An overlay that exists but is
         not on the organization's allowlist is a 403 rather than this, so the
         two questions stay apart. From Mountaya's web application, an
         `organization_id` naming an organization the person is not a member

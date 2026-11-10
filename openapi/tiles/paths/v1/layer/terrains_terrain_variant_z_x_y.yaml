@@ -137,8 +137,10 @@ get:
         No terrain is published under that slug, or the rendition holds no tile at
         those coordinates: a square past the zoom range or outside the bounds its
         TileJSON document declares, which a renderer that follows that document
-        never asks for. The tile coordinates are checked before the slug, so a
-        request failing them is a `400` even when the slug names no terrain.
+        never asks for, or a square inside them that the provider holds no tile
+        on, in whose place a renderer draws the parent tile. The tile
+        coordinates are checked before the slug, so a request failing them is a
+        `400` even when the slug names no terrain.
       content:
         application/json:
           schema:

@@ -131,7 +131,8 @@ get:
             $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     "404":
       description: |-
-        No terrain is published under that slug.
+        No terrain is published under that slug, or the rendition's style
+        names no sprite.
       content:
         application/json:
           schema:

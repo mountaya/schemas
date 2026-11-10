@@ -132,7 +132,9 @@ get:
       description: |-
         The raster holds no tile at those coordinates: a square past the zoom
         range or outside the bounds its TileJSON document declares, which a
-        renderer that follows that document never asks for.
+        renderer that follows that document never asks for, or a square inside
+        them that the provider holds no tile on, in whose place a renderer draws
+        the parent tile.
       content:
         application/json:
           schema:
