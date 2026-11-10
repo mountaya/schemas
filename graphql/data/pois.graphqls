@@ -8,11 +8,11 @@ extend type Query {
 
   `limit` caps what the geocoder is asked for, and a POI outside the buffered
   area, or a feature that maps to no POI category, is dropped after that, so
-  fewer than `limit` POIs can come back.
+  fewer than `limit` POIs can come back (see `buffered`).
 
-  A query the geocoder itself refuses is VALIDATION_FAILED at ["input"], and its
-  message is the geocoder's own, in English whatever the Accept-Language header
-  asks for.
+  Every parameter the geocoder is asked with is checked or built by this API, so
+  a failure of the geocoder, its refusal of a request included, is
+  INTERNAL_ERROR, never the caller's to fix.
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
@@ -42,6 +42,12 @@ input PoisInput {
   Polyline or polygon geometry expanded by a buffer in meters. Mutually
   exclusive with bbox. POIs are returned only when within the buffer and
   annotated with their distance to the geometry.
+
+  A buffered area is asked as the bounding box around it, which the geocoder
+  ranks and caps at `limit` before the buffer is applied: along a long or
+  diagonal line, most of that box lies outside the buffer, and the answer can
+  hold fewer POIs than the area does. Ask for the buffered area in shorter
+  parts to cover it in full.
   """
   buffered: BufferedAreaInput
 

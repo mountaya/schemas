@@ -7,18 +7,9 @@ extend type Query {
   Suggested routes NEVER cross a tollway or an access-restricted way. There is
   no opt-out: proposing somewhere to go is a different act from a user
   deliberately routing across such a way, which `directions` still allows. Every
-  candidate's `analysis.advisories` therefore reports no hazard. When no
-  hazard-free candidate can be generated from the given points, this fails with
-  VALIDATION_FAILED at ["input", "start"] rather than returning one that crosses
-  something, and so does a request for which no candidate can be routed at all.
-  BACKCOUNTRY_SKIING, GRAVEL_BIKE and MOUNTAIN_BIKE have no routing and are
-  VALIDATION_FAILED at ["input", "activity"].
-
-  For SKI_TOURING, CROSS_COUNTRY_SKIING and SNOWSHOE_WALKING the hazard check
-  reads the routing engine's route-level warning, as there is no per-stretch data
-  for those three (see RouteAdvisories). That warning is raised by any access
-  tag, so a candidate crossing a PERMISSIVE, AGRICULTURAL or FORESTRY way is
-  dropped as well.
+  candidate's `analysis.advisories` therefore reports no hazard. A request no
+  candidate survives fails as `start` states, and `routes` says when fewer come
+  back than were asked for.
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
@@ -36,7 +27,8 @@ Input for generating route suggestions matching distance constraints.
 """
 input SuggestionsInput {
   """
-  Activity to use for routing.
+  Activity to use for routing. BACKCOUNTRY_SKIING, GRAVEL_BIKE and MOUNTAIN_BIKE
+  have no routing and are VALIDATION_FAILED at ["input", "activity"].
   """
   activity: ActivitySlug!
 
@@ -46,8 +38,10 @@ input SuggestionsInput {
   A positive target ranks fresh
   candidates by their distance and ascent gaps combined, and drops every fresh
   candidate whose ascent is more than 50% above or below it, so fewer routes than
-  `candidates`, or none, can come back with no error. A pinned seed is kept
-  whatever its ascent.
+  `candidates`, or none, can come back with no error. Only a candidate that
+  failed on Mountaya's side adds an error to such an answer (see `start` for
+  when it is asked for once more, and SuggestionsResult.routes). A pinned seed
+  is kept whatever its ascent.
   Example: 800.0 for 800 m of climbing.
   """
   ascent: Float
@@ -80,7 +74,7 @@ input SuggestionsInput {
   ["input", "end"] otherwise). When omitted, the route loops back to the start
   point. When provided and different from start, generates a point-to-point
   route shaped to meet the target distance.
-  Example: [6.9100, 45.9200] (Saint-Gervais).
+  Example: [6.7113, 45.8929] (Saint-Gervais-les-Bains).
   """
   end: [Float!]
 
@@ -123,6 +117,17 @@ input SuggestionsInput {
   longitude between -180 and 180 and a latitude between -90 and 90
   (VALIDATION_FAILED at ["input", "start"] otherwise).
   Example: [6.8712, 45.9231] (Chamonix).
+
+  When no hazard-free candidate can be generated from the given points, the
+  request fails with VALIDATION_FAILED at ["input", "start"] rather than
+  returning one that crosses something, and so does a request for which no
+  candidate can be routed at all because the routing engine finds no routable
+  point or no route for any of them. A candidate that failed on Mountaya's side
+  is asked for once more when the answer would otherwise fall short or fail
+  because of it and the request's time budget leaves room, and one that
+  answers then leaves these answers as they are. When no candidate survives
+  and one of them failed on Mountaya's side, the request is INTERNAL_ERROR
+  instead, whichever candidate finished first.
   """
   start: [Float!]!
 }
@@ -166,6 +171,22 @@ type SuggestionsResult {
   fresh candidates nearest the target distance first, or nearest the distance
   and ascent targets combined when `ascent` is positive. Can hold fewer routes
   than `candidates`.
+
+  A candidate crossing a hazard is dropped. For SKI_TOURING,
+  CROSS_COUNTRY_SKIING and SNOWSHOE_WALKING the hazard check reads the routing
+  engine's route-level warning, as there is no per-stretch data for those three
+  (see RouteAdvisories). That warning is raised by any access tag, so a
+  candidate crossing a PERMISSIVE, AGRICULTURAL or FORESTRY way is dropped as
+  well.
+
+  When fewer candidates than `candidates` survive because one failed on
+  Mountaya's side, or a seed `seeds.include` names failed there (whether asked
+  for once more or not, as `start` states), the field keeps the candidates that
+  survived and carries an INTERNAL_ERROR entry in `errors` beside them, and the
+  request is recorded as a failure (5xx), so it counts toward neither the
+  monthly allowance nor an invoice. An answer holding every candidate asked for
+  is served whichever extra candidate failed, and a candidate the routing
+  engine found no routable point or no route for is no such failure.
   """
   routes: [SuggestionRoute!]!
 }

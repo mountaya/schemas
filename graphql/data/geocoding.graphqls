@@ -3,9 +3,9 @@ extend type Query {
   Forward geocode a free-text query into a list of named places. Returns
   cities, regions, natural features, and addresses ranked by relevance.
 
-  A query the geocoder itself refuses is VALIDATION_FAILED at ["input"], and its
-  message is the geocoder's own, in English whatever the Accept-Language header
-  asks for.
+  Every parameter the geocoder is asked with is checked or built by this API, so
+  a failure of the geocoder, its refusal of a request included, is
+  INTERNAL_ERROR, never the caller's to fix.
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
@@ -20,8 +20,8 @@ extend type Query {
   """
   Reverse geocode a [longitude, latitude] point into a list of named places.
   Returns the place closest to the point, optionally constrained by layer or
-  radius. A lookup the geocoder itself refuses is VALIDATION_FAILED at
-  ["input"], with the geocoder's own English message.
+  radius. A failure of the geocoder, its refusal of a lookup included, is
+  INTERNAL_ERROR, never the caller's to fix.
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.

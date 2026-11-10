@@ -1,6 +1,7 @@
 extend type Query {
   """
-  Analyze surface and way type of an existing geometry.
+  Analyze surface and way type of an existing geometry. An analysis the routing
+  engine failed on in part is answered as `analysis` states.
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
@@ -25,6 +26,12 @@ type AnalyzeGeometryResult {
   """
   The analysis of the submitted geometry: elevation, slope, surface, way type,
   trail difficulty and route-level advisories.
+
+  A stretch the routing engine fails to classify on Mountaya's side is reported
+  as one UNKNOWN segment, as a stretch it has no data for is, and the field then
+  carries an INTERNAL_ERROR entry in `errors` beside the analysis, which keeps
+  everything else it read. Such a request is recorded as a failure (5xx), so it
+  counts toward neither the monthly allowance nor an invoice.
   """
   analysis: GeometryAnalysis!
 
@@ -183,8 +190,8 @@ type SpeedInfo {
   or a technical trail. Never above the activity's maximum speed, in km/h: 12 for
   HIKING_AND_TRAIL, 20 for PROFESSIONAL_TRAIL, 22 for RUNNING, 40 for
   BACKCOUNTRY_SKIING and SKI_TOURING, 30 for CROSS_COUNTRY_SKIING, 8 for
-  SNOWSHOE_WALKING, 50 for GRAVEL_BIKE, 45 for MOUNTAIN_BIKE and 60 for
-  ROAD_CYCLING. A stretch at that cap stays there whatever `speed` asks for.
+  SNOWSHOE_WALKING and 60 for ROAD_CYCLING. A stretch at that cap stays there
+  whatever `speed` asks for.
   """
   value: Float!
 }
@@ -288,7 +295,10 @@ type GeometryAnalysis {
   Elevation in meters above sea level, one value per vertex, in order: per input
   coordinate for `analyzeGeometry`, and per vertex of the returned route geometry
   for `directions` and `suggestions`. Lets the client build a 3D version of the
-  line for an elevation profile.
+  line for an elevation profile. A vertex beyond 85.0511 degrees of latitude,
+  north or south, lies past the elevation source's coverage: it reads 0, which
+  is no data rather than an altitude, and is left out of the ascent, descent,
+  altitude, gradient and slope figures, which describe the covered part alone.
   """
   elevations: [Float!]!
 
@@ -310,18 +320,20 @@ type GeometryAnalysis {
 
   """
   Surface type segments along the geometry, referencing coordinate indices.
-  `analyzeGeometry` covers a stretch it has no data for with one UNKNOWN segment.
+  `analyzeGeometry` covers a stretch it has no data for, or one the routing
+  engine failed on (which `errors` then flags), with one UNKNOWN segment.
   Empty for the activities that carry no surface, way type or trail difficulty
   analysis: the four winter activities (BACKCOUNTRY_SKIING, SKI_TOURING,
-  CROSS_COUNTRY_SKIING and SNOWSHOE_WALKING), GRAVEL_BIKE and MOUNTAIN_BIKE.
+  CROSS_COUNTRY_SKIING and SNOWSHOE_WALKING).
   """
   surfaceInfo: [SurfaceInfo!]!
 
   """
   Trail difficulty segments along the geometry, referencing coordinate indices.
   Graded on the SAC hiking scale for walking activities and the mountain-biking
-  scale for cycling ones. `analyzeGeometry` covers a stretch it has no data for
-  with one UNKNOWN segment. Empty for the activities with no analysis (see
+  scale for cycling ones. `analyzeGeometry` covers a stretch it has no data for,
+  or one the routing engine failed on (which `errors` then flags), with one
+  UNKNOWN segment. Empty for the activities with no analysis (see
   surfaceInfo), and on a route whose routing graph carries no trail-difficulty
   data.
   """
@@ -329,7 +341,8 @@ type GeometryAnalysis {
 
   """
   Way type segments along the geometry, referencing coordinate indices.
-  `analyzeGeometry` covers a stretch it has no data for with one UNKNOWN segment.
+  `analyzeGeometry` covers a stretch it has no data for, or one the routing
+  engine failed on (which `errors` then flags), with one UNKNOWN segment.
   Empty for the activities with no analysis (see surfaceInfo).
   """
   wayTypeInfo: [WayTypeInfo!]!

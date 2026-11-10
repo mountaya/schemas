@@ -3,12 +3,10 @@ extend type Query {
   Compute directions between waypoints for a given activity.
   Returns one or more routes with distance, duration, geometry, and analysis.
 
-  A waypoint that no routable way reaches for the activity is refused with
-  VALIDATION_FAILED at ["input", "waypoints"]. A request the routing engine
-  itself refuses is VALIDATION_FAILED at ["input"], and its message is the
-  engine's own, in English whatever the Accept-Language header asks for.
-  BACKCOUNTRY_SKIING, GRAVEL_BIKE and MOUNTAIN_BIKE have no routing at all and
-  are VALIDATION_FAILED at ["input", "activity"].
+  A waypoint the routing engine cannot route is refused as `waypoints` states,
+  and every other failure of the engine is INTERNAL_ERROR.
+  BACKCOUNTRY_SKIING has no routing at all, and GRAVEL_BIKE and MOUNTAIN_BIKE
+  are unavailable: all three are VALIDATION_FAILED at ["input", "activity"].
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
@@ -41,7 +39,16 @@ input DirectionsInput {
   out-of-range waypoint that stretches the polyline past 100 km is first reported
   at ["input", "waypoints"]. Prefer the fewest waypoints that pin the intended
   route.
-  Example: [[6.8712, 45.9231], [6.9271, 45.9682]] (Chamonix to Argentière).
+
+  A waypoint that no routable way reaches for the activity, or waypoints no
+  route connects, is refused with VALIDATION_FAILED at ["input", "waypoints"].
+  A request within the 100 km bound on the waypoints' line that the routing
+  engine still measures past it is VALIDATION_FAILED at ["input"], and its
+  message is the engine's own, in English whatever the Accept-Language header
+  asks for. Those are the routing engine's only answers that are the caller's
+  to fix: any other failure of the engine, its refusal of a parameter this API
+  built included, is INTERNAL_ERROR.
+  Example: [[6.8712, 45.9231], [6.9271, 45.9822]] (Chamonix to Argentière).
   """
   waypoints: [[Float!]!]!
 
@@ -70,7 +77,11 @@ input DirectionsInput {
   actually crosses it. Avoidance is best-effort: read `avoidance` on the result
   to learn whether it was applied, and the analysis `advisories` to learn what
   the returned route still crosses. A waypoint placed ON a hazardous way cannot
-  be routed around and yields `NO_ROUTE`.
+  be routed around and yields `NO_ROUTE`. A re-route that fails on Mountaya's
+  side keeps the first route as `NO_ROUTE` too, and the field then carries an
+  INTERNAL_ERROR entry in `errors` beside its data; such a request is recorded
+  as a failure (5xx), so it counts toward neither the monthly allowance nor an
+  invoice.
 
   Routing around a hazard needs the per-stretch hazard data the routing engine
   returns with a route, and a SKI_TOURING, CROSS_COUNTRY_SKIING or

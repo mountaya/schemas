@@ -4,9 +4,8 @@ extend type Query {
   entities (itineraries, collections, zones).
 
   Each enabled target runs on its own: a failed target leaves its section null
-  and adds an entry to `errors`. A malformed `focus` or `bbox` fails the
-  request, as does one whose every enabled target failed, which counts toward
-  neither the monthly allowance nor an invoice (see `SearchResult`). A feature
+  and adds an entry to `errors`, and `SearchResult` says how a failure is
+  answered and counted. A malformed `focus` or `bbox` fails the request. A feature
   found by more than one of places, pois and ways is returned once, in `ways`
   first, then `pois`.
 
@@ -144,10 +143,22 @@ That includes `query` and `limit`, which each target checks against its own
 rules, so a value one target refuses surfaces as its VALIDATION_FAILED entry
 instead of failing the request. A request whose every enabled target failed is
 answered no result and one error rather than a result holding nothing but its
-`errors`, coded VALIDATION_FAILED where every target refused the input and
-INTERNAL_ERROR otherwise. A feature two targets found is returned in one
+`errors`: where every target refused the request, the refusal of the first
+target in the order the sections are listed (VALIDATION_FAILED at the field it
+names, or its own code), and INTERNAL_ERROR as soon as a target failed on
+Mountaya's side. Such a request counts toward neither the monthly allowance nor
+an invoice. A feature two targets found is returned in one
 section only, as `search` states, so a section can hold fewer entries than its
 target alone would return.
+
+The one exception to a failed branch leaving its section null is the ways
+target asked to verify (`verifyWays`) whose verification failed on Mountaya's
+side for some way: it keeps its section, each activity it could not check kept
+as `verifyWays` keeps an unchecked one, and surfaces an INTERNAL_ERROR entry in
+errors[] beside it. A request one of whose targets failed on Mountaya's side,
+or answered only in part because of a failure on Mountaya's side, keeps every
+section that answered and is recorded as a failure (5xx), so it counts toward
+neither the monthly allowance nor an invoice.
 """
 type SearchResult {
   """
@@ -203,8 +214,9 @@ type SearchResult {
   zones: ZonesResult
 
   """
-  Graceful-degradation entries: one per target whose branch failed. Empty
-  when every enabled branch succeeded.
+  Graceful-degradation entries: one per target whose branch failed, or answered
+  only in part because of a failure on Mountaya's side. Empty when every enabled
+  branch succeeded.
   """
   errors: [SearchTargetError!]!
 }
@@ -244,8 +256,7 @@ type SearchTargetError {
   code: ErrorCode!
 
   """
-  Message describing the failure, localized by the Accept-Language header. A
-  refusal relayed from the geocoder is the geocoder's own text, in English.
+  Message describing the failure, localized by the Accept-Language header.
   """
   message: String!
 }

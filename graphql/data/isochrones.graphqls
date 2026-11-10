@@ -4,13 +4,12 @@ extend type Query {
   given activity. Returns polygons representing areas reachable within the
   specified range.
 
-  The input's own bounds (one to five locations, one to six ranges, each range
+  The input's own bounds (one or two locations, one to six ranges, each range
   at most 7,200 seconds or 25,000 meters, and a speed that stretches no time
   range past 7,200 seconds) are checked first, each refusal at the field it
-  names. A request within them that the routing engine still refuses,
-  its own ceilings having moved below these, is VALIDATION_FAILED at ["input"],
-  and its message is the engine's own, in English whatever the Accept-Language
-  header asks for.
+  names, and then each location is placed on the activity's network, as
+  `locations` states. Any failure of the routing engine after that is
+  INTERNAL_ERROR, a ceiling of its own set below these bounds included.
 
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
@@ -28,19 +27,23 @@ Input for computing isochrones.
 """
 input IsochronesInput {
   """
-  Activity to use for routing. BACKCOUNTRY_SKIING, GRAVEL_BIKE and
-  MOUNTAIN_BIKE have no routing and are VALIDATION_FAILED at
-  ["input", "activity"].
+  Activity to use for routing. BACKCOUNTRY_SKIING has no routing, and
+  GRAVEL_BIKE and MOUNTAIN_BIKE are unavailable: all three are
+  VALIDATION_FAILED at ["input", "activity"].
   """
   activity: ActivitySlug!
 
   """
   Starting locations as [longitude, latitude] coordinate pairs (WGS 84), one
-  to five (none, or more than five, is VALIDATION_FAILED at
+  or two (none, or more than two, is VALIDATION_FAILED at
   ["input", "locations"]). Each is exactly two numbers, a longitude between -180 and 180 and a
   latitude between -90 and 90, and one that is not is VALIDATION_FAILED at
-  ["input", "locations", i]. A location no routable way reaches is
-  VALIDATION_FAILED at ["input", "locations"].
+  ["input", "locations", i]. Each location is placed on the activity's network
+  as a `directions` waypoint is, within the same radius (400 meters for most
+  activities) and on the ways the activity routes on, so a way it avoids, a
+  ferry line for one, never places it. A location no such way lies near is
+  VALIDATION_FAILED at ["input", "locations", i], one entry per such location:
+  a point in a lake or out at sea, for example.
   Example: [[6.8712, 45.9231]] (single origin at Chamonix).
   """
   locations: [[Float!]!]!

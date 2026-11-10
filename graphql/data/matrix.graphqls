@@ -3,6 +3,16 @@ extend type Query {
   Compute a time-distance matrix between locations for a given activity.
   Returns duration and/or distance grids between all source-destination pairs.
 
+  The costs are the routing engine's over its whole network: unlike
+  `directions`, they do not leave out the ways an activity avoids, so a cost may
+  cross a ferry, a ford or steps the activity's own route would not take. Use
+  `directions` for a route exact to the activity.
+
+  A matrix whose search the routing engine cannot hold at once, many locations
+  over a dense network, is computed one source at a time and answered exactly
+  as the whole matrix, recorded as one request, in a few seconds more (see
+  `locations`).
+
   Requires a publishable key with the DATA scope, or with the MCP scope when the
   call arrives through Mountaya's MCP server, and a session token.
   """
@@ -19,9 +29,9 @@ Input for computing a time-distance matrix.
 """
 input MatrixInput {
   """
-  Activity to use for routing. BACKCOUNTRY_SKIING, GRAVEL_BIKE and
-  MOUNTAIN_BIKE have no routing and are VALIDATION_FAILED at
-  ["input", "activity"].
+  Activity to use for routing. BACKCOUNTRY_SKIING has no routing, and
+  GRAVEL_BIKE and MOUNTAIN_BIKE are unavailable: all three are
+  VALIDATION_FAILED at ["input", "activity"].
   """
   activity: ActivitySlug!
 
@@ -29,11 +39,23 @@ input MatrixInput {
   Locations as [longitude, latitude] coordinate pairs (WGS 84), 2 to 50 (fewer
   or more is VALIDATION_FAILED at ["input", "locations"]). Each is exactly two
   numbers, a longitude between -180 and 180 and a latitude between -90 and 90,
-  and one that is not is VALIDATION_FAILED at ["input", "locations", i]. A
-  request the routing engine refuses within those bounds is VALIDATION_FAILED
-  at ["input"], and its message is the engine's own, in English whatever the
-  Accept-Language header asks for.
-  Example: [[6.8712, 45.9231], [4.8357, 45.7640], [5.7245, 45.1885]] (Chamonix, Lyon, Grenoble).
+  and one that is not is VALIDATION_FAILED at ["input", "locations", i]. No two
+  locations may lie more than 20 km apart in a straight line, and a matrix two
+  of whose locations do is VALIDATION_FAILED at ["input", "locations"]: past
+  that span the routing engine cannot search between them. A location the
+  routing engine cannot place on the network answers its pairs null rather
+  than failing, and so does a location on ways no other location connects to,
+  an enclosed site for one: its pairs with the rest of the network are null, as
+  no route joins them, and the pairs between two locations on the same enclosed
+  site are answered. A matrix of many locations over a dense network, whose
+  search the engine cannot hold at once, is computed one source at a time and
+  answered exactly as the whole matrix would have been, recorded as one request
+  with the elements asked for, null cells included; one holding such an
+  enclosed location takes a few seconds more, and under load the engine is
+  waited for within the request's time budget. Any failure of the engine within those
+  bounds is INTERNAL_ERROR, never the caller's to fix: a ceiling of its own set
+  below them, or a source whose own search it cannot hold either.
+  Example: [[6.8694, 45.9237], [6.9271, 45.9822], [6.7997, 45.8906]] (Chamonix, Argentière, Les Houches).
   """
   locations: [[Float!]!]!
 

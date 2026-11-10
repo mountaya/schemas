@@ -14,7 +14,7 @@ x-enum-varnames:
 - ImportRecommendationReasonRouteDeviates
 - ImportRecommendationReasonOffTrail
 x-enum-descriptions:
-- No route could be computed along this part of the track, in whole or in part.
+- No route could be computed along this part of the track, in whole or in part, because the routing engine found none or because it failed on Mountaya's side. A failure is recorded against the organization as a failed `directions` request on the surface the preview was made from, never billed, and a preview sent again once routing recovers may route the part. A preview none of whose parts could be routed because routing failed on Mountaya's side is not answered with this reason but with a `500`.
 - The itinerary's activity is not routed, so a linestring is the only faithful form and no directions candidate is offered.
 - A route was computed, and it strays too far from the recorded track or differs too much from it in length.
 - The recorded track leaves the routable network for too much of its length, or for too long a stretch at once.

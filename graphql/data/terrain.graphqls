@@ -51,7 +51,7 @@ Input for a point terrain query.
 input TerrainSamplesInput {
   """
   Locations as [longitude, latitude] coordinate pairs (WGS 84).
-  Example: [[6.8712, 45.9231], [6.9212, 45.8802]] (Chamonix, Les Houches).
+  Example: [[6.8712, 45.9231], [6.7991, 45.8915]] (Chamonix, Les Houches).
   Must contain between 1 and 100 locations; any other count is
   VALIDATION_FAILED at ["input", "locations"]. Each is exactly two numbers, a
   longitude between -180 and 180 and a latitude between -90 and 90, and one that
