@@ -21,9 +21,9 @@ enum ActivitySlug {
   CROSS_COUNTRY_SKIING
   "Snowshoe walking on snow-covered terrain. Routes on the trail network with relaxed waypoint snapping (up to a few km) for off-trail backcountry points; also supports freehand line editing. Default speed: ~3.5 km/h."
   SNOWSHOE_WALKING
-  "Gravel biking on mixed-surface roads and tracks. Freehand line editing only; neither directions nor surface analysis is available, so you draw the route yourself. Default speed: ~20 km/h."
+  "Gravel biking on mixed-surface roads and tracks. Unavailable: the activity catalog does not list it, and a request naming it is refused, for routing, freehand line editing and analysis alike. Default speed: ~20 km/h."
   GRAVEL_BIKE
-  "Mountain biking on off-road trails and singletrack. Freehand line editing only; neither directions nor surface analysis is available, so you draw the route yourself. Default speed: ~15 km/h."
+  "Mountain biking on off-road trails and singletrack. Unavailable: the activity catalog does not list it, and a request naming it is refused, for routing, freehand line editing and analysis alike. Default speed: ~15 km/h."
   MOUNTAIN_BIKE
   "Road cycling on paved roads and cycleways. Routes on the paved network with surface analysis. Default speed: ~25 km/h."
   ROAD_CYCLING
@@ -146,7 +146,7 @@ enum AvoidanceOutcome {
   NOT_NEEDED
   "The route returned was re-routed with the offending ways excluded, up to about 10 km of hazardous way in total, so a longer hazard can still be crossed. It may also carry a DIFFERENT hazard, so read the advisories rather than assuming."
   APPLIED
-  "The hazards were found and excluded, but no route survived, so the route returned is the original one and still crosses them. Usually means a waypoint sits on the hazardous way itself, which no exclusion can route around."
+  "The hazards were found and excluded, but no route survived, so the route returned is the original one and still crosses them. Usually means a waypoint sits on the hazardous way itself, which no exclusion can route around. Also the outcome of a re-route that failed on Mountaya's side, which an INTERNAL_ERROR entry in `errors` then flags beside the route."
   NO_ROUTE
 }
 
@@ -590,10 +590,15 @@ transcribed out of a description.
 
 This API sends BAD_REQUEST, VALIDATION_FAILED, UNAUTHORIZED, PAYMENT_REQUIRED,
 FORBIDDEN, NOT_FOUND, METHOD_NOT_ALLOWED, PAYLOAD_TOO_LARGE, TOO_MANY_REQUESTS,
-INTERNAL_ERROR, NOT_IMPLEMENTED and GATEWAY_TIMEOUT, and SERVICE_UNAVAILABLE to
-Mountaya's web application alone. CONFLICT and BAD_GATEWAY are never sent here:
-they complete the vocabulary this API shares with the REST surfaces, so one
-switch handles all three.
+INTERNAL_ERROR, NOT_IMPLEMENTED and GATEWAY_TIMEOUT. CONFLICT, BAD_GATEWAY and
+SERVICE_UNAVAILABLE are never sent here: they complete the vocabulary this API
+shares with the REST surfaces, so one switch handles all three.
+
+The GraphQL protocol's own refusals, made before any field runs, carry codes
+outside this enum, as the schema's introduction states: PERSISTED_QUERY_NOT_FOUND,
+GRAPHQL_PARSE_FAILED and GRAPHQL_VALIDATION_FAILED, DEPTH_LIMIT_EXCEEDED for an
+operation nested deeper than 15 levels, and COMPLEXITY_LIMIT_EXCEEDED for one
+over the complexity ceiling of 500.
 
 The REST surfaces also define codes this API never sends.
 AI_PROVIDER_NOT_CONFIGURED (on the Map Studio API) refines a 409 answered when an
@@ -603,10 +608,11 @@ sent with an Idempotency-Key, whose first request is still running or whose
 first answer cannot be replayed, and PRECONDITION_FAILED (on the Map Studio
 API) is the 412 of a write whose If-Match names a version the resource has moved
 on from; this API takes no write, so it takes neither header. LIMIT_REACHED (on
-the Map Studio API) refines the 402 or 403 that refuses a ceiling, the seats,
-the published itineraries, the published zones, the invitations an organization may have waiting at
-once (`pending-invitations`) or the personal space's itineraries, none of which
-this API reaches.
+the Map Studio API) refines the 429 that refuses a ceiling rather than a limit
+counted over a window, and carries no Retry-After: the seats, the published
+itineraries, the published zones, the invitations an organization may have
+waiting at once (`pending-invitations`) or the personal space's itineraries,
+none of which this API reaches.
 """
 enum ErrorCode {
   "The request was malformed: on this API, a body not sent as application/json or that does not decode as a JSON object, or a request asking to upgrade its connection. The body is never echoed back."
@@ -627,7 +633,7 @@ enum ErrorCode {
   CONFLICT
   "The request body is over 32 MiB, the ceiling the Map Studio API holds most bodies to. It is refused once the credential has been checked and before anything reads the body, and no field runs. Or, as the entry of `itinerary` or `exportItinerary` in a 200 response, the itinerary holds more than 500,000 positions, more than one answer carries: that field is refused, its entry at the input as a whole rather than at any one of its fields, and the rest of the request runs."
   PAYLOAD_TOO_LARGE
-  "A limit on the organization's requests to this API is spent, and the response carries `Retry-After`, the whole seconds until it lifts. Either its per-minute limit, 60 requests a minute unless its agreement sets another figure, which every key of the organization draws on: wait out the minute. Or the monthly allowance its agreement may set, which counts the root fields answered without an error over the current calendar month in UTC, the MCP server's included: every request of the organization's own clients is refused until the next month begins in UTC. A request made with a session token minted for studio-embedded counts toward neither, and is refused instead once a bound of its own is spent, as this API's introduction states."
+  "A limit on the organization's requests to this API is spent, and the response carries `Retry-After`, the whole seconds until it lifts. Either its per-minute limit, 60 requests a minute unless its agreement sets another figure, which every key of the organization draws on: wait out the minute. Or the monthly allowance its agreement may set, which counts the root fields answered without an error over the organization's current billing period, the MCP server's included: every request of the organization's own clients is refused until the next billing period begins. A request made with a session token minted for studio-embedded counts toward neither, and is refused instead once a bound of its own is spent, as this API's introduction states. So is a request from Mountaya's web application, made signed in to it rather than with a key, whose session cannot be checked yet because too many sessions sent from the calling address have been refused within the minute: the session may be perfectly valid, which is why it is not a 401, and `Retry-After` names the seconds until the minute's window turns."
   TOO_MANY_REQUESTS
   "An unexpected server-side failure. Opaque by construction: no field path, no metadata."
   INTERNAL_ERROR
@@ -635,7 +641,7 @@ enum ErrorCode {
   NOT_IMPLEMENTED
   "Never sent by this API. Part of the shared vocabulary."
   BAD_GATEWAY
-  "Sent only to a request from Mountaya's web application, made signed in to it rather than with a key, whose session cannot be checked yet: too many sessions sent from the calling address have been refused within the minute, so one not checked moments earlier is not checked until the minute's window turns. The session may be perfectly valid, which is why it is not a 401: send the request again after `Retry-After`, the whole seconds until then. A request made with a publishable key is never answered it."
+  "Never sent by this API. Part of the shared vocabulary."
   SERVICE_UNAVAILABLE
   "The request was still running when its time budget of 30 seconds ran out, and it is answered with HTTP status 504 in place of whatever was in flight, with no data. It is the same code the REST surfaces answer a spent budget with. Nothing about the request is wrong: send it again, or narrow it, a smaller matrix or fewer root fields, where it asks a lot."
   GATEWAY_TIMEOUT
