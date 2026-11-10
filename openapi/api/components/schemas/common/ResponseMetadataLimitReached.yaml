@@ -1,7 +1,8 @@
 description: |-
-  Which ceiling a refusal coded `LIMIT_REACHED` met, at `extensions.metadata`,
-  with the figures it was read against, so a client can say what is full
-  without a second read.
+  Which ceiling a refusal coded `LIMIT_REACHED` met, at `extensions.metadata`
+  of its `429`, with the figures it was read against, so a client can say what
+  is full without a second read. That `429` carries no `Retry-After`: no wait
+  lifts a ceiling.
 type: object
 required:
 - allowed

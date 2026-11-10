@@ -1,5 +1,5 @@
 # The `Retry-After` of a `409` refusing a key whose first request is still running.
-# Not the required one every `429` carries: a `409` for any other conflict sends none.
+# Not the required one a `429` carries: a `409` for any other conflict sends none.
 description: |-
   Present only when the entry is coded `IDEMPOTENCY_KEY_IN_USE`: the seconds
   to wait before sending the request again, which is `1`. Absent on a `409`

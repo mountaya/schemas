@@ -1,0 +1,44 @@
+# The Map Studio API's 429 on an operation that can meet a ceiling as well as a limit
+# counted over a window, written once because every such operation answers both in the
+# same words. A limit says when it lifts in `Retry-After`; a ceiling is lifted by no
+# wait, so it sends none and names itself at `extensions.metadata` instead. Each
+# operation that points here names its ceilings in its own description. Every other
+# operation's 429 is `TooManyRequests`, whose `Retry-After` is required.
+description: |-
+  A limit or a ceiling refused the request, and nothing was done. Its entry
+  says which.
+
+  `TOO_MANY_REQUESTS`: a limit counted over a window is spent, one this
+  document's introduction lists or the operation's description names.
+  `Retry-After` says how long until it lifts; wait that long, with a little
+  jitter of your own, and send the request again. Where the operation takes
+  an `Idempotency-Key`, a write sent again with the same key runs once.
+
+  `LIMIT_REACHED`: a ceiling the operation's description names is reached, a
+  count of something the organization or the person holds rather than a
+  rate. `extensions.metadata` names the ceiling, with how many it allows and
+  how many are held, and no `Retry-After` is sent, since no wait lifts it:
+  the same request is refused the same way until something is freed or the
+  organization's agreement allows more, so it is not sent again as it is. The
+  refusal is not kept for the request's `Idempotency-Key`, so the same request
+  sent with that key once a place is free runs then.
+headers:
+  Retry-After:
+    $ref: ../../headers/LimitReachedRetryAfter.yaml
+content:
+  application/json:
+    schema:
+      allOf:
+      - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/429.yaml
+      - type: object
+        properties:
+          extensions:
+            description: |-
+              The envelope's second half, everything the answer carries that
+              is not the answer itself. Here that is `metadata`, the ceiling
+              the request met with its figures, on the refusal coded
+              `LIMIT_REACHED` alone.
+            type: object
+            properties:
+              metadata:
+                $ref: ../../schemas/common/ResponseMetadataLimitReached.yaml

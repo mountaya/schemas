@@ -61,8 +61,10 @@ post:
     organization it is created in must hold Map Studio, or the copy is refused
     with a `402`. A copy into the personal space, owned by no organization,
     is made only from Mountaya's web application, and a person keeps at most
-    three personal itineraries, so a fourth is refused with a `403` coded
-    `LIMIT_REACHED`. Nothing else counts against a copy: an itinerary takes
+    three personal itineraries, so a fourth is refused with a `429` coded
+    `LIMIT_REACHED`, whose `extensions.metadata` names the ceiling,
+    `personal-itineraries`, and which carries no `Retry-After`, since no wait
+    lifts it. Nothing else counts against a copy: an itinerary takes
     any number of segments and waypoints, and an organization keeps any
     number of itineraries.
 
@@ -202,34 +204,13 @@ post:
         token names is not a member of the key's organization, or holds a role
         there that reads only, or `organization_id` names an organization other
         than the key's own, whether or not it exists. A user outside the
-        organization and a member without the role answer alike. A copy into the
-        personal space, which only Mountaya's web application makes, is refused
-        here as well when its person already keeps three personal itineraries,
-        and that entry alone carries the code `LIMIT_REACHED`, so a client tells
-        the ceiling from a refused credential by its code: `extensions.metadata`
-        names the ceiling, `personal-itineraries`, with what it allows and what
-        is held. The blanket refusal in this document's introduction, an
-        `Origin` or `Referer` the organization does not allow, answers here as
-        well.
+        organization and a member without the role answer alike. The blanket
+        refusal in this document's introduction, an `Origin` or `Referer` the
+        organization does not allow, answers here as well.
       content:
         application/json:
           schema:
-            allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
-            - type: object
-              properties:
-                extensions:
-                  description: |-
-                    The envelope's second half, everything the answer carries
-                    that is not the answer itself. Here that is `metadata`, the
-                    ceiling the refusal met with its figures, present only on
-                    the entry coded `LIMIT_REACHED`.
-                  type: object
-                  properties:
-                    metadata:
-                      $ref: ../../../components/schemas/common/ResponseMetadataLimitReached.yaml
-                  required:
-                  - metadata
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         No itinerary with that identifier is reachable: either none exists, or
@@ -295,7 +276,7 @@ post:
     '413':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
-      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+      $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':

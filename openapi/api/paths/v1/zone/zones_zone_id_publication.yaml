@@ -45,22 +45,30 @@ post:
     no invoice: how many zones an organization may have published at once is
     set by its agreement with Mountaya.
 
-    Refused with 402 for one of four reasons. The first is the one every
+    Refused with 402 for one of three reasons. The first is the one every
     `studio-embedded` operation shares: the organization does not hold
     Embedded Studio. The second is the one every change to an organization's
     zones shares: the organization does not hold Map Studio. The third is
     publishing's own: the organization does not hold Map Publishing, the
     product every published output of a zone belongs to. All three are a
-    plain `PAYMENT_REQUIRED`. The fourth is the organization's limit, coded
-    `LIMIT_REACHED` at `published-zones`: it already has as many zones
-    published as its agreement allows, which is none until the agreement
-    names a number, and a higher one is agreed rather than bought. It refuses
-    a FIRST publish only: republishing a zone that is already live is never
-    refused by it. It holds for publishes sent at the same moment too: two
-    requests cannot both take the last place. Taking a zone down is never
-    refused for any of the last three, so the one 402
-    `deleteZonePublication` declares is the first. A personal zone, owned by
-    no organization, is never published, and is refused with a `403`.
+    plain `PAYMENT_REQUIRED`. Taking a zone down is never refused for the last
+    two, so the one 402 `deleteZonePublication` declares is the first. A
+    personal zone, owned by no organization, is never published, and is
+    refused with a `403`.
+
+    Refused with a `429` coded `LIMIT_REACHED` for the organization's limit:
+    it already has as many zones published as its agreement allows, which is
+    none until the agreement names a number, and a higher one is agreed rather
+    than bought. The entry carries a `path`,
+    `["request", "params", "zone_id"]`, naming the zone that could not take a
+    place, and `extensions.metadata` names the ceiling, `published-zones`,
+    with how many it allows and how many are published, so a client says what
+    is full without a second read. It carries no `Retry-After`, since no wait
+    lifts it: it clears by unpublishing something or by agreeing a higher
+    limit. It refuses a FIRST publish only: republishing a zone that is
+    already live is never refused by it. It holds for publishes sent at the
+    same moment too: two requests cannot both take the last place. Taking a
+    zone down is never refused by it.
 
     Refused with 409 when the zone is locked in the collaboration session,
     including by the user the session token names: a held lock means an
@@ -68,7 +76,7 @@ post:
     a half-finished state. When more than one refusal applies, the missing
     Embedded Studio product is answered first (`402`), then the missing Map
     Studio product (`402`), then the missing Map Publishing product (`402`),
-    then the held lock (`409`), then the published-zone limit (`402`), and
+    then the held lock (`409`), then the published-zone limit (`429`), and
     last a stale `If-Match` (`412`), so a stale tag is answered only for a
     publish that would otherwise go through.
 
@@ -114,10 +122,11 @@ post:
 
       if (!response.ok) {
         const { errors, extensions } = await response.json();
-        // 402: LIMIT_REACHED when the organization is at its published-zones
-        // limit, with extensions.metadata saying how many it allows and holds; a
-        // plain PAYMENT_REQUIRED when it does not hold Embedded Studio, Map Studio or
-        // Map Publishing.
+        // 429: LIMIT_REACHED when the organization is at its published-zones
+        // limit, with extensions.metadata saying how many it allows and holds and no
+        // Retry-After, since no wait lifts it.
+        // 402: a plain PAYMENT_REQUIRED when it does not hold Embedded Studio, Map
+        // Studio or Map Publishing.
         // 409: the zone is locked in the collaboration session, including by you.
         if (errors[0].extensions.code === "LIMIT_REACHED") {
           const { allowed, used } = extensions.metadata;
@@ -162,19 +171,16 @@ post:
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
-    # Three products and one limit answer here: the products as a plain
-    # PAYMENT_REQUIRED, the limit with its entry coded LIMIT_REACHED and the
-    # ceiling named at `extensions.metadata`.
+    # Three products answer here, each as a plain PAYMENT_REQUIRED. The
+    # organization's published-zones limit is the 429 coded LIMIT_REACHED.
     # The product behind the scope comes first: Embedded Studio, as on every
     # `studio-embedded` operation. Then Map Studio, as on every change to an
     # organization's zones. Then Map Publishing, the product a publication
-    # belongs to. Then the organization's published-zones limit, which a first
-    # publish may not take it past. DELETE below declares the first alone:
-    # taking a zone down is never refused for Map Studio, Map Publishing or the
-    # limit.
+    # belongs to. DELETE below declares the first alone: taking a zone down is
+    # never refused for Map Studio or Map Publishing.
     '402':
       description: |-
-        A `402`, for one of four reasons. The first is the one every
+        A `402`, for one of three reasons. The first is the one every
         `studio-embedded` operation shares: the organization does not hold
         Embedded Studio, the product the scope belongs to, checked before
         the key's scopes and before every refusal below. The second is the one
@@ -183,42 +189,15 @@ post:
         does not hold Map Publishing, the product every published output of a
         zone belongs to, its published reads and tiles and Mountaya's hosted
         embed. All three are plain, with no per-entry refinement and no
-        `extensions`.
-
-        The fourth is the organization's limit: it already has as many zones
-        published as its agreement allows, which is none until the agreement
-        names a number. That limit refuses only a FIRST publish, so
-        republishing a zone that is already live is never refused by it. Its
-        entry carries the code `LIMIT_REACHED` and a `path`,
-        `["request", "params", "zone_id"]`, naming the zone that could not
-        take a place, and `extensions.metadata` names the ceiling,
-        `published-zones`, with how many it allows and how many are published,
-        so a client tells the limit from a missing product by its code and says
-        what is full without a second read.
-
-        The first three clear when the organization's agreement includes the
-        product, and the last by unpublishing something or by agreeing a higher
-        limit. Taking a zone down is never refused for any of the last three,
-        so the one 402 `deleteZonePublication` declares is the first.
+        `extensions`, and each clears when the organization's agreement
+        includes the product. Taking a zone down is never refused for the last
+        two, so the one 402 `deleteZonePublication` declares is the first. The
+        organization's published-zones limit is not a `402`: it is the `429`
+        coded `LIMIT_REACHED`.
       content:
         application/json:
           schema:
-            allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
-            - type: object
-              properties:
-                extensions:
-                  description: |-
-                    The envelope's second half, everything the answer carries
-                    that is not the answer itself. Here that is `metadata`, the
-                    ceiling the publish met with its figures, present only on
-                    the entry coded `LIMIT_REACHED`.
-                  type: object
-                  properties:
-                    metadata:
-                      $ref: ../../../components/schemas/common/ResponseMetadataLimitReached.yaml
-                  required:
-                  - metadata
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -304,7 +283,7 @@ post:
     '412':
       $ref: ../../../index.yaml#/components/responses/PreconditionFailed
     '429':
-      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+      $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':

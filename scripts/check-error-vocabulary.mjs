@@ -165,7 +165,7 @@ for (const code of tile) {
 // that was meant to be left out.
 const SDL_EXEMPT = new Map([
   ["AI_PROVIDER_NOT_CONFIGURED", "a per-entry refinement of a 409 answered only when an agent run is started, which the Data API cannot do"],
-  ["LIMIT_REACHED", "a per-entry refinement of the 402 or 403 that refuses a ceiling, the seats, the published itineraries, the published zones, the pending invitations and the personal space's itineraries, none of which the Data API reaches"],
+  ["LIMIT_REACHED", "a per-entry refinement of the 429 that refuses a ceiling rather than a limit counted over a window, the seats, the published itineraries, the published zones, the pending invitations and the personal space's itineraries, none of which the Data API reaches"],
   ["IDEMPOTENCY_KEY_IN_USE", "a per-entry refinement of the 409 a write answers while another request with its Idempotency-Key still runs; the Data API takes no write and no Idempotency-Key"],
   ["IDEMPOTENCY_ANSWER_UNAVAILABLE", "a per-entry refinement of the 409 a write answers when the first answer to its Idempotency-Key cannot be replayed, too large to keep whole, a 5xx after the write or carrying a credential shown once; the Data API takes no write and no Idempotency-Key"],
   ["PRECONDITION_FAILED", "the 412 a stale If-Match is answered with; the Data API changes no state, so it takes no If-Match"],
@@ -322,11 +322,12 @@ for (const entry of ALLOWED_DANGLING) {
 
 // --- 5. every ceiling LIMIT_REACHED names is in each list of them -------------
 //
-// The ceilings are an enum, `LimitKey`, and three passages list them in words for
-// the reader whose client handles the refusal: the Map Studio API's error vocabulary, the
-// SDL's `ErrorCode`, and the SDK specification's 402 paragraph. A ceiling added to
-// the enum and to none of those reaches a client as a refusal the list it handled
-// said could not arrive, and published zones did exactly that.
+// The ceilings are an enum, `LimitKey`, and four passages list them in words for
+// the reader whose client handles the refusal: the Map Studio API's error vocabulary and
+// its paragraph on the ceilings, the SDL's `ErrorCode`, and the SDK specification's
+// paragraph on the 429 a ceiling is. A ceiling added to the enum and to none of those
+// reaches a client as a refusal the list it handled said could not arrive, and
+// published zones did exactly that.
 //
 // Read from the SOURCES rather than the bundles: the passages are authored prose,
 // and the enum is authored once, so nothing the bundler does can change either.
@@ -363,22 +364,23 @@ const CEILING_WORDS = new Map([
 
   const files = readdirSync("graphql/data").filter((file) => file.endsWith(".graphqls")).sort();
   const sdl = buildSchema(files.map((file) => readFileSync(join("graphql/data", file), "utf8")).join("\n"));
+  const introduction = flat(load(readFileSync("openapi/api/index.yaml", "utf8")).info?.description ?? "");
   const passages = [
     [
       "openapi/api/index.yaml, the LIMIT_REACHED entry of the error vocabulary",
-      between(
-        flat(load(readFileSync("openapi/api/index.yaml", "utf8")).info?.description ?? ""),
-        "LIMIT_REACHED replaces PAYMENT_REQUIRED or FORBIDDEN",
-        "Every such refusal",
-      ),
+      between(introduction, "LIMIT_REACHED replaces TOO_MANY_REQUESTS", "Every such refusal"),
+    ],
+    [
+      "openapi/api/index.yaml, the paragraph on the ceilings",
+      between(introduction, "The ceilings are five", "since no agreement and no card changes either"),
     ],
     [
       "graphql/data, the LIMIT_REACHED sentence of ErrorCode",
       between(flat(sdl.getType("ErrorCode")?.description ?? ""), "LIMIT_REACHED (on", "none of which this API reaches"),
     ],
     [
-      "sdk/SPEC.md, the 402 paragraph",
-      between(flat(readFileSync("sdk/SPEC.md", "utf8")), "**402 is one class**", "A 409 is one class"),
+      "sdk/SPEC.md, the paragraph on the 429 a ceiling is",
+      between(flat(readFileSync("sdk/SPEC.md", "utf8")), "**A ceiling is a 429**", "**402 is one class**"),
     ],
   ];
   for (const [where, passage] of passages) {

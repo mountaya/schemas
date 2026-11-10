@@ -1,6 +1,6 @@
 {
   "capability": "transport.retry.eligibility",
-  "description": "Whether an attempt may be repeated. `attempt` is the attempt that failed, 0 for the first, and `maxRetries` the attempts the policy allows after the first. `idempotent` is what the operation declares (`x-idempotent` on REST, every operation on the Data API). `keyed` says the request carried an `Idempotency-Key`, which every write that declares the header carries on every attempt (`transport.idempotency.key`). `status` is the failed answer's status, left out for a request that never arrived, `code` the code of its one entry, and `retryAfterHeader` the `Retry-After` it names, left out where it names none. The policy waits no time of its own between attempts, so the only wait is the one `Retry-After` names, with its jitter, against the call's budget of 60 seconds (`transport.retry.backoff`). A 429 is repeated whatever the operation declares, since the API did nothing. A 502, a 503, a 504 and a request that never arrived are repeated where the operation declares itself idempotent or the request carried a key, which the API answers by replaying the answer it stored rather than running the write twice. A 409 coded `IDEMPOTENCY_KEY_IN_USE` is repeated where the request carried a key: the first attempt with that key is still running, and the repeat carries the same key. Every other status is not repeated: a 412 says the tag the write named is stale, which only its caller can settle, and a 500 or another 409 says something no repeat changes. Nothing is repeated past `maxRetries` but a 409 coded `IDEMPOTENCY_KEY_IN_USE`, whose repeat asks whether the first attempt has finished and is counted against no ceiling, and nothing is repeated where the wait its answer names would not fit the budget: the attempt settles with the error its status maps to.",
+  "description": "Whether an attempt may be repeated. `attempt` is the attempt that failed, 0 for the first, and `maxRetries` the attempts the policy allows after the first. `idempotent` is what the operation declares (`x-idempotent` on REST, every operation on the Data API). `keyed` says the request carried an `Idempotency-Key`, which every write that declares the header carries on every attempt (`transport.idempotency.key`). `status` is the failed answer's status, left out for a request that never arrived, `code` the code of its one entry, and `retryAfterHeader` the `Retry-After` it names, left out where it names none. The policy waits no time of its own between attempts, so the only wait is the one `Retry-After` names, with its jitter, against the call's budget of 60 seconds (`transport.retry.backoff`). A 429 is repeated whatever the operation declares, since the API did nothing, but one coded `LIMIT_REACHED`, a ceiling, which names no wait and which no wait lifts, is never repeated, with a key or without. A 502, a 503, a 504 and a request that never arrived are repeated where the operation declares itself idempotent or the request carried a key, which the API answers by replaying the answer it stored rather than running the write twice. A 409 coded `IDEMPOTENCY_KEY_IN_USE` is repeated where the request carried a key: the first attempt with that key is still running, and the repeat carries the same key. Every other status is not repeated: a 412 says the tag the write named is stale, which only its caller can settle, and a 500 or another 409 says something no repeat changes. Nothing is repeated past `maxRetries` but a 409 coded `IDEMPOTENCY_KEY_IN_USE`, whose repeat asks whether the first attempt has finished and is counted against no ceiling, and nothing is repeated where the wait its answer names would not fit the budget: the attempt settles with the error its status maps to.",
   "cases": [
     {
       "name": "network-idempotent",
@@ -273,6 +273,30 @@
         "status": 429
       },
       "expect": true
+    },
+    {
+      "name": "429-limit-reached-idempotent",
+      "input": {
+        "attempt": 0,
+        "code": "LIMIT_REACHED",
+        "idempotent": true,
+        "keyed": false,
+        "maxRetries": 2,
+        "status": 429
+      },
+      "expect": false
+    },
+    {
+      "name": "429-limit-reached-keyed-write",
+      "input": {
+        "attempt": 0,
+        "code": "LIMIT_REACHED",
+        "idempotent": false,
+        "keyed": true,
+        "maxRetries": 2,
+        "status": 429
+      },
+      "expect": false
     },
     {
       "name": "500-idempotent",

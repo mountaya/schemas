@@ -48,6 +48,32 @@ const NO_IDEMPOTENCY_KEY = new Map([
 // carried a credential shown only once.
 const IDEMPOTENT_ANSWER = "ResponseMetadataIdempotentAnswer";
 
+// The operations that can meet a ceiling, each with the ceilings it meets as `LimitKey`
+// names them. A ceiling is a count of something the organization or the person holds,
+// lifted when something is freed or the agreement changes and never by waiting, so its
+// refusal is a 429 coded LIMIT_REACHED that sends no `Retry-After`. Each of these answers
+// its 429 with `TooManyRequestsOrLimitReached`, whose `Retry-After` is declared and not
+// required, present on a limit counted over a window and absent on a ceiling, and whose
+// `extensions.metadata` admits `ResponseMetadataLimitReached`; and each names its
+// ceilings in its own text. Every other 429 refuses only a limit counted over a window,
+// which always says when it lifts, so its `Retry-After` is required, and no answer but one
+// of these 429s admits the ceiling's metadata: an operation that starts meeting a
+// ceiling, or a ceiling answered with another status, fails until it is written here.
+const CEILINGS = new Map([
+  ["postItinerary", ["personal-itineraries"]],
+  ["postItineraryImport", ["personal-itineraries"]],
+  ["postItineraryPreview", ["personal-itineraries"]],
+  ["postItineraryDuplicate", ["personal-itineraries"]],
+  ["postItineraryPublication", ["published-itineraries"]],
+  ["postZonePublication", ["published-zones"]],
+  ["postOrganizationInvitation", ["seats", "pending-invitations"]],
+]);
+const LIMIT_REACHED = "ResponseMetadataLimitReached";
+
+// The operations CEILINGS names that were found answering a 429, so an entry left behind
+// by a renamed operation fails the gate.
+const meetsCeiling = new Set();
+
 // The keyed creates whose repeat names what they made even after a 5xx answered once it
 // was made, each with the path its `Location` names. The API notes that path before the
 // write, so the `409` coded IDEMPOTENCY_ANSWER_UNAVAILABLE carries it at
@@ -228,14 +254,34 @@ for (const surface of ["api", "tiles"]) {
           report(where, "answers 202, which only the agent operations that start work going on after the answer may.");
         }
         if (status === "304" && WRITES.has(method)) report(where, "declares a 304 on a write.");
+        const ceilings = status === "429" ? CEILINGS.get(operation.operationId) : undefined;
         if (status === "429") {
           const retry = headers["Retry-After"];
-          if (retry === undefined || retry.required !== true) {
-            report(where, "declares a 429 without a required `Retry-After`. Every refusal for a limit says when the limit lifts.");
+          if (ceilings === undefined) {
+            if (retry === undefined || retry.required !== true) {
+              report(where, "declares a 429 without a required `Retry-After`. Every refusal for a limit counted over a window says when the limit lifts.");
+            }
+          } else {
+            meetsCeiling.add(operation.operationId);
+            if (retry === undefined) {
+              report(where, "meets a ceiling and its 429 declares no `Retry-After`, which a limit counted over a window still sends.");
+            } else if (retry.required === true) {
+              report(where, "meets a ceiling and its 429 requires `Retry-After`, which a ceiling, lifted by no wait, never sends.");
+            }
+            if (!admitsMetadata(resolve, resolved, LIMIT_REACHED)) {
+              report(where, `meets a ceiling and its 429 does not admit \`${LIMIT_REACHED}\` at \`extensions.metadata\`, which names the ceiling its refusal met.`);
+            }
+            const text = ownText(operation);
+            for (const key of ceilings) {
+              if (!text.includes(`\`${key}\``)) report(where, `meets the ceiling \`${key}\`, which its own text does not name.`);
+            }
           }
           if (surface === "tiles" && (headers["RateLimit"] === undefined || headers["RateLimit-Policy"] === undefined)) {
             report(where, "declares a 429 without `RateLimit` and `RateLimit-Policy`, which the Tile API sends on every answer under a key.");
           }
+        }
+        if (ceilings === undefined && admitsMetadata(resolve, resolved, LIMIT_REACHED)) {
+          report(where, `its ${status} admits \`${LIMIT_REACHED}\`. A ceiling is refused with a 429, by an operation CEILINGS names.`);
         }
         if (status === "405" && headers["Allow"] === undefined) report(where, "declares a 405 without `Allow`.");
         if (status === "401" && headers["WWW-Authenticate"] === undefined) report(where, "declares a 401 without `WWW-Authenticate`.");
@@ -415,6 +461,15 @@ for (const [operationId, refuses] of STORED_413) {
       "scripts/redocly/declare-common-headers.cjs",
       `STORED_413 names ${operationId}, for ${refuses}, and no bundled operation of that id takes ` +
         "`Idempotency-Key` and answers a 413 marked as a replay. Rename or drop the entry.",
+    );
+  }
+}
+
+for (const [operationId, keys] of CEILINGS) {
+  if (!meetsCeiling.has(operationId)) {
+    report(
+      "scripts/check-http-semantics.mjs",
+      `CEILINGS names ${operationId}, which meets ${keys.join(" and ")}, and no bundled operation of that id answers a 429. Rename or drop the entry.`,
     );
   }
 }

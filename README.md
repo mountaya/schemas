@@ -221,7 +221,8 @@ Field names are snake_case on both REST surfaces and camelCase on the Data API, 
 
 Every answer on every surface carries `X-Request-Id`, the identifier of that request: quote it
 when reporting a problem. Every `401` carries `WWW-Authenticate`, every `405` carries `Allow`,
-and every `429` carries `Retry-After`.
+and every `429` carries `Retry-After` but a ceiling's, coded `LIMIT_REACHED`, which no wait
+lifts.
 
 On the REST surfaces a path written other than in its canonical form, with a trailing slash or
 an empty or dot segment, is a `308` to the canonical path for `GET` and `HEAD`, and a `404` for
@@ -259,7 +260,7 @@ the request is validated against these documents (`400`), then the organization 
 as (`403`), then its `Idempotency-Key` (a replay counts toward no limit), then the operation's
 limits (`429`), and only then what the operation asks itself: a resource it cannot see (`404`),
 an act it may not make there (`403`), what only the operation can judge of the request (`400`),
-a conflict (`409`), a ceiling (`402` or `403`, coded `LIMIT_REACHED`) and last a stale
+a conflict (`409`), a ceiling (`429` coded `LIMIT_REACHED`, with no `Retry-After`) and last a stale
 `If-Match` (`412`), so a stale tag is answered only for a write that would otherwise go
 through. The Tile API and the
 Data API refuse a method they do not serve with a `405` first and then check the credential
@@ -269,11 +270,19 @@ surfaces, and in the SDL's introduction for the Data API.
 
 ## Rate limits
 
-**Every `429` carries `Retry-After`**, the whole seconds until the limit lifts: the seconds left
-in the minute for a per-minute limit, and the seconds until the next month begins in UTC for a
-spent monthly allowance. Wait that long, with a little jitter of your own, and send the request
+**Every `429` but a ceiling's carries `Retry-After`**, the whole seconds until the limit lifts: the seconds left
+in the minute for a per-minute limit, and the seconds until the organization's next billing period
+begins for a spent monthly allowance. Wait that long, with a little jitter of your own, and send the request
 again. A limit counts a request when it arrives, so a refused request counts in its window too.
 Every limit is best-effort: a request that cannot be counted is allowed rather than refused.
+
+**A ceiling is a `429` too, and carries no `Retry-After`.** Five counts on the Map Studio API are
+ceilings rather than rates: the seats, the published itineraries and the published zones an
+organization's agreement allows, the 500 invitations an organization may have waiting at once,
+and the three itineraries a personal space keeps. A write past one is a `429` whose entry is coded
+`LIMIT_REACHED` and whose `extensions.metadata` names the ceiling with what it allows and what is
+held. No wait lifts it: something is freed, or the agreement changes, so it is not sent again as
+it is.
 
 The Tile API and the Data API also send the IETF `RateLimit-Policy` and `RateLimit` headers on
 every answer the limits weighed, under a key, and on the Tile API under a share token as well,
@@ -318,10 +327,10 @@ its `/64` prefix, so the addresses of one network share a count.
 | Map Studio API, the billing writes the payment provider makes as they are asked (`postOrganizationBillingPaymentMethodSetup`, `postOrganizationBillingPaymentMethod`, `postOrganizationBillingPaymentMethodSetDefault`, `deleteOrganizationBillingPaymentMethod`, `postOrganizationBillingSubscription`, `deleteOrganizationBillingSubscription`, `patchOrganizationBillingInfo`) | 30 a minute per user and 300 per organization, the seven together, apart from the billing reads |
 | Map Studio API, `postOrganization` | 10 a minute and 50 a day per user |
 | Map Studio API, the operations that cost the most | import and preview 10 a minute per user and 60 per organization; routed segment writes 120 and 1,200; zone writes 30 and 300; agent run starts 10 and 100; agent run inputs 120 and 1,200; agent run ratings 60 and 600; collaboration signals 1,200 per user; stream opens 60 and 1,200, and at most 20 streams open at once per user, 50 per calling address and 1,000 per organization; invitations 30 a minute per user and 200 a day per organization, an invitation counting toward the day only once it is a well-formed one from an owner or admin |
-| `POST /v1/sessions` | 60 refused requests a minute per calling address; 10 refused requests a minute per secret key, 10 per secret key and `user_id`, and 10 per secret key and `surface`; 6,000 tokens minted a minute per secret key, a token returned again not counted |
+| `POST /v1/sessions` | 60 refused requests a minute per calling address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and `user_id`, and 10 per secret key and `surface`; 6,000 tokens minted a minute per secret key, a token returned again not counted |
 | `POST /v1/organizations/lookup` | 60 a minute per calling address |
 | Every operation of the three APIs that takes a publishable key | 60 unknown publishable keys refused a minute per calling address, a key refused again within seconds counted once; past it, a key not resolved moments earlier is answered `429` until the minute ends, and a key resolved moments earlier is never refused for it |
-| the signed download URL `exportItinerary` returns | 60 a minute per calling address, then, once the link is known to be genuine, 6,000 a minute per organization across the URLs its keys minted |
+| the signed download URL `exportItinerary` returns | 60 a minute per calling address, then, once the link is known to be genuine, 6,000 a minute per organization across the URLs its keys minted, or 3,000 a minute per person across the URLs they minted signed in to Mountaya's web application |
 
 A request from Mountaya's web application, made by a person signed in to it rather than with a
 key or a link, counts toward none of the organization's per-minute limits or monthly allowances.
@@ -336,13 +345,17 @@ An organization's agreement may also set a monthly allowance on the Tile API and
 API, and none applies unless it names one. It counts your own clients and your hosted embed: on
 the Tile API, the tiles served under the organization's keys on the `api` and `embedding`
 surfaces, the base map's never; on the Data API, the root fields answered without an error, the
-MCP server's requests included. A spent allowance refuses those and nothing else. The routing a Map Studio write does, a routed segment, an
+MCP server's requests included. It counts the organization's billing period, a month of UTC
+days: the days the current invoice of its Data API subscription bills, the month from the day of
+the month its agreement names, or, for an organization with neither, the calendar month. A spent
+allowance refuses those and nothing else, until the next billing period begins. The routing a Map Studio write does, a routed segment, an
 import or a sourced zone, is recorded as `studio-embedded` data usage under a key and
 `studio-online` from Mountaya's web application, and counts toward neither, nor toward the Data
 API's per-minute limit or invoice. On the Tile API, a `HEAD` and a specification are never
 counted, and a tile only once it is served. Rate
-limiting is a separate question from what an organization holds: a refusal about what its
-agreement covers is a `402`, never a `429`.
+limiting is a separate question from what an organization holds: a product its agreement does not
+include is a `402`, never a `429`, and a ceiling its agreement sets is a `429` coded
+`LIMIT_REACHED`, never a `402`.
 
 ## Pagination
 

@@ -1,0 +1,15 @@
+# The `Retry-After` of a `429` that can refuse a ceiling as well as a limit counted over
+# a window. Not the required one every other `429` carries: a ceiling sends none, since
+# no wait lifts it.
+description: |-
+  Present when the entry is coded `TOO_MANY_REQUESTS`, a limit counted over a
+  window: the whole seconds until it lifts, rounded up, so it is at least 1,
+  counted as on every other `429`, to the end of the minute for a per-minute
+  limit and to the next day in UTC for a daily bound. Absent when the entry is
+  coded `LIMIT_REACHED`, a ceiling, which lifts when something is freed or the
+  organization's agreement changes and never by waiting.
+required: false
+schema:
+  type: integer
+  minimum: 1
+example: 17

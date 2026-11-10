@@ -57,11 +57,11 @@ x-enum-descriptions:
 - The caller may not act on this resource.
 - The tool failed for a reason with no more specific code; the message carries no internal detail.
 - The arguments did not satisfy the tool's schema; the error restates the accepted shape.
-- "A ceiling of the account or of the organization's agreement was reached, such as the itineraries a personal space keeps, the seats, published itineraries or published zones an agreement allows, or a spent daily bound or monthly allowance more than a minute from lifting, which happens when the next day or calendar month begins in UTC, at the instant the error states. Nothing sent again changes a ceiling, so the call is not retried."
+- "A ceiling of the account or of the organization's agreement was reached, such as the itineraries a personal space keeps, the seats, published itineraries or published zones an agreement allows, or a spent daily bound or monthly allowance more than a minute from lifting, which happens when the next day begins in UTC or the organization's next billing period begins, at the instant the error states. Nothing sent again changes a ceiling, so the call is not retried."
 - The named resource does not exist or is not visible to the caller.
-- "The caller exceeded its per-minute limit on requests, which lifts within the minute, so the call may be retried shortly. A spent monthly allowance is `limit-reached`, except in the last minute of a month, when it too lifts within the minute and is this."
+- "The caller exceeded its per-minute limit on requests, which lifts within the minute, so the call may be retried shortly. A spent monthly allowance is `limit-reached`, except in the last minute of a billing period, when it too lifts within the minute and is this."
 - "The request outlived the budget its route runs under and was abandoned. Distinct from `rate-limited`: nothing is throttling the caller, so retrying the same call unchanged fails the same way. The work itself has to get smaller."
 - "What the tool needs is not available where it runs, such as a position the device does not give. Distinct from `internal`: nothing broke, and the same call fails the same way until the device or the page offers it, so the model says so rather than retrying."
 - No tool is registered under the name the model used.
-- "The caller's organization does not hold what the call needs, a product its agreement does not grant or, for the Data API, a payment method on file. Every `402` that is not a ceiling is this."
+- "The caller's organization does not hold what the call needs, a product its agreement does not grant or, for the Data API, a payment method on file. Every `402` is this: a ceiling is a `429`, and `limit-reached`."
 example: not-found

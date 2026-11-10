@@ -104,9 +104,7 @@ post:
         scope as well is answered this rather than a `403`. The reads that take
         `publishing` are unaffected.
 
-        It asks for Embedded Studio alone and never for Map Studio. It is never
-        coded `LIMIT_REACHED` for the organization's seats: the invitation has
-        held its seat since it was made, so accepting it takes none.
+        It asks for Embedded Studio alone and never for Map Studio.
       content:
         application/json:
           schema:

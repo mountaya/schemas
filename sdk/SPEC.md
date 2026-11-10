@@ -30,7 +30,7 @@ or that has none at all, implements the two layers and says so under "Deliberate
 | Layer | Owns | Never |
 | --- | --- | --- |
 | **transport** | credentials, session lifecycle, retries, the error ladder, date decoding, field selection, event streams, the generated wire surface | renders; imports a UI framework; names a product concept |
-| **geo** | geometry, projection, elevation, formatting, style constants, tile-layer ordering, icons, search shaping, camera planning | calls the network; imports a UI framework |
+| **geo** | geometry, projection, elevation, formatting, style constants, tile-layer ordering, icons, search shaping, camera planning, navigation | calls the network; imports a UI framework |
 | **studio** | tool contracts, handlers, stores, strings, entitlements, host seams | renders; calls the network; reaches the host outside a seam |
 | **transport binding** | a provider, the session lifecycle and the query hooks, over the transport | renders geometry; holds a rule the transport could hold |
 | **elements binding** | the map widget and the controls over the ecosystem's MapLibre binding, the one renderer core | holds a rule the geo layer could hold; links a map engine other than the ecosystem's MapLibre binding |
@@ -221,13 +221,17 @@ This is the schedule every SDK implements. A caller writing HTTP by hand may rea
 simpler one; what follows is what a generated client does, so that two SDKs never differ about
 when a request was sent twice.
 
-- **Only 409, 429, 502, 503 and 504 are repeated, and a 409 only where its entry is coded
-  `IDEMPOTENCY_KEY_IN_USE`.** Every other 4xx is a statement about the request itself, and
-  repeating it unchanged produces the identical answer while spending a limit. A 412 in
+- **Only 409, 429, 502, 503 and 504 are repeated, a 409 only where its entry is coded
+  `IDEMPOTENCY_KEY_IN_USE`, and a 429 only where its entry is not coded `LIMIT_REACHED`.**
+  Every other 4xx is a statement about the request itself, and repeating it unchanged produces
+  the identical answer while spending a limit. A 412 in
   particular is never repeated: the tag the write named is stale, and what the write should be
   now is its caller's to decide (§13).
-- **A 429 is repeated whatever the operation declares.** The API has explicitly said it did
-  nothing.
+- **A 429 is repeated whatever the operation declares, but a ceiling's never is.** The API has
+  explicitly said it did nothing. A 429 whose entry is coded `LIMIT_REACHED` refuses a ceiling,
+  a count of something the organization or the person holds, which lifts when something is
+  freed or the arrangement changes and never by waiting: it names no wait, and it settles at once
+  as a `RateLimitError` (§3), whatever the operation declares and whatever the attempts left.
 - **Every write carries one `Idempotency-Key`, the same on every attempt.** Every POST, PATCH
   and DELETE of the Map Studio API declares the header but `postSession`,
   `postOrganizationLookup` and the two collaboration signals, `postItineraryCollab` and
@@ -282,9 +286,9 @@ when a request was sent twice.
 - **`Retry-After` replaces the schedule** where it is present, read as whole seconds in digits
   alone or as an HTTP date and ignored where it is neither. The wait is the seconds it names
   plus a uniform draw from zero to one second, so the clients one second refused do not all
-  come back in the same millisecond. The API sends it on every 429 of every surface and on a
-  409 whose key is still in use, and an SDK honours one wherever it comes from and never waits
-  for one that does not come.
+  come back in the same millisecond. The API sends it on every 429 of every surface but a
+  ceiling's and on a 409 whose key is still in use, and an SDK honours one wherever it comes
+  from and never waits for one that does not come.
 - **Every wait of a call comes out of one budget**, 60 seconds by default. A wait is taken only
   where it fits what the waits before it left, and one that does not fit is not taken: the
   attempt settles with the error its status maps to, which on a 429 carries the seconds the
@@ -309,13 +313,14 @@ when a request was sent twice.
   after it, which is the one moment a caller is most likely to be watching.
 
 **A limit is reported, never counted against.** Every 429 of every surface names its wait in
-`Retry-After`: on a per-minute limit the seconds left in that fixed minute, from 1 to 60, so a
-spent minute is waited out within the default budget; on a daily bound, such as the
-organizations one user creates or the invitations one organization sends, the seconds until the
-next day begins in UTC, up to 86400; on a monthly allowance the seconds until the next month
-begins in UTC; each rounded up so it is at least 1, and neither waited for by a default budget;
-and on the Tile API's bound on unknown share tokens, which is counted per calling address and
-never refuses a share token resolved moments earlier, the seconds left in its minute.
+`Retry-After`, but a ceiling's, coded `LIMIT_REACHED`, which names none: on a per-minute limit
+the seconds left in that fixed minute, from 1 to 60, so a spent minute is waited out within the
+default budget; on a daily bound, such as the organizations one user creates or the invitations
+one organization sends, the seconds until the next day begins in UTC, up to 86400; on a monthly
+allowance the seconds until the organization's next billing period begins; each rounded up so
+it is at least 1, and neither waited for by a default budget; and on the bound on unknown share
+tokens, 60 refused within a minute from one calling address, which never refuses a share token
+resolved moments earlier, the seconds left in its minute.
 
 The Data API and the Tile API also describe the limits an answer was counted against, on every
 answer the limits weighed, under a key, and on the Tile API under a share token as well: a
@@ -360,10 +365,13 @@ and per calling address under a key with no session token or a share token, `pos
 secret key and per calling address, and `postOrganizationLookup`, which takes no credential, per
 calling address. A calling address is one client address, an IPv6 address counted by its `/64`
 prefix. Each answers a 429
-with `Retry-After`, which a client backs off on as above. The signed download URL the Data API's
+with `Retry-After`, which a client backs off on as above. A ceiling a Map Studio write meets
+answers a 429 as well, coded `LIMIT_REACHED` and naming no wait (§3), which a client never
+repeats. The signed download URL the Data API's
 `exportItinerary` returns is limited per calling address too, and per organization across the
-URLs its keys minted; it is a URL rather than an operation, and a client following it backs off
-the same way.
+URLs its keys minted, or per person across the URLs minted signed in to Mountaya's web
+application; it is a URL rather than an operation, and a client following it backs off the same
+way.
 
 `transport.retry.eligibility`, `transport.retry.backoff`, `transport.retry.timeout`,
 `transport.timeout.budget`, `transport.idempotency.key`,
@@ -382,8 +390,8 @@ in the calling program.
 | --- | --- | --- |
 | 400 | `BadRequestError` | the request itself, an `Idempotency-Key` sent again with another request among it |
 | 401 | `AuthenticationError` | no valid credential: a key missing, unknown or revoked, a key of a canceled organization, a session token invalid or expired, a call with no session token where one is required (every Data API call, the `management` and `studio-embedded` operations, any other publishable-key call to an organization requiring one), a call to a `studio-embedded` operation whose session token was minted for another surface, or a call to an operation declaring `x-acting-user: required` whose session token names no user, each answered before the request is validated |
-| 402 | `BillingError` | not entitled to what the call needs, past what the arrangement covers, billed by card with no payment method on file, which the Data API and the Map Studio API's `postOrganizationBillingSubscription` answer, or a Data API subscription opened while invoices are still owed, which `postOrganizationBillingSubscription` and `postOrganizationBillingPaymentMethod` answer |
-| 403 | `ForbiddenError` | missing scope, wrong organization, a calling page not allowed, a member without the role, or a ceiling, its entry coded `LIMIT_REACHED` |
+| 402 | `BillingError` | not entitled to what the call needs, billed by card with no payment method on file, which the Data API and the Map Studio API's `postOrganizationBillingSubscription` answer, or a Data API subscription opened while invoices are still owed, which `postOrganizationBillingSubscription` and `postOrganizationBillingPaymentMethod` answer |
+| 403 | `ForbiddenError` | missing scope, wrong organization, a calling page not allowed, or a member without the role |
 | 404 | `NotFoundError` | no such resource, or none this credential can view |
 | 405 | `MethodNotAllowedError` | no such method on that path, whose `Allow` names the ones there are |
 | 409 | `ConflictError` | a concurrent edit, a duplicate, or a state that forbids the act |
@@ -391,7 +399,7 @@ in the calling program.
 | 409, coded `IDEMPOTENCY_ANSWER_UNAVAILABLE` | `IdempotentAnswerUnavailableError`, a `ConflictError` | a write whose `Idempotency-Key` was answered before with an answer the API cannot give again, too large to keep, a 5xx answered after the write, or one carrying a credential shown only once: the write was made, and the error carries that answer's status, `Location` and `ETag` |
 | 412 | `PreconditionFailedError` | a conditional write whose `If-Match` names a tag the resource no longer carries (§13) |
 | 413 | `PayloadTooLargeError` | a body over the operation's ceiling |
-| 429 | `RateLimitError` | a per-minute limit or a monthly allowance spent, a Map Studio operation's own limit, or, on the Tile API, too many unknown share tokens from one address |
+| 429 | `RateLimitError` | a per-minute limit or a monthly allowance spent, a Map Studio operation's own limit, 60 unknown share tokens refused from one address within a minute, or a ceiling, its entry coded `LIMIT_REACHED` and naming no wait |
 | 5xx | `ServerError` | the request arrived and the API could not answer it |
 | any other | `ApiError` | a status with no class of its own |
 | none | `ConnectionError` | the request never arrived |
@@ -404,16 +412,20 @@ rather than an omission: a caller acts differently on each 4xx and identically o
 splitting 500 from 503 would publish a distinction no caller can use, while folding 404 into 403
 would hide one every caller needs.
 
+**A ceiling is a 429**, and its class is `RateLimitError` all the same. A call past a ceiling,
+the seats, the published itineraries or the published zones an arrangement allows, the
+invitations an organization may have waiting at once or the itineraries a personal space keeps,
+is the one 429 whose entry says so in a code: its `code` reads `LIMIT_REACHED`, and its
+`extensions.metadata` names the ceiling with what it allows and what is held. It names no wait,
+since no wait lifts a ceiling: something is freed, or the arrangement changes. So the error
+carries no `retryAfter`, the client never repeats it (§2), and a reader tells a ceiling from a
+limit counted over a window by its code, never by the wait it lacks.
+
 **402 is one class**, whatever its entries carry, and so is 409. Every surface answers it with
-`PAYMENT_REQUIRED`, and each of its facts (a product not held, a call past the arrangement, a
-card missing for the Data API) is resolved by changing the arrangement or its billing details,
-never in code, so no caller acts differently on one than on another. The error's message names
-which, in the API's words. A call past the arrangement's ceiling, the seats, the published
-itineraries or the published zones it allows, is the one 402 whose entry says so in a code: its `code` reads
-`LIMIT_REACHED`, so a reader tells a ceiling from a product not held without parsing the message,
-and the class is `BillingError` all the same. The same code on a 403 is the personal space's
-ceiling, or the pending invitations an organization may hold, and its class stays
-`ForbiddenError`. A 409 is one class in the same way, but for the two below, each of which
+`PAYMENT_REQUIRED`, and each of its facts (a product not held, a card missing for the Data API,
+an invoice still owed) is resolved by changing the arrangement or its billing details, never in
+code, so no caller acts differently on one than on another. The error's message names which, in
+the API's words. A 409 is one class in the same way, but for the two below, each of which
 answers the request's `Idempotency-Key` rather than the request, and neither of which a caller
 acts on as on a conflict.
 
@@ -465,7 +477,8 @@ refused by a lock, which names the member holding it at `holder.id`, and a 409 r
 another write landed first, which names nothing. It carries the whole seconds its answer's
 `Retry-After` named, where the answer sent one, whatever its status: what a caller schedules the
 next call from when the client did not wait (§2), a `RateLimitError`'s spent limit, a 503 the
-API knows the end of, and the second a key still in use may take among them.
+API knows the end of, and the second a key still in use may take among them, and none on a
+ceiling's `RateLimitError`, which names no wait.
 
 **Every error a call that sent an `Idempotency-Key` raises carries that key**, the caller's as
 given or the one the client drew, whatever the error: a connection error, a failure of any
@@ -491,7 +504,7 @@ no name of the family is none of its errors, whatever status it carries.
 
 `transport.errors.ladder` proves the mapping: one case per row an answer raises but the 409
 coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`, which `transport.idempotency.answer-unavailable` proves
-with what it carries, and one for a request that never arrived, plus a 402 with no code, a 402 coded `LIMIT_REACHED` and the
+with what it carries, and one for a request that never arrived, plus a 402 with no code, a 429 coded `LIMIT_REACHED` and the
 statuses inside the 5xx range, so that an implementation answering with one class for everything
 fails it. The two rows no request is behind are raised where their rule is proven, a
 `ConfigurationError` by `transport.credentials` and a `SelectionError` by
@@ -912,12 +925,13 @@ of what happened and the error sentence, is written for a model reading a transc
 **never rendered to a person**. A surface resolves the code through its own words.
 
 **An API error a handler throws is classified by what the API answered, its entry code first.**
-An entry coded `LIMIT_REACHED`, on a 402 or a 403, is `limit-reached`, and so is a 429 whose
-`Retry-After` is longer than a minute, a spent daily bound or monthly allowance, which lifts only
-when its wait has passed, at the next day or month in UTC: no retry within the call lifts either. A 429
-with a shorter wait or none is `rate-limited`, the line a minute's limit draws, since its wait
-is at most the seconds left in that minute; any other 402 is `upgrade-required` and any other
-403 `forbidden`. A 412 is `conflict`, as a 409 is: the resource changed under the write, or
+An entry coded `LIMIT_REACHED`, a ceiling the Map Studio API refuses with a 429 naming no wait,
+is `limit-reached`, and so is a 429 whose `Retry-After` is longer than a minute, a spent daily
+bound or monthly allowance, which lifts only when its wait has passed, at the next day in UTC or
+at the start of the organization's next billing period: no retry within the call lifts any of
+them. A 429 with a shorter wait or none that is not coded `LIMIT_REACHED` is `rate-limited`, the
+line a minute's limit draws, since its wait is at most the seconds left in that minute; a 402 is
+`upgrade-required` and a 403 `forbidden`. A 412 is `conflict`, as a 409 is: the resource changed under the write, or
 its state forbids the act, as the shape of an itinerary's chain forbids merging its last
 segment or deleting an interior one, and a surface reads it again and tells the person rather
 than repeat the write (`studio.tool-errors.thrown`).
@@ -1229,7 +1243,7 @@ and runs its cases against that SDK's own implementation.
 
 ## 12. Event streams
 
-This section and the one after it come last so that the section numbers other specifications
+This section and the ones after it come last so that the section numbers other specifications
 cite stay where they are. The Map Studio API answers `text/event-stream` on an agent run's event
 stream and on the collaboration feeds. §4 states how a stream is framed; what follows is when a
 stream is over, what keeps an open one open, how long a reader waits on one, what a failed open
@@ -1355,3 +1369,122 @@ its new tag, in its body and in its `ETag`, and the itinerary's tag moves with e
 anything under it, since its read answers them all.
 
 `transport.conditional.if-match` proves this section.
+
+## 14. Navigation
+
+This section comes last for the reason §12 gives: the section numbers other specifications cite
+stay where they are. Navigation is following a route: telling a traveller
+what to do next, how far and how long is left, and when they have left the route. Its rules are
+the geo layer's. None calls the network and none draws, so a consumer drawing their own map reads
+the numbers and the words a Mountaya map shows, and two SDKs following one route tell a traveller
+the same thing.
+
+**The engine is each SDK's, and a renderer draws what the rules produce.** What follows a route
+is an engine an SDK builds over its own ecosystem, and its location source, its route source and
+its clock are that SDK's. What is contract is every number and every word the engine reports, and
+the decisions they rest on: the steps it follows, the progress it reads, when the traveller is off
+the route, the status it is in and which route request it acts on. A renderer draws the state
+these rules produce and decides none of it, so a map widget and a host's own screen show one
+navigation.
+
+**A route's steps are read into one vocabulary, REST's.** The Data API writes a step as
+`DirectionsStep`, with camelCase fields and a SCREAMING_SNAKE maneuver, and REST writes it as
+`ItineraryDirectionsStep`, with snake_case fields and a kebab-case one. Every rule below reads one
+spelling, and an adapter at each surface's edge writes it. The spelling is REST's because the
+contract already makes it the canonical one: a REST member is its SDL member lowercased with each
+underscore turned into a hyphen, with no exception (`check:surfaces` holds it), so the Data API's
+adapter is that one transform and nothing a reader has to learn, and the itinerary a traveller
+saves and follows again is a REST resource. A step is the inclusive range of vertices it covers,
+its maneuver, the way's name or none, its distance, its duration and its roundabout exit or none.
+A value its own surface does not spell reads as `unknown`, the member `ManeuverType` keeps for a
+maneuver outside the set, so a maneuver the API adds is said as one this build knows rather than
+dropping the step; the other surface's spelling is no exception, since each adapter reads the
+surface it sits on. An empty name and the `-` the API writes for an unnamed way are no name
+(`geo.navigation.steps`).
+
+**A step list that does not tile its route is refused whole, never repaired.** A step's range
+indexes the route's geometry, and a coherent list covers it once, in travel order: the first step
+starts on vertex 0, each later one starts on the vertex the one before it ends on, the last ends
+on the last vertex, and none ends before it starts, which holds every index within the geometry
+as well. A list that breaks any of it, a range reversed, an index past the geometry, two steps
+overlapping, steps out of order or a stretch no step covers, is refused, and the route is
+followed as a route with no steps. A repair would be a guess at where a maneuver is, and a turn
+announced at the wrong junction is worse than none: a refused list still leaves the route, its
+distance and its time, where a repaired one tells the traveller something the route does not say
+(`geo.navigation.steps`).
+
+**A route with no steps is followed as a departure and an arrival.** A `linestring` itinerary
+segment has no steps and a refused list leaves none, while every rule below reads the step a
+traveller is in. The departure covers the whole geometry, carrying the route's own duration, none
+where it states none, and the geometry's great-circle length (§7); the arrival stands on the last
+vertex, with no distance and no duration. Neither names a way, so both are said in their `Plain`
+form (`geo.navigation.stepless-route`).
+
+**An instruction is a copy key and its arguments, never a sentence.** A rule that answered words
+would answer them in one language, or carry every language's grammar; a key leaves the words to
+an SDK's strings, and a language puts the way's name where its own grammar does. Each maneuver has
+two keys: its member, which takes the way's name, and the member followed by `Plain`, said where
+no way is named. A roundabout entered or left with an exit greater than 0 is said with a shared
+pair instead, `roundaboutExit` with the exit and the name and `roundaboutExitPlain` with the exit
+alone, since the exit is what a traveller needs there; an exit on any other maneuver says nothing.
+These are the keys an SDK's strings already hold, so those strings resolve them as they are
+(`geo.navigation.instruction-keys`).
+
+**Progress is read from the traveller's foot on the route, and never moves back.** Each segment
+of the route is placed around the traveller's position in the local plane on the mean sphere, as
+a corridor is measured (§7), and the position is projected onto it, clamped to its ends. Only a
+segment that ends at or past the last progress is considered, so the return leg of an
+out-and-back is not mistaken for the way out and a loop's start stays its start until the
+traveller has come round. Of those, the nearest foot wins, and among feet equally near the one on
+the earliest segment, so a traveller standing on a maneuver's vertex is told that maneuver rather
+than the one after it. A foot stands along the route at the great-circle length to it, and a foot
+behind the last progress stands at the last progress, so a position that wobbles back does not
+wind the distance up again. The step a traveller is in is the one whose range holds the foot's
+segment, and the next maneuver is the step after it.
+
+**Distance is measured, and time is the steps' own.** The distance to the next maneuver is the
+measured length to the end of the current step, and to the arrival the measured length to the end
+of the route. A step's own `distance` is the API's figure for it and is never read, so the two
+remainders are lengths of one line and the second is never shorter than the first. The time is
+the steps' durations, which the API derives from the terrain each step crosses and which no speed
+times a distance reproduces: the current step's duration prorated by the share of its measured
+length still ahead, then, to the arrival, every later step's whole duration, and none where a step
+states none (`geo.navigation.progress`).
+
+**Off route is one distance past one threshold.** A traveller is off route where their distance to
+the route, as a corridor is measured (`geo.corridor.meters-to-route`), is greater than 50 m, and on
+route at 50 m and within it. Fifty meters is about twice the error a phone's position routinely
+carries under trees or between valley walls: far enough that the noise of an ordinary position
+never reroutes a traveller, and near enough that a walker who takes a wrong fork at a right angle
+is told within a minute. It is one number for every activity and every SDK, never a setting, so
+two apps following one route agree on where a traveller left it, and a position's reported
+accuracy, speed and heading are not read, so one position is judged the same wherever it is
+judged. A route of one vertex has no segment to be near, so a traveller is off it everywhere
+(`geo.navigation.off-route`).
+
+**A navigation is in one status of a closed set, moved by a closed table.** The statuses are
+`idle`, `routing`, `navigating`, `off-route`, `rerouting`, `arrived` and `failed`, and the events
+`start`, `route-received`, `route-failed`, `on-route`, `off-route`, `reroute`, `arrived` and
+`stop`. The fixture states the table whole, so a renderer can draw every status and a test can
+name every transition. A `start` moves any status to `routing` and a `stop` any status to `idle`.
+A first route that fails is `failed`, since there is nothing to follow. A new route that fails
+leaves the traveller `off-route`, still on the route they hold, because a reroute fails where the
+signal does, which is where a traveller most needs the route they already have, and the next
+`reroute` asks again. While a new route is awaited a position on or off the route moves nothing,
+so the answer decides, and an answer the navigation is not awaiting moves nothing either
+(`geo.navigation.status`).
+
+**At most one route request is in flight, and only the newest waits.** A route request spends the
+traveller's data and the caller's allowance, and two answers in flight can land in either order. A
+request made while one is in flight waits for that one's answer, and a later request takes its
+place, so only the newest waits: dropping it instead would lose the newest destination a traveller
+asked for. An answer is acted on only where nothing waits behind it, since what waits replaced the
+question it answers, and the waiting request is sent in its place. A `stop` cancels: it drops the
+waiting request and abandons the one in flight, so the next request is sent at once and a late
+answer to the abandoned one is dropped. The status table takes a `reroute` only off the route and
+never while a new route is awaited, so a navigation asks for a new route at most once per answer
+(`geo.navigation.route-request`).
+
+`geo.navigation.steps`, `geo.navigation.stepless-route`, `geo.navigation.instruction-keys`,
+`geo.navigation.progress`, `geo.navigation.off-route`, `geo.navigation.status` and
+`geo.navigation.route-request` prove this section.

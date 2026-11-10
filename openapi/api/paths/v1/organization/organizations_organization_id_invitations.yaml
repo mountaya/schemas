@@ -207,11 +207,21 @@ post:
     - Every invitation holds a seat from the moment it is made, and seats count
       the organization's members and its unexpired invitations together. One
       that would take that count past the seats the organization's agreement
-      allows is a 402 coded `LIMIT_REACHED`, whose `extensions.metadata.limit`
+      allows is a 429 coded `LIMIT_REACHED`, whose `extensions.metadata.limit`
       reads `seats`; an agreement that names no seat limit allows any number.
+      Invitations sent at the same moment cannot both take the last seat. It
+      clears when a member is removed or leaves, an invitation is declined,
+      withdrawn or lapses, or the organization's agreement allows more seats.
     - At most 500 invitations wait at once in an organization: one more is a
-      403 coded `LIMIT_REACHED`, whose `extensions.metadata.limit` reads
-      `pending-invitations`, and which no agreement raises.
+      429 coded `LIMIT_REACHED`, whose `extensions.metadata.limit` reads
+      `pending-invitations`, and which no agreement raises, so it clears only
+      as invitations are answered, withdrawn or lapse.
+    - Neither ceiling carries `Retry-After`, since no wait lifts it, and
+      `extensions.metadata` carries how many it allows, `allowed`, and how
+      many are held, `used`. Nothing is invited. The seats are asked before
+      the invitations waiting, and both after every other refusal, so a request
+      refused with a `400`, a `409`, or a `403` for the caller's role is
+      answered that way whatever is left of either.
     - An invitation lapses thirty days after it is made if nobody answers it,
       which frees its seat and lets the address be invited again.
     - Invitations are limited to 30 per minute for the user the session token
@@ -313,40 +323,6 @@ post:
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
-    '402':
-      description: |-
-        A `402` whose entry carries the code `LIMIT_REACHED`, with
-        `extensions.metadata.limit` reading `seats`: the invitation would take
-        the organization past the seats its agreement allows, a ceiling rather
-        than a product the organization does not hold. Seats count the members
-        and the unexpired invitations together, and `extensions.metadata`
-        carries how many are `allowed` and how many are `used`. Invitations
-        sent at the same moment cannot both take the last seat. Nothing is
-        invited. It clears when a member is removed or leaves, an invitation is
-        declined, withdrawn or lapses, or the organization's agreement allows
-        more seats. The other refusals are checked first, so a request refused
-        with a `400`, a `409`, or a `403` for the caller's role is answered
-        that way whatever the seats left.
-      content:
-        application/json:
-          schema:
-            allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
-            - type: object
-              properties:
-                extensions:
-                  description: |-
-                    The envelope's second half, everything the answer carries that is
-                    not the answer itself. Here that is `metadata`, the ceiling met
-                    and the figures it was read against.
-                  type: object
-                  properties:
-                    metadata:
-                      $ref: ../../../components/schemas/common/ResponseMetadataLimitReached.yaml
-                  required:
-                  - metadata
-              required:
-              - extensions
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -360,29 +336,10 @@ post:
         member without the role answer alike. The blanket refusal in this
         document's introduction, an `Origin` or `Referer` the organization does
         not allow, answers here as well.
-
-        It is also a `403` whose entry carries the code `LIMIT_REACHED`, with
-        `extensions.metadata.limit` reading `pending-invitations`, when 500
-        invitations are already waiting in the organization. No agreement
-        raises that ceiling, so it clears only as invitations are answered,
-        withdrawn or lapse. Nothing is invited.
       content:
         application/json:
           schema:
-            allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
-            - type: object
-              properties:
-                extensions:
-                  description: |-
-                    The envelope's second half, everything the answer carries that is
-                    not the answer itself. On the refusal coded `LIMIT_REACHED` that is
-                    `metadata`, the ceiling met and the figures it was read against;
-                    the other refusals carry none.
-                  type: object
-                  properties:
-                    metadata:
-                      $ref: ../../../components/schemas/common/ResponseMetadataLimitReached.yaml
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: the path names an
@@ -445,7 +402,7 @@ post:
     '413':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
-      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+      $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':

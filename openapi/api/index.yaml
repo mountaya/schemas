@@ -267,11 +267,10 @@ info:
     A failure to resolve a credential, as opposed to a credential that does not
     resolve, is an opaque `500`, or a `504` once the request's time budget has
     run out, rather than a `401`, so a `401` means the credential itself, and
-    so is a failure to read the organization's entitlements, never a `402`. The
-    one exception is a share token whose organization's agreement cannot be
-    read at that moment: it is answered `401`, as a disabled link is, because a
-    link must never disclose its owner's agreement, and it resolves again once
-    the agreement can be read.
+    so is a failure to read the organization's entitlements, never a `402`. A
+    share token is no exception: one whose organization's agreement cannot be
+    read at that moment is the same opaque `500`, which discloses nothing of
+    the agreement, and it resolves again once the agreement can be read.
 
     ## Enums shared with the Data API
 
@@ -398,8 +397,9 @@ info:
     identifier, 32 lowercase hexadecimal characters chosen by Mountaya, on every
     answer, refusals, redirects and streams included: quote it when reporting a
     problem. Every `401` carries `WWW-Authenticate`; every `429` carries
-    `Retry-After`; a JSON answer that declares no `Cache-Control` of its own is
-    `private, no-store`, and a stream is `no-cache`. A read that can be cached
+    `Retry-After` but a ceiling's, coded LIMIT_REACHED; a JSON answer that
+    declares no `Cache-Control` of its own is `private, no-store`, and a
+    stream is `no-cache`. A read that can be cached
     says so in its own `Cache-Control` and `Vary`.
 
     **Language.** `Accept-Language` selects the language of every error
@@ -522,10 +522,11 @@ info:
     either. NOT_IMPLEMENTED is part of the shared vocabulary, and nothing this
     reference publishes answers it. SERVICE_UNAVAILABLE is declared by the
     operations that answer it. `postAgentRunFeedback` cannot record a rating
-    while the run it is for cannot be checked. The five operations that change
-    what an organization is billed, `postOrganizationBillingProvision`,
+    while the run it is for cannot be checked. The seven operations that change
+    an organization's billing, `postOrganizationBillingProvision`,
     `postOrganizationBillingPaymentMethod`,
     `postOrganizationBillingPaymentMethodSetDefault`,
+    `deleteOrganizationBillingPaymentMethod`, `patchOrganizationBillingInfo`,
     `deleteOrganizationBillingSubscription` and
     `postOrganizationBillingSubscription`, run one at a time for an
     organization, and answer it when another is still running: the change was
@@ -552,25 +553,27 @@ info:
     `ResponseMetadataIdempotentAnswer` naming the status it was answered with
     and its `Location` and `ETag`, and the resource is read again rather than
     the write sent once more. LIMIT_REACHED
-    replaces PAYMENT_REQUIRED or FORBIDDEN on the entry of a refusal for a
-    ceiling: the seats, the published itineraries and the published zones an
-    organization's agreement allows, each a 402, and the invitations an organization may have
-    waiting at once and the three itineraries a person's personal space keeps,
-    each a 403. Every such refusal names its ceiling at `extensions.metadata`,
+    replaces TOO_MANY_REQUESTS on the entry of a 429 that refuses a ceiling
+    rather than a limit counted over a window: the seats, the published
+    itineraries and the published zones an organization's agreement allows,
+    the invitations an organization may have waiting at once and the three
+    itineraries a person's personal space keeps. Every such refusal names its
+    ceiling at `extensions.metadata`,
     as `ResponseMetadataLimitReached`: `limit`, a `LimitKey`, with `allowed` and
-    `used`, so a client can say what is full without a second read. The status,
-    and so what a client does with the error, is the one the ceiling has always
-    had; the code is what tells a ceiling from a product the organization does
-    not hold or a role the caller lacks. Every other 402, on this surface and
-    on the others, is a plain PAYMENT_REQUIRED. PRECONDITION_FAILED is not one
+    `used`, so a client can say what is full without a second read. It carries
+    no `Retry-After`, since no wait lifts a ceiling: it lifts when something is
+    freed or the organization's agreement changes, so the request is not sent
+    again as it is. The code is what tells a ceiling from a limit a wait
+    lifts. Every other 429, on this surface and on the others, is a plain
+    TOO_MANY_REQUESTS carrying `Retry-After`, and every 402 a plain
+    PAYMENT_REQUIRED. PRECONDITION_FAILED is not one
     of the five: it is the 412's own code, the answer to a stale `If-Match`,
     and that status carries no other.
 
     A 402 is declared only where a call needs a product the organization does
-    not hold, would go past a limit its agreement sets, or would open the Data
-    API with no payment method to bill it on or while it still owes for an
-    earlier subscription. One rule accounts for most of them, and seven
-    groups of operations add a reason of their own.
+    not hold, or would open the Data API with no payment method to bill it on
+    or while it still owes for an earlier subscription. One rule accounts for
+    most of them, and six groups of operations add a reason of their own.
 
     The rule is the scope's product. Every operation whose `x-pkey-scope` is
     `publishing` or `studio-embedded` declares a 402, a plain PAYMENT_REQUIRED
@@ -638,16 +641,8 @@ info:
     Beyond Map Studio, publishing asks for Map Publishing, which the
     organization's agreement grants, and an organization that does not hold
     it is refused with a plain PAYMENT_REQUIRED that clears when the agreement
-    changes. A first publish is refused with a 402 coded LIMIT_REACHED, at
-    `published-itineraries` for an itinerary and `published-zones` for a
-    zone, when the organization already has as many of them published as its
-    agreement allows, which is none until the agreement names a number; the
-    refusal's `ResponseMetadataLimitReached` gives both figures. That limit
-    refuses only a first publish: republishing an itinerary or a zone that is
-    already live is never refused by it, and two publishes sent at the same
-    moment cannot both take the last place. It clears by unpublishing
-    something or by agreeing a higher limit. Nothing is charged for publishing
-    or credited for taking an itinerary or a zone down.
+    changes. Nothing is charged for publishing or credited for taking an
+    itinerary or a zone down.
 
     The live collaboration operations are the fourth: `postItineraryCollab`,
     `getItineraryEvents`, `postZoneCollab`, `getZoneEvents` and
@@ -660,15 +655,8 @@ info:
     that meets this on `getItineraryEvents` can still call `getItinerary` for
     the same itinerary.
 
-    `postOrganizationInvitation` is the fifth. Seats count an organization's
-    members and the invitations still waiting for an answer, and an invitation
-    that would take them past the seats its agreement allows is a 402 coded
-    LIMIT_REACHED, at `seats`, and invites nobody. The limit is the
-    agreement's, and unlimited where it names none. Accepting an invitation
-    never meets it, since the invitation already holds its seat.
-
     `postOrganizationBillingSubscription` and
-    `postOrganizationBillingPaymentMethod` are the sixth. Where the
+    `postOrganizationBillingPaymentMethod` are the fifth. Where the
     organization holds no Data API subscription, running the Data API opens
     one on its default payment method, so an organization with none on file,
     or with no billing account, is a plain PAYMENT_REQUIRED and nothing is
@@ -680,7 +668,7 @@ info:
     card another organization owes on, for an invoice a payment on that card
     failed to pay.
 
-    `postSession` is the seventh. A session minted for the `studio-embedded`
+    `postSession` is the sixth. A session minted for the `studio-embedded`
     surface is what an Embedded Studio runs on, so it is minted only for an
     organization that holds Embedded Studio, and one that does not is the
     plain PAYMENT_REQUIRED every `studio-embedded` operation answers it, with
@@ -688,15 +676,34 @@ info:
     `mcp` only when Mountaya's MCP server asks for it, for an organization that
     does not hold the Data API, by its agreement or by its card.
 
-    Those are the whole of it. An organization that holds Map Studio drafts as
-    many itineraries as it likes, with no limit on their segments or
-    waypoints. A person's personal space, owned by no organization and made
-    from Mountaya's web application rather than with a key, keeps at most
-    three itineraries and no zone: a fourth itinerary is a `403` coded
-    LIMIT_REACHED, at `personal-itineraries`, and any zone a plain `403`, rather
-    than a `402`, since no agreement and no card changes either. An
-    organization keeps at most 500 invitations waiting at once: one more is a
-    `403` coded LIMIT_REACHED, at `pending-invitations`.
+    Those are the whole of it: a ceiling, an agreement's included, is never a
+    402.
+
+    The ceilings are five, and each is a `429` coded LIMIT_REACHED with no
+    `Retry-After`, its `ResponseMetadataLimitReached` giving both figures.
+    `postItineraryPublication` and `postZonePublication` refuse a first
+    publish when the organization already has as many published itineraries
+    or published zones as its agreement allows, which is none until the
+    agreement names a number: at `published-itineraries` for an itinerary and
+    `published-zones` for a zone. That limit refuses only a first publish:
+    republishing an itinerary or a zone that is already live is never refused
+    by it, and two publishes sent at the same moment cannot both take the last
+    place. It clears by unpublishing something or by agreeing a higher limit.
+    `postOrganizationInvitation` refuses an invitation that would take the
+    organization past the seats its agreement allows, at `seats`: seats
+    count its members and the invitations still waiting for an answer, the
+    limit is the agreement's, and unlimited where it names none. Accepting an
+    invitation never meets it, since the invitation already holds its seat.
+    An organization keeps at most 500 invitations waiting at once: one more
+    is refused at `pending-invitations`, which no agreement raises. An
+    organization that holds Map Studio drafts as many itineraries as it
+    likes, with no limit on their segments or waypoints. A person's personal
+    space, owned by no organization and made from Mountaya's web application
+    rather than with a key, keeps at most three itineraries and no zone: a
+    fourth itinerary, created, imported, previewed for import or copied there
+    by `postItinerary`, `postItineraryImport`, `postItineraryPreview` or
+    `postItineraryDuplicate`, is refused at `personal-itineraries`, and any
+    zone is a plain `403`, since no agreement and no card changes either.
 
     What a publication feeds answers no 402 when the organization's agreement
     does not include Map Publishing, so a link handed to a visitor never discloses
@@ -841,8 +848,9 @@ info:
         state, in this order: a resource the credential cannot view (`404`), an
         act it may not make there (`403`), such as a path or a method that
         exists only for Mountaya's web application, what only the operation can
-        judge of the request (`400`), a conflict (`409`), a ceiling (`402` or
-        `403`, coded LIMIT_REACHED), and last a stale `If-Match` (`412`), so a
+        judge of the request (`400`), a conflict (`409`), a ceiling (`429`
+        coded LIMIT_REACHED, with no `Retry-After`), and last a stale
+        `If-Match` (`412`), so a
         stale tag is answered only for a write that would otherwise go through.
         On `postAgentRun` and `postAgentRunInput`, which take no `If-Match`,
         what the body becomes for the run (`413`) comes after these.
@@ -851,8 +859,8 @@ info:
     and the rest are:
 
     3. The token: `429` TOO_MANY_REQUESTS, with `Retry-After`, for a token not
-       resolved moments earlier when the calling address has presented too many
-       unknown share tokens within the minute; then `401` UNAUTHORIZED for a
+       resolved moments earlier when the calling address has had 60 unknown
+       share tokens refused within the minute; then `401` UNAUTHORIZED for a
        token that is malformed, unknown, rotated or disabled, for one sent to an
        operation that takes no share token, which answers as if no credential
        were sent, for the token of a personal resource, and for one whose
@@ -877,11 +885,14 @@ info:
 
     ## Rate limits
 
-    Every `429` on this surface, as on the Tile API and the Data API, carries
-    `Retry-After`: the whole seconds until the limit lifts, at most 60 for a
-    per-minute limit. Wait that long, with a little jitter of your own, and
-    send the request again; with an `Idempotency-Key`, sending a write again is
-    safe. A limit counts a request when it arrives, before it is answered, so
+    Every `429` on this surface but a ceiling's, as every `429` on the Tile
+    API and the Data API, carries `Retry-After`: the whole seconds until the
+    limit lifts, at most 60 for a per-minute limit. Wait that long, with a
+    little jitter of your own, and send the request again; with an
+    `Idempotency-Key`, sending a write again is safe. A ceiling's `429`, coded
+    LIMIT_REACHED, is no limit counted over a window: it carries no
+    `Retry-After`, and no wait lifts it. A limit counts a request when it
+    arrives, before it is answered, so
     a refused request counts in its window as well. Every limit is
     best-effort: a request that cannot be counted at that moment is allowed
     rather than refused, so treat a `429` as a signal to slow down rather than
@@ -893,15 +904,17 @@ info:
     of the organization's keys together, or of its share links for a request
     made with a share token; "per calling address" counts the requests from
     one client address, an IPv6 address counted by its `/64` prefix, so the
-    addresses of one network share a count. Of the two ceilings a row of reads
+    addresses of one network share a count. Of the two limits a row of reads
     names, the first is checked first, and a read it refuses spends nothing of
-    the second.
+    the second. None of these is a ceiling: a `429` for any of them carries
+    `Retry-After`.
 
-    | What is limited | Operations | Ceiling |
+    | What is limited | Operations | Limit |
     |---|---|---|
     | Reads under a key alone, or with a session token naming nobody | every `GET` | 600 a minute per calling address, then 6,000 a minute per organization; a session token naming nobody is held as the key alone is, never to the allowance below |
     | Reads under a key with a session token naming a user | every `GET` | 1,200 a minute per user, then 6,000 a minute per organization, counted apart from the reads made under a key alone |
     | Reads under a share token | every `GET` that takes a share token | 600 a minute per calling address, then 6,000 a minute per organization that owns the link |
+    | Reads from Mountaya's web application | every `GET` | 3,000 a minute per user, for a person signed in to Mountaya's web application rather than calling with a key or a link |
     | Import | `postItineraryPreview`, `postItineraryImport` | 10 a minute per user, 60 a minute per organization |
     | Routed segment writes | `postItinerarySegment`, `patchItinerarySegment`, `postItinerarySegmentSplit`, `postItinerarySegmentMerge`, `postItinerarySegmentConvert` | 120 a minute per user, 1,200 a minute per organization |
     | Zone writes | `postZone`, `patchZone` | 30 a minute per user, 300 a minute per organization |
@@ -912,18 +925,21 @@ info:
     | Stream opens | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 60 a minute per user, 1,200 a minute per organization |
     | Open streams | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 20 open at once per user, 50 per calling address, 1,000 per organization; an open past any of them is a `429` with `Retry-After`, and a stream gives its place back when it ends |
     | Invitations | `postOrganizationInvitation` | 30 a minute per user, 200 a day per organization, the invitations sent from Mountaya's web application included; an invitation counts toward the day only once the user is known to be an owner or admin of the organization and the request is well formed, so one refused with a `400` or for the user's role never spends it |
-    | Session tokens | `postSession` | 60 refused requests a minute per calling address; 10 refused requests a minute per secret key, 10 per secret key and user, and 10 per secret key and surface; 6,000 tokens minted a minute per secret key, a token returned again not counted |
+    | Session tokens | `postSession` | 60 refused requests a minute per calling address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and user, and 10 per secret key and surface; 6,000 tokens minted a minute per secret key, a token returned again not counted |
     | Organization creation | `postOrganization` | 10 a minute and 50 a day per user |
     | Billing reads the payment provider answers | `getOrganizationBillingPaymentMethods`, `getOrganizationBillingInvoices`, `getOrganizationBillingInfo`, `getOrganizationBillingPromotionCode`, and `postOrganizationBillingProvision`, which checks its promotion code as the preview does | 60 a minute per user, then 300 a minute per organization, one allowance for the five, the four reads held to the reads above as well |
     | Billing writes the payment provider makes | `postOrganizationBillingPaymentMethodSetup`, `postOrganizationBillingPaymentMethod`, `postOrganizationBillingPaymentMethodSetDefault`, `deleteOrganizationBillingPaymentMethod`, `postOrganizationBillingSubscription`, `deleteOrganizationBillingSubscription`, `patchOrganizationBillingInfo` | 30 a minute per user, then 300 a minute per organization, one allowance for the seven, apart from the billing reads' |
-    | Organization lookup | `postOrganizationLookup` | per calling address, as it states |
-    | Unknown share tokens | every read that takes a share token | a calling address presenting too many unknown share tokens within a minute, as the Tile API states; a token resolved moments earlier is never refused for it |
+    | Organization lookup | `postOrganizationLookup` | 60 a minute per calling address |
+    | Unknown share tokens | every read that takes a share token | 60 unknown share tokens refused a minute per calling address, as on the Tile API; past it, a token not resolved moments earlier is answered `429` until the minute ends, and a token resolved moments earlier is never refused for it |
     | Unknown publishable keys | every operation that takes a publishable key | 60 unknown keys refused a minute per calling address, a key refused again within seconds counted once; a key resolved moments earlier is never refused for it |
+    | Sessions of Mountaya's web application | every request made signed in to Mountaya's web application rather than with a key | 60 sessions refused a minute per calling address; past it, a session not checked moments earlier is answered `429` with `Retry-After`, the seconds until the minute's window turns, rather than checked, since it may be perfectly valid and a `401` would sign its person out; a session checked moments earlier is never refused for it |
 
     The operations above declare their `429`. The one other address on this
     host that a caller of this contract meets answering 429 is not an
     operation: it is the signed download URL the Data API's `exportItinerary`
-    mints, limited to 60 downloads a minute from one address and to 6,000 a
+    mints, limited to 60 downloads a minute from one address, to 3,000 a
+    minute of the URLs one person signed in to Mountaya's web application
+    minted, and to 6,000 a
     minute of the URLs one organization's keys minted, and documented there.
     Rate limiting is a separate question from what an organization holds: the
     operations that need a product declare 402, and a request refused for one
@@ -1109,6 +1125,8 @@ components:
       $ref: ../shared/headers/RetryAfter.yaml
     IdempotencyRetryAfter:
       $ref: ./components/headers/IdempotencyRetryAfter.yaml
+    LimitReachedRetryAfter:
+      $ref: ./components/headers/LimitReachedRetryAfter.yaml
     IdempotentReplayed:
       $ref: ./components/headers/IdempotentReplayed.yaml
     ETag:
@@ -1122,6 +1140,8 @@ components:
   responses:
     TooManyRequests:
       $ref: ./components/responses/common/TooManyRequests.yaml
+    TooManyRequestsOrLimitReached:
+      $ref: ./components/responses/common/TooManyRequestsOrLimitReached.yaml
     PreconditionFailed:
       $ref: ./components/responses/common/PreconditionFailed.yaml
     IdempotencyKeyInUse:
@@ -1774,10 +1794,10 @@ tags:
     a client which layers exist and how to register them.
 - name: Activities
   description: |-
-    The activity catalog (hiking, ski touring, gravel and the rest) grouped by
-    category. Each activity declares what routing is available for it, which
-    is what decides whether a segment can be auto-routed or has to be drawn by
-    hand.
+    The activity catalog (hiking, ski touring, road cycling and the rest)
+    grouped by category. Each activity declares what routing is available for
+    it, which is what decides whether a segment can be auto-routed or has to be
+    drawn by hand.
 - name: Itineraries
   description: |-
     Routes, end to end: create one, publish it, duplicate it, export it to GPX

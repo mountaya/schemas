@@ -1,6 +1,6 @@
 {
   "capability": "transport.errors.ladder",
-  "description": "Which class a failed request raises. Each 4xx has a class of its own because a caller acts differently on each; the whole 5xx range shares one because a caller acts identically on all of them. A 409 is a `ConflictError` whatever code it carries but the two that answer the request's `Idempotency-Key` rather than the request: one coded `IDEMPOTENCY_KEY_IN_USE` is an `IdempotencyKeyInUseError`, a subclass of `ConflictError` the client raises once it stops asking whether the first request with the key has finished, and one coded `IDEMPOTENCY_ANSWER_UNAVAILABLE` the subclass `transport.idempotency.answer-unavailable` proves. A 412 is a `PreconditionFailedError`, the tag a conditional write named being stale. A 402 is one class whatever code it carries, `LIMIT_REACHED` for a ceiling included, since every fact it states is resolved by changing the arrangement or its billing details. A status with no class of its own arrives as the base `ApiError`, and a request that never arrived is a `ConnectionError` rather than any status at all. The names here are the contract's; an SDK that prefixes its exported symbols still declares these. `surface` names the one surface a case is about, left out where the answer raises the same class on every surface: a Data API answer whose status is a success and whose body carries errors is a `DataError`, the one row no failing status classifies, and it is an error the API answered, carrying that success status.",
+  "description": "Which class a failed request raises. Each 4xx has a class of its own because a caller acts differently on each; the whole 5xx range shares one because a caller acts identically on all of them. A 409 is a `ConflictError` whatever code it carries but the two that answer the request's `Idempotency-Key` rather than the request: one coded `IDEMPOTENCY_KEY_IN_USE` is an `IdempotencyKeyInUseError`, a subclass of `ConflictError` the client raises once it stops asking whether the first request with the key has finished, and one coded `IDEMPOTENCY_ANSWER_UNAVAILABLE` the subclass `transport.idempotency.answer-unavailable` proves. A 412 is a `PreconditionFailedError`, the tag a conditional write named being stale. A 402 is one class whatever code it carries, since every fact it states is resolved by changing the arrangement or its billing details, and so is a 429: one coded `LIMIT_REACHED`, a ceiling, which names no wait, is a `RateLimitError` as a spent limit is, and is told from one by its code. A status with no class of its own arrives as the base `ApiError`, and a request that never arrived is a `ConnectionError` rather than any status at all. The names here are the contract's; an SDK that prefixes its exported symbols still declares these. `surface` names the one surface a case is about, left out where the answer raises the same class on every surface: a Data API answer whose status is a success and whose body carries errors is a `DataError`, the one row no failing status classifies, and it is an error the API answered, carrying that success status.",
   "cases": [
     {
       "name": "400",
@@ -30,14 +30,6 @@
       "name": "402-with-no-code",
       "input": {
         "code": null,
-        "status": 402
-      },
-      "expect": "BillingError"
-    },
-    {
-      "name": "402-limit-reached",
-      "input": {
-        "code": "LIMIT_REACHED",
         "status": 402
       },
       "expect": "BillingError"
@@ -102,6 +94,14 @@
       "name": "429",
       "input": {
         "code": null,
+        "status": 429
+      },
+      "expect": "RateLimitError"
+    },
+    {
+      "name": "429-limit-reached",
+      "input": {
+        "code": "LIMIT_REACHED",
         "status": 429
       },
       "expect": "RateLimitError"

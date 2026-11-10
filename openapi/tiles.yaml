@@ -34,8 +34,9 @@ info:
 
     The base map is served here too. A terrain's style document,
     `getTerrainStyle`, is handed to a map renderer as it is, and every address
-    in it, its sources' tiles, its sprites and its glyphs, is this API's, as are
-    the TileJSON documents of a terrain rendition and of the elevation raster:
+    in it, its sources' tiles, its sprites and its glyphs, is this API's, under
+    the same terrain and rendition as the style, as are the TileJSON documents
+    of a terrain rendition and of the elevation raster:
     a map draws the whole base map under the credential it sends here, and no
     answer carries a credential of Mountaya's. The layer catalog answers those
     addresses.
@@ -149,10 +150,10 @@ info:
     `domains` on the organization's safety rules says. A failure to resolve a credential, as opposed to a
     credential that does not resolve, is an opaque `500`, and never a `401`,
     and so is a failure to read the organization's entitlements, never a
-    `402`. The one exception is a share token whose organization's agreement
-    cannot be read at that moment: it is answered `401`, as a disabled link
-    is, because a link must never disclose its owner's agreement, and it
-    resolves again once the agreement can be read.
+    `402`. A share token is no exception: one whose organization's agreement
+    cannot be read at that moment is the same opaque `500`, which discloses
+    nothing of the agreement, and it resolves again once the agreement can be
+    read.
 
     ## Read tiers
 
@@ -236,7 +237,10 @@ info:
     not, a tile drawn with one is recorded and counted as `api`. The base map,
     every terrain route's answer, is recorded under the resource type
     `terrain` on whichever surface asked for it and never counted toward
-    either, on any surface. A
+    either, on any surface. Every request recorded names the resource it asked
+    for, a request refused before its route ran included; one that names none,
+    an address no route serves, an identifier that does not parse, or an
+    overlay or a terrain the catalog does not list, is never recorded. A
     specification is never recorded, whether it is served or refused, and
     neither is a `HEAD`, which serves no tile. Tile API usage is part of the
     organization's agreement with Mountaya, and no Tile API request asks for
@@ -278,13 +282,17 @@ info:
 
     An organization's agreement may also set a monthly allowance on the Tile
     API, and none applies unless it names one. It counts the `api` and
-    `embedding` tiles served in the current calendar month, in UTC, which is
-    the usage counted above: a refused request is not part of it, and neither
-    is a tile of any other surface or of the base map. Once it is spent, every
-    request of the organization's own clients and of its hosted embed,
-    specifications included and the base map's excepted, is a `429` carrying
-    `Retry-After`, the whole seconds, rounded up, until the next month begins
-    in UTC; a request of any other surface is never refused for it, and a
+    `embedding` tiles served in the organization's current billing period,
+    which is the usage counted above: a refused request is not part of it,
+    and neither is a tile of any other surface or of the base map. The billing
+    period is a month of UTC days: the days the current invoice of the
+    organization's Data API subscription bills, the month from the day of the
+    month its agreement names, or, for an organization with neither, the
+    calendar month. Once it is spent, every request of the organization's own
+    clients and of its hosted embed, specifications included and the base
+    map's excepted, is a `429` carrying `Retry-After`, the whole seconds,
+    rounded up, until the next billing period begins; a request of any other
+    surface is never refused for it, and a
     terrain route is never refused for it on any surface. It is checked before the
     per-minute limits, so a request it refuses is not counted against them
     either. The figures an agreement sets are not returned by any read on this
@@ -293,7 +301,8 @@ info:
 
     Every `429` carries `Retry-After`, the whole seconds until the limit lifts:
     the seconds left in the minute for a per-minute limit, at most 60, and the
-    seconds until the next month begins in UTC for a spent monthly allowance.
+    seconds until the next billing period begins for a spent monthly
+    allowance.
     Every answer the limits weighed, under a key or a share token, also
     carries the IETF rate-limit fields, so a client sees a limit coming rather
     than meeting it: a success, a `429`, and a refusal made after the limits,
@@ -364,15 +373,15 @@ info:
 
     | Code | Status | Emitted when |
     |------|--------|--------------|
-    | `BAD_REQUEST` | 400 | A path parameter, including the tile coordinates, or a query parameter is malformed or out of range, or a publishable-key request asks for a tile outside the organization's zoom bounds or geographic boundaries |
+    | `BAD_REQUEST` | 400 | A path parameter, including the tile coordinates, or a query parameter is malformed or out of range, a tile column or row at or past 2^z included, or a publishable-key request asks for a tile outside the organization's zoom bounds or geographic boundaries |
     | `VALIDATION_FAILED` | 400 | Per-entry variant of `BAD_REQUEST`, one entry per rejected input |
     | `UNAUTHORIZED` | 401 | No credential, or one that does not resolve: an unknown or revoked key, a key or share token of a canceled organization, an unknown, rotated or disabled share token, or a session token that is unknown, expired, minted for another key or held by Mountaya's MCP server for its own requests, or required and absent |
     | `PAYMENT_REQUIRED` | 402 | A publishable-key request from an organization whose entitlements do not grant the capability it needs: `tiles`, or `publishing` for a request from Mountaya's own domain, each granted by the organization's agreement. The capability is checked before the key's scope, so a key that lacks the scope as well is answered this rather than a `403`. A share-token request is never answered `402` |
     | `FORBIDDEN` | 403 | The key lacks the scope the request needs, the page is not an allowed one, the overlay allowlist or the overlay time control refuses the request, `organization_id` names an organization other than the credential's own, or, from Mountaya's web application, the overlay is outside the studio scope `organization_id` names, or `getItineraryTile`'s `surface=published` names a personal itinerary, one owned by no organization |
-    | `NOT_FOUND` | 404 | The addressed overlay, itinerary or collection does not exist, or this credential cannot view it, which includes a share token used outside its grant; the two answer alike. On the base map, no terrain, style source or font stack is published under that name, or the source holds no tile at those coordinates. From Mountaya's web application, also an `organization_id` naming an organization the person is not a member of, or none at all |
+    | `NOT_FOUND` | 404 | The addressed overlay, itinerary or collection does not exist, or this credential cannot view it, which includes a share token used outside its grant; the two answer alike. On the base map, no terrain is published under that slug, the rendition's style names no such source or font, or the rendition's documents declare no tile at those coordinates, past their zoom range or outside their bounds. So is a raster tile of the base map or of an overlay that its provider holds none of at coordinates inside that range, so a renderer draws the parent tile in its place. From Mountaya's web application, also an `organization_id` naming an organization the person is not a member of, or none at all |
     | `METHOD_NOT_ALLOWED` | 405 | The request used a method other than `GET` or `HEAD`, or an `OPTIONS` that is not a CORS preflight. This surface reads, so a write method is refused by the surface rather than by any one operation, before the credential is read, and the `Allow` response header names the methods the path takes |
-    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, a key sent without a session token or with one naming nobody its calling address's bound, or the organization's monthly allowance; for an Embedded Studio, its member's or calling address's bound or its organization's; for a share link, its calling address's bound or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields; and for the base map, on any surface, its calling address's bound alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the next month begins in UTC. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the calling address has presented too many unknown share tokens within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the calling address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for their calling address's bound, which is why all of them declare 429 |
-    | `INTERNAL_ERROR` | 500 | Unexpected server-side failure, including a tile that could not read what it draws, whether zones, an itinerary, an overlay an upstream provider serves or the base map |
+    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, a key sent without a session token or with one naming nobody its calling address's bound, or the organization's monthly allowance; for an Embedded Studio, its member's or calling address's bound or its organization's; for a share link, its calling address's bound or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields, or, before a session is checked, a calling address that has had 60 sessions refused within the minute; and for the base map, on any surface, its calling address's bound alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the organization's next billing period begins. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the calling address has had 60 unknown share tokens refused within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the calling address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for their calling address's bound, which is why all of them declare 429 |
+    | `INTERNAL_ERROR` | 500 | Unexpected server-side failure, including a tile that could not read what it draws, whether zones, an itinerary, an overlay an upstream provider serves or the base map, and the base-map provider answering that it holds nothing at a style, a TileJSON document, a sprite file or a block of glyphs Mountaya built the address of. A tile its provider holds none of is never this: it is a zero-length vector tile or the raster's `404` |
     | `GATEWAY_TIMEOUT` | 504 | The request's own time budget expired before an answer was written |
 
     That table is CLOSED for this surface, and it is the set declared as the
@@ -499,8 +508,8 @@ info:
     rest are:
 
     2. The token: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for a token
-       not resolved moments earlier when the calling address has presented
-       too many unknown share tokens within the minute, then `401`
+       not resolved moments earlier when the calling address has had 60
+       unknown share tokens refused within the minute, then `401`
        `UNAUTHORIZED` for a token that is malformed, unknown, rotated or
        disabled, for the token of a personal resource, and for one whose
        organization has been canceled or whose agreement does not include
@@ -596,9 +605,11 @@ paths:
         for, as on the overlay routes. Under a publishable key or a share token it
         may name only the credential's own organization and changes nothing. From
         Mountaya's web application it chooses between the person's own space and an
-        organization they are a member of: the points of interest alone in the
-        person's own space and in an organization that does not hold Map Studio,
-        and every overlay in one that does. When it is sent, the tile URL template
+        organization they are a member of, and `overlays` lists every overlay in
+        either, so the studio can show the ones the scope does not draw, locked.
+        This API draws the points of interest alone in the person's own space and
+        in an organization that does not hold Map Studio, and every overlay in one
+        that does. When it is sent, the tile URL template
         of every overlay carries it on, so the overlay tiles a map fetches are drawn
         in the scope the catalog was served for.
 
@@ -788,7 +799,8 @@ paths:
         carries a credential of Mountaya's. Every source of the style that fetches
         tiles carries its `tiles` template on `getTerrainSourceTile` rather than a
         `url` of its own, its `sprite` names `getTerrainSprite` and its `glyphs`
-        names `getGlyph`. A source that names no address, such as the provider's
+        names `getTerrainGlyph`, each under the same terrain and rendition as the
+        style. A source that names no address, such as the provider's
         attribution-only source, reaches a client as the provider wrote it.
 
         The answer is the style document itself, not wrapped in this API's envelope,
@@ -1253,8 +1265,10 @@ paths:
             No terrain is published under that slug, or the rendition holds no tile at
             those coordinates: a square past the zoom range or outside the bounds its
             TileJSON document declares, which a renderer that follows that document
-            never asks for. The tile coordinates are checked before the slug, so a
-            request failing them is a `400` even when the slug names no terrain.
+            never asks for, or a square inside them that the provider holds no tile
+            on, in whose place a renderer draws the parent tile. The tile
+            coordinates are checked before the slug, so a request failing them is a
+            `400` even when the slug names no terrain.
           content:
             application/json:
               schema:
@@ -1426,7 +1440,9 @@ paths:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
         '404':
-          description: No terrain is published under that slug.
+          description: |-
+            No terrain is published under that slug, or the rendition's style
+            names no sprite.
           content:
             application/json:
               schema:
@@ -1462,7 +1478,7 @@ paths:
       - $ref: '#/components/parameters/TerrainVariantPath'
       - $ref: '#/components/parameters/TerrainSpriteFilePath'
       - $ref: '#/components/parameters/AcceptLanguageHeader'
-  /v1/terrain-sources/{terrain_source}/{z}/{x}/{y}:
+  /v1/terrains/{terrain}/{variant}/sources/{terrain_source}/{z}/{x}/{y}:
     get:
       operationId: getTerrainSourceTile
       x-idempotent: true
@@ -1472,18 +1488,19 @@ paths:
       x-sdk-ignore: true
       tags:
         - Terrains
-      summary: Retrieve a tile of a source a terrain's style draws.
+      summary: Retrieve a tile of a source a terrain rendition's style draws.
       description: |-
-        Returns one tile of one of the sources a terrain's style draws from, vector
-        or raster, at the given zoom level, x and y coordinates. It is the `tiles`
-        template every source of `getTerrainStyle` that fetches tiles carries, with
-        the `{z}`, `{x}` and `{y}` placeholders intact, and a map renderer expands
-        and fetches it on its own schedule, so the generated SDKs bind no method
-        for it.
+        Returns one tile of one of the sources a terrain rendition's style draws
+        from, vector or raster, at the given zoom level, x and y coordinates. It is
+        the `tiles` template every source of `getTerrainStyle` that fetches tiles
+        carries, under the same terrain and rendition as the style, with the `{z}`,
+        `{x}` and `{y}` placeholders intact, and a map renderer expands and fetches
+        it on its own schedule, so the generated SDKs bind no method for it.
 
         A vector source answers a Mapbox Vector Tile (`application/x-protobuf`), and
         a raster one an image, as the `Content-Type` header says. A zero-length
-        vector tile is a valid empty one.
+        vector tile is a valid empty one, and is the answer for a square inside the
+        source's range that the source holds nothing on.
 
         Mountaya fetches it from its base-map provider and answers it with every
         address it holds rewritten to point at this API, so a map renderer reaches
@@ -1524,7 +1541,7 @@ paths:
           source: |
             # The body is the tile's bytes, not JSON. Read the source identifier from the
             # style's `sources` rather than writing it.
-            curl -s "https://tiles.mountaya.com/v1/terrain-sources/topo-planet/12/2126/1458" \
+            curl -s "https://tiles.mountaya.com/v1/terrains/topo/light/sources/topo-planet/12/2126/1458" \
               -H "X-API-Key: pk_..." -o tile.mvt
       security:
         - ApiKey: []
@@ -1537,7 +1554,9 @@ paths:
           description: |-
             The tile: a Mapbox Vector Tile (`application/x-protobuf`) for a vector
             source, or a PNG (`image/png`), JPEG (`image/jpeg`) or WebP (`image/webp`)
-            image for a raster one, as the `Content-Type` header says.
+            image for a raster one, as the `Content-Type` header says. A square
+            inside the vector source's range that it holds nothing on, open sea or
+            past the poles, is a zero-length vector tile.
           headers:
             Cache-Control:
               description: |-
@@ -1613,11 +1632,15 @@ paths:
               $ref: '#/components/headers/XRequestId'
         '404':
           description: |-
-            No terrain's style names that source, or the source holds no tile at those
-            coordinates: a square past the zoom range or outside the bounds the style
-            declares for it, which a renderer that follows the style never asks for. The
-            tile coordinates are checked before the source, so a request failing them is
-            a `400` even when no style names it.
+            No terrain is published under that slug, the rendition's style does not
+            name that source, or the source holds no tile at those coordinates: a
+            square past the zoom range or outside the bounds the style declares for
+            it, which a renderer that follows the style never asks for, or, for a
+            raster or raster-dem source, a square inside them that the provider holds
+            no tile on, in whose place a renderer draws the parent tile. A vector
+            source's square of that kind is a zero-length tile instead. The tile
+            coordinates are checked before the terrain and the source, so a request
+            failing them is a `400` even when neither is published.
           content:
             application/json:
               schema:
@@ -1649,14 +1672,16 @@ paths:
         '504':
           $ref: '#/components/responses/GatewayTimeout'
     parameters:
+      - $ref: '#/components/parameters/TerrainPath'
+      - $ref: '#/components/parameters/TerrainVariantPath'
       - $ref: '#/components/parameters/TerrainSourcePath'
       - $ref: '#/components/parameters/ZPath'
       - $ref: '#/components/parameters/XPath'
       - $ref: '#/components/parameters/YPath'
       - $ref: '#/components/parameters/AcceptLanguageHeader'
-  /v1/glyphs/{fontstack}/{glyph_range}:
+  /v1/terrains/{terrain}/{variant}/glyphs/{fontstack}/{glyph_range}:
     get:
-      operationId: getGlyph
+      operationId: getTerrainGlyph
       x-idempotent: true
       x-pkey-scope: tiles
       x-acting-user: none
@@ -1668,10 +1693,10 @@ paths:
       description: |-
         Returns the glyphs of one font stack for a block of 256 Unicode code points,
         as the protocol-buffer glyph format a map renderer draws text with. It is
-        the `glyphs` template every terrain style, `getTerrainStyle`, carries, and a
-        renderer expands it with the font stack and the code-point range each label
-        needs and fetches it on its own, so the generated SDKs bind no method for
-        it.
+        the `glyphs` template every terrain style, `getTerrainStyle`, carries, under
+        the same terrain and rendition as the style, and a renderer expands it with
+        the font stack and the code-point range each label needs and fetches it on
+        its own, so the generated SDKs bind no method for it.
 
         Mountaya fetches it from its base-map provider and answers it with every
         address it holds rewritten to point at this API, so a map renderer reaches
@@ -1710,7 +1735,7 @@ paths:
           label: Fetch it directly
           source: |
             # The body is the glyph range's bytes, not JSON. The font stack is URL-encoded.
-            curl -s "https://tiles.mountaya.com/v1/glyphs/Noto%20Sans%20Regular/0-255.pbf" \
+            curl -s "https://tiles.mountaya.com/v1/terrains/topo/light/glyphs/Noto%20Sans%20Regular/0-255.pbf" \
               -H "X-API-Key: pk_..." -o 0-255.pbf
       security:
         - ApiKey: []
@@ -1784,9 +1809,10 @@ paths:
               $ref: '#/components/headers/XRequestId'
         '404':
           description: |-
-            The stack names a font the base map does not publish: one no terrain's
-            style names under `text-font`, and not one of the fonts a map renderer
-            asks for a text layer that names none.
+            No terrain is published under that slug, or the stack names a font the
+            rendition does not publish: one its style does not name under
+            `text-font`, and not one of the fonts a map renderer asks for a text
+            layer that names none.
           content:
             application/json:
               schema:
@@ -1818,6 +1844,8 @@ paths:
         '504':
           $ref: '#/components/responses/GatewayTimeout'
     parameters:
+      - $ref: '#/components/parameters/TerrainPath'
+      - $ref: '#/components/parameters/TerrainVariantPath'
       - $ref: '#/components/parameters/GlyphFontstackPath'
       - $ref: '#/components/parameters/GlyphRangePath'
       - $ref: '#/components/parameters/AcceptLanguageHeader'
@@ -2115,7 +2143,9 @@ paths:
           description: |-
             The raster holds no tile at those coordinates: a square past the zoom
             range or outside the bounds its TileJSON document declares, which a
-            renderer that follows that document never asks for.
+            renderer that follows that document never asks for, or a square inside
+            them that the provider holds no tile on, in whose place a renderer draws
+            the parent tile.
           content:
             application/json:
               schema:
@@ -2656,7 +2686,9 @@ paths:
             (`application/x-protobuf`); raster overlays (hillshade, slope steepness
             and aspect/slope) return an image, WebP (`image/webp`) or PNG
             (`image/png`) as the `Content-Type` header says. Which kind an overlay
-            serves is given by its source `type` in the specification.
+            serves is given by its source `type` in the specification. A square its
+            upstream holds no tile on is a zero-length vector tile for a vector
+            overlay, which is a valid empty one, and a `404` for a raster one.
           headers:
             Cache-Control:
               description: |-
@@ -2741,7 +2773,9 @@ paths:
               $ref: '#/components/headers/XRequestId'
         '404':
           description: |-
-            No overlay is published under that slug. An overlay that exists but is
+            No overlay is published under that slug, or the slug names a raster
+            overlay whose upstream holds no tile on that square, in whose place a
+            renderer draws the parent tile. An overlay that exists but is
             not on the organization's allowlist is a 403 rather than this, so the
             two questions stay apart. From Mountaya's web application, an
             `organization_id` naming an organization the person is not a member
@@ -5464,7 +5498,7 @@ components:
         `getTerrainStyle`, its rendition's TileJSON document and tiles,
         `getTerrainTileJson` and `getTerrainTile`, the tiles of the sources its
         style draws, `getTerrainSourceTile`, its sprites and glyphs,
-        `getTerrainSprite` and `getGlyph`, and the elevation raster,
+        `getTerrainSprite` and `getTerrainGlyph`, and the elevation raster,
         `getElevationTileJson` and `getElevationTile`. They read no resource of the
         organization's, so the token reaches them whatever it was minted for, and
         what they draw is recorded under the resource type `terrain` and never
@@ -5564,11 +5598,10 @@ components:
       in: path
       required: true
       description: |-
-        Tile column index at the given zoom level. The addressable range is 0 to
-        2^z - 1 inclusive, but an index above it is not rejected (only a
-        negative or non-integer one is), so it addresses no tile rather than
-        returning an error. Do not rely on a 400 to catch an index computed
-        wrongly.
+        Tile column index at the given zoom level, from 0 to 2^z - 1 inclusive.
+        An index at or past 2^z addresses no tile and is a `400` naming `x`,
+        as a negative or non-integer one is, so an index computed wrongly is
+        refused before anything is drawn or fetched for it.
       example: 2126
       schema:
         type: integer
@@ -5579,11 +5612,10 @@ components:
       in: path
       required: true
       description: |-
-        Tile row index at the given zoom level. The addressable range is 0 to
-        2^z - 1 inclusive, but an index above it is not rejected (only a
-        negative or non-integer one is), so it addresses no tile rather than
-        returning an error. Do not rely on a 400 to catch an index computed
-        wrongly.
+        Tile row index at the given zoom level, from 0 to 2^z - 1 inclusive.
+        An index at or past 2^z addresses no tile and is a `400` naming `y`,
+        as a negative or non-integer one is, so an index computed wrongly is
+        refused before anything is drawn or fetched for it.
       example: 1458
       schema:
         type: integer
@@ -5691,10 +5723,11 @@ components:
       in: path
       required: true
       description: |-
-        The identifier of one of the tile sources a terrain's style draws from, as
-        the `tiles` URL template of that source in the style names it. The set
+        The identifier of one of the tile sources the rendition's style draws from,
+        as the `tiles` URL template of that source in the style names it. The set
         follows the terrains and changes with them, so read it from the style
-        rather than writing it. An identifier no terrain's style names is a `404`.
+        rather than writing it. An identifier the rendition's style does not name is
+        a `404`, even when another terrain's style names it.
       example: topo-planet
       schema:
         type: string
@@ -5708,10 +5741,11 @@ components:
       description: |-
         The font stack a style's text layer names under `text-font`, its fonts
         joined by commas, as a map renderer puts it in the `glyphs` URL template of
-        the terrain's style. The base map publishes a stack when each of its fonts
-        is one a terrain's style names under `text-font`, or one of the fonts a map
+        the terrain's style. A rendition publishes a stack when each of its fonts is
+        one the rendition's style names under `text-font`, or one of the fonts a map
         renderer asks for a text layer that names none (`Open Sans Regular` and
-        `Arial Unicode MS Regular`). A stack naming any other font is a `404`.
+        `Arial Unicode MS Regular`). A stack naming any other font is a `404`, even
+        when another terrain's style names it.
       example: Noto Sans Regular,Noto Sans Bold
       schema:
         type: string
@@ -5824,9 +5858,13 @@ components:
         counted in, so it is at most 60; for a daily bound, such as the
         organizations one user creates or the invitations one organization sends,
         to the next day in UTC, so it is at most 86400; for a spent monthly
-        allowance, to the next calendar month in UTC. Send the request again once
-        it has passed, with a little jitter of your own; a request sent before then
-        is refused again and counts toward the same window.
+        allowance, to the start of the organization's next billing period, the
+        first day after the days its Data API subscription's current invoice
+        bills, the next occurrence of the day of the month its agreement names, or
+        else the first day of the next calendar month, each at midnight in UTC.
+        Send the request again once it has passed, with a little jitter of your
+        own; a request sent before then is refused again and counts toward the
+        same window.
       required: true
       schema:
         type: integer
@@ -5838,7 +5876,8 @@ components:
         list: one entry per limit. A request of the organization's own clients,
         and on the Tile API one of its hosted embed, is counted against
         `"minute"`, the per-minute limit, and `"month"`, a monthly allowance,
-        which is listed only where the organization's agreement sets one, and, on
+        which is listed only where the organization's agreement sets one and whose
+        window is the organization's current billing period, 28 to 31 days, and, on
         the Tile API alone, `"address"`, the per-minute bound of one calling
         address, which a request under a key sent without a session token, or with
         one naming nobody, is held to. A request of a surface that is never counted is held to bounds of its
@@ -5905,15 +5944,15 @@ components:
         organization's; for a share link, the calling address's bound or the bound
         of the organization that owns the link; for Mountaya's web application, the
         6,000 a minute of the person signed in to it, which carries no rate-limit
-        fields. Or the calling address has presented too many unknown share tokens,
-        or has had too many unknown publishable keys refused, 60 within the minute,
-        a key refused again within seconds counted once, and the key it sends was
-        not resolved moments earlier. Every one carries `Retry-After`: for a
+        fields. Or the calling address has had 60 unknown share tokens refused
+        within the minute, or 60 unknown publishable keys, a key refused again
+        within seconds counted once, and the token or the key it sends was not
+        resolved moments earlier. Every one carries `Retry-After`: for a
         per-minute bound, the seconds left in the minute; for a spent monthly
-        allowance, the whole seconds until the next calendar month begins in UTC,
-        until which every request of the organization's own clients and of its
-        hosted embed, specifications included, is refused; for a share token or a
-        publishable key refused because its address presented too many unknown ones,
+        allowance, the whole seconds until the organization's next billing period
+        begins, until which every request of the organization's own clients and of
+        its hosted embed, specifications included, is refused; for a share token or a
+        publishable key refused because its address had 60 unknown ones refused,
         the seconds left in that minute. A share token or a publishable key resolved
         moments earlier is never refused that last way. `RateLimit-Policy` and
         `RateLimit` say which bound was spent, except on the refusal of an unknown
@@ -6026,7 +6065,7 @@ components:
           - message: Rate limit has been exceeded
             extensions:
               code: TOO_MANY_REQUESTS
-      description: 'A limit on the organization''s requests is spent. The answer carries `Retry-After`, the whole seconds until it lifts: the end of the minute for a per-minute limit, and the next calendar month in UTC for a spent monthly allowance, until which every request is refused.'
+      description: 'A limit on the organization''s requests is spent. The answer carries `Retry-After`, the whole seconds until it lifts: the end of the minute for a per-minute limit, and the start of the organization''s next billing period for a spent monthly allowance, until which every request is refused.'
     InternalErrorResponse:
       allOf:
         - $ref: '#/components/schemas/Errors'
@@ -6786,11 +6825,11 @@ components:
             Tile API holds every overlay tile to it. The Tile API's own catalog,
             `getTileLayers`, lists only those, dropping a group left with none; the
             Map Studio API's `getLayers` lists every overlay whatever the allowlist
-            says. From Mountaya's web application the groups follow the studio scope
-            `organization_id` names: the points of interest alone in the person's own
-            space and in an organization that does not hold Map Studio, and every
-            overlay in one that does. The Tile API draws the same set for the same
-            scope.
+            says. From Mountaya's web application both list every overlay, in the
+            person's own space and in each organization they are a member of, while
+            the Tile API draws in the studio scope `organization_id` names: the points
+            of interest alone in the person's own space and in an organization that
+            does not hold Map Studio, and every overlay in one that does.
           type: array
           items:
             $ref: '#/components/schemas/CategoryOverlays'
@@ -6808,6 +6847,7 @@ components:
             - $ref: '#/components/schemas/Overlay'
       example:
         elevation:
+          id: 55763749-32b4-42d5-9f62-b6c51ef54d99
           tile_size: 512
           url: https://tiles.mountaya.com/v1/elevation/tiles.json
         terrains:
@@ -7074,9 +7114,16 @@ components:
         single pixel.
       type: object
       required:
+        - id
         - tile_size
         - url
       properties:
+        id:
+          description: |-
+            Identifier of the elevation raster. It belongs to no terrain, so it has an
+            identifier of its own, which stays the same across releases.
+          type: string
+          format: uuid
         tile_size:
           description: |-
             The tile size to declare when this source is added to a map. Only one
@@ -7095,6 +7142,7 @@ components:
           type: string
           format: uri
       example:
+        id: 55763749-32b4-42d5-9f62-b6c51ef54d99
         tile_size: 512
         url: https://tiles.mountaya.com/v1/elevation/tiles.json
     ElevationTileSize:
@@ -7495,9 +7543,10 @@ components:
         carries its `tiles` template on `getTerrainSourceTile` rather than a `url` of
         its own (a source naming no address, such as an attribution-only one, is left
         as the provider wrote it), `sprite` names `getTerrainSprite`, and `glyphs`
-        names `getGlyph`. So a renderer that loads it reaches the base map through
-        this API alone, under the credential it sends here, and no address in it
-        carries a credential of Mountaya's.
+        names `getTerrainGlyph`, each under the same terrain and rendition as the style. So
+        a renderer that loads it reaches the base map through this API alone, under
+        the credential it sends here, and no address in it carries a credential of
+        Mountaya's.
 
         The document is the provider's format rather than this contract's, so its
         members are not declared here, and a member the style specification adds
@@ -7511,12 +7560,12 @@ components:
           topo-planet:
             type: vector
             tiles:
-              - https://tiles.mountaya.com/v1/terrain-sources/topo-planet/{z}/{x}/{y}
+              - https://tiles.mountaya.com/v1/terrains/topo/light/sources/topo-planet/{z}/{x}/{y}
             minzoom: 0
             maxzoom: 14
             attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
         sprite: https://tiles.mountaya.com/v1/terrains/topo/light/sprites/sprite
-        glyphs: https://tiles.mountaya.com/v1/glyphs/{fontstack}/{range}.pbf
+        glyphs: https://tiles.mountaya.com/v1/terrains/topo/light/glyphs/{fontstack}/{range}.pbf
         layers:
           - id: background
             type: background

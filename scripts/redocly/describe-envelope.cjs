@@ -160,10 +160,11 @@ const SCHEMA_DESCRIPTIONS = {
   PaymentRequiredResponse: {
     "Mountaya Map Studio API":
       "The organization's account does not cover this call: it does not hold a " +
-      "product the call needs, the call would go past a limit its agreement " +
-      "sets, or the call would open the Data API subscription with no payment " +
-      "method to bill it on. Not a permissions failure and not retryable: it " +
-      "clears when the account changes, not when the request does.",
+      "product the call needs, or the call would open the Data API subscription " +
+      "with no payment method to bill it on or while an earlier invoice is still " +
+      "owed. Not a permissions failure and not retryable: it clears when the " +
+      "account changes, not when the request does. A ceiling is never this: it " +
+      "is the `429` coded `LIMIT_REACHED`.",
     "Mountaya Tile API":
       "The organization does not hold the product this request needs: the Tile " +
       "API, or Map Publishing for a tile Mountaya's hosted embed draws, both " +
@@ -192,19 +193,23 @@ const SCHEMA_DESCRIPTIONS = {
   PayloadTooLargeResponse:
     "The request body exceeds what this operation accepts. Splitting the work " +
     "into smaller requests is the fix; retrying the same body is not.",
-  // One sentence per surface, because the limits are not the same on both. Both
-  // carry `Retry-After` on every 429; the Tile API also answers one for a spent
-  // monthly allowance, whose `Retry-After` counts to the next month.
+  // One sentence per surface, because the limits are not the same on both. The Tile
+  // API carries `Retry-After` on every 429, a spent monthly allowance's counting to
+  // the start of the organization's next billing period; the Map Studio API on
+  // every 429 but a ceiling's, which no wait lifts.
   TooManyRequestsResponse: {
     "Mountaya Map Studio API":
       "A limit on the requests this operation is held to is spent. The answer " +
       "carries `Retry-After`, the whole seconds until the limit lifts: wait that " +
-      "long and send the request again.",
+      "long and send the request again. On an operation whose description names " +
+      "a ceiling, an entry coded `LIMIT_REACHED` refuses that ceiling instead, " +
+      "named at `extensions.metadata`, and the answer carries no `Retry-After`, " +
+      "since no wait lifts a ceiling.",
     "Mountaya Tile API":
       "A limit on the organization's requests is spent. The answer carries " +
       "`Retry-After`, the whole seconds until it lifts: the end of the minute " +
-      "for a per-minute limit, and the next calendar month in UTC for a spent " +
-      "monthly allowance, until which every request is refused.",
+      "for a per-minute limit, and the start of the organization's next billing " +
+      "period for a spent monthly allowance, until which every request is refused.",
   },
   InternalErrorResponse:
     "Something failed on our side. Opaque by construction (one entry, a " +

@@ -1,22 +1,13 @@
 {
   "capability": "studio.tool-errors.thrown",
-  "description": "Which tool error code an API error a handler throws resolves to. `status` is the answer's HTTP status, `code` the `code` of its first entry, null where it carries none, and `retryAfter` the whole seconds its `Retry-After` named, null where it sent none. The entry code is read before the status: `LIMIT_REACHED`, on a 402 or a 403, is a ceiling, and a ceiling is `limit-reached` whatever class the status raises. A 429 whose wait is longer than a minute is a spent monthly allowance, which lifts only when the next month begins, so it is `limit-reached` too; a wait of a minute or less, or none, is the per-minute limit, which the same call passes shortly, and stays `rate-limited`. That line is the one SPEC.md §2 draws for a wait a client takes itself. A 402 or a 403 with no such code keeps its status's own code. A 412 says the resource changed since the tag the write named, which is what a 409 says of a concurrent edit, so it is `conflict` as a 409 is: the surface reads the resource again and tells the person.",
+  "description": "Which tool error code an API error a handler throws resolves to. `status` is the answer's HTTP status, `code` the `code` of its first entry, null where it carries none, and `retryAfter` the whole seconds its `Retry-After` named, null where it sent none. The entry code is read before the status: `LIMIT_REACHED` is a ceiling, which the Map Studio API refuses with a 429 naming no wait, and a ceiling is `limit-reached` whatever its wait. A 429 whose wait is longer than a minute is a spent daily bound or monthly allowance, which lifts only at the next day in UTC or at the start of the organization's next billing period, so it is `limit-reached` too; one not coded `LIMIT_REACHED` whose wait is a minute or less, or none, is the per-minute limit, which the same call passes shortly, and stays `rate-limited`. That line is the one SPEC.md §2 draws for a wait a client takes itself. A 402 is `upgrade-required` and a 403 `forbidden`, each its status's own code. A 412 says the resource changed since the tag the write named, which is what a 409 says of a concurrent edit, so it is `conflict` as a 409 is: the surface reads the resource again and tells the person.",
   "cases": [
     {
-      "name": "a-ceiling-on-a-402",
+      "name": "a-ceiling-on-a-429-naming-no-wait",
       "input": {
         "code": "LIMIT_REACHED",
         "retryAfter": null,
-        "status": 402
-      },
-      "expect": "limit-reached"
-    },
-    {
-      "name": "a-ceiling-on-a-403",
-      "input": {
-        "code": "LIMIT_REACHED",
-        "retryAfter": null,
-        "status": 403
+        "status": 429
       },
       "expect": "limit-reached"
     },

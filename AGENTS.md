@@ -88,10 +88,14 @@ the shape rules alone and says so on stderr.
   `responses` components a barrel declares are not aliases: each declares a header the
   shared response cannot carry around the shared body. Both surfaces' `TooManyRequests`
   declares the required `Retry-After` (and the rate-limit fields on the Tile API), and the
-  Map Studio API's `PreconditionFailed` (the `412`, with the current `ETag`) and
+  Map Studio API's `TooManyRequestsOrLimitReached` (the `429` of an operation that can also
+  meet a ceiling, coded `LIMIT_REACHED`, whose `Retry-After` is therefore not required),
+  `PreconditionFailed` (the `412`, with the current `ETag`) and
   `IdempotencyKeyInUse` (the `409` of a key still running, with `Retry-After`, or of one
   whose first answer cannot be replayed, naming that answer) are the others;
-  every operation's `429`, `412` and key-only `409` refers to them. The response headers every
+  every operation's `429`, `412` and key-only `409` refers to them, and `CEILINGS` in
+  `scripts/check-http-semantics.mjs` names the operations whose `429` is the one that can be
+  a ceiling. The response headers every
   answer of a kind carries, `X-Request-Id`, `WWW-Authenticate`, `Allow` and
   `Idempotent-Replayed`, are declared at bundle time by
   `scripts/redocly/declare-common-headers.cjs`, never written into a path file. The bundler

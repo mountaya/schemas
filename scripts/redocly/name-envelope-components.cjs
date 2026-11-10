@@ -127,6 +127,7 @@ module.exports = () => ({
 // The response components this decorator names. A bundle also carries the ones its own
 // barrel registers, each because it declares a header the shared response cannot: the
 // two surfaces' `TooManyRequests`, which declare `Retry-After`, and the Map Studio API's
+// `TooManyRequestsOrLimitReached`, whose `Retry-After` a ceiling leaves out,
 // `PreconditionFailed` and `IdempotencyKeyInUse`. A barrel component that takes a name
 // listed here replaces the shared one under it. check:surfaces reads this list rather
 // than keeping a copy.

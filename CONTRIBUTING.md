@@ -392,7 +392,10 @@ The checks past `lint` are there because a document can be well formed and still
   four it names with a reason, each `x-idempotent: true`, optional, and on no read, and a
   `409` on every write that takes it, declaring `Retry-After` and admitting
   `ResponseMetadataIdempotentAnswer` at `extensions.metadata`; `Retry-After` required on every
-  `429`, the rate-limit fields on every Tile API `200` and `429`, `X-Request-Id` on every
+  `429` but that of an operation it names as meeting a ceiling, which declares it optional,
+  absent on the ceiling, admits `ResponseMetadataLimitReached` and names each ceiling in its
+  own text, and that metadata on no other answer; the rate-limit fields on every Tile API
+  `200` and `429`, `X-Request-Id` on every
   answer, `WWW-Authenticate` on every `401`, `Allow` on every `405`; `Accept-Language` on
   every operation, and `Last-Event-ID` only on a stream; a `POST` ending in a resource or in
   an action, each from a closed list with what it is; and paging only by the shared
