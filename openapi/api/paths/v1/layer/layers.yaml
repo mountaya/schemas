@@ -17,8 +17,8 @@ get:
     allowlist admits, to which the Tile API holds every overlay tile. From
     Mountaya's web application it
     chooses between the person's own space and an organization they are a
-    member of, as its description states, and the catalog lists the overlays
-    the Tile API draws in that scope.
+    member of, as its description states, and the catalog lists every overlay
+    in either, the ones the Tile API does not draw in that scope included.
 
     Reads are limited per minute. A publishable key sent without a session
     token, or with one naming nobody, is held to 600 per calling address and
@@ -27,8 +27,8 @@ get:
     the reads made under the key alone; and a share token to 600 per calling
     address and then 6000 per organization that owns the link. Past any of them
     the read is a `429` carrying `Retry-After`. A share token not resolved
-    moments earlier is refused the same way when its calling address has
-    presented too many unknown share tokens within the minute.
+    moments earlier is refused the same way when its calling address has had
+    60 unknown share tokens refused within the minute.
 
     Requires a publishable key with the `publishing` scope, or the
     `studio-embedded` scope that includes it, or a share token: a share view

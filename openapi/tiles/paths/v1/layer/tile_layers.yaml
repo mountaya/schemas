@@ -30,9 +30,11 @@ get:
     for, as on the overlay routes. Under a publishable key or a share token it
     may name only the credential's own organization and changes nothing. From
     Mountaya's web application it chooses between the person's own space and an
-    organization they are a member of: the points of interest alone in the
-    person's own space and in an organization that does not hold Map Studio,
-    and every overlay in one that does. When it is sent, the tile URL template
+    organization they are a member of, and `overlays` lists every overlay in
+    either, so the studio can show the ones the scope does not draw, locked.
+    This API draws the points of interest alone in the person's own space and
+    in an organization that does not hold Map Studio, and every overlay in one
+    that does. When it is sent, the tile URL template
     of every overlay carries it on, so the overlay tiles a map fetches are drawn
     in the scope the catalog was served for.
 

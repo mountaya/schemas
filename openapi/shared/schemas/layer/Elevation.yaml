@@ -13,9 +13,16 @@ description: |-
   single pixel.
 type: object
 required:
+- id
 - tile_size
 - url
 properties:
+  id:
+    description: |-
+      Identifier of the elevation raster. It belongs to no terrain, so it has an
+      identifier of its own, which stays the same across releases.
+    type: string
+    format: uuid
   tile_size:
     description: |-
       The tile size to declare when this source is added to a map. Only one
@@ -34,5 +41,6 @@ properties:
     type: string
     format: uri
 example:
+  id: 55763749-32b4-42d5-9f62-b6c51ef54d99
   tile_size: 512
   url: https://tiles.mountaya.com/v1/elevation/tiles.json

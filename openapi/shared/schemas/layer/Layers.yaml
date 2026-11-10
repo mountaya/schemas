@@ -41,11 +41,11 @@ properties:
       Tile API holds every overlay tile to it. The Tile API's own catalog,
       `getTileLayers`, lists only those, dropping a group left with none; the
       Map Studio API's `getLayers` lists every overlay whatever the allowlist
-      says. From Mountaya's web application the groups follow the studio scope
-      `organization_id` names: the points of interest alone in the person's own
-      space and in an organization that does not hold Map Studio, and every
-      overlay in one that does. The Tile API draws the same set for the same
-      scope.
+      says. From Mountaya's web application both list every overlay, in the
+      person's own space and in each organization they are a member of, while
+      the Tile API draws in the studio scope `organization_id` names: the points
+      of interest alone in the person's own space and in an organization that
+      does not hold Map Studio, and every overlay in one that does.
     type: array
     items:
       $ref: ./CategoryOverlays.yaml
@@ -64,6 +64,7 @@ properties:
     - $ref: ./Overlay.yaml
 example:
   elevation:
+    id: 55763749-32b4-42d5-9f62-b6c51ef54d99
     tile_size: 512
     url: https://tiles.mountaya.com/v1/elevation/tiles.json
   terrains:
