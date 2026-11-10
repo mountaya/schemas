@@ -3,6 +3,14 @@ description: |-
   follow the tile routes, which is why two of them are plural: `itineraries` is
   the aggregate layer covering every itinerary, where `itinerary` is one
   itinerary's own geometry.
+
+  Every figure names the resource its request asked for, a request refused or
+  failed in the checks before its route ran included, on the products the
+  organization's agreement grants, the key's scope or the rate limit: it is
+  recorded under the resource its address names. A request that names none is
+  counted nowhere: an address no route serves, an identifier that does not
+  parse, and an overlay or a terrain the catalog does not list. Nor is a
+  request refused for its key, its session token or its calling page.
 type: string
 enum:
 - itinerary
@@ -11,7 +19,6 @@ enum:
 - overlay
 - collection
 - terrain
-- unknown
 x-enum-varnames:
 - UsageTileResourceTypeItinerary
 - UsageTileResourceTypeItineraries
@@ -19,7 +26,6 @@ x-enum-varnames:
 - UsageTileResourceTypeOverlay
 - UsageTileResourceTypeCollection
 - UsageTileResourceTypeTerrain
-- UsageTileResourceTypeUnknown
 x-enum-descriptions:
 - Tiles for ONE itinerary's geometry, counted from getItineraryTile.
 - Tiles for the aggregate layer covering EVERY itinerary the caller reaches, counted from getItinerariesTile.
@@ -27,7 +33,5 @@ x-enum-descriptions:
 - Overlay tiles, such as hillshade or snow depth.
 - Tiles for the contents of one collection.
 - >-
-  The base map, served through the Tile API: a terrain's style, TileJSON documents and tiles, the tiles of the sources its style draws, its sprites and glyphs, and the elevation raster. Recorded so the organization sees what its maps draw, and never counted toward its per-minute limit or its monthly allowance, whatever surface the request comes from. A base-map request refused, or failed, in the checks before its route ran is recorded here too, never under `unknown`.
-- >-
-  Nothing was resolved. The request was refused, or failed, in the checks that run before any tile route, on the products the organization's agreement grants, the key's scope or the rate limit, so the count records the refusal rather than what it would have served. A request for the base map is the exception: it is recorded under `terrain`, served or refused. A request refused for its key, its session token or its calling page is counted nowhere.
+  The base map, served through the Tile API: a terrain's style, TileJSON documents and tiles, the tiles of the sources its style draws, its sprites and glyphs, and the elevation raster. Recorded so the organization sees what its maps draw, and never counted toward its per-minute limit or its monthly allowance, whatever surface the request comes from. A base-map request refused, or failed, in the checks before its route ran is recorded here too, unless it names a terrain the catalog does not list, which is counted nowhere.
 example: itinerary

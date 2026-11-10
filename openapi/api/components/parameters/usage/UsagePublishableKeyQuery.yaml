@@ -9,7 +9,10 @@ description: |-
   value. It is spelled `used_publishable_key` rather than `publishable_key`
   because the shorter name is how a credential is presented on a query string,
   and a filter that collided with it would change who the request is
-  authenticated as.
+  authenticated as. The `studio-online` and `share` figures are drawn by pages
+  of Mountaya's web application, under a key of its own rather than one of the
+  organization's, so a filter on one of the organization's keys leaves them
+  out.
 example: pk_9f3c2a71b845d0e4c7a6b3f180d92e5a
 schema:
   type: string

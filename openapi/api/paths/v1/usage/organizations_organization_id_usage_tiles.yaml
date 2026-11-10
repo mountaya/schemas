@@ -16,8 +16,15 @@ get:
     them for a headline number, take the `2xx` ones of the `api` and
     `embedding` surfaces, `terrain` aside, for what the monthly allowance
     counts, or
-    compare `2xx` against `5xx` for availability. A combination with usage anywhere in the range carries a
-    figure for every day of it, `0` on the days it had none.
+    compare `2xx` against `5xx` for availability. A request whose caller went
+    away before the server began to answer it, as a map does with the tiles it
+    stops waiting for when it moves, is counted nowhere, however long it had
+    waited. A caller that leaves once its tile has begun does not change how
+    it is counted. A request the server could not finish checking once it
+    knew the organization, its own or the one a share link belongs to, is
+    answered `500` and counted as a `5xx`. A combination with usage anywhere
+    in the range carries a figure for every day of it, `0` on the days it had
+    none.
     - A session token minted for `api` without a user is what authorizes this
       read, and no member role is checked on top of it; one minted for
       `studio-embedded` without a user is the `401` a key alone gets. One that
@@ -106,12 +113,13 @@ get:
       rather than the resources themselves, which is why `itinerary` and
       `itineraries` are both here: the first counts one itinerary's own tiles
       and the second the aggregate layer covering every itinerary the caller
-      reaches. `unknown` names no resource at all; it groups the requests
-      refused, or failed, before any tile route ran, on the products the
-      organization's agreement grants, the key's scope or the rate limit, so
-      filtering on it reports refusals rather than traffic. A request for the
-      base map is recorded under `terrain` whether it is served or refused, so
-      none of its refusals are in `unknown`. No Tile API request asks for a
+      reaches. A request refused, or failed, before any tile route ran, on the
+      products the organization's agreement grants, the key's scope or the
+      rate limit, is recorded under the resource its address names, so each
+      kind reports its refusals beside its traffic; one for the base map under
+      `terrain`. A request that names no resource, an address no route serves,
+      an identifier that does not parse, or an overlay or a terrain the catalog
+      does not list, is counted nowhere. No Tile API request asks for a
       payment method, so none is refused for one. A request refused for its
       key, its session token or its calling page is counted nowhere.
 
@@ -127,7 +135,9 @@ get:
     in: query
     required: false
     description: |-
-      Report only one resource, by its identifier.
+      Report only one resource, by its identifier. A `terrain` figure is
+      recorded under the `id` the layer catalog gives the terrain its address
+      names, or the elevation raster's own `id`.
     example: 9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245
     schema:
       type: string

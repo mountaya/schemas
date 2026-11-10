@@ -16,8 +16,24 @@ get:
     check; the other metrics count the work one kind of call did, so each
     appears only beside the operation that can emit it. A refused request
     records `requests` alone, because the work the other metrics count never
-    happened, and one refused before it named an operation is counted under
-    `unknown`, whose description says which refusals are counted nowhere.
+    happened, and one refused before any operation ran is counted under each
+    operation its document names. `UsageDataResourceType` says which refusals
+    are counted nowhere. A request whose caller went away before the server
+    began to answer it, by closing its connection or cancelling the request,
+    is counted nowhere, however long it had waited, since its answer reached
+    nobody. A caller that leaves once its answer has begun does not change how
+    it is counted. A request too slow is the server's to fail: one answered
+    `504` because its time budget ran out is counted as a `5xx`. So is one the
+    server could not finish checking once it knew the organization, answered
+    `500`, on the surface its session token was minted for, and a root field
+    that fails once its operation has run, its answer included, is counted as
+    the failure it was answered with, never as the success its work reached
+    first. A call through Mountaya's MCP server is counted as the same call
+    made to this API directly, its refusals included. One the MCP server could
+    not deliver to this API once it held a session for it, this API
+    unreachable or what stands in front of it answering in its place, is
+    counted as a `5xx` on the `mcp` surface; one it could get no session for
+    names no organization, and is counted nowhere.
     - A session token minted for `api` without a user is what authorizes this
       read, and no member role is checked on top of it; one minted for
       `studio-embedded` without a user is the `401` a key alone gets. One that

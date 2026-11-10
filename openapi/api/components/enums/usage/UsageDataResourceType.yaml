@@ -4,6 +4,37 @@ description: |-
   case as every enum published here is: lowercase, with a hyphen before each
   capital, so the field `reverseGeocode` is reported as `reverse-geocode` and
   `terrainProfile` as `terrain-profile`.
+
+  Every figure names the operation its request asked for, a request refused
+  or failed before any operation ran included: such a request is counted once
+  under each root field its document names, at most four, the most one
+  operation can carry, as a `requests` figure. A root field its document
+  leaves out with `@skip(if: true)` or `@include(if: false)` written as a
+  literal names nothing; one whose condition is a variable is counted. The
+  refusals so counted are three. A refusal in the checks that run before any
+  operation, on the products the organization holds, the key's scope, a
+  missing payment method or the rate limit, and a refusal of a document that
+  does not validate against the schema are named from the body as it was
+  sent, when it is at most 16 KiB and its document at most 1,000 tokens: a
+  longer one is not cut short and named, it names nothing. A refusal by the
+  GraphQL protocol of an operation the server parsed and validated is named
+  from that operation, whatever its size: variables that do not match what
+  the operation declares, an operation over the complexity ceiling or nested
+  deeper than the server admits, and an enum value spelled in another case.
+  The variables refusal is a `422`, or a `400` under
+  `application/graphql-response+json`; the others arrive in a `200` and are
+  counted as a `4xx`, since nothing was served. A request that names no
+  operation is counted nowhere: a body over 32 MiB, the `413`; a request
+  asking to upgrade its connection, a body not sent as `application/json` or
+  one that does not decode as a JSON object, the `400`; and, for the first two
+  refusals above, a body over 16 KiB, a document that does not parse or holds
+  more than 1,000 tokens, one sent as a hash that is not a SHA-256 or that the
+  server does not hold, one whose operation cannot be selected (an
+  `operationName` it does not hold, or several operations and none named), or
+  one whose root fields are no Data API operation. A persisted-query miss,
+  `PERSISTED_QUERY_NOT_FOUND`, is not counted either: the client sends the
+  document straight after it, and that request is the one counted. Nor is a
+  request refused for its key, its session token or its calling page.
 type: string
 enum:
 - search
@@ -20,7 +51,6 @@ enum:
 - terrain-grid
 - itinerary
 - export-itinerary
-- unknown
 x-enum-varnames:
 - UsageDataResourceTypeSearch
 - UsageDataResourceTypeGeocode
@@ -36,7 +66,6 @@ x-enum-varnames:
 - UsageDataResourceTypeTerrainGrid
 - UsageDataResourceTypeItinerary
 - UsageDataResourceTypeExportItinerary
-- UsageDataResourceTypeUnknown
 x-enum-descriptions:
 - Unified search across several targets at once.
 - Forward geocoding, from a place name to coordinates.
@@ -52,19 +81,4 @@ x-enum-descriptions:
 - Elevation sampled over a bounding box, as a grid.
 - One itinerary read in full.
 - One itinerary rendered into a file format.
-- >-
-  Nothing was resolved. The request was refused, or failed, before any operation ran, so the
-  count records the refusal rather than what it would have served. That is a refusal in the
-  checks that run before any operation, on the products the organization holds, the key's scope,
-  a missing payment method, the rate limit or the session token every Data API request needs; a
-  body over 32 MiB, the `413`; a request asking to upgrade its connection, a body not sent as
-  `application/json` or one that does not decode as a JSON object, the `400`; and a refusal by
-  the GraphQL protocol itself, of a document that does not parse or validate, of a
-  persisted-query request answered `BAD_REQUEST`, or of an operation over the complexity
-  ceiling, the last two in a `200`. A refusal answered in a `200` is counted as a `4xx`, since
-  nothing was served. A persisted-query miss, `PERSISTED_QUERY_NOT_FOUND`, is not counted: the
-  client sends the document straight after it, and that request is the one counted. A request
-  refused earlier, for its key, for a session token that does not verify or that the
-  organization's `require_session_token` rule asks for, or for its calling page, is counted
-  nowhere.
 example: directions

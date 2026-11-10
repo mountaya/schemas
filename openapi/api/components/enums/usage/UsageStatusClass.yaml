@@ -5,7 +5,10 @@ description: |-
   as `200` with an `errors` array, and it is classified here from that entry's
   `extensions.code`, so a failure upstream of the answer reads `5xx` on both
   surfaces. Availability is `2xx / (2xx + 5xx)`; `4xx` is excluded, because a
-  malformed request is not an outage.
+  malformed request is not an outage. A request whose caller went away before
+  its answer began is counted under no class, however long it had waited: a
+  request too slow is the server's to fail, at its own time budget, as the
+  `504` counted `5xx`.
 type: string
 enum:
 - 2xx
