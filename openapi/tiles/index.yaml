@@ -29,8 +29,9 @@ info:
 
     The base map is served here too. A terrain's style document,
     `getTerrainStyle`, is handed to a map renderer as it is, and every address
-    in it, its sources' tiles, its sprites and its glyphs, is this API's, as are
-    the TileJSON documents of a terrain rendition and of the elevation raster:
+    in it, its sources' tiles, its sprites and its glyphs, is this API's, under
+    the same terrain and rendition as the style, as are the TileJSON documents
+    of a terrain rendition and of the elevation raster:
     a map draws the whole base map under the credential it sends here, and no
     answer carries a credential of Mountaya's. The layer catalog answers those
     addresses.
@@ -144,10 +145,10 @@ info:
     `domains` on the organization's safety rules says. A failure to resolve a credential, as opposed to a
     credential that does not resolve, is an opaque `500`, and never a `401`,
     and so is a failure to read the organization's entitlements, never a
-    `402`. The one exception is a share token whose organization's agreement
-    cannot be read at that moment: it is answered `401`, as a disabled link
-    is, because a link must never disclose its owner's agreement, and it
-    resolves again once the agreement can be read.
+    `402`. A share token is no exception: one whose organization's agreement
+    cannot be read at that moment is the same opaque `500`, which discloses
+    nothing of the agreement, and it resolves again once the agreement can be
+    read.
 
     ## Read tiers
 
@@ -231,7 +232,10 @@ info:
     not, a tile drawn with one is recorded and counted as `api`. The base map,
     every terrain route's answer, is recorded under the resource type
     `terrain` on whichever surface asked for it and never counted toward
-    either, on any surface. A
+    either, on any surface. Every request recorded names the resource it asked
+    for, a request refused before its route ran included; one that names none,
+    an address no route serves, an identifier that does not parse, or an
+    overlay or a terrain the catalog does not list, is never recorded. A
     specification is never recorded, whether it is served or refused, and
     neither is a `HEAD`, which serves no tile. Tile API usage is part of the
     organization's agreement with Mountaya, and no Tile API request asks for
@@ -273,13 +277,17 @@ info:
 
     An organization's agreement may also set a monthly allowance on the Tile
     API, and none applies unless it names one. It counts the `api` and
-    `embedding` tiles served in the current calendar month, in UTC, which is
-    the usage counted above: a refused request is not part of it, and neither
-    is a tile of any other surface or of the base map. Once it is spent, every
-    request of the organization's own clients and of its hosted embed,
-    specifications included and the base map's excepted, is a `429` carrying
-    `Retry-After`, the whole seconds, rounded up, until the next month begins
-    in UTC; a request of any other surface is never refused for it, and a
+    `embedding` tiles served in the organization's current billing period,
+    which is the usage counted above: a refused request is not part of it,
+    and neither is a tile of any other surface or of the base map. The billing
+    period is a month of UTC days: the days the current invoice of the
+    organization's Data API subscription bills, the month from the day of the
+    month its agreement names, or, for an organization with neither, the
+    calendar month. Once it is spent, every request of the organization's own
+    clients and of its hosted embed, specifications included and the base
+    map's excepted, is a `429` carrying `Retry-After`, the whole seconds,
+    rounded up, until the next billing period begins; a request of any other
+    surface is never refused for it, and a
     terrain route is never refused for it on any surface. It is checked before the
     per-minute limits, so a request it refuses is not counted against them
     either. The figures an agreement sets are not returned by any read on this
@@ -288,7 +296,8 @@ info:
 
     Every `429` carries `Retry-After`, the whole seconds until the limit lifts:
     the seconds left in the minute for a per-minute limit, at most 60, and the
-    seconds until the next month begins in UTC for a spent monthly allowance.
+    seconds until the next billing period begins for a spent monthly
+    allowance.
     Every answer the limits weighed, under a key or a share token, also
     carries the IETF rate-limit fields, so a client sees a limit coming rather
     than meeting it: a success, a `429`, and a refusal made after the limits,
@@ -359,15 +368,15 @@ info:
 
     | Code | Status | Emitted when |
     |------|--------|--------------|
-    | `BAD_REQUEST` | 400 | A path parameter, including the tile coordinates, or a query parameter is malformed or out of range, or a publishable-key request asks for a tile outside the organization's zoom bounds or geographic boundaries |
+    | `BAD_REQUEST` | 400 | A path parameter, including the tile coordinates, or a query parameter is malformed or out of range, a tile column or row at or past 2^z included, or a publishable-key request asks for a tile outside the organization's zoom bounds or geographic boundaries |
     | `VALIDATION_FAILED` | 400 | Per-entry variant of `BAD_REQUEST`, one entry per rejected input |
     | `UNAUTHORIZED` | 401 | No credential, or one that does not resolve: an unknown or revoked key, a key or share token of a canceled organization, an unknown, rotated or disabled share token, or a session token that is unknown, expired, minted for another key or held by Mountaya's MCP server for its own requests, or required and absent |
     | `PAYMENT_REQUIRED` | 402 | A publishable-key request from an organization whose entitlements do not grant the capability it needs: `tiles`, or `publishing` for a request from Mountaya's own domain, each granted by the organization's agreement. The capability is checked before the key's scope, so a key that lacks the scope as well is answered this rather than a `403`. A share-token request is never answered `402` |
     | `FORBIDDEN` | 403 | The key lacks the scope the request needs, the page is not an allowed one, the overlay allowlist or the overlay time control refuses the request, `organization_id` names an organization other than the credential's own, or, from Mountaya's web application, the overlay is outside the studio scope `organization_id` names, or `getItineraryTile`'s `surface=published` names a personal itinerary, one owned by no organization |
-    | `NOT_FOUND` | 404 | The addressed overlay, itinerary or collection does not exist, or this credential cannot view it, which includes a share token used outside its grant; the two answer alike. On the base map, no terrain, style source or font stack is published under that name, or the source holds no tile at those coordinates. From Mountaya's web application, also an `organization_id` naming an organization the person is not a member of, or none at all |
+    | `NOT_FOUND` | 404 | The addressed overlay, itinerary or collection does not exist, or this credential cannot view it, which includes a share token used outside its grant; the two answer alike. On the base map, no terrain is published under that slug, the rendition's style names no such source or font, or the rendition's documents declare no tile at those coordinates, past their zoom range or outside their bounds. So is a raster tile of the base map or of an overlay that its provider holds none of at coordinates inside that range, so a renderer draws the parent tile in its place. From Mountaya's web application, also an `organization_id` naming an organization the person is not a member of, or none at all |
     | `METHOD_NOT_ALLOWED` | 405 | The request used a method other than `GET` or `HEAD`, or an `OPTIONS` that is not a CORS preflight. This surface reads, so a write method is refused by the surface rather than by any one operation, before the credential is read, and the `Allow` response header names the methods the path takes |
-    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, a key sent without a session token or with one naming nobody its calling address's bound, or the organization's monthly allowance; for an Embedded Studio, its member's or calling address's bound or its organization's; for a share link, its calling address's bound or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields; and for the base map, on any surface, its calling address's bound alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the next month begins in UTC. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the calling address has presented too many unknown share tokens within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the calling address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for their calling address's bound, which is why all of them declare 429 |
-    | `INTERNAL_ERROR` | 500 | Unexpected server-side failure, including a tile that could not read what it draws, whether zones, an itinerary, an overlay an upstream provider serves or the base map |
+    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, a key sent without a session token or with one naming nobody its calling address's bound, or the organization's monthly allowance; for an Embedded Studio, its member's or calling address's bound or its organization's; for a share link, its calling address's bound or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields, or, before a session is checked, a calling address that has had 60 sessions refused within the minute; and for the base map, on any surface, its calling address's bound alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the organization's next billing period begins. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the calling address has had 60 unknown share tokens refused within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the calling address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for their calling address's bound, which is why all of them declare 429 |
+    | `INTERNAL_ERROR` | 500 | Unexpected server-side failure, including a tile that could not read what it draws, whether zones, an itinerary, an overlay an upstream provider serves or the base map, and the base-map provider answering that it holds nothing at a style, a TileJSON document, a sprite file or a block of glyphs Mountaya built the address of. A tile its provider holds none of is never this: it is a zero-length vector tile or the raster's `404` |
     | `GATEWAY_TIMEOUT` | 504 | The request's own time budget expired before an answer was written |
 
     That table is CLOSED for this surface, and it is the set declared as the
@@ -494,8 +503,8 @@ info:
     rest are:
 
     2. The token: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for a token
-       not resolved moments earlier when the calling address has presented
-       too many unknown share tokens within the minute, then `401`
+       not resolved moments earlier when the calling address has had 60
+       unknown share tokens refused within the minute, then `401`
        `UNAUTHORIZED` for a token that is malformed, unknown, rotated or
        disabled, for the token of a personal resource, and for one whose
        organization has been canceled or whose agreement does not include
@@ -773,10 +782,10 @@ paths:
     $ref: ./paths/v1/layer/terrains_terrain_variant_z_x_y.yaml
   /v1/terrains/{terrain}/{variant}/sprites/{sprite_file}:
     $ref: ./paths/v1/layer/terrains_terrain_variant_sprites_sprite_file.yaml
-  /v1/terrain-sources/{terrain_source}/{z}/{x}/{y}:
-    $ref: ./paths/v1/layer/terrain_sources_terrain_source_z_x_y.yaml
-  /v1/glyphs/{fontstack}/{glyph_range}:
-    $ref: ./paths/v1/layer/glyphs_fontstack_glyph_range.yaml
+  /v1/terrains/{terrain}/{variant}/sources/{terrain_source}/{z}/{x}/{y}:
+    $ref: ./paths/v1/layer/terrains_terrain_variant_sources_terrain_source_z_x_y.yaml
+  /v1/terrains/{terrain}/{variant}/glyphs/{fontstack}/{glyph_range}:
+    $ref: ./paths/v1/layer/terrains_terrain_variant_glyphs_fontstack_glyph_range.yaml
   /v1/elevation/tiles.json:
     $ref: ./paths/v1/layer/elevation_tiles_json.yaml
   /v1/elevation/{z}/{x}/{y}:

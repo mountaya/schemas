@@ -4,10 +4,11 @@ required: true
 description: |-
   The font stack a style's text layer names under `text-font`, its fonts
   joined by commas, as a map renderer puts it in the `glyphs` URL template of
-  the terrain's style. The base map publishes a stack when each of its fonts
-  is one a terrain's style names under `text-font`, or one of the fonts a map
+  the terrain's style. A rendition publishes a stack when each of its fonts is
+  one the rendition's style names under `text-font`, or one of the fonts a map
   renderer asks for a text layer that names none (`Open Sans Regular` and
-  `Arial Unicode MS Regular`). A stack naming any other font is a `404`.
+  `Arial Unicode MS Regular`). A stack naming any other font is a `404`, even
+  when another terrain's style names it.
 example: Noto Sans Regular,Noto Sans Bold
 schema:
   type: string

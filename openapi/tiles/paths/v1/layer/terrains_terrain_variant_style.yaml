@@ -21,7 +21,8 @@ get:
     carries a credential of Mountaya's. Every source of the style that fetches
     tiles carries its `tiles` template on `getTerrainSourceTile` rather than a
     `url` of its own, its `sprite` names `getTerrainSprite` and its `glyphs`
-    names `getGlyph`. A source that names no address, such as the provider's
+    names `getTerrainGlyph`, each under the same terrain and rendition as the
+    style. A source that names no address, such as the provider's
     attribution-only source, reaches a client as the provider wrote it.
 
     The answer is the style document itself, not wrapped in this API's envelope,

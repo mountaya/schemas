@@ -39,7 +39,7 @@ const RENDERER_ROUTES = new Map([
   ["/v1/terrains/{terrain}/{variant}/style", "a terrain's style document"],
   ["/v1/terrains/{terrain}/{variant}/tiles.json", "a terrain rendition's TileJSON document"],
   ["/v1/terrains/{terrain}/{variant}/sprites/{sprite_file}", "a terrain's sprite index or sheet"],
-  ["/v1/glyphs/{fontstack}/{glyph_range}", "a range of glyphs for a style's labels"],
+  ["/v1/terrains/{terrain}/{variant}/glyphs/{fontstack}/{glyph_range}", "a range of glyphs for a style's labels"],
   ["/v1/elevation/tiles.json", "the elevation raster's TileJSON document"],
 ]);
 const rendererFetched = (route) => TILE_ROUTE.test(route) || RENDERER_ROUTES.has(route);

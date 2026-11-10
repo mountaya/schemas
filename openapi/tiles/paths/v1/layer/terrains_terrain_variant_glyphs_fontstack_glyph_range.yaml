@@ -1,5 +1,5 @@
 get:
-  operationId: getTerrainSourceTile
+  operationId: getTerrainGlyph
   x-idempotent: true
   x-pkey-scope: tiles
   x-acting-user: none
@@ -7,18 +7,14 @@ get:
   x-sdk-ignore: true
   tags:
   - Terrains
-  summary: Retrieve a tile of a source a terrain's style draws.
+  summary: Retrieve a range of glyphs for a terrain style's labels.
   description: |-
-    Returns one tile of one of the sources a terrain's style draws from, vector
-    or raster, at the given zoom level, x and y coordinates. It is the `tiles`
-    template every source of `getTerrainStyle` that fetches tiles carries, with
-    the `{z}`, `{x}` and `{y}` placeholders intact, and a map renderer expands
-    and fetches it on its own schedule, so the generated SDKs bind no method
-    for it.
-
-    A vector source answers a Mapbox Vector Tile (`application/x-protobuf`), and
-    a raster one an image, as the `Content-Type` header says. A zero-length
-    vector tile is a valid empty one.
+    Returns the glyphs of one font stack for a block of 256 Unicode code points,
+    as the protocol-buffer glyph format a map renderer draws text with. It is
+    the `glyphs` template every terrain style, `getTerrainStyle`, carries, under
+    the same terrain and rendition as the style, and a renderer expands it with
+    the font stack and the code-point range each label needs and fetches it on
+    its own, so the generated SDKs bind no method for it.
 
     Mountaya fetches it from its base-map provider and answers it with every
     address it holds rewritten to point at this API, so a map renderer reaches
@@ -44,9 +40,8 @@ get:
   - lang: js
     label: Let the style load it
     source: |
-      // Every source of the style that fetches tiles names this template; a
-      // renderer fetches the tiles the view needs on its own. Nothing calls
-      // this directly.
+      // Every terrain style names this template; a renderer fetches the glyph
+      // ranges its labels need on its own. Nothing calls this directly.
       import { Map } from "maplibre-gl";
 
       const map = new Map({
@@ -57,10 +52,9 @@ get:
   - lang: curl
     label: Fetch it directly
     source: |
-      # The body is the tile's bytes, not JSON. Read the source identifier from the
-      # style's `sources` rather than writing it.
-      curl -s "https://tiles.mountaya.com/v1/terrain-sources/topo-planet/12/2126/1458" \
-        -H "X-API-Key: pk_..." -o tile.mvt
+      # The body is the glyph range's bytes, not JSON. The font stack is URL-encoded.
+      curl -s "https://tiles.mountaya.com/v1/terrains/topo/light/glyphs/Noto%20Sans%20Regular/0-255.pbf" \
+        -H "X-API-Key: pk_..." -o 0-255.pbf
 
   # The terrain routes take exactly the credentials an overlay tile does: a
   # publishable key, with or without a session token, and a share token in
@@ -75,9 +69,7 @@ get:
   responses:
     "200":
       description: |-
-        The tile: a Mapbox Vector Tile (`application/x-protobuf`) for a vector
-        source, or a PNG (`image/png`), JPEG (`image/jpeg`) or WebP (`image/webp`)
-        image for a raster one, as the `Content-Type` header says.
+        The glyph range, as protocol-buffer bytes (`application/x-protobuf`).
       headers:
         Cache-Control:
           description: |-
@@ -95,21 +87,9 @@ get:
         RateLimit:
           $ref: ../../../index.yaml#/components/headers/RateLimit
       content:
-        # A vector tile or an image is binary, so its bytes have no readable form to show as an example.
+        # A glyph range is binary, so its bytes have no readable form to show as an example.
         # Hand the response body to the map library as it arrives.
         application/x-protobuf:
-          schema:
-            type: string
-            format: binary
-        image/png:
-          schema:
-            type: string
-            format: binary
-        image/jpeg:
-          schema:
-            type: string
-            format: binary
-        image/webp:
           schema:
             type: string
             format: binary
@@ -147,11 +127,10 @@ get:
             $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     "404":
       description: |-
-        No terrain's style names that source, or the source holds no tile at those
-        coordinates: a square past the zoom range or outside the bounds the style
-        declares for it, which a renderer that follows the style never asks for. The
-        tile coordinates are checked before the source, so a request failing them is
-        a `400` even when no style names it.
+        No terrain is published under that slug, or the stack names a font the
+        rendition does not publish: one its style does not name under
+        `text-font`, and not one of the fonts a map renderer asks for a text
+        layer that names none.
       content:
         application/json:
           schema:
@@ -179,8 +158,8 @@ get:
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 
 parameters:
-- $ref: ../../../index.yaml#/components/parameters/TerrainSourcePath
-- $ref: ../../../index.yaml#/components/parameters/ZPath
-- $ref: ../../../index.yaml#/components/parameters/XPath
-- $ref: ../../../index.yaml#/components/parameters/YPath
+- $ref: ../../../index.yaml#/components/parameters/TerrainPath
+- $ref: ../../../index.yaml#/components/parameters/TerrainVariantPath
+- $ref: ../../../index.yaml#/components/parameters/GlyphFontstackPath
+- $ref: ../../../index.yaml#/components/parameters/GlyphRangePath
 - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

@@ -6,9 +6,10 @@ description: |-
   carries its `tiles` template on `getTerrainSourceTile` rather than a `url` of
   its own (a source naming no address, such as an attribution-only one, is left
   as the provider wrote it), `sprite` names `getTerrainSprite`, and `glyphs`
-  names `getGlyph`. So a renderer that loads it reaches the base map through
-  this API alone, under the credential it sends here, and no address in it
-  carries a credential of Mountaya's.
+  names `getTerrainGlyph`, each under the same terrain and rendition as the style. So
+  a renderer that loads it reaches the base map through this API alone, under
+  the credential it sends here, and no address in it carries a credential of
+  Mountaya's.
 
   The document is the provider's format rather than this contract's, so its
   members are not declared here, and a member the style specification adds
@@ -24,12 +25,12 @@ example:
     topo-planet:
       type: vector
       tiles:
-      - https://tiles.mountaya.com/v1/terrain-sources/topo-planet/{z}/{x}/{y}
+      - https://tiles.mountaya.com/v1/terrains/topo/light/sources/topo-planet/{z}/{x}/{y}
       minzoom: 0
       maxzoom: 14
       attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
   sprite: https://tiles.mountaya.com/v1/terrains/topo/light/sprites/sprite
-  glyphs: https://tiles.mountaya.com/v1/glyphs/{fontstack}/{range}.pbf
+  glyphs: https://tiles.mountaya.com/v1/terrains/topo/light/glyphs/{fontstack}/{range}.pbf
   layers:
   - id: background
     type: background
