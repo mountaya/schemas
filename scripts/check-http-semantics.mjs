@@ -87,6 +87,9 @@ const NAMES_WHAT_IT_MADE = new Map([
   ["postOrganizationPublishableKey", "/v1/organizations/{organization_id}/publishable-keys/{key_id}"],
   ["postItinerary", "/v1/itineraries/{itinerary_id}"],
   ["postItineraryDuplicate", "/v1/itineraries/{itinerary_id}"],
+  ["postItineraryImport", "/v1/itineraries/{itinerary_id}"],
+  ["postZone", "/v1/zones/{zone_id}"],
+  ["postCollection", "/v1/collections/{collection_id}"],
 ]);
 
 // The operations NAMES_WHAT_IT_MADE names that were found, so an entry left behind by a

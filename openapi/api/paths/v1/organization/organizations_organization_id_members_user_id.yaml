@@ -227,17 +227,29 @@ delete:
       content only, as the key alone is served.
     - Removing a member, or a member leaving, also ends every MCP connector
       that person authorized through Mountaya's OAuth consent, whichever
-      organization's key it was bound to: the consents are ended for the
-      person, not for this organization. A connector bound to this
-      organization's key stops within a minute; one bound to another
-      organization they still belong to keeps working until its access
-      token expires and, once the consents are ended, cannot renew it, so
-      they authorize it again. The removal is answered `200` once the
-      membership is removed: ending the consents never fails that answer,
-      waits on the provider for at most five seconds, and is retried until it
-      is done. A connector the person authorizes again before it is done, for
-      another organization or for this one once invited back, is ended with
-      the rest, and they authorize it once more.
+      organization's key it was bound to, when they joined the organization
+      themself, signed in to Mountaya's web application: by creating it or by
+      accepting its invitation there. The consents are ended for the person,
+      not for this organization. A connector bound to this organization's key
+      stops within a minute; one bound to another organization they still
+      belong to keeps working until its access token expires and, once the
+      consents are ended, cannot renew it, so they authorize it again. The
+      removal is answered `200` once the membership is removed: ending the
+      consents never fails that answer, waits on the provider for at most five
+      seconds, and is retried until it is done. A connector the person
+      authorizes again before it is done, for another organization or for this
+      one once invited back, is ended with the rest, and they authorize it
+      once more.
+    - A membership accepted under a publishable key, with a session token
+      naming the person, ends none of their consents when it is removed: the
+      organization made it without a session of the person's own, so its
+      removal leaves their connectors to their other organizations alone. A
+      connector bound to this organization's key still stops within a minute,
+      since it is refused while the person is not a member. How the
+      membership was accepted decides, whoever removes it and whichever
+      credential the removal is sent under. A membership accepted before this
+      release counts as accepted in Mountaya's web application, however it
+      was accepted.
 
     Requires a publishable key with the `management` scope AND a session token
     naming a user, a member of any role, whom the request acts as. A session

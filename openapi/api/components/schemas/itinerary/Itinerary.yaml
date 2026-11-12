@@ -153,8 +153,8 @@ properties:
   updated_at:
     description: |-
       Timestamp of the itinerary's last change, counting changes to its
-      segments and waypoints. Always present: it equals `created_at` until the
-      itinerary is first changed.
+      segments, segment groups and waypoints, a deletion among them. Always
+      present: it equals `created_at` until the itinerary is first changed.
     type: string
     format: date-time
 example:

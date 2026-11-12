@@ -51,7 +51,13 @@ post:
 
     Omitting `segment_ids` and `waypoint_ids` copies the itinerary whole,
     however many segments and waypoints it holds, from the source as it is
-    read. A partial copy names what it keeps, and its segment selection must
+    read. A source holding more than 500,000 positions is refused with a `413`:
+    every position of its segments' geometry, the vias of its routed lines
+    included, plus one per waypoint, more than one request copies. They are
+    counted over the whole source, for a partial copy as well, before any of
+    it is loaded: once the source is known to be one the credential reads,
+    and before the selection is held to it and the organization the copy goes
+    to is looked at. A partial copy names what it keeps, and its segment selection must
     be contiguous: max(position) - min(position) + 1 must equal the number of
     segments given. That is what keeps the copy a connected route. A source group carries over only when at least two of its members are
     kept. The copy is always private, never carries the source's share link, and
@@ -64,9 +70,13 @@ post:
     three personal itineraries, so a fourth is refused with a `429` coded
     `LIMIT_REACHED`, whose `extensions.metadata` names the ceiling,
     `personal-itineraries`, and which carries no `Retry-After`, since no wait
-    lifts it. Nothing else counts against a copy: an itinerary takes
+    lifts it. No other ceiling counts against a copy: an itinerary takes
     any number of segments and waypoints, and an organization keeps any
     number of itineraries.
+
+    Copies are limited to 30 a minute per user and 300 a minute per
+    organization; past either, the copy is a `429` carrying `Retry-After`, and
+    nothing is copied.
 
     Returns the new itinerary with its full segments, waypoints, and groups.
 
@@ -274,7 +284,21 @@ post:
                   required:
                   - metadata
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      description: |-
+        The request body is larger than this operation accepts, refused before
+        anything else. Or the source holds more than 500,000 positions, every
+        position of its segments' geometry, the vias of its routed lines
+        included, plus one per waypoint: more than one request copies. They are
+        counted over the whole source, for a partial copy as well, before any
+        of it is loaded, once the source is known to be one the credential
+        reads and before the selection is held to it and the organization the
+        copy goes to is looked at. That refusal's one entry names no field,
+        since what is too large is the source rather than anything the request
+        carries, and nothing is copied.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':

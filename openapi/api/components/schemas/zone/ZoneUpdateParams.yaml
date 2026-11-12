@@ -33,7 +33,13 @@ properties:
       ends differ, a ring of fewer than four positions, a polygon carrying no
       ring, and a position outside the angle ranges the feature's `geometry`
       states are each a `400` naming the ring or position at fault, and so is
-      an area of more than 10,000 positions in total, naming `geojson`.
+      an area of more than 10,000 positions in total, naming `geojson`. An
+      outline one meridian or one parallel crosses more than 512 times, every
+      ring counted, is too intricate to be stored, and one that is not a valid
+      polygon, in degrees as sent or once projected to Web Mercator, as a map
+      draws it (a ring that crosses itself or another ring, a ring that
+      touches itself, or a hole outside its shell), is refused too: each is a
+      `400` naming `geojson.geometry`, without saying where.
     allOf:
     - $ref: ./ZoneFeature.yaml
   is_private:

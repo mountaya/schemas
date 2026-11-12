@@ -223,8 +223,15 @@ patch:
   description: |-
     Updates the zone's name, description, level and temporal validity window.
     Every field is optional and an omitted field keeps its current value. The
-    area may be replaced by providing `geojson`, which must be a Polygon; when
-    omitted the existing area is carried forward. A `mode` is sent with the area
+    area may be replaced by providing `geojson`, which must be a Polygon whose
+    outline no meridian and no parallel crosses more than 512 times, every
+    ring counted, and which is a valid polygon in degrees as sent and once
+    projected to Web Mercator, as a map draws it: an outline too intricate, a
+    ring that crosses itself or another ring, in either, a ring that touches
+    itself, or a hole outside its shell is a `400` naming `geojson.geometry`. When omitted
+    the existing area is carried forward, as it is. An area computed from a
+    `source` held to none of these, or of more than 10,000 positions, is a
+    `400` naming `source`, and nothing is written. A `mode` is sent with the area
     it describes: beside `geojson` any mode, beside a `source` only `polygon`,
     and a `mode` sent with neither is a `400` naming `mode`. Only a zone whose
     mode, sent or kept, is `polygon` takes a `source`: on any other mode it is a
@@ -472,6 +479,19 @@ patch:
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The check of the outline sent could not finish in time on Mountaya's
+        side, under load: the outline was neither accepted nor refused, and
+        nothing was written. Send the write again once `Retry-After` has
+        passed. An outline the rules admit is checked in well under a second.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/OutlineTestRetryAfter
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
     '504':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 delete:

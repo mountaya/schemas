@@ -14,7 +14,15 @@ get:
     zones as a vector source.
 
     Zone tiles carry one source-layer, `fills`, holding each zone's polygon,
-    color-coded by severity level (info, warning, danger, resolved).
+    color-coded by severity level (info, warning, danger, resolved): one
+    feature for each of its polygons, clipped exactly to a window from two
+    tiles' width before the tile's square to one past it, so a feature may
+    extend past the square and is not the zone's whole outline. A zone stored
+    before outlines were checked on write is approximated where it passes
+    through that window many times until Mountaya has checked it, shortly
+    after the release, and for good when its outline breaks a rule a write now
+    holds it to: a valid polygon of at most 10,000 positions that no meridian
+    or parallel crosses more than 512 times.
 
     A zone drawn from its draft carries its `id`, `name`, `level`, `mode`,
     `is_private`, `revision` and `created_by` as properties, and its

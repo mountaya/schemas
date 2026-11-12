@@ -61,7 +61,12 @@ properties:
     description: |-
       The zone's revision after the change, for a consumer holding an older
       copy. It is 0 on a delete, where no revision is read: a delete is terminal
-      for the resource, so the value is never something to compare against.
+      for the resource, so the value is never something to compare against. It
+      is 0 on an update as well when a publication was made or withdrawn but
+      the zone could not be read back after it, so the request that made it was
+      answered with a failure: the change is announced whatever its request was
+      answered. On an update carrying 0, refetch the zone, and never skip a
+      frame because its revision is not above the one your copy holds.
     type: integer
     format: int32
   actor_id:

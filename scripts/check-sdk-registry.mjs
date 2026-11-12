@@ -59,7 +59,10 @@ const NON_FINITE_SPELLINGS = new Set(["-Infinity", "Infinity", "NaN"]);
 // 7: a ceiling is a 429 coded LIMIT_REACHED naming no wait: `transport.errors.ladder` classifies
 // it as a `RateLimitError` in place of the 402 it was, `transport.retry.eligibility` never repeats
 // it, and `studio.tool-errors.thrown` reads it as `limit-reached` in place of the 402 and the 403.
-const REGISTRY_VERSION = 7;
+// 8: the slit of a full-turn sensor has a width: `studio.zones.geometry` expects a ring whose two
+// radial edges stand two clearances apart at the inner radius, each circle in nine positions at
+// least, in place of the ring that ran in and out along one radius.
+const REGISTRY_VERSION = 8;
 
 const registry = load(readFileSync(join(SDK, "registry.yaml"), "utf8"));
 

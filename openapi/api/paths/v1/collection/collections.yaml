@@ -377,7 +377,9 @@ post:
         `5xx` after its write was made. Either way that write was made, and
         `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
         how it was answered, so read the resource again rather than sending the
-        write once more.
+        write once more. Its `location` names the collection made,
+        `/v1/collections/{collection_id}`, after a `5xx` as after a `201`, so
+        carry on with that one rather than creating it again.
       headers:
         Retry-After:
           $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter

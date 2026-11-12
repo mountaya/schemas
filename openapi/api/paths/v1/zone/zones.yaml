@@ -255,8 +255,18 @@ post:
   description: |-
     Creates a zone in the key's organization: a named area drawn by hand as a
     single Polygon, or computed from a `source`. Any geometry other than a
-    Polygon, a `null` geometry included, is a `400` naming `geojson.geometry`.
-    An `end_at` earlier than `start_at` is a `400` naming `end_at`.
+    Polygon, a `null` geometry included, is a `400` naming `geojson.geometry`,
+    and so is a Polygon whose outline one meridian or one parallel crosses
+    more than 512 times, every ring counted, which is too intricate to be
+    stored, and one that is not a valid polygon, in degrees as sent or once
+    projected to Web Mercator, as a map draws it: a ring that crosses itself or
+    another ring, a ring that touches itself, or a hole outside its shell. A
+    straight edge in degrees is drawn as another line on a map, so an outline
+    valid in degrees can cross itself once projected, and is refused. An
+    area computed from a `source` held to none of these, or of more than 10,000
+    positions, is a `400` naming `source`: change its location or range, or
+    draw the zone. An `end_at` earlier than `start_at` is a `400` naming
+    `end_at`.
 
     A new zone is a draft: the public surfaces serve nothing of it until
     `postZonePublication` publishes it, whatever `is_private` says, and
@@ -467,7 +477,9 @@ post:
         `5xx` after its write was made. Either way that write was made, and
         `extensions.metadata` is the `ResponseMetadataIdempotentAnswer` naming
         how it was answered, so read the resource again rather than sending the
-        write once more.
+        write once more. Its `location` names the zone made,
+        `/v1/zones/{zone_id}`, after a `5xx` as after a `201`, so carry on with
+        that one rather than creating it again.
       headers:
         Retry-After:
           $ref: ../../../index.yaml#/components/headers/IdempotencyRetryAfter
@@ -500,5 +512,18 @@ post:
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The check of the outline sent could not finish in time on Mountaya's
+        side, under load: the outline was neither accepted nor refused, and
+        nothing was written. Send the write again once `Retry-After` has
+        passed. An outline the rules admit is checked in well under a second.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/OutlineTestRetryAfter
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
     '504':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

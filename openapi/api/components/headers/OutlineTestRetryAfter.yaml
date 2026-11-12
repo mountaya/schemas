@@ -1,0 +1,11 @@
+# The `Retry-After` of the `503` a zone write answers when the check of its outline could
+# not finish in time on Mountaya's side: a moment of load, no limit's, so it is not the
+# `RetryAfter` a `429` carries.
+description: |-
+  The whole seconds to wait before sending the write again, `5`. The outline
+  was neither accepted nor refused, and nothing was written.
+required: true
+schema:
+  type: integer
+  minimum: 1
+example: 5

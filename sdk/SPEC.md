@@ -287,8 +287,10 @@ when a request was sent twice.
   alone or as an HTTP date and ignored where it is neither. The wait is the seconds it names
   plus a uniform draw from zero to one second, so the clients one second refused do not all
   come back in the same millisecond. The API sends it on every 429 of every surface but a
-  ceiling's and on a 409 whose key is still in use, and an SDK honours one wherever it comes
-  from and never waits for one that does not come.
+  ceiling's, on a 409 whose key is still in use, and on the 503 an event stream's open is
+  answered while the stream's events, or what the reader's access is checked against, cannot be
+  reached for a moment (§12), and an SDK honours one wherever it comes from and never waits for
+  one that does not come.
 - **Every wait of a call comes out of one budget**, 60 seconds by default. A wait is taken only
   where it fits what the waits before it left, and one that does not fit is not taken: the
   attempt settles with the error its status maps to, which on a 429 carries the seconds the
@@ -1147,6 +1149,29 @@ antimeridian is, comes back inside it by whole turns, every longitude by the sam
 ring that holds or touches the antimeridian keeps the side it was drawn on
 (`studio.zones.geometry`).
 
+**A built ring keeps every part of itself a clearance from every other.** The API refuses a
+zone's outline that crosses, retraces or touches itself, or repeats a position, so a builder
+answers none. The clearance is 1e-5 of a degree, about a meter on the ground, measured on the
+plane of longitude and latitude the ring is stored on. A position sampled nearer than the
+clearance to the one kept before it is that same position and is left out, and so are the last
+positions of a ring that stand that near its first. A sweep is the whole turn where its two
+bearings are equal, or 0 and 360, and where its far end stands nearer than the clearance to the
+radius it set out along while the middle of its arc stands at least the clearance from that
+radius, which tells it from a sweep of next to no angle. The slit of a full-turn sensor has a
+width: the ring runs round the outer circle, in along one edge of the slit, back round the inner
+circle and out along the other edge, each circle in the arc count given and in nine positions
+at least. The two edges run from the inner radius to the outer one at the same angle to either
+side of the start bearing. They converge on the center, so they are nearest at the inner
+radius, and the angle is the least that keeps them two clearances apart there: the angle whose
+chord of the inner circle is two clearances long on the sphere, widened by the ratio of two
+clearances to the distance measured, and by a hundredth more, for as long as the edges measure
+nearer than that on the plane. A sensor whose slit would open more than 45 degrees to either
+side, or would be widened more than eight times, has an inner circle under a few meters across,
+which is no hole a ring goes round, and its full turn is the circle of its outer radius. A
+shape too small to enclose an area is refused as invalid input: one whose ring holds fewer than
+three positions a clearance apart, or whose area over the length of its ring is under a quarter
+of the clearance, which for a sliver is a clearance of width (`studio.zones.geometry`).
+
 Fixtures: `studio.*`.
 
 ## 9. Naming, across languages
@@ -1318,22 +1343,36 @@ credential refused locally. A failure the reader's own handler raises on a recor
 collaboration feed ends it as well, whatever was raised: it is no failure of the stream, and a
 reopen resumes from the reader's position and hands the same record to the same handler.
 **A 429, a 503, a 504 and a dropped connection reopen it**, from the last event id, which a
-failed open leaves where it was. Every other 5xx is read per
-stream. A collaboration feed reopens on each of them: nobody is waiting on one answer, and the
-schedule below bounds the cadence. An agent run's stream ends on each of them, a 500 and a 502
-among them. The API answers 502 there for a run its provider's rate limit already ended, so a
-reopen repeats it, and none of the others is assumed safe to repeat, as in §2.
+failed open leaves where it was. The API answers a stream's open with a 503, naming a wait of a
+second in `Retry-After`, while the stream's events, or what the reader's access is checked
+against, cannot be reached for a moment, as while the store behind them fails over: nothing
+is missed, and the open after the wait reads on from the last event id. Every other 5xx is read
+per stream. A collaboration feed reopens on each of them: nobody is waiting on one answer, and
+the schedule below bounds the cadence. An agent run's stream ends on each of them, a 500 and a
+502 among them: the stream declares no 502, so one comes from a proxy in front of the API
+rather than from a moment's failure, and none of the others is assumed safe to repeat, as in
+§2.
 
 **A reopen that follows an open without progress waits**, a uniform draw from zero to a
 ceiling that doubles per consecutive open without progress: the full jitter of §2, for the
-reason given there. An agent run's ceiling starts at 500 ms and stops growing at 8 s, and after
+reason given there. Where that open was a 429 or a 503 naming its wait in `Retry-After`, the
+reopen waits that instead, with the draw of §2 above it, on either stream: an open sooner meets
+the same answer. An agent run's ceiling starts at 500 ms and stops growing at 8 s, and after
 six reopens in a row without progress the reader stops, because someone is waiting in front of
-a run: it reports the failure its last open failed with, and none where that open closed. A
-collaboration feed's ceiling starts at 500 ms and stops growing at 15 s, and its reader never
-stops on its own. **An open that made progress resets the count and is followed at once.**
-Progress is more than one frame on an agent run's stream, since a stream that says one thing
-and hangs up says it on every try, and on a collaboration feed it is any frame past the roster
-and lock snapshots every open begins with.
+a run: it reports the failure its last open failed with, and none where that open closed. An
+open answered 503 is not one of the six: it neither adds to that count nor clears it, though
+the ceiling still doubles with it. The opens so answered are bounded by time instead, two
+minutes from the first 503 since the last progress, an open that failed otherwise in between
+neither restarting that time nor counting toward it, and past it the reader stops and reports
+that 503: a failover of the store behind the stream can outlast six reopens, and the run goes
+on being published while it lasts. A collaboration feed's ceiling starts at 500 ms and stops
+growing at 15 s, and its reader never stops on its own, a 503 included. **An open that made
+progress resets the count, and the two minutes, and is followed at once.** Progress is more
+than one frame on an agent run's stream, since a stream that says one thing and hangs up says
+it on every try. On a collaboration feed it is any frame past those every open begins with: the
+roster and lock snapshots and, on an editor stream, the `presence.join` of the reader's own
+member, which the API sends as that member's first stream opens and which reaches that stream
+too. A feed that delivers those and drops is an open without progress, and waits.
 
 `transport.events.terminal`, `transport.events.open-errors`, `transport.events.reconnect` and
 `transport.events.stall` prove this section, and `transport.errors.request-id` what a failed

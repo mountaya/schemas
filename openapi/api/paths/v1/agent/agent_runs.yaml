@@ -37,8 +37,10 @@ post:
     and nothing is started.
 
     Starts are limited to 10 a minute for each user and 100 a minute for each
-    organization. Past either, the answer is a **429** with `Retry-After`, and
-    no run is started.
+    organization, and the bodies of starts and inputs together to 8 MiB a
+    minute for each user and 80 MiB a minute for each organization, a request
+    counting the bytes of its body. Past any of them, the answer is a **429**
+    with `Retry-After`, and no run is started.
 
     Every run is bounded: at most 24 provider turns, and $5.00 of spend on the
     organization's AI provider, as estimated after each turn. The spend is

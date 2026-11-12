@@ -6,6 +6,11 @@ description: |-
   A create reaches only the watching organization's list stream, because nobody
   has the new itinerary open yet; an update or a delete reaches both that stream
   and the itinerary's own editor stream.
+
+  A write that reshapes the itinerary's chain or its groups is reported as an
+  update of the itinerary rather than of a segment: deleting, merging, splitting
+  or converting a segment, inserting one before another, and creating, changing
+  or dissolving a segment group. So is a publication made or withdrawn.
 type: object
 required:
 - type
@@ -61,7 +66,12 @@ properties:
     description: |-
       The itinerary's revision after the change, for a consumer holding an older
       copy. It is 0 on a delete, where no revision is read: a delete is terminal
-      for the resource, so the value is never something to compare against.
+      for the resource, so the value is never something to compare against. It
+      is 0 on an update as well when the write was made but the itinerary could
+      not be read back after it, so the request that made it was answered with
+      a failure: the change is announced whatever its request was answered. On
+      an update carrying 0, refetch the itinerary, and never skip a frame
+      because its revision is not above the one your copy holds.
     type: integer
     format: int32
   actor_id:

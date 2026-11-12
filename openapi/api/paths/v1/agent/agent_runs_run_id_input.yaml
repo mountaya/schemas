@@ -50,8 +50,10 @@ post:
     call (`tool-abandoned`) and ignores the late answer.
 
     Inputs are limited to 120 a minute for each user and 1,200 a minute for
-    each organization; past either, the answer is a **429** with
-    `Retry-After`, and the signal is not delivered.
+    each organization, and the bodies of inputs and run starts together to
+    8 MiB a minute for each user and 80 MiB a minute for each organization, a
+    request counting the bytes of its body. Past any of them, the answer is a
+    **429** with `Retry-After`, and the signal is not delivered.
 
     Requires a publishable key with the `studio-embedded` scope AND a session
     token minted for `studio-embedded` naming a user, the member who started

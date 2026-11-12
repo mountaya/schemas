@@ -2,7 +2,9 @@ description: |-
   Parameters for duplicating an itinerary into the key's organization,
   optionally keeping only part of its content. Omitting both `segment_ids` and
   `waypoint_ids` copies the itinerary whole, however many segments and
-  waypoints it holds; the lists are for a partial copy.
+  waypoints it holds; the lists are for a partial copy. Either way a source
+  holding more than 500,000 positions is not copied: `postItineraryDuplicate`
+  refuses it with a `413`.
 
   Duplication is a pure copy: the selected segments keep their stored geometry
   and metrics verbatim and are never re-routed, so the copy is byte-identical to

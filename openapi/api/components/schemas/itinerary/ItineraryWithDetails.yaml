@@ -24,11 +24,10 @@ allOf:
       description: |-
         Whether the draft has been edited since the last publish, so the public
         surfaces are serving something older than what the studio shows. Derived
-        server-side by comparing the itinerary's computed updated_at against its
-        latest publication; read-only and never accepted as an input. Because
-        updated_at counts only writes to the itinerary, its segments and its
-        waypoints, three edits leave it false: any change to a segment group,
-        deleting a waypoint, and deleting the last segment of the chain.
+        server-side by comparing the itinerary's updated_at against its latest
+        publication; read-only and never accepted as an input. Every write to
+        the itinerary, its segments, its segment groups and its waypoints moves
+        updated_at, a deletion among them, so each of those edits sets it.
         Always false while status is draft. status itself is on Itinerary, so a
         listing answers "is this live" without this read.
       # Declared, not only described. `readOnly` is what tells a generator to

@@ -42,7 +42,8 @@ get:
     On connect the server sends, directly to this connection, a
     `presence.snapshot` of the members currently present and a `lock.snapshot`
     of every soft lock already held, then broadcasts a `presence.join` to the
-    other members. It then re-sends a fresh `presence.snapshot` and
+    session, which reaches this connection too, as every signal of the
+    member's own comes back to it. It then re-sends a fresh `presence.snapshot` and
     `lock.snapshot` down this connection periodically (every few seconds); the
     pair sent on connect can be up to one such interval old, and so can miss
     this connection's own arrival. A peer that disconnects uncleanly, from a
@@ -304,3 +305,18 @@ get:
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The stream cannot be opened right now: the session's live events, or
+        what the member's access is checked against, could not be reached for
+        a moment on Mountaya's side. The user has not joined
+        the session and no event was missed: open the stream again once
+        `Retry-After` has passed, with the `Last-Event-ID` of the last event
+        received, or with none.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/StreamRetryAfter
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml

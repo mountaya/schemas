@@ -298,3 +298,17 @@ get:
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '503':
+      description: |-
+        The stream cannot be opened right now: the organization's live events,
+        or what the member's access is checked against, could not be reached
+        for a moment on Mountaya's side. No event was missed: open the stream
+        again once `Retry-After` has passed, with the `Last-Event-ID` of the
+        last event received, or with none.
+      headers:
+        Retry-After:
+          $ref: ../../../index.yaml#/components/headers/StreamRetryAfter
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml

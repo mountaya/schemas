@@ -73,6 +73,14 @@ get:
     moments earlier is refused the same way when its calling address has had
     60 unknown share tokens refused within the minute.
 
+    An export is held to a limit of its own beside them, at the figure the
+    signed download URL of the same file is held to: 60 exports a minute per
+    calling address under a publishable key sent without a session token or
+    with one naming nobody, and under a share token, and 60 exports a minute
+    per user under a key with a session token naming a user. It is checked
+    before the read limits, so an export it refuses spends nothing of them,
+    and past it the export is a `429` carrying `Retry-After` as well.
+
     A publishable key needs the `publishing` scope, or the `studio-embedded`
     scope that includes it. A share token carries its own authority and needs
     none.

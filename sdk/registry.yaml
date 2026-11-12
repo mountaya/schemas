@@ -31,7 +31,7 @@
 # Adding a capability means adding a fixture. A rule with no fixture is a rule the next SDK
 # reimplements from prose, which is the failure this tree exists to end.
 
-version: 7
+version: 8
 
 capabilities:
   # ── transport ───────────────────────────────────────────────────────────────
@@ -368,13 +368,15 @@ capabilities:
     api: false
     rule: >-
       A reopen after an open without progress waits a uniform draw from zero to a ceiling
-      that doubles per such open, from 500 ms to 8 s and at most six times in a row for an
-      agent run, whose reader then stops with the failure its last open failed with, or with
-      nothing to report where its last open closed, and to 15 s without limit for a
-      collaboration feed, while an open that made progress, one that ended on a `reconnect`
-      event and one that closed at or after its session token's expiry reset the count and
-      are followed at once, a 401 on that reopen ending the stream, and every reopen resumes
-      from the last event id, which a failed open leaves where it was.
+      that doubles per such open, or the wait a 429 or a 503 names in `Retry-After`, from
+      500 ms to 8 s and at most six times in a row for an agent run, the opens answered 503
+      held to two minutes instead of counted, whose reader then stops with the failure its
+      last open failed with, or with nothing to report where its last open closed, and to 15 s
+      without limit for a collaboration feed, whose opening snapshots and own member's
+      arrival are no progress, while an open that made progress, one that ended on a
+      `reconnect` event and one that closed at or after its session token's expiry reset the
+      count and are followed at once, a 401 on that reopen ending the stream, and every reopen
+      resumes from the last event id, which a failed open leaves where it was.
     fixture: transport/event-reconnect.json
 
   - id: transport.events.stall

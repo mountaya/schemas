@@ -46,8 +46,18 @@ post:
     usage, which `getOrganizationUsageData` reports and which never counts
     toward the Data API's per-minute limit, monthly allowance or invoice.
     Previews and imports are limited together to 10 requests a minute per user
-    and 60 a minute per organization; past either, the request is refused with
-    **429** and `Retry-After`.
+    and 60 a minute per organization, and the requests they send the routing
+    engine to 4,000 a minute per user and 24,000 per organization. A preview
+    holds 1,188 of them while it runs, the most it may send, and once it ends,
+    whatever its answer, it is charged the ones it sent: a preview of a
+    recording that follows mapped ways sends a few dozen. Of those, it sends
+    at most 120 to analyse in parts a line the engine could not analyse whole,
+    in rounds: every line it could not analyse whole is split in two before
+    any half is split again, and where the 120 run out within a round, the
+    lines first in the file are split. Past them, a stretch left unanalysed is
+    reported with an unknown surface, way type and difficulty. Past any of
+    these limits, the request is refused with **429** and `Retry-After`, and
+    nothing is routed.
 
     Requires a publishable key with the `studio-embedded` scope AND a session
     token minted for `studio-embedded` naming a user, a member with a write

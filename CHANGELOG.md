@@ -64,6 +64,32 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   `a-ceiling-on-a-429-naming-no-wait`, expecting `limit-reached`; and
   `transport.retry.eligibility` adds `429-limit-reached-idempotent` and
   `429-limit-reached-keyed-write`, both expecting no repeat. The registry is version 7.
+- `sdk/SPEC.md` §2 and §12, and the rule of `transport.events.reconnect`: the `503` a stream's
+  open is answered while its events, or what the reader's access is checked against, cannot be
+  reached for a moment carries `Retry-After`, and a reopen after a `429` or a `503` naming its
+  wait waits that, on an agent run's stream and on a collaboration feed alike. An agent run's
+  opens answered `503` are not counted among its six reopens without progress: they are held to
+  two minutes from the first since the last progress, a different failure in between neither
+  restarting nor counting toward that time, past which the reader stops and reports the `503`;
+  progress resets both. On a collaboration editor stream the member's own `presence.join`, sent
+  as their first stream opens, is no progress, so a stream that delivers its snapshots and that
+  join and drops waits before it is opened again. The reason an agent run's stream ends on a
+  `502` is that the stream declares none, in place of the rate-limited run it no longer answers
+  with one. The fixtures are unchanged, and the registry stays at version 7.
+- **Breaking.** `sdk/SPEC.md` §8 and `studio.zones.geometry`: a built ring keeps every part of
+  itself a clearance of 1e-5 of a degree, about a meter, from every other, so that it neither
+  crosses, retraces nor touches itself and repeats no position, which the API refuses of a zone's
+  outline. The slit of a full-turn sensor has a width, its two edges two clearances apart at the
+  inner radius and each circle in nine positions at least, where the ring ran in and out along
+  one radius; a full-turn sensor whose inner circle is too small to cut a slit beside is the
+  circle of its outer radius; a sweep that stops short of the turn by less than the clearance is
+  the whole turn; positions sampled nearer than the clearance are one position; and a shape too
+  small to enclose an area is refused as invalid input. The fixture's case
+  `a-full-turn-sensor-is-one-ring-slit-along-its-start-bearing` expects the ring with the slit,
+  and it adds `a-sweep-short-of-the-turn-by-less-than-the-clearance-is-the-whole-turn`,
+  `arc-samples-nearer-than-the-clearance-are-one-position` and
+  `a-full-turn-sensor-whose-inner-circle-is-too-small-to-go-round-is-the-circle`. The registry
+  is version 8, so a conformance report written against version 7 reads as no report.
 - Descriptions only. The Data API's introduction states the depth limit beside the complexity
   ceiling: an operation nested deeper than 15 levels is refused as a whole, before the complexity
   ceiling is asked, with `DEPTH_LIMIT_EXCEEDED`, outside `ErrorCode`, in a `200` response, and
@@ -282,6 +308,151 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   insertion, and the import of an itinerary: a freehand segment whose surface analysis the routing
   engine fails on Mountaya's side answers `500` and stores nothing, where it was stored with the
   failed stretches read as unknown for as long as it lasted.
+- `ItineraryWithDetails.has_unpublished_changes` is set by every edit of a published itinerary's
+  draft: a change to a segment group, a deleted waypoint and a deleted last segment set it, where
+  each of the three left it false. `Itinerary.updated_at` moves with those three edits, as it
+  does with every other write to the itinerary, its segments, its segment groups and its
+  waypoints, so a listing ordered by `updated_at` places an itinerary edited that way where its
+  last change puts it.
+- `postItineraryImport`, `postZone` and `postCollection`: a repeat of the `Idempotency-Key` of a
+  request that failed with a `5xx` once its write was made is told what was made, at
+  `extensions.metadata.location` of its `409` coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
+  `/v1/itineraries/{itinerary_id}`, `/v1/zones/{zone_id}` and `/v1/collections/{collection_id}`,
+  as `postItinerary` and `postItineraryDuplicate` tell it, where that `409` named nothing.
+- `getItineraryExport`: an export is held to 60 a minute per calling address under a publishable
+  key sent without a session token, or with one naming nobody, and under a share token, and to 60
+  a minute per user under a key with a session token naming a user, the figure of the signed
+  download URL `exportItinerary` returns. It is checked before the read limits, so an export it
+  refuses spends nothing of them, and past it the export is a `429` with `Retry-After`, where the
+  read limits alone held an export, at 600 a minute per calling address and 1,200 per user. The
+  Map Studio API's rate limits list it.
+- `postItineraryDuplicate`: a source holding more than 500,000 positions is refused with a `413`
+  whose entry names no field, as `getItineraryExport` refuses one, where a source of any size was
+  copied. The positions are counted over the whole source, for a partial copy as well, before any
+  of it is loaded: once the source is known to be one the credential reads, and before the
+  selection is held to it and the organization of the copy is looked at. Its `413` and
+  `ItineraryDuplicateParams` say so.
+- `postItineraryDuplicate`: copies are limited to 30 a minute per user and 300 a minute per
+  organization, a `429` with `Retry-After` past either, where no limit of its own held a copy.
+  The Map Studio API's rate limits list it.
+- `getAgentRunEvents`, `getItineraryEvents`, `getZoneEvents` and `getOrganizationEvents`: a
+  stream that cannot be opened because its events, or what the caller's access is checked against,
+  cannot be reached for a moment on Mountaya's side, as while they fail over or do not answer, is a
+  `503` `SERVICE_UNAVAILABLE` carrying `Retry-After`, the new header `StreamRetryAfter`, `1`,
+  answered before any stream header and within seconds, while the client still waits: open the
+  stream again from the last event received, and nothing is missed. Each operation declares the
+  `503`. `getAgentRunEvents` answered a `500` when the run's owner could not be checked, or no
+  answer at all while the store did not answer, and opened the stream and ended it with nothing
+  written when the run could not be followed live; a collaboration stream opened, sent the
+  session's snapshots, broadcast the user's arrival and ended; `getOrganizationEvents` opened the
+  stream and wrote nothing. Any other failure is answered as it was.
+- `getItineraryEvents` and `getZoneEvents`: the `presence.join` broadcast as a user's first
+  stream opens reaches that stream too, as every signal of the user's own does.
+- `patchMyPreferences`: a change that could not be stored on Mountaya's side is the opaque `500`
+  `INTERNAL_ERROR`, as every other failure of ours is, in place of `502` `BAD_GATEWAY`, and the
+  operation declares no `502`. Before answering it, Mountaya sends the change once more, after a
+  short pause, when the first attempt failed for a moment, so a `500` here means both attempts
+  failed. A generated client repeats a `502` and never a `500`, so it no longer repeats this
+  failure itself: the change names the same values however often it is sent, and a caller may
+  send it again. An account deleted after its session token was minted is still the `404`. No
+  operation of the Map Studio API declares a `502` any more, so the response `BadGateway` and the
+  schema `BadGatewayResponse` are gone from its bundle; `BAD_GATEWAY` stays a member of its error
+  codes.
+- `getItineraryEvents` and `getOrganizationEvents`: a segment deleted is reported as
+  `itinerary.changed` with `action` `updated`, as a segment merged, split, converted or inserted
+  before another already was, in place of a `segment.changed` with `action` `deleted`, so
+  `segment.changed` carries `created` or `updated` alone. A write that reshapes an itinerary's
+  chain or its groups, or makes or withdraws its publication, is announced once it is made, the
+  request it answers failing after it included, where such a request announced nothing; its
+  `revision` is then `0`. `segment.changed` is announced the same way when the segment it updated
+  cannot be read back, with `revision` `0`. `CollabItineraryChangedEvent`,
+  `CollabSegmentChangedEvent` and `CollabStreamEventType` say so, and that a frame whose
+  `revision` is `0` is refetched, never skipped for a revision not above the one held.
+  `getZoneEvents` and `getOrganizationEvents`: a zone's publication made or withdrawn is
+  announced the same way, as `zone.changed` `updated` with `revision` `0` when the zone cannot be
+  read back after it, where such a request announced nothing; `CollabZoneChangedEvent` says so.
+- `deleteOrganizationMember`: removing a member, or a member leaving, ends the person's MCP
+  connectors only when they joined the organization signed in to Mountaya's web application, by
+  creating it or by accepting its invitation there. A membership accepted under a publishable key,
+  with a session token naming the person, ends none of their consents when it is removed, where
+  every removal ended them; a connector bound to the organization's own key still stops, since it
+  is refused while the person is not a member. A membership accepted before this release counts as
+  accepted in Mountaya's web application.
+- A name, a label, a waypoint property's key and value, a color, an agent message and the `q` of a
+  listing are normalized before they are checked, compared and stored: control characters but a
+  tab and a line break are dropped, the text is put in Unicode's composed normal form (NFC), and
+  the invisible characters at its ends (a zero-width space or joiner, a soft hyphen, a byte-order
+  mark) are trimmed with its whitespace, where only the whitespace was. A minimum length is
+  counted after that, and a name holding nothing to read, only spaces, invisible characters or
+  combining marks, is a `400`. A name sent composed and the same name sent decomposed are one name
+  to the `409` of a name already taken, between names written from this release on. A
+  `description` holding a NUL is a `400` naming it, where it was the opaque `500`. The Map Studio
+  API's introduction states it under "Text".
+- Descriptions only. The Map Studio API's introduction states that no operation answers
+  `BAD_GATEWAY`, as none answers `NOT_IMPLEMENTED`, and that the four event streams answer
+  `SERVICE_UNAVAILABLE` with `Retry-After` when their events, or what the caller's access is
+  checked against, cannot be reached for a moment.
+- A `400` refusing a request that does not match its operation's declared parameters or body is
+  bounded in size, whatever the request holds: past the bound it lists the first entries, in
+  order, and one last entry with no `path` says how many problems it leaves out, where every
+  problem had an entry. An ordinary refusal is answered as it was. The Errors section of the Map
+  Studio API's introduction and the Tile API's `VALIDATION_FAILED` say so.
+- `getAgentRunEvents`: the `message` of an `AgentErrorEvent` coded `run-failed` is written in the
+  language of the run's conversation, English or French, where it was the English sentence
+  whatever that language.
+- `getZonesTile` and `getCollectionTile`: in the `fills` layer, a zone is one feature for each of
+  its polygons, and a feature's geometry is that polygon clipped exactly to a window around the
+  tile, however intricate it is, from two tiles' width before its square to one past it, -8192 to
+  8191 in the tile's 4,096-unit coordinates, where it was cut at the tile's edge. A feature may
+  extend past the tile's square and is not the zone's whole outline: draw it clipped to the tile,
+  as a map library does. A zone no longer shows seams along tile edges, nor a symbol repeated in
+  every tile it crosses. A zone stored before outlines were checked on write is checked by Mountaya
+  shortly after the release; until it has been, and for good when its outline breaks a rule a
+  write now holds it to (a valid polygon, at most 10,000 positions, no meridian or parallel
+  crossing it more than 512 times, which a zone computed from a source was not held to), it is
+  carried as it is stored, and approximated where it passes through that window many times. The work of one tile is bounded, and a tile whose zones take longer than that to draw
+  is the `504` of a spent budget. `getZonesSpecification` says so.
+- `postZone` and `patchZone`: a Polygon whose outline one meridian or one parallel crosses more
+  than 512 times, every ring counted, is too intricate to be stored, a `400` naming
+  `geojson.geometry` with the body's other `400`s; and a Polygon that is not a valid polygon, in
+  degrees as sent or once projected to Web Mercator, as a map draws it (a ring that crosses itself
+  or another ring, a ring that touches itself, or a hole outside its shell), is a `400` naming
+  `geojson.geometry` too, the operation's own `400`, after the organization's and the zone's
+  `404`, `403` and `402` and before a name's or a lock's `409` and a stale `If-Match`'s `412`.
+  Both were stored. Neither says where the outline fails. When the check of the outline cannot
+  finish in time on Mountaya's side, under load, the write answers `503 SERVICE_UNAVAILABLE` with
+  `Retry-After` (`OutlineTestRetryAfter`, 5 seconds) and writes nothing: the outline was neither
+  accepted nor refused. An area
+  computed from a `source` is held to every rule a drawn one is, its 10,000 positions included,
+  which it was not: one that breaks any is a `400` naming `source`, found once it is computed, so
+  after the `412` on `patchZone`. A `patchZone` that sends no area keeps the one the zone has, as
+  it is.
+- `postItineraryPreview` and `postItineraryImport`: the requests they send the routing engine
+  are limited to 4,000 a minute per user and 24,000 per organization, one allowance for the two,
+  every request counted: a route, an analysis of a freehand line, and each half of an analysis the
+  engine could not make whole. While it runs, a preview holds 1,188, the most it may send, and a
+  confirm one for each segment of its draft and 120 more; once it ends, whatever its answer, it is
+  charged the ones it sent, so a preview of a recording that follows mapped ways is charged a few
+  dozen and a confirm refused before it routes none. A preview and the confirm of a draft at its
+  1,000 segments fit in one minute. It is checked after the 10 requests a minute per user and 60 per
+  organization that hold the two already, and past it the request is a `429` with `Retry-After`,
+  nothing routed or created, where those requests alone held an import, up to 28,680 requests to the
+  engine a minute for one user. Each sends at most 120 requests to analyse in parts a line the
+  engine could not analyse whole, where an analysis was split up to 31 requests whatever the
+  request held, in rounds: every line it could not analyse whole is split in two before any half
+  is split again, and where the 120 run out within a round, the lines first in the file or the
+  draft are split. Past them, a stretch left unanalysed is reported with an unknown surface, way
+  type and difficulty. `postItineraryImport` no longer says nothing else counts against an
+  import. The Map Studio API's rate limits list it.
+- `postAgentRun` and `postAgentRunInput`: their bodies are limited together to 8 MiB a minute per
+  user and 80 MiB per organization, a request counting the bytes of its body, at most the 1 MiB
+  either takes. It is checked after the starts and inputs a minute that hold each already, and
+  past it the request is a `429` with `Retry-After`, nothing started or delivered, where those
+  counts alone held them, up to 130 MiB a minute for one user. The Map Studio API's rate limits
+  list it, and its introduction states how a limit counting a weight counts a request: a body's
+  bytes in full when it arrives, an import the most it may send while it runs and the ones it sent
+  once it ends, a refused request what it weighed or held, and that no request weighs or holds more
+  than its limit allows in a minute.
 
 ### Removed
 
