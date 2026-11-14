@@ -94,7 +94,9 @@ code names:
   per-minute limit, 60 a minute unless the organization's agreement sets
   another figure, and it counts HTTP requests: one request is one unit
   however many root fields it asks, and a request carries at most four. The
-  agreement may also set a monthly allowance, which counts something else:
+  organization is also held to a monthly allowance, 300,000 unless its
+  agreement sets another figure or leaves it unlimited, which counts
+  something else:
   root fields answered without an error over the organization's current
   billing period, the MCP server's requests included, so an operation asking two root
   fields counts two once both are answered, and a field refused counts
@@ -134,8 +136,8 @@ product (402), the key's scope (403) or a missing payment method (402), steps
 names each limit the request was counted against, each with its quota q and
 window w in seconds: for the organization's own clients, "minute" for the
 per-minute limit, counted in requests, and "month" for the monthly allowance
-where the agreement sets one, counted in root fields answered without an
-error; for a session token minted for studio-embedded, "member" for the bound
+unless the agreement leaves it unlimited, counted in root fields answered
+without an error; for a session token minted for studio-embedded, "member" for the bound
 of the member it names, or "address" for a token naming nobody, and
 "studio-embedded" for the bound of the organization's Embedded Studios. The
 Tile API sends the same fields with names of its own beside these, "share"

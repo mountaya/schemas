@@ -992,8 +992,10 @@ info:
 
     This surface sends no `RateLimit` or `RateLimit-Policy` header. The Data
     API and the Tile API hold an organization's own clients, and on the Tile
-    API its hosted embed, to a per-minute rate limit and to the monthly
-    allowances its agreement sets, and Mountaya's other surfaces to bounds of
+    API its hosted embed, to a per-minute rate limit and to a monthly
+    allowance, by default 300,000 Data API root fields and 2,000,000 tiles a
+    billing period unless its agreement sets others, and Mountaya's other
+    surfaces to bounds of
     their own, and send both headers, naming each limit by its policy,
     `"minute"`, `"month"`, `"address"`, `"member"`, `"studio-embedded"` and,
     on the Tile API alone, `"share"`, as each documents on its own surface.

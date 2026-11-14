@@ -290,7 +290,8 @@ so a client sees a limit coming rather than meeting it: a success, a `429`, and 
 after the limits. A refusal made before them, for the credential, the calling page, the product
 or a missing card (`402`) or the key's scope (`403`), carries neither. `RateLimit-Policy` names
 each limit the request was counted against, with its quota `q` and window `w`: `"minute"` and
-`"month"`, where the organization's agreement sets an allowance, for its own clients;
+`"month"`, the monthly allowance, unless the organization's agreement leaves it unlimited, for
+its own clients;
 `"address"`, the bound on one calling address; for a session token minted for
 `studio-embedded`, `"member"`, the bound on the member it names, and `"studio-embedded"`, the
 bound the organization's Embedded Studios share; and on the Tile API, for a share token,
@@ -342,8 +343,9 @@ invitations an organization sends count toward its daily bound whichever way the
 The window is a fixed minute, so a burst spanning a boundary can reach twice the ceiling before
 anything is refused, and no read on the contract returns the figure an agreement sets.
 
-An organization's agreement may also set a monthly allowance on the Tile API and on the Data
-API, and none applies unless it names one. It counts your own clients and your hosted embed: on
+An organization is also held to a monthly allowance on the Tile API and on the Data API: by
+default 2,000,000 tiles and 300,000 root fields a billing period, unless its agreement sets
+another figure or leaves it unlimited. It counts your own clients and your hosted embed: on
 the Tile API, the tiles served under the organization's keys on the `api` and `embedding`
 surfaces, the base map's never; on the Data API, the root fields answered without an error, the
 MCP server's requests included. It counts the organization's billing period, a month of UTC

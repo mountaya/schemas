@@ -332,8 +332,8 @@ They use the `RateLimit-Policy` and `RateLimit` fields the IETF's RateLimit head
 HTTP define. Each is a Structured Field List whose String members name a policy: in the first,
 `q` is its quota and `w` its window in seconds; in the second, `r` is what is left of it and `t`
 the seconds until its window resets.
-The policies are `minute` and `month`, where an agreement sets a monthly allowance and nowhere
-else, which hold the organization's own clients and, on the Tile API, its hosted embed;
+The policies are `minute` and `month`, the monthly allowance, absent only where an agreement
+leaves it unlimited, which hold the organization's own clients and, on the Tile API, its hosted embed;
 `address`, the bound on one calling address, which on the Tile API a key sent without a session
 token, the hosted embed's included, and a share token are held to, and on both APIs a
 `studio-embedded` token naming nobody; `member` and `studio-embedded`, the bounds a

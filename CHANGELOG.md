@@ -38,6 +38,14 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 
 ### Changed
 
+- Descriptions only. An organization's monthly allowances apply by default rather than only where
+  its agreement sets one: 300,000 root fields a billing period on the Data API and 2,000,000 tiles
+  on the Tile API, unless the agreement sets another figure or leaves the allowance unlimited. The
+  per-minute limits are unchanged. The `"month"` entry of `RateLimit-Policy` and `RateLimit` is
+  therefore sent unless an agreement leaves the allowance unlimited. The descriptions of
+  `RateLimitPolicy`, `ShareToken`, the Tile API's introduction, the Data API's
+  `TOO_MANY_REQUESTS` and introduction, the Map Studio API's introduction, `sdk/SPEC.md` §2 and the
+  `transport.ratelimit-headers` fixture say so.
 - **Breaking.** Every ceiling is refused with `429`, its entry still coded `LIMIT_REACHED` and its
   `extensions.metadata` still the `ResponseMetadataLimitReached` naming the `LimitKey`, `allowed`
   and `used`, and with no `Retry-After`, since no wait lifts a ceiling: `postItineraryPublication`
@@ -183,7 +191,7 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   operations that need a billing account find one, whether or not
   `postOrganizationBillingProvision` was called. The billing operations that need one now say that
   creating the organization opens it.
-- The monthly allowances an agreement may set on the Tile API and the Data API count the
+- The monthly allowances of the Tile API and the Data API count the
   organization's billing period in place of the calendar month in UTC: the days the current invoice
   of its Data API subscription bills, the month from the day of the month its agreement names, or,
   for an organization with neither, the calendar month as before. The `429` of a spent allowance

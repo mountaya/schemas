@@ -995,8 +995,10 @@ info:
 
     This surface sends no `RateLimit` or `RateLimit-Policy` header. The Data
     API and the Tile API hold an organization's own clients, and on the Tile
-    API its hosted embed, to a per-minute rate limit and to the monthly
-    allowances its agreement sets, and Mountaya's other surfaces to bounds of
+    API its hosted embed, to a per-minute rate limit and to a monthly
+    allowance, by default 300,000 Data API root fields and 2,000,000 tiles a
+    billing period unless its agreement sets others, and Mountaya's other
+    surfaces to bounds of
     their own, and send both headers, naming each limit by its policy,
     `"minute"`, `"month"`, `"address"`, `"member"`, `"studio-embedded"` and,
     on the Tile API alone, `"share"`, as each documents on its own surface.
@@ -25242,8 +25244,8 @@ components:
         surface as Tile API usage of the organization that owns the link; a
         specification is not recorded. A share link is Mountaya's own page rather
         than one of the organization's clients, so what it draws is never counted:
-        not toward the organization's per-minute limit and not toward the monthly
-        allowance its agreement may set, and a spent allowance never refuses it.
+        not toward the organization's per-minute limit and not toward its monthly
+        allowance, and a spent allowance never refuses it.
         Its requests are held instead to 600 a minute per calling address, a
         calling address being one client address, an IPv6 address counted by its
         `/64` prefix, and then to 60,000 a minute per organization that owns the

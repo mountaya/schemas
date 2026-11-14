@@ -275,8 +275,9 @@ info:
     of the bounds the table gives its surface, so a page panning its base map
     never spends what its other layers are drawn with.
 
-    An organization's agreement may also set a monthly allowance on the Tile
-    API, and none applies unless it names one. It counts the `api` and
+    An organization is also held to a monthly allowance on the Tile API:
+    2,000,000 tiles by default, unless its agreement sets another figure or
+    leaves it unlimited. It counts the `api` and
     `embedding` tiles served in the organization's current billing period,
     which is the usage counted above: a refused request is not part of it,
     and neither is a tile of any other surface or of the base map. The billing
@@ -306,8 +307,8 @@ info:
     (`403`), carries neither field, since no limit was weighed for it.
     `RateLimit-Policy` names each limit the request was counted against, by
     the policy names above, `"address"`, `"member"`, `"studio-embedded"`,
-    `"share"` and `"minute"`, and `"month"` where the agreement sets an
-    allowance, each
+    `"share"` and `"minute"`, and `"month"` unless the agreement leaves the
+    allowance unlimited, each
     with its quota `q` and window `w` in seconds; `RateLimit` gives, in the
     same order, the requests left `r` and the seconds until the window resets
     `t`. A base-map answer names `"address"` alone, never `"minute"` or

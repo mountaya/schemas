@@ -280,8 +280,9 @@ info:
     of the bounds the table gives its surface, so a page panning its base map
     never spends what its other layers are drawn with.
 
-    An organization's agreement may also set a monthly allowance on the Tile
-    API, and none applies unless it names one. It counts the `api` and
+    An organization is also held to a monthly allowance on the Tile API:
+    2,000,000 tiles by default, unless its agreement sets another figure or
+    leaves it unlimited. It counts the `api` and
     `embedding` tiles served in the organization's current billing period,
     which is the usage counted above: a refused request is not part of it,
     and neither is a tile of any other surface or of the base map. The billing
@@ -311,8 +312,8 @@ info:
     (`403`), carries neither field, since no limit was weighed for it.
     `RateLimit-Policy` names each limit the request was counted against, by
     the policy names above, `"address"`, `"member"`, `"studio-embedded"`,
-    `"share"` and `"minute"`, and `"month"` where the agreement sets an
-    allowance, each
+    `"share"` and `"minute"`, and `"month"` unless the agreement leaves the
+    allowance unlimited, each
     with its quota `q` and window `w` in seconds; `RateLimit` gives, in the
     same order, the requests left `r` and the seconds until the window resets
     `t`. A base-map answer names `"address"` alone, never `"minute"` or
@@ -5577,8 +5578,8 @@ components:
         surface as Tile API usage of the organization that owns the link; a
         specification is not recorded. A share link is Mountaya's own page rather
         than one of the organization's clients, so what it draws is never counted:
-        not toward the organization's per-minute limit and not toward the monthly
-        allowance its agreement may set, and a spent allowance never refuses it.
+        not toward the organization's per-minute limit and not toward its monthly
+        allowance, and a spent allowance never refuses it.
         Its requests are held instead to 600 a minute per calling address, a
         calling address being one client address, an IPv6 address counted by its
         `/64` prefix, and then to 60,000 a minute per organization that owns the
@@ -5913,9 +5914,9 @@ components:
         The limits this request was counted against, as an HTTP structured-field
         list: one entry per limit. A request of the organization's own clients,
         and on the Tile API one of its hosted embed, is counted against
-        `"minute"`, the per-minute limit, and `"month"`, a monthly allowance,
-        which is listed only where the organization's agreement sets one and whose
-        window is the organization's current billing period, 28 to 31 days, and, on
+        `"minute"`, the per-minute limit, and `"month"`, the monthly allowance,
+        which is listed unless the organization's agreement leaves it unlimited and
+        whose window is the organization's current billing period, 28 to 31 days, and, on
         the Tile API alone, `"address"`, the per-minute bound of one calling
         address, which a request under a key sent without a session token, or with
         one naming nobody, is held to. A request of a surface that is never counted is held to bounds of its
