@@ -790,6 +790,14 @@ number a user can read on both.
 - **A segment group reads as one leg**: its members collapse at the first one, carrying the group's
   name and colour, every member's lines and analysis ranges in chain order (indexes moved on by the
   coordinates before them), and their figures summed or bounded, absent where no member states one.
+  Its road access ranges move on the same way, and are absent where no member states them.
+- **A restricted stretch is shown by one kind, the most severe of its access values**: forbidden
+  (`no`), private, permit, service, local access (`destination`, `customers`, `delivery`), then
+  restricted (`restricted`, `unknown`). `permissive`, `agricultural` and `forestry` name no kind, so
+  a stretch carrying only those is no hazard, and a value the table does not name reads as
+  restricted, so a restriction the vocabulary gains later is never shown as none. A value is read
+  in either surface's spelling. Grouping happens where the stretch is shown: what is stored and
+  sent is the raw values (`geo.data.road-access-kinds`).
 - **A distance axis is labelled on the 1, 2, 5 lattice of the reader's unit**, the step the smallest
   such at least the range over the stop count asked for, each stop with the fraction digits its step
   needs.

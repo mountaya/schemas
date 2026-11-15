@@ -13,8 +13,10 @@ get:
     tile URLs, layer configuration, paint properties, and zoom range
     constraints needed to add itineraries as a vector source.
 
-    Itinerary tiles contain two source layers: `itinerary_lines` for segment
-    line geometries and `itinerary_points` for point geometries. The
+    Itinerary tiles contain three source layers: `itinerary_lines` for segment
+    line geometries, `itinerary_points` for point geometries and
+    `itinerary_restrictions` for the restricted stretches of a segment, which
+    no layer of this specification draws (see the tile route). The
     `itinerary_points` layer carries both true waypoints and the per-itinerary
     start and end markers, all rendered by a single symbol layer keyed on
     `section-icon-<icon>-<hex>`. Every feature exposes `icon` and `color`, with

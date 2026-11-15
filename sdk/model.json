@@ -17174,6 +17174,14 @@
             "description": "Visual style the terrain starts in, for terrains that publish both a light\nand a dark rendering."
           },
           {
+            "name": "with_access_restrictions",
+            "required": true,
+            "type": {
+              "kind": "boolean"
+            },
+            "description": "Whether the stretches of an itinerary's route whose access is restricted\nare drawn, as stripes and a warning icon per kind, read from the\n`itinerary_restrictions` layer of the itinerary tiles. No safety rule\ngoverns it."
+          },
+          {
             "name": "with_collection_itineraries",
             "required": true,
             "type": {
@@ -17375,7 +17383,7 @@
             "type": {
               "kind": "boolean"
             },
-            "description": "Whether an embed may receive the computed terrain analysis of an\nitinerary's segments: `surface_info`, `way_type_info` and\n`trail_difficulty_info`. When false those three are null in the itinerary\npayload served to embeds: they are removed from the response, not merely\nhidden by the client. `slope_info`, `speed_info` and the durations are\nalways served. Whether a share-token view receives the three does not\ndepend on this rule."
+            "description": "Whether an embed may receive the computed terrain analysis of an\nitinerary's segments: `surface_info`, `way_type_info` and\n`trail_difficulty_info`. When false those three are null in the itinerary\npayload served to embeds: they are removed from the response, not merely\nhidden by the client. `road_access_info`, `slope_info`, `speed_info` and\nthe durations are always served. Whether a share-token view receives the\nthree does not depend on this rule."
           },
           {
             "name": "with_profile_elevation",
@@ -18828,7 +18836,7 @@
               "name": "GeoJSONGeometry",
               "nullable": true
             },
-            "description": "GeoJSON Geometry object representing the segment path. A `directions`\nsegment is a GeometryCollection holding the routed LineString and a\nMultiPoint of the waypoints it was routed through. A `linestring` segment\nis the bare LineString as kept, simplified and resampled, unless\nresampling added positions between the vertices drawn and those vertices\nnumber fewer than the line's sample budget: one position per 50 m of its\n`distance`, plus two, never fewer than 400 and never more than 4,000.\nThen it is a GeometryCollection holding that LineString and a MultiPoint\nof the vertices drawn. A dense recorded track, drawn with as many\nvertices as its budget or more, is therefore the bare resampled\nLineString even where resampling filled a gap in it: a bare LineString\ndoes not say the line was never resampled. A geometry is never sent as a\ncollection of one member.\nEvery shape read here is one the segment writes accept, and each write\nreads it the way its `geojson` describes. A `directions` segment's\nrouted LineString is stored at the full length the route was computed\nat, whatever its number of positions: a write reads and counts only the\nMultiPoint beside it, so the 10,000 positions a write takes never\nrefuse a routed segment sent back as read. The indexes in `slope_info`,\n`speed_info`, `surface_info`, `trail_difficulty_info` and\n`way_type_info` count positions of the LineString. Null when the segment\nhas no geometry yet."
+            "description": "GeoJSON Geometry object representing the segment path. A `directions`\nsegment is a GeometryCollection holding the routed LineString and a\nMultiPoint of the waypoints it was routed through. A `linestring` segment\nis the bare LineString as kept, simplified and resampled, unless\nresampling added positions between the vertices drawn and those vertices\nnumber fewer than the line's sample budget: one position per 50 m of its\n`distance`, plus two, never fewer than 400 and never more than 4,000.\nThen it is a GeometryCollection holding that LineString and a MultiPoint\nof the vertices drawn. A dense recorded track, drawn with as many\nvertices as its budget or more, is therefore the bare resampled\nLineString even where resampling filled a gap in it: a bare LineString\ndoes not say the line was never resampled. A geometry is never sent as a\ncollection of one member.\nEvery shape read here is one the segment writes accept, and each write\nreads it the way its `geojson` describes. A `directions` segment's\nrouted LineString is stored at the full length the route was computed\nat, whatever its number of positions: a write reads and counts only the\nMultiPoint beside it, so the 10,000 positions a write takes never\nrefuse a routed segment sent back as read. The indexes in\n`road_access_info`, `slope_info`, `speed_info`, `surface_info`,\n`trail_difficulty_info` and `way_type_info` count positions of the\nLineString. Null when the segment has no geometry yet."
           },
           {
             "name": "gradient_max",
@@ -18913,6 +18921,19 @@
               "format": "int32"
             },
             "description": "Revision number of the segment, incremented on each change written to it.\nDissolving a group writes none: when a group is deleted, or dissolved\nbecause a merge or a delete left it with one member, each former member's\n`group_id` becomes null while its `revision` stays. A consumer holding an\nolder copy compares it with the `revision` a change frame carries; no\nrequest takes it."
+          },
+          {
+            "name": "road_access_info",
+            "required": true,
+            "type": {
+              "kind": "array",
+              "items": {
+                "kind": "ref",
+                "name": "RoadAccessInfo"
+              },
+              "nullable": true
+            },
+            "description": "The stretches of the segment geometry that follow a way carrying an\naccess restriction, each with every restriction tagged there. Each entry\nreferences a coordinate index range. `permissive`, `agricultural` and\n`forestry` stretches are listed too, as information. An empty array when\nthe geometry was analysed and no way along it carries a restriction. Null\nwhen it was never analysed: a segment with no geometry, a segment of an\nactivity the routing engine does not classify, and, until Mountaya has\nanalysed it, a segment stored before its access restrictions were\nrecorded. Unlike the terrain analysis it is answered to every reader, a\nshare token and a publishable key of an organization whose safety rules\ndisable profile analysis included, because it is a safety notice the\nitinerary tiles draw as well, in their `itinerary_restrictions` source\nlayer."
           },
           {
             "name": "slope_info",
@@ -22024,6 +22045,117 @@
               "name": "ConflictMetadata"
             },
             "description": "The zone the new one collided with, so a client can read it back and\ndecide what to send instead rather than guess which one it was. Present on\na 409 and on nothing else."
+          }
+        ]
+      },
+      {
+        "name": "RoadAccessInfo",
+        "kind": "object",
+        "usage": [
+          "response"
+        ],
+        "description": "A coordinate index range with the access restrictions tagged on the ways it\nfollows.",
+        "properties": [
+          {
+            "name": "from_index",
+            "required": true,
+            "type": {
+              "kind": "integer",
+              "format": "int32"
+            },
+            "description": "Start index in the route coordinates array (inclusive)."
+          },
+          {
+            "name": "to_index",
+            "required": true,
+            "type": {
+              "kind": "integer",
+              "format": "int32"
+            },
+            "description": "End index in the route coordinates array (inclusive)."
+          },
+          {
+            "name": "values",
+            "required": true,
+            "type": {
+              "kind": "array",
+              "items": {
+                "kind": "ref",
+                "name": "RoadAccessRestrictionType"
+              }
+            },
+            "description": "Every access restriction tagged on this stretch, for the activity's mode\nof travel. A way can carry several at once. Never empty: a stretch with no\nrestriction is not listed at all."
+          }
+        ]
+      },
+      {
+        "name": "RoadAccessRestrictionType",
+        "kind": "enum",
+        "usage": [
+          "response"
+        ],
+        "description": "An access restriction tagged in OpenStreetMap on a way a segment follows, for\nthe itinerary activity's mode of travel. A way can carry several at once.\n`permissive`, `agricultural` and `forestry` are reported as information and are\nnot hazards; every other member restricts who may pass.",
+        "valueType": "string",
+        "members": [
+          {
+            "value": "no",
+            "name": "RoadAccessRestrictionTypeNo",
+            "description": "Access is forbidden (`access=no`)."
+          },
+          {
+            "value": "customers",
+            "name": "RoadAccessRestrictionTypeCustomers",
+            "description": "Access is limited to customers of the adjoining premises (`access=customers`)."
+          },
+          {
+            "value": "destination",
+            "name": "RoadAccessRestrictionTypeDestination",
+            "description": "Access is limited to reaching a destination on the way itself, not passing through (`access=destination`)."
+          },
+          {
+            "value": "delivery",
+            "name": "RoadAccessRestrictionTypeDelivery",
+            "description": "Access is limited to deliveries (`access=delivery`)."
+          },
+          {
+            "value": "private",
+            "name": "RoadAccessRestrictionTypePrivate",
+            "description": "Access is limited to the owner and their guests (`access=private`)."
+          },
+          {
+            "value": "permissive",
+            "name": "RoadAccessRestrictionTypePermissive",
+            "description": "The owner tolerates passage and may withdraw it at any time (`access=permissive`). This grants access rather than restricting it, so it is reported but is not treated as a hazard."
+          },
+          {
+            "value": "permit",
+            "name": "RoadAccessRestrictionTypePermit",
+            "description": "Access requires an individual permit (`access=permit`)."
+          },
+          {
+            "value": "restricted",
+            "name": "RoadAccessRestrictionTypeRestricted",
+            "description": "Access is restricted without the tagging saying to whom (`access=restricted`). Treated as a genuine restriction."
+          },
+          {
+            "value": "unknown",
+            "name": "RoadAccessRestrictionTypeUnknown",
+            "description": "The way carries an access restriction whose nature is not recorded (`access=unknown`). Treated as a genuine restriction, because an unrecorded restriction is not an absent one."
+          },
+          {
+            "value": "service",
+            "name": "RoadAccessRestrictionTypeService",
+            "description": "Access is limited to vehicles servicing the way or the premises on it (`access=service`)."
+          },
+          {
+            "value": "agricultural",
+            "name": "RoadAccessRestrictionTypeAgricultural",
+            "description": "Access is limited to agricultural traffic (`access=agricultural`). Reported so a route over a farm track is never a surprise, but NOT treated as a hazard: farm tracks are ordinary terrain on foot."
+          },
+          {
+            "value": "forestry",
+            "name": "RoadAccessRestrictionTypeForestry",
+            "description": "Access is limited to forestry traffic (`access=forestry`). Reported but, like agricultural, not treated as a hazard."
           }
         ]
       },
@@ -26198,7 +26330,7 @@
           }
         ],
         "summary": "Retrieve the tile specification for the organization's itineraries.",
-        "description": "Returns the tile specification (sources and layers) for rendering the\norganization's itineraries on a MapLibre GL map. The response includes\ntile URLs, layer configuration, paint properties, and zoom range\nconstraints needed to add itineraries as a vector source.\n\nItinerary tiles contain two source layers: `itinerary_lines` for segment\nline geometries and `itinerary_points` for point geometries. The\n`itinerary_points` layer carries both true waypoints and the per-itinerary\nstart and end markers, all rendered by a single symbol layer keyed on\n`section-icon-<icon>-<hex>`. Every feature exposes `icon` and `color`, with\n`icon = 'flag-start' | 'flag-end'` for endpoint markers. Endpoint marker\nfeatures also carry an informational `marker_role` (`start` / `end`) that\nis absent on waypoints. The itineraries the tiles draw are the ones\n`getItineraries` lists for the same credential: the organization's public\nitineraries as last published under a key alone or with a session token\nnaming nobody; its public and private itineraries as drafts when a\nsession token naming a member accompanies the key; and none under a share\ntoken.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
+        "description": "Returns the tile specification (sources and layers) for rendering the\norganization's itineraries on a MapLibre GL map. The response includes\ntile URLs, layer configuration, paint properties, and zoom range\nconstraints needed to add itineraries as a vector source.\n\nItinerary tiles contain three source layers: `itinerary_lines` for segment\nline geometries, `itinerary_points` for point geometries and\n`itinerary_restrictions` for the restricted stretches of a segment, which\nno layer of this specification draws (see the tile route). The\n`itinerary_points` layer carries both true waypoints and the per-itinerary\nstart and end markers, all rendered by a single symbol layer keyed on\n`section-icon-<icon>-<hex>`. Every feature exposes `icon` and `color`, with\n`icon = 'flag-start' | 'flag-end'` for endpoint markers. Endpoint marker\nfeatures also carry an informational `marker_role` (`start` / `end`) that\nis absent on waypoints. The itineraries the tiles draw are the ones\n`getItineraries` lists for the same credential: the organization's public\nitineraries as last published under a key alone or with a session token\nnaming nobody; its public and private itineraries as drafts when a\nsession token naming a member accompanies the key; and none under a share\ntoken.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
       },
       {
         "operationId": "getItinerarySpecification",
@@ -26307,7 +26439,7 @@
           }
         ],
         "summary": "Retrieve the tile specification for a single itinerary.",
-        "description": "Returns the tile specification (sources and layers) for rendering a single\nitinerary on a MapLibre GL map. The response includes tile URLs, layer\nconfiguration, paint properties, and zoom range constraints needed to add\nthe itinerary as a vector source.\n\nItinerary tiles contain two source layers: `itinerary_lines` for line\ngeometries and `itinerary_points` for point geometries (waypoints and the\nper-itinerary endpoint markers).\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
+        "description": "Returns the tile specification (sources and layers) for rendering a single\nitinerary on a MapLibre GL map. The response includes tile URLs, layer\nconfiguration, paint properties, and zoom range constraints needed to add\nthe itinerary as a vector source.\n\nItinerary tiles contain three source layers: `itinerary_lines` for line\ngeometries, `itinerary_points` for point geometries (waypoints and the\nper-itinerary endpoint markers), and `itinerary_restrictions` for the\nrestricted stretches of a segment, which no layer of this specification\ndraws (see the tile route).\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
       },
       {
         "operationId": "getOverlaySpecification",
@@ -26729,7 +26861,7 @@
             "type": {
               "kind": "boolean"
             },
-            "description": "Whether the collection's itineraries are part of the answer. On this route\nthat is the itinerary features the tile carries, split across two source\nlayers: `itinerary_lines` for line geometries and `itinerary_points` for\npoint geometries. Setting it to `false` still leaves in the one itinerary\n`itinerary_id` names, unless it is the organization's safety rule that\nkeeps the itineraries off.\n\nIt declares no `default`, and that is deliberate rather than an omission:\nthe value when the parameter is absent is the organization's own default for\nthis layer, clamped to its safety rules for a publishable-key caller, so\nthere is no one figure this document could publish. For a request from\nMountaya's web application, which names no organization of its own, that\norganization is Mountaya's own, and its default is not clamped. Sending it\nexplicitly is the way to decide it per request, within the rule: on a\npublishable-key request an explicit `true` is still capped by the\norganization's safety rule."
+            "description": "Whether the collection's itineraries are part of the answer. On this route\nthat is the itinerary features the tile carries, split across three source\nlayers: `itinerary_lines` for line geometries, `itinerary_points` for\npoint geometries and `itinerary_restrictions` for the restricted\nstretches. Setting it to `false` still leaves in the one itinerary\n`itinerary_id` names, unless it is the organization's safety rule that\nkeeps the itineraries off.\n\nIt declares no `default`, and that is deliberate rather than an omission:\nthe value when the parameter is absent is the organization's own default for\nthis layer, clamped to its safety rules for a publishable-key caller, so\nthere is no one figure this document could publish. For a request from\nMountaya's web application, which names no organization of its own, that\norganization is Mountaya's own, and its default is not clamped. Sending it\nexplicitly is the way to decide it per request, within the rule: on a\npublishable-key request an explicit `true` is still capped by the\norganization's safety rule."
           }
         ],
         "headerParameters": [],
@@ -26808,7 +26940,7 @@
           }
         ],
         "summary": "Retrieve a vector tile of a collection's itineraries and zones.",
-        "description": "Returns a vector tile for a collection at the given zoom level, x, and y\ncoordinates. The response is Mapbox Vector Tile (MVT) binary data containing\nthe zones and itineraries tied to the collection that this credential could\nlist: under a publishable key alone, the organization's public itineraries\nand zones, each as last published, so a member never published draws\nnothing, and the same under a key with a session token naming nobody; with\na session token naming a member, every member the key's organization owns,\nas drafts unless `surface=published` asks for the published snapshots;\nunder a collection share token, the itineraries and zones that collection\ncontains, each as last published. Another organization's public collection\nis reachable, but its tile draws nothing.\n\nCollection tiles are returned as vector data. They must be used as a\n`vector` source. The tile carries exactly three source-layers: `fills` for\nzones, and `itinerary_lines` and `itinerary_points` for itineraries. A\npublishable-key request for a tile outside the organization's zoom bounds\nor geographic boundaries is a `400`.\n\nIn `fills`, a zone is one feature for each of its polygons. A feature's\ngeometry is that polygon clipped exactly to a window around the tile,\nhowever intricate it is, from two tiles' width before its square to one\ntile's width past it, -8192 to 8191 in the tile's 4,096-unit coordinates,\nso it may extend past the tile's square and is not the zone's whole\noutline. Draw it clipped to the tile, as a map library does, and take a\nzone's outline from the zone itself, never from a tile. A zone stored\nbefore outlines were checked on write is checked by Mountaya shortly\nafter the release; until it has been, and for good when its outline breaks\na rule a write now holds it to (a valid polygon, at most 10,000 positions,\nno meridian or parallel crossing it more than 512 times, which a zone\ncomputed from a source was not held to), it is carried as it is stored and\napproximated where it passes through that window many times. The work of one tile is bounded:\na tile whose zones take longer than that to draw is the `504` of a spent\nbudget.\n\nA zone drawn from its draft carries its `id`, `name`, `level`, `mode`,\n`is_private`, `revision` and `created_by` as properties, and its\n`organization_id`, `description`, `start_at` and `end_at` when it has them: a\npersonal zone, owned by no organization, carries no `organization_id`. A zone\ndrawn from its publication carries what a published itinerary does: its\n`id`, `name`, `level` and `mode`, and its `description`, `start_at` and\n`end_at` when the publication has them, never who made it, which\norganization holds it, its privacy or its revision. The two bounds are Unix\nseconds, so a style can filter on a zone's validity window.\n\nDetails for consuming a collection can be found in [the specification\nendpoint](#tag/Collections/paths/~1v1~1collections~1{collection_id}~1specification/get).\n\nThis route is consumed as a URL template rather than called directly. The\nmatching specification endpoint returns it under `sources[].tiles` with the\n`{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,\nMapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own\nschedule. The generated SDKs bind no method for it.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
+        "description": "Returns a vector tile for a collection at the given zoom level, x, and y\ncoordinates. The response is Mapbox Vector Tile (MVT) binary data containing\nthe zones and itineraries tied to the collection that this credential could\nlist: under a publishable key alone, the organization's public itineraries\nand zones, each as last published, so a member never published draws\nnothing, and the same under a key with a session token naming nobody; with\na session token naming a member, every member the key's organization owns,\nas drafts unless `surface=published` asks for the published snapshots;\nunder a collection share token, the itineraries and zones that collection\ncontains, each as last published. Another organization's public collection\nis reachable, but its tile draws nothing.\n\nCollection tiles are returned as vector data. They must be used as a\n`vector` source. The tile carries exactly four source-layers: `fills` for\nzones, and `itinerary_lines`, `itinerary_points` and\n`itinerary_restrictions` for itineraries. A publishable-key request for a\ntile outside the organization's zoom bounds or geographic boundaries is a\n`400`.\n\n`itinerary_restrictions` carries, from zoom 9, one line feature for\neach stretch of a segment's `road_access_info` that restricts who may\npass: the segment's line cut between the stretch's two indexes, never\nacross two of its lines. A feature carries `segment_id`, `itinerary_id`\nand `kind`, the most severe of the stretch's restrictions: `forbidden`\nfor `no`, `private` for `private`, `permit` for `permit`, `service` for\n`service`, `local-access` for `destination`, `customers` and `delivery`,\nand `restricted` for `restricted`, `unknown` and any value this list does\nnot name. A stretch whose restrictions are only `permissive`,\n`agricultural` or `forestry` has no kind and is not drawn. The\nspecification declares no layer for it: a map that draws restricted\nstretches adds layers of its own over it, as `@mountaya/elements` does.\n\nIn `fills`, a zone is one feature for each of its polygons. A feature's\ngeometry is that polygon clipped exactly to a window around the tile,\nhowever intricate it is, from two tiles' width before its square to one\ntile's width past it, -8192 to 8191 in the tile's 4,096-unit coordinates,\nso it may extend past the tile's square and is not the zone's whole\noutline. Draw it clipped to the tile, as a map library does, and take a\nzone's outline from the zone itself, never from a tile. A zone stored\nbefore outlines were checked on write is checked by Mountaya shortly\nafter the release; until it has been, and for good when its outline breaks\na rule a write now holds it to (a valid polygon, at most 10,000 positions,\nno meridian or parallel crossing it more than 512 times, which a zone\ncomputed from a source was not held to), it is carried as it is stored and\napproximated where it passes through that window many times. The work of one tile is bounded:\na tile whose zones take longer than that to draw is the `504` of a spent\nbudget.\n\nA zone drawn from its draft carries its `id`, `name`, `level`, `mode`,\n`is_private`, `revision` and `created_by` as properties, and its\n`organization_id`, `description`, `start_at` and `end_at` when it has them: a\npersonal zone, owned by no organization, carries no `organization_id`. A zone\ndrawn from its publication carries what a published itinerary does: its\n`id`, `name`, `level` and `mode`, and its `description`, `start_at` and\n`end_at` when the publication has them, never who made it, which\norganization holds it, its privacy or its revision. The two bounds are Unix\nseconds, so a style can filter on a zone's validity window.\n\nDetails for consuming a collection can be found in [the specification\nendpoint](#tag/Collections/paths/~1v1~1collections~1{collection_id}~1specification/get).\n\nThis route is consumed as a URL template rather than called directly. The\nmatching specification endpoint returns it under `sources[].tiles` with the\n`{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,\nMapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own\nschedule. The generated SDKs bind no method for it.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
       },
       {
         "operationId": "getElevationTile",
@@ -27175,7 +27307,7 @@
           }
         ],
         "summary": "Retrieve a vector tile of the organization's itineraries.",
-        "description": "Returns a vector tile of the organization's itineraries at the given zoom\nlevel, x, and y coordinates. The response is Mapbox Vector Tile (MVT) binary\ndata. The itineraries it draws are the ones `getItineraries` lists for the\nsame credential: the organization's public itineraries as last published\nunder a key alone or with a session token naming nobody; its public and\nprivate itineraries as drafts when a session token naming a member\naccompanies the key; and none under a share token, which is answered an\nempty tile. A publishable-key request for a tile outside the\norganization's zoom bounds or geographic boundaries is a `400`.\n\nItinerary tiles are returned as vector data. They must be used as a `vector`\nsource. Two source layers are exposed: `itinerary_lines` for segment\ngeometries and `itinerary_points` for both true waypoints and the derived\nper-itinerary start and end markers. Every point feature carries `icon` and\n`color` so a single symbol layer keyed on\n`section-icon-<icon>-<hex>` covers waypoints (each waypoint's own `icon`)\nand the endpoint markers (`icon = 'flag-start' | 'flag-end'`). Endpoint\nmarker features also carry an informational `marker_role` (`start` / `end`)\nthat is absent on waypoints and can be used to disambiguate clicks; it is\nnot needed for rendering.\n\nDetails for consuming itineraries can be found in [the specification\nendpoint](#tag/Itineraries/paths/~1v1~1itineraries~1specification/get).\n\nThis route is consumed as a URL template rather than called directly. The\nmatching specification endpoint returns it under `sources[].tiles` with the\n`{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,\nMapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own\nschedule. The generated SDKs bind no method for it.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
+        "description": "Returns a vector tile of the organization's itineraries at the given zoom\nlevel, x, and y coordinates. The response is Mapbox Vector Tile (MVT) binary\ndata. The itineraries it draws are the ones `getItineraries` lists for the\nsame credential: the organization's public itineraries as last published\nunder a key alone or with a session token naming nobody; its public and\nprivate itineraries as drafts when a session token naming a member\naccompanies the key; and none under a share token, which is answered an\nempty tile. A publishable-key request for a tile outside the\norganization's zoom bounds or geographic boundaries is a `400`.\n\nThe optional `organization_id` names the studio scope the tile is drawn\nin. Under a publishable key or a share token it may name only the\ncredential's own organization and changes nothing. From Mountaya's web\napplication it chooses which itineraries are drawn: the person's own,\nwhich belong to no organization, when it is omitted, and the itineraries\nof an organization the person is a member of when it names one, never\nthose of another space the person belongs to. A map that follows the layer\ncatalog sends the value the catalog was served for, because the itinerary\nlayer's URL template carries it.\n\nItinerary tiles are returned as vector data. They must be used as a `vector`\nsource. Three source layers are exposed: `itinerary_lines` for segment\ngeometries, `itinerary_points` for both true waypoints and the derived\nper-itinerary start and end markers, and `itinerary_restrictions` for the\nstretches of a segment that follow a way restricting who may pass. Every\npoint feature carries `icon` and `color` so a single symbol layer keyed on\n`section-icon-<icon>-<hex>` covers waypoints (each waypoint's own `icon`)\nand the endpoint markers (`icon = 'flag-start' | 'flag-end'`). Endpoint\nmarker features also carry an informational `marker_role` (`start` / `end`)\nthat is absent on waypoints and can be used to disambiguate clicks; it is\nnot needed for rendering.\n\n`itinerary_restrictions` carries, from zoom 9, one line feature for\neach stretch of a segment's `road_access_info` that restricts who may\npass: the segment's line cut between the stretch's two indexes, never\nacross two of its lines. A feature carries `segment_id`, `itinerary_id`\nand `kind`, the most severe of the stretch's restrictions: `forbidden`\nfor `no`, `private` for `private`, `permit` for `permit`, `service` for\n`service`, `local-access` for `destination`, `customers` and `delivery`,\nand `restricted` for `restricted`, `unknown` and any value this list does\nnot name. A stretch whose restrictions are only `permissive`,\n`agricultural` or `forestry` has no kind and is not drawn. The\nspecification declares no layer for it: a map that draws restricted\nstretches adds layers of its own over it, as `@mountaya/elements` does.\n\nDetails for consuming itineraries can be found in [the specification\nendpoint](#tag/Itineraries/paths/~1v1~1itineraries~1specification/get).\n\nThis route is consumed as a URL template rather than called directly. The\nmatching specification endpoint returns it under `sources[].tiles` with the\n`{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,\nMapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own\nschedule. The generated SDKs bind no method for it.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none."
       },
       {
         "operationId": "getItineraryTile",
@@ -27323,7 +27455,7 @@
           }
         ],
         "summary": "Retrieve a vector tile of a single itinerary.",
-        "description": "Returns a vector tile for a single itinerary at the given zoom level, x,\nand y coordinates. The response is Mapbox Vector Tile (MVT) binary data.\n\nItinerary tiles contain two source layers: `itinerary_lines` for line\ngeometries and `itinerary_points` for point geometries (waypoints and the\nper-itinerary endpoint markers). A publishable-key request for a tile\noutside the organization's zoom bounds is a `400`; this route is not held\nto the geographic boundaries.\n\nDetails for consuming an itinerary tile can be found in [the specification\nendpoint](#tag/Itineraries/paths/~1v1~1itineraries~1{itinerary_id}~1specification/get).\n\nThis route is consumed as a URL template rather than called directly. The\nmatching specification endpoint returns it under `sources[].tiles` with the\n`{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,\nMapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own\nschedule. The generated SDKs bind no method for it.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none.\n\nRefused with 403 when `surface=published` names a PERSONAL itinerary, that\nis, one owned by no organization. The published-surface opt-in is how the\nstudio's video and embed previews read the tiles of an itinerary, and a\nvideo and an embed are outputs of an organization's products, which a\npersonal itinerary, owned by none, never has, whatever the credential. A\nrequest without the opt-in is not refused this way. Only the person whose\nitinerary it is reads it as its draft and is refused this way; every other\ncaller, every publishable key included, reads it as published, is served\nnothing of a personal itinerary, which is never published, and is answered\n`404` before this refusal is reached, as a caller who cannot view it is."
+        "description": "Returns a vector tile for a single itinerary at the given zoom level, x,\nand y coordinates. The response is Mapbox Vector Tile (MVT) binary data.\n\nItinerary tiles contain three source layers: `itinerary_lines` for line\ngeometries, `itinerary_points` for point geometries (waypoints and the\nper-itinerary endpoint markers), and `itinerary_restrictions` for the\nstretches of a segment that follow a way restricting who may pass. A\npublishable-key request for a tile outside the organization's zoom bounds\nis a `400`; this route is not held to the geographic boundaries.\n\n`itinerary_restrictions` carries, from zoom 9, one line feature for\neach stretch of a segment's `road_access_info` that restricts who may\npass: the segment's line cut between the stretch's two indexes, never\nacross two of its lines. A feature carries `segment_id`, `itinerary_id`\nand `kind`, the most severe of the stretch's restrictions: `forbidden`\nfor `no`, `private` for `private`, `permit` for `permit`, `service` for\n`service`, `local-access` for `destination`, `customers` and `delivery`,\nand `restricted` for `restricted`, `unknown` and any value this list does\nnot name. A stretch whose restrictions are only `permissive`,\n`agricultural` or `forestry` has no kind and is not drawn. The\nspecification declares no layer for it: a map that draws restricted\nstretches adds layers of its own over it, as `@mountaya/elements` does.\n\nDetails for consuming an itinerary tile can be found in [the specification\nendpoint](#tag/Itineraries/paths/~1v1~1itineraries~1{itinerary_id}~1specification/get).\n\nThis route is consumed as a URL template rather than called directly. The\nmatching specification endpoint returns it under `sources[].tiles` with the\n`{z}`, `{x}` and `{y}` placeholders intact, and a map library (MapLibre GL JS,\nMapbox GL JS, or `@mountaya/elements`) expands and fetches them on its own\nschedule. The generated SDKs bind no method for it.\n\nA publishable key needs the `tiles` scope, or `publishing` on a request from\na page on Mountaya's own domain. A share token carries its own authority and\nneeds none.\n\nRefused with 403 when `surface=published` names a PERSONAL itinerary, that\nis, one owned by no organization. The published-surface opt-in is how the\nstudio's video and embed previews read the tiles of an itinerary, and a\nvideo and an embed are outputs of an organization's products, which a\npersonal itinerary, owned by none, never has, whatever the credential. A\nrequest without the opt-in is not refused this way. Only the person whose\nitinerary it is reads it as its draft and is refused this way; every other\ncaller, every publishable key included, reads it as published, is served\nnothing of a personal itinerary, which is never published, and is answered\n`404` before this refusal is reached, as a caller who cannot view it is."
       },
       {
         "operationId": "getOverlayTile",

@@ -12,11 +12,25 @@ get:
     Returns a vector tile for a single itinerary at the given zoom level, x,
     and y coordinates. The response is Mapbox Vector Tile (MVT) binary data.
 
-    Itinerary tiles contain two source layers: `itinerary_lines` for line
-    geometries and `itinerary_points` for point geometries (waypoints and the
-    per-itinerary endpoint markers). A publishable-key request for a tile
-    outside the organization's zoom bounds is a `400`; this route is not held
-    to the geographic boundaries.
+    Itinerary tiles contain three source layers: `itinerary_lines` for line
+    geometries, `itinerary_points` for point geometries (waypoints and the
+    per-itinerary endpoint markers), and `itinerary_restrictions` for the
+    stretches of a segment that follow a way restricting who may pass. A
+    publishable-key request for a tile outside the organization's zoom bounds
+    is a `400`; this route is not held to the geographic boundaries.
+
+    `itinerary_restrictions` carries, from zoom 9, one line feature for
+    each stretch of a segment's `road_access_info` that restricts who may
+    pass: the segment's line cut between the stretch's two indexes, never
+    across two of its lines. A feature carries `segment_id`, `itinerary_id`
+    and `kind`, the most severe of the stretch's restrictions: `forbidden`
+    for `no`, `private` for `private`, `permit` for `permit`, `service` for
+    `service`, `local-access` for `destination`, `customers` and `delivery`,
+    and `restricted` for `restricted`, `unknown` and any value this list does
+    not name. A stretch whose restrictions are only `permissive`,
+    `agricultural` or `forestry` has no kind and is not drawn. The
+    specification declares no layer for it: a map that draws restricted
+    stretches adds layers of its own over it, as `@mountaya/elements` does.
 
     Details for consuming an itinerary tile can be found in [the specification
     endpoint](#tag/Itineraries/paths/~1v1~1itineraries~1{itinerary_id}~1specification/get).

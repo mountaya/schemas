@@ -133,6 +133,7 @@ written here, one sentence each.
 | `geo.profile.pace-clock` | ✅ | · | · | · |
 | `geo.profile.distance-ticks` | ✅ | · | · | · |
 | `geo.data.segment-groups` | ✅ | · | · | · |
+| `geo.data.road-access-kinds` | ✅ | · | · | · |
 | `geo.style.segment-colors` | ✅ | · | · | · |
 | `geo.style.label-language` | ✅ | · | · | · |
 | `geo.style.label-relabel` | ✅ | · | · | · |

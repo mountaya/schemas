@@ -13,9 +13,11 @@ get:
     configuration, paint properties, and zoom range constraints needed to add
     the itinerary as a vector source.
 
-    Itinerary tiles contain two source layers: `itinerary_lines` for line
-    geometries and `itinerary_points` for point geometries (waypoints and the
-    per-itinerary endpoint markers).
+    Itinerary tiles contain three source layers: `itinerary_lines` for line
+    geometries, `itinerary_points` for point geometries (waypoints and the
+    per-itinerary endpoint markers), and `itinerary_restrictions` for the
+    restricted stretches of a segment, which no layer of this specification
+    draws (see the tile route).
 
     A publishable key needs the `tiles` scope, or `publishing` on a request from
     a page on Mountaya's own domain. A share token carries its own authority and

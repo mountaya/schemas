@@ -1,0 +1,46 @@
+description: |-
+  An access restriction tagged in OpenStreetMap on a way a segment follows, for
+  the itinerary activity's mode of travel. A way can carry several at once.
+  `permissive`, `agricultural` and `forestry` are reported as information and are
+  not hazards; every other member restricts who may pass.
+type: string
+enum:
+- "no"
+- customers
+- destination
+- delivery
+- private
+- permissive
+- permit
+- restricted
+- unknown
+- service
+- agricultural
+- forestry
+x-enum-varnames:
+- RoadAccessRestrictionTypeNo
+- RoadAccessRestrictionTypeCustomers
+- RoadAccessRestrictionTypeDestination
+- RoadAccessRestrictionTypeDelivery
+- RoadAccessRestrictionTypePrivate
+- RoadAccessRestrictionTypePermissive
+- RoadAccessRestrictionTypePermit
+- RoadAccessRestrictionTypeRestricted
+- RoadAccessRestrictionTypeUnknown
+- RoadAccessRestrictionTypeService
+- RoadAccessRestrictionTypeAgricultural
+- RoadAccessRestrictionTypeForestry
+x-enum-descriptions:
+- Access is forbidden (`access=no`).
+- Access is limited to customers of the adjoining premises (`access=customers`).
+- Access is limited to reaching a destination on the way itself, not passing through (`access=destination`).
+- Access is limited to deliveries (`access=delivery`).
+- Access is limited to the owner and their guests (`access=private`).
+- The owner tolerates passage and may withdraw it at any time (`access=permissive`). This grants access rather than restricting it, so it is reported but is not treated as a hazard.
+- Access requires an individual permit (`access=permit`).
+- Access is restricted without the tagging saying to whom (`access=restricted`). Treated as a genuine restriction.
+- The way carries an access restriction whose nature is not recorded (`access=unknown`). Treated as a genuine restriction, because an unrecorded restriction is not an absent one.
+- Access is limited to vehicles servicing the way or the premises on it (`access=service`).
+- 'Access is limited to agricultural traffic (`access=agricultural`). Reported so a route over a farm track is never a surprise, but NOT treated as a hazard: farm tracks are ordinary terrain on foot.'
+- Access is limited to forestry traffic (`access=forestry`). Reported but, like agricultural, not treated as a hazard.
+example: private

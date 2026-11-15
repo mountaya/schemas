@@ -280,14 +280,14 @@ info:
     well, so `reverseGeocode` is reported as `reverse-geocode`. The
     keys of a listing's `sort` are field names, snake_case as every field here
     is, with a leading `-` for a descending order.
-    Thirteen enums also exist on the Data API with the same members:
+    Fourteen enums also exist on the Data API with the same members:
     ActivitySlug, ExportFormat, ExportVariant, Language, ManeuverType,
-    RangeType, SurfaceType, TrailDifficultyType, WaypointAmenity,
-    WaypointPropertyFormat, WayType, ZoneLevel and ZoneMode. The Data API spells
-    them in SCREAMING_SNAKE, and one transform maps every one of them with no
-    exception: lowercase the Data API member and turn each underscore into a
-    hyphen, so `COMPACTED_GRAVEL` there is `compacted-gravel` here and
-    `HIKING_AND_TRAIL` is `hiking-and-trail`.
+    RangeType, RoadAccessRestrictionType, SurfaceType, TrailDifficultyType,
+    WaypointAmenity, WaypointPropertyFormat, WayType, ZoneLevel and ZoneMode.
+    The Data API spells them in SCREAMING_SNAKE, and one transform maps every
+    one of them with no exception: lowercase the Data API member and turn each
+    underscore into a hyphen, so `COMPACTED_GRAVEL` there is `compacted-gravel`
+    here and `HIKING_AND_TRAIL` is `hiking-and-trail`.
 
     ## Identifiers
 
@@ -1644,6 +1644,10 @@ components:
       $ref: ./components/schemas/itinerary/ProposedWaypoint.yaml
     RelationToUser:
       $ref: ./components/schemas/common/RelationToUser.yaml
+    RoadAccessInfo:
+      $ref: ./components/schemas/itinerary/RoadAccessInfo.yaml
+    RoadAccessRestrictionType:
+      $ref: ./components/enums/itinerary/RoadAccessRestrictionType.yaml
     ResponseMetadataPostCollection:
       $ref: ./components/schemas/collection/ResponseMetadataPostCollection.yaml
     ResponseMetadataPostItinerary:

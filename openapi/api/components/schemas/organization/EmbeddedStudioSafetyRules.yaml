@@ -209,9 +209,9 @@ properties:
       itinerary's segments: `surface_info`, `way_type_info` and
       `trail_difficulty_info`. When false those three are null in the itinerary
       payload served to embeds: they are removed from the response, not merely
-      hidden by the client. `slope_info`, `speed_info` and the durations are
-      always served. Whether a share-token view receives the three does not
-      depend on this rule.
+      hidden by the client. `road_access_info`, `slope_info`, `speed_info` and
+      the durations are always served. Whether a share-token view receives the
+      three does not depend on this rule.
     type: boolean
   with_profile_elevation:
     description: |-

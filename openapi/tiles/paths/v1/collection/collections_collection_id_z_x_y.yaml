@@ -22,10 +22,24 @@ get:
     is reachable, but its tile draws nothing.
 
     Collection tiles are returned as vector data. They must be used as a
-    `vector` source. The tile carries exactly three source-layers: `fills` for
-    zones, and `itinerary_lines` and `itinerary_points` for itineraries. A
-    publishable-key request for a tile outside the organization's zoom bounds
-    or geographic boundaries is a `400`.
+    `vector` source. The tile carries exactly four source-layers: `fills` for
+    zones, and `itinerary_lines`, `itinerary_points` and
+    `itinerary_restrictions` for itineraries. A publishable-key request for a
+    tile outside the organization's zoom bounds or geographic boundaries is a
+    `400`.
+
+    `itinerary_restrictions` carries, from zoom 9, one line feature for
+    each stretch of a segment's `road_access_info` that restricts who may
+    pass: the segment's line cut between the stretch's two indexes, never
+    across two of its lines. A feature carries `segment_id`, `itinerary_id`
+    and `kind`, the most severe of the stretch's restrictions: `forbidden`
+    for `no`, `private` for `private`, `permit` for `permit`, `service` for
+    `service`, `local-access` for `destination`, `customers` and `delivery`,
+    and `restricted` for `restricted`, `unknown` and any value this list does
+    not name. A stretch whose restrictions are only `permissive`,
+    `agricultural` or `forestry` has no kind and is not drawn. The
+    specification declares no layer for it: a map that draws restricted
+    stretches adds layers of its own over it, as `@mountaya/elements` does.
 
     In `fills`, a zone is one feature for each of its polygons. A feature's
     geometry is that polygon clipped exactly to a window around the tile,
@@ -362,9 +376,10 @@ parameters:
   required: false
   description: |-
     Whether the collection's itineraries are part of the answer. On this route
-    that is the itinerary features the tile carries, split across two source
-    layers: `itinerary_lines` for line geometries and `itinerary_points` for
-    point geometries. Setting it to `false` still leaves in the one itinerary
+    that is the itinerary features the tile carries, split across three source
+    layers: `itinerary_lines` for line geometries, `itinerary_points` for
+    point geometries and `itinerary_restrictions` for the restricted
+    stretches. Setting it to `false` still leaves in the one itinerary
     `itinerary_id` names, unless it is the organization's safety rule that
     keeps the itineraries off.
 

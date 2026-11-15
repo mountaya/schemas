@@ -15,6 +15,7 @@
     "tileSourceLayerRanks": {
       "itinerary_lines": 50,
       "itinerary_points": 90,
+      "itinerary_restrictions": 55,
       "fills": 40,
       "parking": 80,
       "poi_accommodation": 80,
@@ -45,6 +46,16 @@
         }
       },
       "expect": 90
+    },
+    {
+      "name": "itinerary_restrictions",
+      "input": {
+        "layer": {
+          "source_layer": "itinerary_restrictions",
+          "type": "line"
+        }
+      },
+      "expect": 55
     },
     {
       "name": "fills",

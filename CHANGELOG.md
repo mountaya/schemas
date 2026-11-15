@@ -43,6 +43,24 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   organization, when it is omitted, and those of an organization the person is a member of when
   it names one. Any other identifier is the new `404` both operations declare, so the parameter
   cannot be used to learn which organizations exist.
+- `ItinerarySegment.road_access_info`, required and nullable: the stretches of the segment's line
+  that follow a way carrying an access restriction, each a `RoadAccessInfo` (`from_index`,
+  `to_index`, inclusive, and `values`, every `RoadAccessRestrictionType` tagged there). An empty
+  array when the line was analysed and found none, null when it was never analysed. It is answered
+  to every reader, terrain analysis entitlement or not. `RoadAccessRestrictionType` is the REST
+  twin of the Data API enum of the same name.
+- `getItinerariesTile`, `getItineraryTile` and `getCollectionTile`: the `itinerary_restrictions`
+  source layer, from zoom 9, the zoom the itinerary tiles start drawing waypoints at, one line
+  feature per restricted stretch of a segment, carrying
+  `segment_id`, `itinerary_id` and `kind` (`forbidden`, `private`, `permit`, `service`,
+  `local-access` or `restricted`). No specification declares a layer for it.
+- `geo.data.road-access-kinds`: a stretch's access restrictions read as the most severe kind among
+  them, permissive, agricultural and forestry naming none and an unknown value reading as
+  restricted. `sdk/SPEC.md` §7 states it.
+- `EmbeddedStudioDefaultProps.with_access_restrictions`, required: whether an embed draws the
+  restricted stretches of an itinerary's route, as stripes and a warning icon per kind. An
+  organization's default is `true`, and an embed overrides it with the same-named query parameter.
+  No safety rule governs it.
 
 ### Changed
 
@@ -50,6 +68,12 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   (`road-cycling`, `gravel-bike`, `mountain-bike`), then winter sports, the order the activity
   catalog groups them in. No value is added, removed or renamed; a generated client lists them in
   this order.
+- `geo.layers.order` ranks the `itinerary_restrictions` source layer at 55, between the itinerary
+  lines and their direction indicator, with the case `itinerary_restrictions`.
+  `geo.data.segment-groups` expects a collapsed group to carry `road_access_info`, its members'
+  ranges moved on by the coordinates before them, null where no member states one, and adds the
+  case `road-access-ranges-move-on-and-a-member-stating-none-is-left-out`. The registry is
+  version 9, so a conformance report written against version 8 reads as no report.
 - `getItinerariesTile` and `getZonesTile`, from Mountaya's web application: a request naming no
   `organization_id` draws the person's own itineraries and zones alone, where it drew those of
   every organization the person is a member of beside them. The `Cache-Control` of both says such

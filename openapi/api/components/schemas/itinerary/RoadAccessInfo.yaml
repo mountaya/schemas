@@ -1,0 +1,34 @@
+description: |-
+  A coordinate index range with the access restrictions tagged on the ways it
+  follows.
+type: object
+required:
+- from_index
+- to_index
+- values
+properties:
+  from_index:
+    description: |-
+      Start index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  to_index:
+    description: |-
+      End index in the route coordinates array (inclusive).
+    type: integer
+    format: int32
+    minimum: 0
+  values:
+    description: |-
+      Every access restriction tagged on this stretch, for the activity's mode
+      of travel. A way can carry several at once. Never empty: a stretch with no
+      restriction is not listed at all.
+    type: array
+    items:
+      $ref: ../../enums/itinerary/RoadAccessRestrictionType.yaml
+example:
+  from_index: 3
+  to_index: 9
+  values:
+  - private

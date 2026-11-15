@@ -1,6 +1,6 @@
 {
   "capability": "geo.data.segment-groups",
-  "description": "How an itinerary's chain is projected for display with its segment groups collapsed. Each listed group's members become one segment, at the position of its first member in the chain, whose id is `group:` followed by the group's id; it carries the group's name, colour, speed, revision, creator and creation instant, and the head member's mode, position and start. Its geometry is a GeometryCollection of every member's lines in chain order; each analysis range (slope, speed, surface, way type, trail difficulty) is the member's own, its indexes moved on by the count of coordinates the members before it hold. Distance, duration, ascent and descent are summed and the altitude and gradient extremes taken across the members, a figure a member does not state (null) being left out, and null where none states it. A segment of no group, or of a group the itinerary does not list, passes as itself. The expectation is the projected chain.",
+  "description": "How an itinerary's chain is projected for display with its segment groups collapsed. Each listed group's members become one segment, at the position of its first member in the chain, whose id is `group:` followed by the group's id; it carries the group's name, colour, speed, revision, creator and creation instant, and the head member's mode, position and start. Its geometry is a GeometryCollection of every member's lines in chain order; each analysis range (slope, speed, surface, way type, trail difficulty) is the member's own, its indexes moved on by the count of coordinates the members before it hold. Road access ranges move on the same way, a member stating none (null) being left out, and are null where no member states them. Distance, duration, ascent and descent are summed and the altitude and gradient extremes taken across the members, a figure a member does not state (null) being left out, and null where none states it. A segment of no group, or of a group the itinerary does not list, passes as itself. The expectation is the projected chain.",
   "cases": [
     {
       "expect": [
@@ -339,6 +339,7 @@
           "name": "Approach",
           "position": 1,
           "revision": 3,
+          "road_access_info": null,
           "slope_info": [
             {
               "from_index": 0,
@@ -696,6 +697,7 @@
           "name": "Approach",
           "position": 0,
           "revision": 3,
+          "road_access_info": null,
           "slope_info": [
             {
               "from_index": 0,
@@ -929,6 +931,7 @@
           "name": "Approach",
           "position": 1,
           "revision": 3,
+          "road_access_info": null,
           "slope_info": [
             {
               "from_index": 0,
@@ -1329,6 +1332,7 @@
           "name": "Approach",
           "position": 0,
           "revision": 3,
+          "road_access_info": null,
           "slope_info": [
             {
               "from_index": 0,
@@ -1566,6 +1570,539 @@
         ]
       },
       "name": "members-apart-in-the-chain-collapse-at-the-first"
+    },
+    {
+      "expect": [
+        {
+          "altitude_max": 1100,
+          "altitude_min": 1000,
+          "ascent": 300,
+          "color": "#e9501e",
+          "created_at": "2026-01-01T00:00:00.000Z",
+          "created_by": "user-1",
+          "descent": 0,
+          "description": null,
+          "distance": 3000,
+          "duration": 1800,
+          "geojson": {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6,
+                    45,
+                    1000
+                  ],
+                  [
+                    6.01,
+                    45,
+                    1010
+                  ],
+                  [
+                    6.02,
+                    45,
+                    1020
+                  ]
+                ],
+                "type": "LineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    6.03,
+                    45,
+                    1030
+                  ],
+                  [
+                    6.04,
+                    45,
+                    1040
+                  ]
+                ],
+                "type": "LineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    6.05,
+                    45,
+                    1050
+                  ],
+                  [
+                    6.06,
+                    45,
+                    1060
+                  ],
+                  [
+                    6.07,
+                    45,
+                    1070
+                  ],
+                  [
+                    6.08,
+                    45,
+                    1080
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "type": "GeometryCollection"
+          },
+          "gradient_max": 12,
+          "gradient_min": -2,
+          "group_id": "g1",
+          "id": "group:g1",
+          "itinerary_id": "itin-1",
+          "mode": "ROUTED",
+          "name": "Approach",
+          "position": 0,
+          "revision": 3,
+          "road_access_info": [
+            {
+              "from_index": 0,
+              "to_index": 1,
+              "values": [
+                "private"
+              ]
+            },
+            {
+              "from_index": 6,
+              "to_index": 8,
+              "values": [
+                "destination",
+                "permissive"
+              ]
+            }
+          ],
+          "slope_info": [
+            {
+              "from_index": 0,
+              "to_index": 2,
+              "value": 5
+            },
+            {
+              "from_index": 3,
+              "to_index": 4,
+              "value": 5
+            },
+            {
+              "from_index": 5,
+              "to_index": 8,
+              "value": 5
+            }
+          ],
+          "speed": 4.5,
+          "speed_info": [],
+          "start_at": null,
+          "steps": [],
+          "surface_info": [
+            {
+              "from_index": 0,
+              "to_index": 2,
+              "value": "paved"
+            },
+            {
+              "from_index": 3,
+              "to_index": 4,
+              "value": "paved"
+            },
+            {
+              "from_index": 5,
+              "to_index": 8,
+              "value": "paved"
+            }
+          ],
+          "trail_difficulty_info": [],
+          "way_type_info": []
+        },
+        {
+          "altitude_max": 1100,
+          "altitude_min": 1000,
+          "ascent": 200,
+          "color": "#1e88e9",
+          "created_at": "2026-01-02T00:00:00.000Z",
+          "created_by": "user-1",
+          "descent": 0,
+          "description": null,
+          "distance": 2000,
+          "duration": 1200,
+          "geojson": {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    6.09,
+                    45,
+                    1090
+                  ],
+                  [
+                    6.1,
+                    45,
+                    1100
+                  ]
+                ],
+                "type": "LineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    6.11,
+                    45,
+                    1110
+                  ],
+                  [
+                    6.12,
+                    45,
+                    1120
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "type": "GeometryCollection"
+          },
+          "gradient_max": 12,
+          "gradient_min": -2,
+          "group_id": "g2",
+          "id": "group:g2",
+          "itinerary_id": "itin-1",
+          "mode": "ROUTED",
+          "name": "Descent",
+          "position": 3,
+          "revision": 1,
+          "road_access_info": [],
+          "slope_info": [
+            {
+              "from_index": 0,
+              "to_index": 1,
+              "value": 5
+            },
+            {
+              "from_index": 2,
+              "to_index": 3,
+              "value": 5
+            }
+          ],
+          "speed": null,
+          "speed_info": [],
+          "start_at": null,
+          "steps": [],
+          "surface_info": [
+            {
+              "from_index": 0,
+              "to_index": 1,
+              "value": "paved"
+            },
+            {
+              "from_index": 2,
+              "to_index": 3,
+              "value": "paved"
+            }
+          ],
+          "trail_difficulty_info": [],
+          "way_type_info": []
+        }
+      ],
+      "input": {
+        "groups": [
+          {
+            "color": "#e9501e",
+            "created_at": "2026-01-01T00:00:00.000Z",
+            "created_by": "user-1",
+            "id": "g1",
+            "itinerary_id": "itin-1",
+            "name": "Approach",
+            "revision": 3,
+            "speed": 4.5
+          },
+          {
+            "color": "#1e88e9",
+            "created_at": "2026-01-02T00:00:00.000Z",
+            "created_by": "user-1",
+            "id": "g2",
+            "itinerary_id": "itin-1",
+            "name": "Descent",
+            "revision": 1,
+            "speed": null
+          }
+        ],
+        "segments": [
+          {
+            "altitude_max": 1100,
+            "altitude_min": 1000,
+            "ascent": 100,
+            "descent": 0,
+            "distance": 1000,
+            "duration": 600,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6.01,
+                  45,
+                  1010
+                ],
+                [
+                  6.02,
+                  45,
+                  1020
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": 12,
+            "gradient_min": -2,
+            "group_id": "g1",
+            "id": "s1",
+            "mode": "ROUTED",
+            "position": 0,
+            "road_access_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "values": [
+                  "private"
+                ]
+              }
+            ],
+            "slope_info": [
+              {
+                "from_index": 0,
+                "to_index": 2,
+                "value": 5
+              }
+            ],
+            "speed_info": [],
+            "start_at": null,
+            "surface_info": [
+              {
+                "from_index": 0,
+                "to_index": 2,
+                "value": "paved"
+              }
+            ],
+            "trail_difficulty_info": [],
+            "way_type_info": []
+          },
+          {
+            "altitude_max": 1100,
+            "altitude_min": 1000,
+            "ascent": 100,
+            "descent": 0,
+            "distance": 1000,
+            "duration": 600,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.03,
+                  45,
+                  1030
+                ],
+                [
+                  6.04,
+                  45,
+                  1040
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": 12,
+            "gradient_min": -2,
+            "group_id": "g1",
+            "id": "s2",
+            "mode": "ROUTED",
+            "position": 1,
+            "road_access_info": null,
+            "slope_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": 5
+              }
+            ],
+            "speed_info": [],
+            "start_at": null,
+            "surface_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": "paved"
+              }
+            ],
+            "trail_difficulty_info": [],
+            "way_type_info": []
+          },
+          {
+            "altitude_max": 1100,
+            "altitude_min": 1000,
+            "ascent": 100,
+            "descent": 0,
+            "distance": 1000,
+            "duration": 600,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.05,
+                  45,
+                  1050
+                ],
+                [
+                  6.06,
+                  45,
+                  1060
+                ],
+                [
+                  6.07,
+                  45,
+                  1070
+                ],
+                [
+                  6.08,
+                  45,
+                  1080
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": 12,
+            "gradient_min": -2,
+            "group_id": "g1",
+            "id": "s3",
+            "mode": "ROUTED",
+            "position": 2,
+            "road_access_info": [
+              {
+                "from_index": 1,
+                "to_index": 3,
+                "values": [
+                  "destination",
+                  "permissive"
+                ]
+              }
+            ],
+            "slope_info": [
+              {
+                "from_index": 0,
+                "to_index": 3,
+                "value": 5
+              }
+            ],
+            "speed_info": [],
+            "start_at": null,
+            "surface_info": [
+              {
+                "from_index": 0,
+                "to_index": 3,
+                "value": "paved"
+              }
+            ],
+            "trail_difficulty_info": [],
+            "way_type_info": []
+          },
+          {
+            "altitude_max": 1100,
+            "altitude_min": 1000,
+            "ascent": 100,
+            "descent": 0,
+            "distance": 1000,
+            "duration": 600,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.09,
+                  45,
+                  1090
+                ],
+                [
+                  6.1,
+                  45,
+                  1100
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": 12,
+            "gradient_min": -2,
+            "group_id": "g2",
+            "id": "s4",
+            "mode": "ROUTED",
+            "position": 3,
+            "road_access_info": null,
+            "slope_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": 5
+              }
+            ],
+            "speed_info": [],
+            "start_at": null,
+            "surface_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": "paved"
+              }
+            ],
+            "trail_difficulty_info": [],
+            "way_type_info": []
+          },
+          {
+            "altitude_max": 1100,
+            "altitude_min": 1000,
+            "ascent": 100,
+            "descent": 0,
+            "distance": 1000,
+            "duration": 600,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.11,
+                  45,
+                  1110
+                ],
+                [
+                  6.12,
+                  45,
+                  1120
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": 12,
+            "gradient_min": -2,
+            "group_id": "g2",
+            "id": "s5",
+            "mode": "ROUTED",
+            "position": 4,
+            "road_access_info": [],
+            "slope_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": 5
+              }
+            ],
+            "speed_info": [],
+            "start_at": null,
+            "surface_info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": "paved"
+              }
+            ],
+            "trail_difficulty_info": [],
+            "way_type_info": []
+          }
+        ]
+      },
+      "name": "road-access-ranges-move-on-and-a-member-stating-none-is-left-out"
     }
   ]
 }

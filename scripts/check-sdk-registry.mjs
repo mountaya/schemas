@@ -62,7 +62,10 @@ const NON_FINITE_SPELLINGS = new Set(["-Infinity", "Infinity", "NaN"]);
 // 8: the slit of a full-turn sensor has a width: `studio.zones.geometry` expects a ring whose two
 // radial edges stand two clearances apart at the inner radius, each circle in nine positions at
 // least, in place of the ring that ran in and out along one radius.
-const REGISTRY_VERSION = 8;
+// 9: `geo.layers.order` ranks the `itinerary_restrictions` source layer, and
+// `geo.data.segment-groups` expects a collapsed group to carry its members' road access ranges,
+// null where no member states them.
+const REGISTRY_VERSION = 9;
 
 const registry = load(readFileSync(join(SDK, "registry.yaml"), "utf8"));
 

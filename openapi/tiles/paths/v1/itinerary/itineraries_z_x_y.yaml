@@ -30,15 +30,29 @@ get:
     layer's URL template carries it.
 
     Itinerary tiles are returned as vector data. They must be used as a `vector`
-    source. Two source layers are exposed: `itinerary_lines` for segment
-    geometries and `itinerary_points` for both true waypoints and the derived
-    per-itinerary start and end markers. Every point feature carries `icon` and
-    `color` so a single symbol layer keyed on
+    source. Three source layers are exposed: `itinerary_lines` for segment
+    geometries, `itinerary_points` for both true waypoints and the derived
+    per-itinerary start and end markers, and `itinerary_restrictions` for the
+    stretches of a segment that follow a way restricting who may pass. Every
+    point feature carries `icon` and `color` so a single symbol layer keyed on
     `section-icon-<icon>-<hex>` covers waypoints (each waypoint's own `icon`)
     and the endpoint markers (`icon = 'flag-start' | 'flag-end'`). Endpoint
     marker features also carry an informational `marker_role` (`start` / `end`)
     that is absent on waypoints and can be used to disambiguate clicks; it is
     not needed for rendering.
+
+    `itinerary_restrictions` carries, from zoom 9, one line feature for
+    each stretch of a segment's `road_access_info` that restricts who may
+    pass: the segment's line cut between the stretch's two indexes, never
+    across two of its lines. A feature carries `segment_id`, `itinerary_id`
+    and `kind`, the most severe of the stretch's restrictions: `forbidden`
+    for `no`, `private` for `private`, `permit` for `permit`, `service` for
+    `service`, `local-access` for `destination`, `customers` and `delivery`,
+    and `restricted` for `restricted`, `unknown` and any value this list does
+    not name. A stretch whose restrictions are only `permissive`,
+    `agricultural` or `forestry` has no kind and is not drawn. The
+    specification declares no layer for it: a map that draws restricted
+    stretches adds layers of its own over it, as `@mountaya/elements` does.
 
     Details for consuming itineraries can be found in [the specification
     endpoint](#tag/Itineraries/paths/~1v1~1itineraries~1specification/get).

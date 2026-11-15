@@ -31,7 +31,7 @@
 # Adding a capability means adding a fixture. A rule with no fixture is a rule the next SDK
 # reimplements from prose, which is the failure this tree exists to end.
 
-version: 8
+version: 9
 
 capabilities:
   # ── transport ───────────────────────────────────────────────────────────────
@@ -714,9 +714,18 @@ capabilities:
     api: true
     rule: >-
       Each listed segment group collapses at its first member into one segment of the group's
-      identity whose geometry, analysis ranges (indexes moved on by the coordinates before them) and
-      figures are its members', a segment of no listed group passing as itself.
+      identity whose geometry, analysis and road access ranges (indexes moved on by the coordinates
+      before them) and figures are its members', a segment of no listed group passing as itself.
     fixture: geo/segment-groups.json
+
+  - id: geo.data.road-access-kinds
+    layer: geo
+    api: true
+    rule: >-
+      A stretch's access restrictions read as the most severe kind among them, forbidden, private,
+      permit, service, local access then restricted, a value of no kind (permissive, agricultural,
+      forestry) adding none and a value the table does not name reading as restricted.
+    fixture: geo/road-access-kinds.json
 
   - id: geo.style.segment-colors
     layer: geo

@@ -25,6 +25,7 @@ required:
 - name
 - position
 - revision
+- road_access_info
 - slope_info
 - speed
 - speed_info
@@ -134,10 +135,10 @@ properties:
       routed LineString is stored at the full length the route was computed
       at, whatever its number of positions: a write reads and counts only the
       MultiPoint beside it, so the 10,000 positions a write takes never
-      refuse a routed segment sent back as read. The indexes in `slope_info`,
-      `speed_info`, `surface_info`, `trail_difficulty_info` and
-      `way_type_info` count positions of the LineString. Null when the segment
-      has no geometry yet.
+      refuse a routed segment sent back as read. The indexes in
+      `road_access_info`, `slope_info`, `speed_info`, `surface_info`,
+      `trail_difficulty_info` and `way_type_info` count positions of the
+      LineString. Null when the segment has no geometry yet.
     oneOf:
     - $ref: ../common/geojson/GeoJSONGeometry.yaml
     - type: "null"
@@ -226,6 +227,26 @@ properties:
       request takes it.
     type: integer
     format: int32
+  road_access_info:
+    description: |-
+      The stretches of the segment geometry that follow a way carrying an
+      access restriction, each with every restriction tagged there. Each entry
+      references a coordinate index range. `permissive`, `agricultural` and
+      `forestry` stretches are listed too, as information. An empty array when
+      the geometry was analysed and no way along it carries a restriction. Null
+      when it was never analysed: a segment with no geometry, a segment of an
+      activity the routing engine does not classify, and, until Mountaya has
+      analysed it, a segment stored before its access restrictions were
+      recorded. Unlike the terrain analysis it is answered to every reader, a
+      share token and a publishable key of an organization whose safety rules
+      disable profile analysis included, because it is a safety notice the
+      itinerary tiles draw as well, in their `itinerary_restrictions` source
+      layer.
+    type:
+    - array
+    - "null"
+    items:
+      $ref: ./RoadAccessInfo.yaml
   slope_info:
     description: |-
       Slope angle segments along the segment geometry in degrees. Each entry
@@ -407,6 +428,11 @@ example:
     distance: 9000
     duration: 7560
     exit_number: null
+  road_access_info:
+  - from_index: 1
+    to_index: 2
+    values:
+    - private
   revision: 7
   created_by:
     id: 7a3e5d18-4c60-49b2-8f75-e2d1c9a4b607

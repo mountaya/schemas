@@ -1,0 +1,266 @@
+{
+  "capability": "geo.data.road-access-kinds",
+  "description": "How the access restrictions tagged on a stretch of a segment are grouped into the one kind a map and a prompt show for it. The kinds are `constants.kinds`, most severe first. Each value names a kind (`constants.valueKinds`) or none, where it is `null`: `permissive`, `agricultural` and `forestry` are information, not hazards. A value the table does not name is `constants.unknownValueKind`, so a restriction added to the vocabulary later is still shown as one. A value is read in either surface's spelling: the REST member, or the Data API member, which lowercases to it. A stretch takes the most severe kind among its values, whatever their order, and none (`null`) when no value names one, an empty list included. The expectation is the kind.",
+  "constants": {
+    "kinds": [
+      "forbidden",
+      "private",
+      "permit",
+      "service",
+      "local-access",
+      "restricted"
+    ],
+    "valueKinds": {
+      "no": "forbidden",
+      "private": "private",
+      "permit": "permit",
+      "service": "service",
+      "destination": "local-access",
+      "customers": "local-access",
+      "delivery": "local-access",
+      "restricted": "restricted",
+      "unknown": "restricted",
+      "permissive": null,
+      "agricultural": null,
+      "forestry": null
+    },
+    "unknownValueKind": "restricted"
+  },
+  "cases": [
+    {
+      "name": "no-alone",
+      "input": {
+        "values": [
+          "no"
+        ]
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "private-alone",
+      "input": {
+        "values": [
+          "private"
+        ]
+      },
+      "expect": "private"
+    },
+    {
+      "name": "permit-alone",
+      "input": {
+        "values": [
+          "permit"
+        ]
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "service-alone",
+      "input": {
+        "values": [
+          "service"
+        ]
+      },
+      "expect": "service"
+    },
+    {
+      "name": "destination-alone",
+      "input": {
+        "values": [
+          "destination"
+        ]
+      },
+      "expect": "local-access"
+    },
+    {
+      "name": "customers-alone",
+      "input": {
+        "values": [
+          "customers"
+        ]
+      },
+      "expect": "local-access"
+    },
+    {
+      "name": "delivery-alone",
+      "input": {
+        "values": [
+          "delivery"
+        ]
+      },
+      "expect": "local-access"
+    },
+    {
+      "name": "restricted-alone",
+      "input": {
+        "values": [
+          "restricted"
+        ]
+      },
+      "expect": "restricted"
+    },
+    {
+      "name": "unknown-alone",
+      "input": {
+        "values": [
+          "unknown"
+        ]
+      },
+      "expect": "restricted"
+    },
+    {
+      "name": "permissive-alone",
+      "input": {
+        "values": [
+          "permissive"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "agricultural-alone",
+      "input": {
+        "values": [
+          "agricultural"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "forestry-alone",
+      "input": {
+        "values": [
+          "forestry"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-values",
+      "input": {
+        "values": []
+      },
+      "expect": null
+    },
+    {
+      "name": "private-beats-destination",
+      "input": {
+        "values": [
+          "destination",
+          "private"
+        ]
+      },
+      "expect": "private"
+    },
+    {
+      "name": "input-order-changes-nothing",
+      "input": {
+        "values": [
+          "private",
+          "destination"
+        ]
+      },
+      "expect": "private"
+    },
+    {
+      "name": "forbidden-beats-every-kind",
+      "input": {
+        "values": [
+          "permit",
+          "private",
+          "no"
+        ]
+      },
+      "expect": "forbidden"
+    },
+    {
+      "name": "service-beats-local-access",
+      "input": {
+        "values": [
+          "customers",
+          "service"
+        ]
+      },
+      "expect": "service"
+    },
+    {
+      "name": "local-access-beats-restricted",
+      "input": {
+        "values": [
+          "unknown",
+          "delivery"
+        ]
+      },
+      "expect": "local-access"
+    },
+    {
+      "name": "a-hazard-beside-permissive",
+      "input": {
+        "values": [
+          "permissive",
+          "permit"
+        ]
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "only-values-of-no-kind",
+      "input": {
+        "values": [
+          "agricultural",
+          "forestry",
+          "permissive"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-unknown-value-is-restricted",
+      "input": {
+        "values": [
+          "military"
+        ]
+      },
+      "expect": "restricted"
+    },
+    {
+      "name": "an-unknown-value-beside-permissive",
+      "input": {
+        "values": [
+          "permissive",
+          "military"
+        ]
+      },
+      "expect": "restricted"
+    },
+    {
+      "name": "a-known-kind-beats-an-unknown-value",
+      "input": {
+        "values": [
+          "military",
+          "permit"
+        ]
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "the-data-api-spelling",
+      "input": {
+        "values": [
+          "PRIVATE"
+        ]
+      },
+      "expect": "private"
+    },
+    {
+      "name": "the-data-api-spelling-mixed",
+      "input": {
+        "values": [
+          "PERMISSIVE",
+          "DESTINATION"
+        ]
+      },
+      "expect": "local-access"
+    }
+  ]
+}
