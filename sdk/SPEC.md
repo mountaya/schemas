@@ -1129,6 +1129,20 @@ name's ceiling, and a run grouped is proposed `First - Last` where it fits, else
 and its occurrence among the waypoints that read the same icon, a waypoint with no icon numbering
 with the default icon (`studio.waypoints.naming`).
 
+**Leaving the editor asks only about work it would lose.** Work is a change, never an open
+editor: a segment whose handles differ from the ones it holds saved, a waypoint whose point, name,
+icon or colour differ from its saved draft, a zone whose shape or form differs from what is saved,
+a form the editor draws holding what the reader typed, or a staged draft. A co-pilot's proposal is
+saved as nothing, so it is work from the moment it opens. The in-app prompt and the browser's
+close-tab prompt ask on that one condition (`studio.edit.unsaved-work`). The shortcuts an editing
+surface names are undo, redo, Escape and Enter, each only while it would act, spelled with command
+on an Apple platform and control elsewhere, as the keymap binds them
+(`studio.edit.shortcut-hints`).
+
+**What is open decides what on the map answers the pointer.** With nothing open every itinerary
+and zone answers a click; with an itinerary open only its own lines and markers do, with a zone
+open only that zone, and with an edit in progress nothing does (`studio.map.interaction-scope`).
+
 **A custom field of a waypoint is held to the format it declares, as the API reads it.** An
 empty value passes whatever the format. A `number` is a finite number written in base ten, a
 sign, digits with an optional fraction and an optional exponent, so a value in another base is

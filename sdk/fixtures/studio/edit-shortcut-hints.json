@@ -1,0 +1,45 @@
+{
+  "capability": "studio.edit.shortcut-hints",
+  "description": "The keyboard shortcuts an editing surface names, in the order undo, redo, Escape, Enter, each left out when it would do nothing now: undo and redo while the edit has a step on that side of its history, Escape when the surface binds it (`cancel` abandons the edit, `back` leaves the panel, null names none), and Enter while a save would go through. On an Apple platform the modifier is `command` and redo is shift, command and Z; elsewhere it is `control` and redo is control and Y. Keys are named, not printed: `command`, `control`, `shift`, `escape`, `enter`, `y` and `z`, modifiers first. Every named shortcut is one the editing keymap binds to the same verb.",
+  "cases": [
+    {
+      "name": "everything-on-an-apple-keyboard",
+      "input": { "apple": true, "canCommit": true, "canRedo": true, "canUndo": true, "escape": "cancel" },
+      "expect": [
+        { "action": "undo", "keys": ["command", "z"] },
+        { "action": "redo", "keys": ["shift", "command", "z"] },
+        { "action": "cancel", "keys": ["escape"] },
+        { "action": "commit", "keys": ["enter"] }
+      ]
+    },
+    {
+      "name": "everything-elsewhere",
+      "input": { "apple": false, "canCommit": true, "canRedo": true, "canUndo": true, "escape": "cancel" },
+      "expect": [
+        { "action": "undo", "keys": ["control", "z"] },
+        { "action": "redo", "keys": ["control", "y"] },
+        { "action": "cancel", "keys": ["escape"] },
+        { "action": "commit", "keys": ["enter"] }
+      ]
+    },
+    {
+      "name": "a-fresh-edit-names-no-history",
+      "input": { "apple": false, "canCommit": false, "canRedo": false, "canUndo": false, "escape": "cancel" },
+      "expect": [{ "action": "cancel", "keys": ["escape"] }]
+    },
+    {
+      "name": "escape-goes-back-on-a-saved-zone",
+      "input": { "apple": true, "canCommit": true, "canRedo": false, "canUndo": true, "escape": "back" },
+      "expect": [
+        { "action": "undo", "keys": ["command", "z"] },
+        { "action": "back", "keys": ["escape"] },
+        { "action": "commit", "keys": ["enter"] }
+      ]
+    },
+    {
+      "name": "nothing-to-name",
+      "input": { "apple": true, "canCommit": false, "canRedo": false, "canUndo": false, "escape": null },
+      "expect": []
+    }
+  ]
+}

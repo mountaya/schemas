@@ -188,6 +188,7 @@ written here, one sentence each.
 | `studio.time.solar-position` | ✅ | · | · | · |
 | `studio.stores.observable` | ✅ | · | · | · |
 | `studio.map.preview-ownership` | ✅ | · | · | · |
+| `studio.map.interaction-scope` | ✅ | · | · | · |
 | `studio.map.peer-ghosts` | ✅ | · | · | · |
 | `studio.map.enrichment-overlays` | ✅ | · | · | · |
 | `studio.map.poi-visibility` | ✅ | · | · | · |
@@ -201,6 +202,8 @@ written here, one sentence each.
 | `studio.embed.framing` | ✅ | · | · | · |
 | `studio.video.personal` | ✅ | · | · | · |
 | `studio.segments.naming` | ✅ | · | · | · |
+| `studio.edit.unsaved-work` | ✅ | · | · | · |
+| `studio.edit.shortcut-hints` | ✅ | · | · | · |
 | `studio.waypoints.naming` | ✅ | · | · | · |
 | `studio.waypoints.property-format` | ✅ | · | · | · |
 | `studio.zones.geometry` | ✅ | · | · | · |

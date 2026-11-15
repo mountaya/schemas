@@ -1123,6 +1123,14 @@ capabilities:
       holds nothing has nothing to show, and only a draft is framed.
     fixture: studio/map-preview-ownership.json
 
+  - id: studio.map.interaction-scope
+    layer: studio
+    api: true
+    rule: >-
+      Nothing open lets every itinerary and zone on the map answer the pointer, an open itinerary
+      lets only its own features answer, an open zone only itself, and an edit in progress none.
+    fixture: studio/map-interaction-scope.json
+
   - id: studio.map.peer-ghosts
     layer: studio
     api: true
@@ -1241,6 +1249,23 @@ capabilities:
       within the name's ceiling, and a run's proposed group name is `First - Last` where it fits,
       else its first name.
     fixture: studio/segment-naming.json
+
+  - id: studio.edit.unsaved-work
+    layer: studio
+    api: true
+    rule: >-
+      Leaving the editor loses work when a segment, a waypoint or a zone differs from what it holds
+      saved, a form the editor draws holds what the reader typed, or a draft is staged, and an
+      editor merely open loses none.
+    fixture: studio/unsaved-work.json
+
+  - id: studio.edit.shortcut-hints
+    layer: studio
+    api: true
+    rule: >-
+      An editing surface names undo, redo, Escape and Enter in that order, each only while it would
+      act, spelled with command on an Apple platform and control elsewhere, as the keymap binds them.
+    fixture: studio/edit-shortcut-hints.json
 
   - id: studio.waypoints.naming
     layer: studio

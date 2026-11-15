@@ -1,0 +1,81 @@
+{
+  "capability": "studio.edit.unsaved-work",
+  "description": "Whether leaving the editor would lose work: the one condition both the in-app unsaved-changes prompt and the browser's close-tab prompt ask on. Work is a change, never an open editor. A segment holds one while the handles it shows (its draft's, or its seed's while it holds no draft) differ from the handles it holds saved; a co-pilot's proposal is saved as no handles at all. A waypoint holds one while its draft's point, name, icon or colour differ from the saved draft, or while it has no saved draft (a proposal). A zone holds one while its shape differs from the saved one, or while its form holds unsaved fields. A form the editor draws (`itineraryForm`, `waypointDetails`) holds one while it says so, and a staged import or suggestion draft is one. `expect.unsaved` is the whole answer; `expect.zoneUnsaved` the zone surface's own part of it. Handles and points are [lng, lat]; a null segment, waypoint or zone is no session.",
+  "cases": [
+    {
+      "name": "nothing-open",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": false, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-segment-opened-and-left-untouched",
+      "input": { "forms": [], "segment": { "draft": null, "savedVias": [[6, 45], [6.01, 45.01]], "seedVias": [[6, 45], [6.01, 45.01]] }, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": false, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-segment-handle-moved",
+      "input": { "forms": [], "segment": { "draft": [[6, 45], [6.02, 45.02]], "savedVias": [[6, 45], [6.01, 45.01]], "seedVias": [[6, 45], [6.01, 45.01]] }, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-segment-handle-moved-back",
+      "input": { "forms": [], "segment": { "draft": [[6, 45], [6.01, 45.01]], "savedVias": [[6, 45], [6.01, 45.01]], "seedVias": [[6, 45], [6.01, 45.01]] }, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": false, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-segment-proposal-untouched",
+      "input": { "forms": [], "segment": { "draft": null, "savedVias": [], "seedVias": [[6, 45], [6.01, 45.01]] }, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-waypoint-create-unplaced",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": { "draft": { "color": "#3b82f6", "icon": "map-pin", "lngLat": null, "name": "" }, "saved": { "color": "#3b82f6", "icon": "map-pin", "lngLat": null, "name": "" } }, "zone": null },
+      "expect": { "unsaved": false, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-waypoint-create-placed",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": { "draft": { "color": "#3b82f6", "icon": "map-pin", "lngLat": [6, 45], "name": "" }, "saved": { "color": "#3b82f6", "icon": "map-pin", "lngLat": null, "name": "" } }, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-waypoint-proposal",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": { "draft": { "color": "#3b82f6", "icon": "map-pin", "lngLat": [6, 45], "name": "Hut" }, "saved": null }, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-zone-reshaped",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": null, "zone": { "draft": [[6, 45], [6.2, 45], [6.2, 45.2], [6, 45]], "formUnsaved": false, "saved": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]] } },
+      "expect": { "unsaved": true, "zoneUnsaved": true }
+    },
+    {
+      "name": "a-zone-reshaped-back",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": null, "zone": { "draft": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]], "formUnsaved": false, "saved": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]] } },
+      "expect": { "unsaved": false, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-zone-form-holding-typed-fields",
+      "input": { "forms": [], "segment": null, "stagedDraft": false, "waypoint": null, "zone": { "draft": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]], "formUnsaved": true, "saved": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]] } },
+      "expect": { "unsaved": true, "zoneUnsaved": true }
+    },
+    {
+      "name": "a-segment-changed-behind-a-clean-zone",
+      "input": { "forms": [], "segment": { "draft": [[6, 45], [6.02, 45.02]], "savedVias": [[6, 45], [6.01, 45.01]], "seedVias": [[6, 45], [6.01, 45.01]] }, "stagedDraft": false, "waypoint": null, "zone": { "draft": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]], "formUnsaved": false, "saved": [[6, 45], [6.1, 45], [6.1, 45.1], [6, 45]] } },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "the-itinerary-form-holding-a-typed-name",
+      "input": { "forms": ["itineraryForm"], "segment": null, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "waypoint-details-holding-an-edit",
+      "input": { "forms": ["waypointDetails"], "segment": null, "stagedDraft": false, "waypoint": null, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    },
+    {
+      "name": "a-staged-draft",
+      "input": { "forms": [], "segment": null, "stagedDraft": true, "waypoint": null, "zone": null },
+      "expect": { "unsaved": true, "zoneUnsaved": false }
+    }
+  ]
+}

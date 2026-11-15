@@ -1,0 +1,46 @@
+{
+  "capability": "studio.map.interaction-scope",
+  "description": "Which of the map's itineraries and zones answer the pointer, read off what the studio has open and armed. `free`: nothing is open, so every itinerary and zone answers a click and shows the pointer cursor. `itinerary`: an itinerary is open, so its own lines and markers answer and no other itinerary and no zone does. `zone`: a zone is open, so it alone answers. `locked`: a segment, a waypoint or a zone is being edited, and nothing on the map answers until the edit ends. An edit takes precedence over what is open, and an open zone over an open itinerary. Each input flag says whether that slot holds anything.",
+  "cases": [
+    {
+      "name": "nothing-open",
+      "input": { "itineraryOpen": false, "segmentEditing": false, "waypointEditing": false, "zoneEditing": false, "zoneOpen": false },
+      "expect": "free"
+    },
+    {
+      "name": "an-itinerary-open",
+      "input": { "itineraryOpen": true, "segmentEditing": false, "waypointEditing": false, "zoneEditing": false, "zoneOpen": false },
+      "expect": "itinerary"
+    },
+    {
+      "name": "a-zone-open",
+      "input": { "itineraryOpen": false, "segmentEditing": false, "waypointEditing": false, "zoneEditing": false, "zoneOpen": true },
+      "expect": "zone"
+    },
+    {
+      "name": "a-zone-open-over-an-itinerary",
+      "input": { "itineraryOpen": true, "segmentEditing": false, "waypointEditing": false, "zoneEditing": false, "zoneOpen": true },
+      "expect": "zone"
+    },
+    {
+      "name": "a-segment-being-edited",
+      "input": { "itineraryOpen": true, "segmentEditing": true, "waypointEditing": false, "zoneEditing": false, "zoneOpen": false },
+      "expect": "locked"
+    },
+    {
+      "name": "a-waypoint-being-edited",
+      "input": { "itineraryOpen": true, "segmentEditing": false, "waypointEditing": true, "zoneEditing": false, "zoneOpen": false },
+      "expect": "locked"
+    },
+    {
+      "name": "a-zone-being-reshaped",
+      "input": { "itineraryOpen": false, "segmentEditing": false, "waypointEditing": false, "zoneEditing": true, "zoneOpen": true },
+      "expect": "locked"
+    },
+    {
+      "name": "a-zone-being-drawn-with-nothing-open",
+      "input": { "itineraryOpen": false, "segmentEditing": false, "waypointEditing": false, "zoneEditing": true, "zoneOpen": false },
+      "expect": "locked"
+    }
+  ]
+}
