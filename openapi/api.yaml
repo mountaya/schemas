@@ -27799,35 +27799,35 @@ components:
         - hiking-and-trail
         - professional-trail
         - running
+        - road-cycling
+        - gravel-bike
+        - mountain-bike
         - backcountry-skiing
         - ski-touring
         - cross-country-skiing
         - snowshoe-walking
-        - gravel-bike
-        - mountain-bike
-        - road-cycling
       x-enum-varnames:
         - ActivitySlugHikingAndTrail
         - ActivitySlugProfessionalTrail
         - ActivitySlugRunning
+        - ActivitySlugRoadCycling
+        - ActivitySlugGravelBike
+        - ActivitySlugMountainBike
         - ActivitySlugBackcountrySkiing
         - ActivitySlugSkiTouring
         - ActivitySlugCrossCountrySkiing
         - ActivitySlugSnowshoeWalking
-        - ActivitySlugGravelBike
-        - ActivitySlugMountainBike
-        - ActivitySlugRoadCycling
       x-enum-descriptions:
         - 'Hiking and trail running on footpaths. Balanced routing that favors trails, paths, and quieter, greener ways; waypoints must lie within about 400 m of a routable path. Default speed: ~4.5 km/h.'
         - 'Expert trail routing on the same trail network as hiking-and-trail, tuned for maximum reach: most-direct routing, no scenic bias, and unlimited waypoint snapping, so routes can start or end far off-network and follow very unconventional lines (only ferries are excluded). Also supports freehand line editing. Default speed: ~8 km/h.'
         - 'Road and path running. Fastest-preference routing that favors runnable surfaces; waypoints must lie within about 400 m of a routable way. For trail running, use hiking-and-trail. Default speed: ~10 km/h.'
+        - 'Road cycling on paved roads and cycleways. Routes on the paved network with surface analysis. Default speed: ~25 km/h.'
+        - 'Gravel biking on mixed-surface roads and tracks. Unavailable: the activity catalog does not list it, and a request naming it is refused, for routing, freehand line editing and analysis alike. Default speed: ~20 km/h.'
+        - 'Mountain biking on off-road trails and singletrack. Unavailable: the activity catalog does not list it, and a request naming it is refused, for routing, freehand line editing and analysis alike. Default speed: ~15 km/h.'
         - 'Backcountry (off-piste) skiing. Freehand line editing only; turn-by-turn directions are not available, so you draw the route yourself. Default speed: ~4 km/h.'
         - 'Ski touring, ascending and descending off-piste. Routes on the trail network with unlimited waypoint snapping, so high-alpine points far from mapped trails still route; also supports freehand line editing. Default speed: ~4 km/h.'
         - 'Cross-country (nordic) skiing on groomed trails. Balanced routing that favors designated tracks; waypoints must lie within about 400 m of a routable way. Default speed: ~8 km/h.'
         - 'Snowshoe walking on snow-covered terrain. Routes on the trail network with relaxed waypoint snapping (up to a few km) for off-trail backcountry points; also supports freehand line editing. Default speed: ~3.5 km/h.'
-        - 'Gravel biking on mixed-surface roads and tracks. Unavailable: the activity catalog does not list it, and a request naming it is refused, for routing, freehand line editing and analysis alike. Default speed: ~20 km/h.'
-        - 'Mountain biking on off-road trails and singletrack. Unavailable: the activity catalog does not list it, and a request naming it is refused, for routing, freehand line editing and analysis alike. Default speed: ~15 km/h.'
-        - 'Road cycling on paved roads and cycleways. Routes on the paved network with surface analysis. Default speed: ~25 km/h.'
       example: hiking-and-trail
     Boundaries:
       description: |-

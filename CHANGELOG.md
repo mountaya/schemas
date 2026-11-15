@@ -38,6 +38,10 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 
 ### Changed
 
+- `ActivitySlug`, on REST and the Data API: the values are listed by foot first, then cycling
+  (`road-cycling`, `gravel-bike`, `mountain-bike`), then winter sports, the order the activity
+  catalog groups them in. No value is added, removed or renamed; a generated client lists them in
+  this order.
 - Descriptions only. An organization's monthly allowances apply by default rather than only where
   its agreement sets one: 300,000 root fields a billing period on the Data API and 2,000,000 tiles
   on the Tile API, unless the agreement sets another figure or leaves the allowance unlimited. The
