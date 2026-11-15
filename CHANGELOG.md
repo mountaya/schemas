@@ -35,6 +35,14 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 - `Elevation.id`, required: the elevation raster's identifier in the layer catalog of
   `getTileLayers` and `getLayers`, the same across releases. A `terrain` figure of
   `getOrganizationUsageTiles` drawn from the raster is recorded under it.
+- `getItinerariesTile` and `getZonesTile`: the optional `organization_id` (`OrganizationIdQuery`),
+  the studio scope the tile is drawn in, read as the overlay routes read it. Under a publishable
+  key or a share token it may name only the credential's own organization, any other being a
+  `403` whether or not it exists, and it changes nothing. From Mountaya's web application it
+  chooses which itineraries and zones are drawn: the person's own, which belong to no
+  organization, when it is omitted, and those of an organization the person is a member of when
+  it names one. Any other identifier is the new `404` both operations declare, so the parameter
+  cannot be used to learn which organizations exist.
 
 ### Changed
 
@@ -42,6 +50,14 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   (`road-cycling`, `gravel-bike`, `mountain-bike`), then winter sports, the order the activity
   catalog groups them in. No value is added, removed or renamed; a generated client lists them in
   this order.
+- `getItinerariesTile` and `getZonesTile`, from Mountaya's web application: a request naming no
+  `organization_id` draws the person's own itineraries and zones alone, where it drew those of
+  every organization the person is a member of beside them. The `Cache-Control` of both says such
+  an answer is `private`.
+- `getTileLayers` and `getLayers`: when the request names an `organization_id`, the URL templates
+  of the itinerary and zone layers carry it, as the overlays' do, so the tiles a map fetches from
+  the catalog are drawn in the scope it was served for. The descriptions of
+  `OrganizationIdQuery`, `Layers`, `TileSource` and the Tile API's introduction say so.
 - Descriptions only. An organization's monthly allowances apply by default rather than only where
   its agreement sets one: 300,000 root fields a billing period on the Data API and 2,000,000 tiles
   on the Tile API, unless the agreement sets another figure or leaves the allowance unlimited. The

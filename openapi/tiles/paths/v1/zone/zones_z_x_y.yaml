@@ -25,6 +25,16 @@ get:
     alone. A publishable-key request for a tile outside the organization's
     zoom bounds or geographic boundaries is a `400`.
 
+    The optional `organization_id` names the studio scope the tile is drawn
+    in. Under a publishable key or a share token it may name only the
+    credential's own organization and changes nothing. From Mountaya's web
+    application it chooses which zones are drawn: the person's own, which
+    belong to no organization, when it is omitted, and the zones of an
+    organization the person is a member of when it names one, never those of
+    another space the person belongs to. A map that follows the layer catalog
+    sends the value the catalog was served for, because the zone layer's URL
+    template carries it.
+
     Zone tiles are returned as vector data. They must be used as a `vector`
     source. The tile carries one source-layer, `fills`, holding each zone's
     polygon. A zone is one feature for each of its polygons. A feature's
@@ -176,7 +186,9 @@ get:
             `public, max-age=300` when the tile holds published snapshots of
             public zones alone, which is what a publishable key alone, or with
             a session token naming nobody, is served; `private` when a session
-            token naming a member brings drafts and private zones into it.
+            token naming a member brings drafts and private zones into it, and
+            on every request from Mountaya's web application, whose tile
+            follows the person and the scope `organization_id` names.
             Every response that carries it also carries `Vary` naming
             `Origin`, `X-API-Key`, `X-Session-Token` and `X-Share-Token`, so a
             shared cache never hands one credential's answer to another.
@@ -223,12 +235,28 @@ get:
         request from a page on Mountaya's own domain), or the request's page is
         not an allowed one: under a key, one outside the organization's allowed
         domains, and under a share token, any page not on Mountaya's own domain.
-        A share token is otherwise never refused here: this aggregate answers it
-        empty rather than refusing it.
+        So is an `organization_id` naming an organization other than the
+        credential's own, whether or not it exists. A share token is otherwise
+        never refused here: this aggregate answers it empty rather than
+        refusing it.
       content:
         application/json:
           schema:
             $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    "404":
+      description: |-
+        Answered only from Mountaya's web application: `organization_id` names
+        an organization the person is not a member of, or one that does not
+        exist. The two answer alike, so the parameter cannot be used to learn
+        which organizations exist. Under a publishable key or a share token an
+        identifier other than the credential's own organization is a `403`
+        instead, whether or not it exists. The tile coordinates and the
+        `timestamp` are checked first, so a request failing them is a `400`
+        whatever it names.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     "405":
       description: |-
         The path takes `GET`, `HEAD`, which answers the headers a `GET` would
@@ -276,4 +304,5 @@ parameters:
   schema:
     type: string
     format: date-time
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdQuery
 - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader

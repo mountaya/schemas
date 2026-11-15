@@ -73,10 +73,11 @@ get:
         groups, and the itinerary and zone layers, each with the tile sources
         and styling it resolves to. When the request named an
         `organization_id`, the tile URL template of every overlay in
-        `overlays` carries the same `organization_id` under `sources[].tiles`,
-        so the overlay tiles a map fetches are drawn in the scope the catalog
-        was served for. The itinerary and zone layers' templates carry none,
-        because their tile operations take no `organization_id`.
+        `overlays` and of the itinerary and zone layers carries the same
+        `organization_id` under `sources[].tiles`, so the tiles a map fetches
+        are drawn in the scope the catalog was served for: from Mountaya's web
+        application, the overlays that scope draws and the itineraries and
+        zones it holds.
       headers:
         Cache-Control:
           description: |-

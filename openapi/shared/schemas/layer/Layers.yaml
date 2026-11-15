@@ -26,8 +26,9 @@ properties:
     - $ref: ./Elevation.yaml
   itineraries:
     description: |-
-      The single layer that draws the itineraries this credential reaches. It is
-      typed as an overlay because that is what it is to a map, one tile source
+      The single layer that draws the itineraries this credential reaches, in
+      the studio scope `organization_id` names when the catalog was asked for
+      one, which its URL template then carries. It is typed as an overlay because that is what it is to a map, one tile source
       registered the same way, and it sits here rather than inside `overlays`
       because it is singular and always present: there is one of it, for every
       caller, and no group to file it under.
@@ -57,9 +58,10 @@ properties:
       $ref: ./Terrain.yaml
   zones:
     description: |-
-      The single layer that draws the zones this credential reaches. Typed as an
-      overlay and kept outside the `overlays` groups for the reason
-      `itineraries` gives.
+      The single layer that draws the zones this credential reaches, in the
+      studio scope `organization_id` names when the catalog was asked for one,
+      which its URL template then carries. Typed as an overlay and kept outside
+      the `overlays` groups for the reason `itineraries` gives.
     allOf:
     - $ref: ./Overlay.yaml
 example:

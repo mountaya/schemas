@@ -34,9 +34,10 @@ get:
     either, so the studio can show the ones the scope does not draw, locked.
     This API draws the points of interest alone in the person's own space and
     in an organization that does not hold Map Studio, and every overlay in one
-    that does. When it is sent, the tile URL template
-    of every overlay carries it on, so the overlay tiles a map fetches are drawn
-    in the scope the catalog was served for.
+    that does, and the itinerary and zone layers draw the scope's own
+    itineraries and zones. When it is sent, the tile URL template of every
+    overlay and of the itinerary and zone layers carries it on, so the tiles a
+    map fetches are drawn in the scope the catalog was served for.
 
     Like a specification, the catalog is never recorded, and it counts toward
     the per-minute bounds "What is counted" lists for its surface.
@@ -92,7 +93,9 @@ get:
         The layer catalog: the terrains, the elevation raster, the overlay
         groups, and the itinerary and zone layers, each with the tile sources
         and styling it resolves to, the overlays narrowed to the ones this API
-        draws for the credential.
+        draws for the credential. When the request named an `organization_id`,
+        the tile URL template of every overlay and of the itinerary and zone
+        layers carries the same `organization_id` under `sources[].tiles`.
       headers:
         Cache-Control:
           description: |-

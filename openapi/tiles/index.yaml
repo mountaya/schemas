@@ -341,11 +341,13 @@ info:
     the token. See your organization
     settings for details.
 
-    The two overlay routes take an `organization_id` query parameter, the
-    studio scope a map draws its overlays for. Under a key or a share token it
-    may name only the credential's own organization, any other being a `403`,
-    and it changes nothing but being echoed: the specification carries it in
-    every URL template it returns, and the overlays served are the ones the
+    The two overlay routes, the itinerary and zone aggregate tiles and the
+    layer catalog take an `organization_id` query parameter, the studio scope a
+    map draws in. Under a key or a share token it may name only the
+    credential's own organization, any other being a `403`, and it changes
+    nothing but being echoed: an overlay's specification carries it in every
+    URL template it returns, the catalog in the templates of its overlays and
+    of its itinerary and zone layers, and the overlays served are the ones the
     allowlist admits, as above. Mountaya's web application sends it to choose
     between a person's own space and an organization they are a member of; the
     parameter's description states what each draws.

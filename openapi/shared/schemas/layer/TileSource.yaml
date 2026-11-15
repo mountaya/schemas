@@ -51,10 +51,11 @@ properties:
       `{z}/{x}/{y}` endpoint. Hand the template to the map library with its
       placeholders intact: the library substitutes them as it pans and zooms, so
       a template expanded before it is handed over produces one tile rather
-      than a map. An overlay's template carries the `organization_id` its
-      specification was asked for with, when one was sent, as a query string
-      of its own, so a credential added to such a template joins it with `&`
-      rather than starting a second `?`.
+      than a map. An overlay's template, and in a layer catalog the itinerary
+      and zone layers' templates, carry the `organization_id` the
+      specification or the catalog was asked for with, when one was sent, as a
+      query string of its own, so a credential added to such a template joins
+      it with `&` rather than starting a second `?`.
     type: array
     example:
     - https://tiles.mountaya.com/v1/zones/{z}/{x}/{y}
