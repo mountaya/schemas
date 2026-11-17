@@ -1,0 +1,63 @@
+description: |-
+  A resend, a test or a redelivery `postOrganizationWebhookDelivery` started.
+  The deliveries it starts run after the answer, and each carries its `id` as
+  `trigger_id`, which `getOrganizationWebhookDeliveries` filters on.
+type: object
+required:
+- created_at
+- delivery_id
+- id
+- kind
+- webhook_endpoint_id
+properties:
+  id:
+    description: |-
+      Identifier of the resend, test or redelivery.
+    type: string
+    format: uuid
+  kind:
+    description: |-
+      Which of the three it is.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookDeliveryTriggerKind.yaml
+  webhook_endpoint_id:
+    description: |-
+      Identifier of the endpoint it delivers to.
+    type: string
+    format: uuid
+  event_id:
+    description: |-
+      The event resent, on a resend.
+    type: string
+    format: uuid
+  event_type:
+    description: |-
+      The type of the test event, on a test.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEventType.yaml
+  since:
+    description: |-
+      The instant the redelivery starts from, on a redelivery.
+    type: string
+    format: date-time
+  delivery_id:
+    description: |-
+      The delivery a resend or a test started, which
+      `getOrganizationWebhookDelivery` reads. Null on a redelivery, which
+      starts one delivery per event as it goes.
+    type:
+    - string
+    - 'null'
+    format: uuid
+  created_at:
+    description: |-
+      When it was asked for.
+    type: string
+    format: date-time
+example:
+  id: 019a8ef1-3b6d-7c20-9a4e-1f8d2c7b5e93
+  kind: resend
+  webhook_endpoint_id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+  event_id: 019a8eed-e1ad-7753-b049-b0e20d79577a
+  delivery_id: 019a8ef1-3b70-7d14-8b2a-6c9e1f4d3a58
+  created_at: '2026-11-14T10:02:11Z'

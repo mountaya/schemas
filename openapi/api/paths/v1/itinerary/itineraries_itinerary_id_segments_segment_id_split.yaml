@@ -8,6 +8,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.segment.split
   summary: Split a segment in two at a fraction of its length.
   description: |-
     Cuts the segment into two consecutive segments at the given fraction of its

@@ -1,0 +1,13 @@
+# The opening instant of the range the webhook reads cover, in one wording for the
+# listings of events and deliveries and the reliability report.
+name: start_at
+in: query
+required: false
+description: |-
+  The first instant covered, inclusive, as an RFC 3339 date-time. Events and
+  deliveries are kept 13 months, so an instant before that covers nothing
+  more. A `start_at` after `end_at` is a `400` naming both.
+example: '2026-11-01T00:00:00Z'
+schema:
+  type: string
+  format: date-time

@@ -1,0 +1,84 @@
+post:
+  operationId: webhookOrganizationPublishableKeyRevoked
+  summary: A publishable key was revoked.
+  description: |-
+    A publishable key was revoked.
+
+    `data.object` is an `PublishableKeyEventObject`.
+
+    Recorded by:
+    - `organization.publishable_key.revoke`, triggered by
+      `deleteOrganizationPublishableKey`. When the key was in force. Revoking a revoked
+      key records nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.publishable_key.revoked` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.publishable_key.revoked`.
+                type: string
+                const: organization.publishable_key.revoked
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The publishable key.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/PublishableKeyEventObject.yaml
+        example:
+          id: 019a8d5c-d44b-7820-a470-ce64bbbabe33
+          object: webhook_event
+          type: organization.publishable_key.revoked
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.publishable_key.revoke
+          related_object:
+            type: organization.publishable_key
+            id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+          data:
+            object:
+              object: organization.publishable_key
+              id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Website embed
+              scopes:
+              - publishing
+              suffix: 2e5a
+              version: 3
+              created_at: '2026-02-03T11:45:02Z'
+              revoked_at: '2026-11-14T09:12:44Z'
+          request:
+            id: b0f8805659c4b8378b42f75924df3068
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

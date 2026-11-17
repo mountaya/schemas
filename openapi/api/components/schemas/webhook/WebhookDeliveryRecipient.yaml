@@ -1,0 +1,31 @@
+description: |-
+  The person a notification email was sent to. It names who received the
+  email and never what it said: the content of a notification is not kept.
+  A member is named by their account, and `email` is the address that account
+  holds when the delivery is read, answered only while the account is still a
+  member of the organization: an address is never kept beyond the account it
+  belongs to, and never answered once that person has left. An invitation's
+  address, which the organization typed, is kept with the delivery. Either way
+  at least one of the two is present.
+type: object
+properties:
+  user_id:
+    description: |-
+      Identifier of the recipient's account. Absent for an invitation, which
+      is sent to the address invited whatever account it belongs to, so the
+      delivery never tells whether one does.
+    type: string
+    format: uuid
+  email:
+    description: |-
+      The address of the invitation the email was sent for, or the address the
+      recipient's account holds when the delivery is read. Absent beside a
+      `user_id` when that account has left the organization or been deleted,
+      or when its address could not be read just then: the delivery is
+      answered all the same, and a later read may carry it.
+    type: string
+    format: email
+    maxLength: 254
+example:
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  email: camille@example.com

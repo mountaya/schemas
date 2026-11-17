@@ -1,0 +1,81 @@
+post:
+  operationId: webhookOrganizationAiProviderConfigDeleted
+  summary: An AI provider configuration was deleted.
+  description: |-
+    An organization's AI provider configuration was deleted, its credential with it.
+
+    `data.object` is an `AiProviderConfigEventObject`: the configuration as it was, at a
+    `version` past every one it held, since a delete is its last version change.
+
+    Recorded by:
+    - `organization.ai_provider_config.delete`, triggered by
+      `deleteOrganizationAiProviderConfig`. When one was configured. Deleting none
+      records nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.ai_provider_config.deleted` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.ai_provider_config.deleted`.
+                type: string
+                const: organization.ai_provider_config.deleted
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The AI provider configuration.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/AiProviderConfigEventObject.yaml
+        example:
+          id: 019a8636-f968-7c55-9172-a1ed75d59491
+          object: webhook_event
+          type: organization.ai_provider_config.deleted
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.ai_provider_config.delete
+          related_object:
+            type: organization.ai_provider_config
+            id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          data:
+            object:
+              object: organization.ai_provider_config
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              provider: anthropic
+              model: claude-sonnet-5-5
+              credential_hint: IjkL
+              version: 5
+          request:
+            id: dce3c0ee3d6d9f8cb9555d52f2879959
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

@@ -1,0 +1,16 @@
+description: |-
+  How an itinerary came to be.
+type: string
+enum:
+- created
+- imported
+- duplicated
+x-enum-varnames:
+- ItineraryOriginCreated
+- ItineraryOriginImported
+- ItineraryOriginDuplicated
+x-enum-descriptions:
+- Created empty, with `postItinerary`.
+- Created from a file, with `postItineraryImport`.
+- Copied from another itinerary, with `postItineraryDuplicate`.
+example: created

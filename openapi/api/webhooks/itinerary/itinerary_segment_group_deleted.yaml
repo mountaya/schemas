@@ -1,0 +1,109 @@
+post:
+  operationId: webhookItinerarySegmentGroupDeleted
+  summary: A segment group was dissolved.
+  description: |-
+    A segment group was deleted, or dissolved because a change left it fewer than two
+    segments. Its segments are kept.
+
+    `data.object` is an `ItinerarySegmentGroupEventObject`.
+
+    Recorded by:
+    - `itinerary.segment.insert`, triggered by `postItinerarySegment`. For each
+      group of the itinerary the change leaves fewer than two segments, which dissolves
+      it. The change takes no segment out of a group, so this is only ever a group that
+      already held fewer than two.
+    - `itinerary.segment.update`, triggered by `patchItinerarySegment`. For each
+      group of the itinerary the change leaves fewer than two segments, which dissolves
+      it. The change takes no segment out of a group, so this is only ever a group that
+      already held fewer than two.
+    - `itinerary.segment.delete`, triggered by `deleteItinerarySegment`. When the
+      segment's group is left fewer than two segments, which dissolves it.
+    - `itinerary.segment.merge`, triggered by `postItinerarySegmentMerge`. When the
+      merge leaves a group fewer than two segments, which dissolves it.
+    - `itinerary.segment.split`, triggered by `postItinerarySegmentSplit`. For each
+      group of the itinerary the change leaves fewer than two segments, which dissolves
+      it. The change takes no segment out of a group, so this is only ever a group that
+      already held fewer than two.
+    - `itinerary.segment.convert`, triggered by `postItinerarySegmentConvert`. For each
+      group of the itinerary the change leaves fewer than two segments, which dissolves
+      it. The change takes no segment out of a group, so this is only ever a group that
+      already held fewer than two.
+    - `itinerary.segment_group.create`, triggered by `postItinerarySegmentGroup`. For each
+      group of the itinerary the change leaves fewer than two segments, which dissolves
+      it. The change takes no segment out of a group, so this is only ever a group that
+      already held fewer than two.
+    - `itinerary.segment_group.update`, triggered by `patchItinerarySegmentGroup`. For
+      each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it: the group itself when the change takes segments out of it, and any
+      other group that already held fewer than two.
+    - `itinerary.segment_group.delete`, triggered by `deleteItinerarySegmentGroup`.
+      Always. Its segments are kept, ungrouped, and record no event of their own.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `itinerary.segment_group.deleted` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `itinerary.segment_group.deleted`.
+                type: string
+                const: itinerary.segment_group.deleted
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The itinerary segment group.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/ItinerarySegmentGroupEventObject.yaml
+        example:
+          id: 019a8dca-33f4-72ac-aa55-f21d9311756b
+          object: webhook_event
+          type: itinerary.segment_group.deleted
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: itinerary.segment.delete
+          related_object:
+            type: itinerary.segment_group
+            id: 6b3d9f12-7e45-4a80-b1c6-2d8e5f0a9c34
+          data:
+            object:
+              object: itinerary.segment_group
+              id: 6b3d9f12-7e45-4a80-b1c6-2d8e5f0a9c34
+              itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+              name: Day 3
+              color: '#3b82f6'
+              itinerary_version: 33
+              created_at: '2026-07-05T07:41:18Z'
+          request:
+            id: a39b47696f7c0369369fc15e52668d3f
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

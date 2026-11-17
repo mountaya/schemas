@@ -1,0 +1,12 @@
+# One wording for the endpoint every operation on one webhook endpoint names.
+name: webhook_endpoint_id
+in: path
+required: true
+description: |-
+  Identifier of the webhook endpoint, the `id` a `WebhookEndpoint` carries.
+  One that names no endpoint of the organization, another organization's
+  included, is answered `404`, so an endpoint id cannot be probed here.
+example: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+schema:
+  type: string
+  format: uuid

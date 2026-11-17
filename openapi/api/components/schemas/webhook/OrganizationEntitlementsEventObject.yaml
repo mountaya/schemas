@@ -1,0 +1,56 @@
+description: |-
+  What an organization holds, as a webhook event carries it: its capabilities and the
+  studio features its agreement grants.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- organization_id
+- capabilities
+- studio_entitlements
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.entitlements`: the family of the
+      event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: organization.entitlements
+  organization_id:
+    description: |-
+      Identifier of the organization.
+    type: string
+    format: uuid
+  capabilities:
+    description: |-
+      The capabilities the organization holds once this change was made.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/organization/Capability.yaml
+  studio_entitlements:
+    description: |-
+      The studio features the organization's agreement grants once this change was made.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/organization/StudioEntitlement.yaml
+example:
+  object: organization.entitlements
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  capabilities:
+  - data
+  - publishing
+  - studio-online
+  studio_entitlements:
+  - context-menu-insights
+  - copilot
+  - embed
+  - map-overlays
+  - map-pois
+  - profile-insights
+  - publish
+  - video-export
+  - video-organization-modes

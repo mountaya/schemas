@@ -1,0 +1,15 @@
+# The endpoint a listing of deliveries and the reliability report narrow to, in one
+# wording for both.
+name: webhook_endpoint_id
+in: query
+required: false
+description: |-
+  Keep only what concerns this webhook endpoint of the organization: one it
+  holds, or one it deleted, whose deliveries stay readable for the 13 months
+  they are kept. One that names no endpoint the organization held in those 13
+  months is a `400` naming it. Omitted, every destination is covered, the
+  notification emails included.
+example: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+schema:
+  type: string
+  format: uuid

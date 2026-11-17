@@ -218,6 +218,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.update
   summary: Update an existing itinerary.
   description: |-
     Updates the itinerary's name, description and privacy. Every field is
@@ -421,6 +422,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.delete
   summary: Delete an itinerary.
   description: |-
     Permanently deletes the itinerary and all of its segments and waypoints.

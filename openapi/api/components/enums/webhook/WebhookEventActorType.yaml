@@ -1,0 +1,16 @@
+description: |-
+  Who made the change a webhook event records.
+type: string
+enum:
+- user
+- key
+- mountaya
+x-enum-varnames:
+- WebhookEventActorTypeUser
+- WebhookEventActorTypeKey
+- WebhookEventActorTypeMountaya
+x-enum-descriptions:
+- 'A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya''s web application. The person declining an invitation is named by no `actor.user_id`.'
+- A request made under a publishable key with no user behind it, named by `actor.key_id`.
+- 'Mountaya itself: a schedule, what the payment provider reports, or Mountaya''s staff acting on the organization''s agreement.'
+example: user

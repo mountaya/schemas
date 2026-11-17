@@ -1,0 +1,28 @@
+description: |-
+  The object a webhook event is about, as a type and an identifier, so a receiver routes
+  the event before it reads `data`.
+type: object
+required:
+- type
+- id
+properties:
+  type:
+    description: |-
+      The family of the event's type, which is the `object` of `data.object` too:
+      `organization.member` for `organization.member.updated`.
+    type: string
+    pattern: ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$
+    maxLength: 64
+  id:
+    description: |-
+      The identifier a read of the object takes: `data.object.id` for most kinds; a
+      member's `user_id`; for a share link, the itinerary's or the collection's; for an
+      itinerary or a zone of a collection, the itinerary's or the zone's; and for an
+      organization's settings, entitlements, AI provider configuration and billing
+      information, the organization's. A Data API subscription's, an invoice's and a
+      payment method's are the payment provider's, and are not UUIDs.
+    type: string
+    maxLength: 255
+example:
+  type: organization.member
+  id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1

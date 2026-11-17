@@ -1,0 +1,94 @@
+post:
+  operationId: webhookCollectionItineraryMoved
+  summary: An itinerary moved within a collection.
+  description: |-
+    An itinerary moved to another position in a collection.
+
+    `data.object` is an `CollectionItineraryEventObject`. `data.previous_attributes`
+    carries the former `position`.
+
+    Recorded by:
+    - `collection.itinerary.move`, triggered by `patchCollectionItinerary`. When the
+      itinerary's position changes. A request naming the position it holds records
+      nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `collection.itinerary.moved` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `collection.itinerary.moved`.
+                type: string
+                const: collection.itinerary.moved
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The itinerary of a collection.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/CollectionItineraryEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      position:
+                        description: |-
+                          The former `position`.
+                        type: integer
+                        format: int32
+                        minimum: 0
+        example:
+          id: 019a8571-1be9-7458-b65a-a17bd5d9ae89
+          object: webhook_event
+          type: collection.itinerary.moved
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: collection.itinerary.move
+          related_object:
+            type: collection.itinerary
+            id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+          data:
+            object:
+              object: collection.itinerary
+              collection_id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+              itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+              position: 3
+              collection_version: 13
+            previous_attributes:
+              position: 0
+          request:
+            id: 4fbd9c576dc103e51db341f52a751b99
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

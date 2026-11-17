@@ -1,0 +1,136 @@
+description: |-
+  A webhook endpoint: a URL of the organization's own that Mountaya delivers
+  webhook events to, signed with the endpoint's secret. The secret is answered
+  once, by `postOrganizationWebhookEndpoint`, and never by a read.
+type: object
+required:
+- created_at
+- created_by
+- description
+- disabled_at
+- disabled_reason
+- enabled_events
+- etag
+- failing_since
+- id
+- organization_id
+- status
+- updated_at
+- url
+properties:
+  id:
+    description: |-
+      Identifier of the endpoint, the `webhook_endpoint_id` a delivery names.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization the endpoint belongs to.
+    type: string
+    format: uuid
+  url:
+    description: |-
+      The URL Mountaya delivers to: `https`, on a host that resolves to a public
+      address, answered within 10 seconds. A redirect is never followed.
+    type: string
+    format: uri
+    pattern: ^https://
+    maxLength: 2048
+  description:
+    description: |-
+      What the endpoint is for, as the organization wrote it, null when it has
+      none.
+    type:
+    - string
+    - 'null'
+    maxLength: 100
+  enabled_events:
+    description: |-
+      The event types the endpoint is sent: each a member of
+      `WebhookEventType`, a family followed by `.*` for every type of the
+      family, such as `organization.member.*`, or `*` for every public type,
+      those added to the contract later included.
+    type: array
+    minItems: 1
+    maxItems: 128
+    uniqueItems: true
+    items:
+      type: string
+      pattern: ^(\*|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*\.(\*|[a-z][a-z0-9_]*))$
+      maxLength: 128
+  status:
+    description: |-
+      Whether Mountaya delivers to the endpoint.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEndpointStatus.yaml
+  disabled_reason:
+    description: |-
+      Why the endpoint is disabled, null while it is enabled.
+    oneOf:
+    - $ref: ../../enums/webhook/WebhookEndpointDisabledReason.yaml
+    - type: 'null'
+  disabled_at:
+    description: |-
+      When the endpoint was disabled, null while it is enabled.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  failing_since:
+    description: |-
+      When the endpoint's run of failed deliveries began, null while its last
+      delivery succeeded. At 24 hours Mountaya records
+      `organization.webhook_endpoint.failing` and emails the organization's
+      owners and admins; at 72 hours it disables the endpoint. A delivery that
+      succeeds after the run was reported records
+      `organization.webhook_endpoint.recovered`. Read it before enabling a
+      disabled endpoint again, which clears it, to redeliver from it.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  etag:
+    description: |-
+      The version of the endpoint, the one the `ETag` of a read of it carries,
+      opaque and compared whole. It moves on every change to the endpoint's
+      configuration and status, and never with its health: a delivery failing or
+      succeeding again moves `failing_since` and leaves it as it is. Send it as
+      `If-Match` to make `patchOrganizationWebhookEndpoint` or
+      `deleteOrganizationWebhookEndpoint` conditional.
+    type: string
+    maxLength: 64
+  created_by:
+    description: |-
+      The member who created the endpoint, null when their account has been
+      deleted.
+    oneOf:
+    - $ref: ../common/RelationToUser.yaml
+    - type: 'null'
+  created_at:
+    description: |-
+      When the endpoint was created.
+    type: string
+    format: date-time
+  updated_at:
+    description: |-
+      When the endpoint's configuration or status last changed. Its health,
+      `failing_since`, does not move it.
+    type: string
+    format: date-time
+example:
+  id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  url: https://hooks.example.com/mountaya
+  description: Membership sync
+  enabled_events:
+  - organization.member.*
+  - organization.invitation.accepted
+  status: enabled
+  disabled_reason: null
+  disabled_at: null
+  failing_since: null
+  etag: '"d6"'
+  created_by:
+    id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+  created_at: '2026-11-02T13:05:47Z'
+  updated_at: '2026-11-14T09:12:44Z'

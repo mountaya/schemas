@@ -1,0 +1,83 @@
+post:
+  operationId: webhookOrganizationWebhookEndpointFailing
+  summary: A webhook endpoint has failed for 24 hours.
+  description: |-
+    Every delivery to a webhook endpoint has failed for 24 hours. Mountaya disables it
+    at 72 hours unless one succeeds.
+
+    `data.object` is an `WebhookEndpointEventObject`. The event is a signal about the
+    endpoint's deliveries, not a change of the endpoint: it carries the endpoint's
+    `version` as it is, which it does not move, so it is read for `failing_since` and
+    ordered by `created_at`, never applied as a newer state of the endpoint.
+
+    Recorded by:
+    - `organization.webhook_endpoint.monitor`, triggered by a schedule that runs every
+      hour. When every delivery to an endpoint has failed for 24 hours.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.webhook_endpoint.failing` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.webhook_endpoint.failing`.
+                type: string
+                const: organization.webhook_endpoint.failing
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The webhook endpoint.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/WebhookEndpointEventObject.yaml
+        example:
+          id: 019a8995-e00d-73c1-b3ac-787728159317
+          object: webhook_event
+          type: organization.webhook_endpoint.failing
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.webhook_endpoint.monitor
+          related_object:
+            type: organization.webhook_endpoint
+            id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+          data:
+            object:
+              object: organization.webhook_endpoint
+              id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              host: hooks.example.com
+              status: enabled
+              failing_since: '2026-11-13T09:00:00Z'
+              version: 6
+              created_at: '2026-11-02T13:05:47Z'
+              updated_at: '2026-11-14T09:12:44Z'
+          request: null
+          actor:
+            type: mountaya
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

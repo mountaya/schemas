@@ -1,0 +1,246 @@
+description: |-
+  A webhook event type: the path of the resource the event is about, each segment's
+  hyphens written as underscores, then what happened to it, in the past tense.
+  Everything before the last dot is the type's family, the kind of object `data.object`
+  holds, which `related_object.type` names too. The members are the public types: each
+  is an entry of this document's `webhooks`, which describes its payload, and
+  `getWebhookEventTypes` lists them with their families.
+type: string
+enum:
+- organization.created
+- organization.updated
+- organization.member.created
+- organization.member.updated
+- organization.member.deleted
+- organization.invitation.created
+- organization.invitation.accepted
+- organization.invitation.declined
+- organization.invitation.revoked
+- organization.invitation.expired
+- organization.invitation.deleted
+- collection.created
+- collection.updated
+- collection.deleted
+- collection.itinerary.added
+- collection.itinerary.removed
+- collection.itinerary.moved
+- collection.zone.added
+- collection.zone.removed
+- collection.share_link.created
+- collection.share_link.rotated
+- collection.share_link.deleted
+- itinerary.created
+- itinerary.updated
+- itinerary.deleted
+- itinerary.published
+- itinerary.unpublished
+- itinerary.segment.created
+- itinerary.segment.updated
+- itinerary.segment.deleted
+- itinerary.segment.merged
+- itinerary.segment.split
+- itinerary.segment.converted
+- itinerary.segment_group.created
+- itinerary.segment_group.updated
+- itinerary.segment_group.deleted
+- itinerary.waypoint.created
+- itinerary.waypoint.updated
+- itinerary.waypoint.deleted
+- itinerary.share_link.created
+- itinerary.share_link.rotated
+- itinerary.share_link.deleted
+- zone.created
+- zone.updated
+- zone.deleted
+- zone.published
+- zone.unpublished
+- organization.publishable_key.created
+- organization.publishable_key.updated
+- organization.publishable_key.revoked
+- organization.secret_key.created
+- organization.secret_key.updated
+- organization.secret_key.revoked
+- organization.ai_provider_config.created
+- organization.ai_provider_config.updated
+- organization.ai_provider_config.deleted
+- organization.settings.updated
+- organization.entitlements.updated
+- organization.billing.subscription.created
+- organization.billing.subscription.updated
+- organization.billing.subscription.paused
+- organization.billing.subscription.resumed
+- organization.billing.subscription.canceled
+- organization.billing.invoice.paid
+- organization.billing.invoice.payment_failed
+- organization.billing.invoice.payment_action_required
+- organization.billing.payment_method.attached
+- organization.billing.payment_method.updated
+- organization.billing.payment_method.detached
+- organization.billing.info.updated
+- organization.webhook_endpoint.created
+- organization.webhook_endpoint.updated
+- organization.webhook_endpoint.deleted
+- organization.webhook_endpoint.enabled
+- organization.webhook_endpoint.disabled
+- organization.webhook_endpoint.failing
+- organization.webhook_endpoint.recovered
+- organization.webhook_endpoint.secret_rotated
+x-enum-varnames:
+- WebhookEventTypeOrganizationCreated
+- WebhookEventTypeOrganizationUpdated
+- WebhookEventTypeOrganizationMemberCreated
+- WebhookEventTypeOrganizationMemberUpdated
+- WebhookEventTypeOrganizationMemberDeleted
+- WebhookEventTypeOrganizationInvitationCreated
+- WebhookEventTypeOrganizationInvitationAccepted
+- WebhookEventTypeOrganizationInvitationDeclined
+- WebhookEventTypeOrganizationInvitationRevoked
+- WebhookEventTypeOrganizationInvitationExpired
+- WebhookEventTypeOrganizationInvitationDeleted
+- WebhookEventTypeCollectionCreated
+- WebhookEventTypeCollectionUpdated
+- WebhookEventTypeCollectionDeleted
+- WebhookEventTypeCollectionItineraryAdded
+- WebhookEventTypeCollectionItineraryRemoved
+- WebhookEventTypeCollectionItineraryMoved
+- WebhookEventTypeCollectionZoneAdded
+- WebhookEventTypeCollectionZoneRemoved
+- WebhookEventTypeCollectionShareLinkCreated
+- WebhookEventTypeCollectionShareLinkRotated
+- WebhookEventTypeCollectionShareLinkDeleted
+- WebhookEventTypeItineraryCreated
+- WebhookEventTypeItineraryUpdated
+- WebhookEventTypeItineraryDeleted
+- WebhookEventTypeItineraryPublished
+- WebhookEventTypeItineraryUnpublished
+- WebhookEventTypeItinerarySegmentCreated
+- WebhookEventTypeItinerarySegmentUpdated
+- WebhookEventTypeItinerarySegmentDeleted
+- WebhookEventTypeItinerarySegmentMerged
+- WebhookEventTypeItinerarySegmentSplit
+- WebhookEventTypeItinerarySegmentConverted
+- WebhookEventTypeItinerarySegmentGroupCreated
+- WebhookEventTypeItinerarySegmentGroupUpdated
+- WebhookEventTypeItinerarySegmentGroupDeleted
+- WebhookEventTypeItineraryWaypointCreated
+- WebhookEventTypeItineraryWaypointUpdated
+- WebhookEventTypeItineraryWaypointDeleted
+- WebhookEventTypeItineraryShareLinkCreated
+- WebhookEventTypeItineraryShareLinkRotated
+- WebhookEventTypeItineraryShareLinkDeleted
+- WebhookEventTypeZoneCreated
+- WebhookEventTypeZoneUpdated
+- WebhookEventTypeZoneDeleted
+- WebhookEventTypeZonePublished
+- WebhookEventTypeZoneUnpublished
+- WebhookEventTypeOrganizationPublishableKeyCreated
+- WebhookEventTypeOrganizationPublishableKeyUpdated
+- WebhookEventTypeOrganizationPublishableKeyRevoked
+- WebhookEventTypeOrganizationSecretKeyCreated
+- WebhookEventTypeOrganizationSecretKeyUpdated
+- WebhookEventTypeOrganizationSecretKeyRevoked
+- WebhookEventTypeOrganizationAiProviderConfigCreated
+- WebhookEventTypeOrganizationAiProviderConfigUpdated
+- WebhookEventTypeOrganizationAiProviderConfigDeleted
+- WebhookEventTypeOrganizationSettingsUpdated
+- WebhookEventTypeOrganizationEntitlementsUpdated
+- WebhookEventTypeOrganizationBillingSubscriptionCreated
+- WebhookEventTypeOrganizationBillingSubscriptionUpdated
+- WebhookEventTypeOrganizationBillingSubscriptionPaused
+- WebhookEventTypeOrganizationBillingSubscriptionResumed
+- WebhookEventTypeOrganizationBillingSubscriptionCanceled
+- WebhookEventTypeOrganizationBillingInvoicePaid
+- WebhookEventTypeOrganizationBillingInvoicePaymentFailed
+- WebhookEventTypeOrganizationBillingInvoicePaymentActionRequired
+- WebhookEventTypeOrganizationBillingPaymentMethodAttached
+- WebhookEventTypeOrganizationBillingPaymentMethodUpdated
+- WebhookEventTypeOrganizationBillingPaymentMethodDetached
+- WebhookEventTypeOrganizationBillingInfoUpdated
+- WebhookEventTypeOrganizationWebhookEndpointCreated
+- WebhookEventTypeOrganizationWebhookEndpointUpdated
+- WebhookEventTypeOrganizationWebhookEndpointDeleted
+- WebhookEventTypeOrganizationWebhookEndpointEnabled
+- WebhookEventTypeOrganizationWebhookEndpointDisabled
+- WebhookEventTypeOrganizationWebhookEndpointFailing
+- WebhookEventTypeOrganizationWebhookEndpointRecovered
+- WebhookEventTypeOrganizationWebhookEndpointSecretRotated
+x-enum-descriptions:
+- An organization was created, with the user who created it as its owner.
+- An organization's own fields were changed, which is its name.
+- 'Somebody joined the organization: the owner of an organization just created, or a person accepting an invitation.'
+- 'A member''s role changed: through `patchOrganizationMember`, or when ownership was handed on, which records one for each of the two members.'
+- 'A membership ended: the member was removed by somebody else, or left. `reason` says which.'
+- An invitation was made.
+- The person invited accepted the invitation, and is a member from then on.
+- The person invited declined the invitation.
+- A member withdrew an invitation still waiting for an answer.
+- An invitation lapsed unanswered thirty days after it was made, and was cleared away.
+- An invitation was cleared because the person it names joined the organization through another invitation.
+- A collection was created.
+- A collection's own fields were changed.
+- A collection was deleted. What it held and its share link go with it, and record no event of their own.
+- An itinerary the collection did not hold was added to it.
+- 'An itinerary left a collection: it was removed from it, or the itinerary was deleted.'
+- An itinerary moved to another position in a collection.
+- A zone the collection did not hold was added to it.
+- 'A zone left a collection: it was removed from it, or the zone was deleted.'
+- A collection's share link was minted, the first time it was asked for.
+- A collection's share link was given a new token, which disables the old one.
+- A collection's share link was removed, which disables its token.
+- An itinerary was created, imported from a file or copied. `origin` says which.
+- An itinerary's own fields were written. A change to its segments, segment groups or waypoints is an event of their own.
+- An itinerary was deleted, with its segments, segment groups, waypoints, publication and share link, which record no event of their own.
+- 'An itinerary was published: a first publication, or a republication replacing the live one.'
+- An itinerary's live publication was taken down.
+- A segment was appended or inserted, or made by a split as its second half.
+- A segment was changed, or re-routed to meet a neighbour whose shared point a change moved.
+- A segment was removed, or absorbed by the segment before it in a merge.
+- A segment was merged with the one after it and now runs over both. The one absorbed records `itinerary.segment.deleted`.
+- A segment was cut in two and is now the first half. The second half records `itinerary.segment.created`.
+- A segment was converted between routed and freehand.
+- A segment group was created.
+- A segment group's name, colour, speed or segments changed.
+- A segment group was deleted, or dissolved because a change left it fewer than two segments. Its segments are kept.
+- A waypoint was added.
+- A waypoint was changed.
+- A waypoint was removed.
+- An itinerary's share link was minted, the first time it was asked for.
+- An itinerary's share link was given a new token, which disables the old one.
+- An itinerary's share link was removed, which disables its token.
+- A zone was created.
+- 'A zone was changed: its fields, its area or its validity window.'
+- A zone was deleted, with its publication, which records no event of its own.
+- 'A zone was published: a first publication, or a republication replacing the live one.'
+- A zone's live publication was taken down.
+- A publishable key was created.
+- A publishable key's name or scopes were written.
+- A publishable key was revoked.
+- A secret key was created, signed in to Mountaya's web application.
+- A secret key's name was written, signed in to Mountaya's web application.
+- A secret key was revoked, signed in to Mountaya's web application.
+- An organization's AI provider configuration was created.
+- 'An organization''s AI provider configuration was written: its model, its credential or its base URL.'
+- An organization's AI provider configuration was deleted, its credential with it.
+- 'An organization''s Map Publishing settings were written: by a member, or by Mountaya where the organization''s agreement fixes a setting.'
+- 'The capabilities or studio features an organization holds changed: its agreement with Mountaya changed, or its Data API subscription started or ended.'
+- 'An organization''s Data API subscription was opened: by its first card, or by `postOrganizationBillingSubscription`.'
+- 'An organization''s Data API subscription changed: an end was scheduled or taken back, its status moved, or a new period began.'
+- Collection on an organization's Data API subscription was paused.
+- Collection on an organization's paused Data API subscription was resumed.
+- An organization's Data API subscription ended, at the end of its period or because it could not be paid.
+- An invoice addressed to the organization was paid.
+- A payment of an invoice addressed to the organization failed. The payment provider tries again on its own schedule.
+- A payment of an invoice addressed to the organization needs the payer to confirm it, as a card's own authentication asks.
+- A payment method was saved to the organization.
+- 'Which payment method the organization is charged on changed: one records it for the new default and one for the former.'
+- A payment method was removed from the organization.
+- What the organization's invoices are addressed to was written.
+- A webhook endpoint was created.
+- A webhook endpoint's URL, description or event types were written.
+- A webhook endpoint was deleted, and nothing is delivered to it from then on.
+- A disabled webhook endpoint was enabled again.
+- 'A webhook endpoint was disabled: by a member, or by Mountaya after 72 hours of failed deliveries. `disabled_reason` says which.'
+- Every delivery to a webhook endpoint has failed for 24 hours. Mountaya disables it at 72 hours unless one succeeds.
+- 'A delivery succeeded to a webhook endpoint reported failing: its run of failed deliveries is over.'
+- A webhook endpoint's signing secret was replaced, signed in to Mountaya's web application. Both secrets sign deliveries for up to 7 days.
+example: organization.member.updated

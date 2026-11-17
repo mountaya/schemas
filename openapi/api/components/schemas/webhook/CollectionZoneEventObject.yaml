@@ -1,0 +1,41 @@
+description: |-
+  A zone's membership of a collection: which collection and which zone.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- collection_id
+- zone_id
+- collection_version
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `collection.zone`: the family of the event
+      types that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: collection.zone
+  collection_id:
+    description: |-
+      Identifier of the collection.
+    type: string
+    format: uuid
+  zone_id:
+    description: |-
+      Identifier of the zone.
+    type: string
+    format: uuid
+  collection_version:
+    description: |-
+      The collection's `version` once this change was made, which every change to what
+      it holds moves. Of two events about one collection, the one carrying the higher
+      figure is the later state.
+    type: integer
+    format: int64
+    minimum: 1
+example:
+  object: collection.zone
+  collection_id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+  zone_id: a8c4e2f6-1b39-4d75-9e08-3f6a2c1d7b94
+  collection_version: 14

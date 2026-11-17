@@ -219,6 +219,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.zones
+  x-task: zone.update
   summary: Update an existing zone.
   description: |-
     Updates the zone's name, description, level and temporal validity window.
@@ -501,6 +502,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.zones
+  x-task: zone.delete
   summary: Delete a zone.
   description: |-
     Permanently deletes the zone and removes it from every collection that

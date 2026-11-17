@@ -1,0 +1,95 @@
+description: |-
+  A webhook endpoint as a webhook event carries it: its identifiers, the host of its
+  URL, its status and its version. Its URL is never carried, since a receiver's URL is
+  often a credential of its own, and neither are its secret and the event types it is
+  sent: `getOrganizationWebhookEndpoint` reads them.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- host
+- status
+- failing_since
+- version
+- created_at
+- updated_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.webhook_endpoint`: the family of
+      the event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: organization.webhook_endpoint
+  id:
+    description: |-
+      Identifier of the endpoint.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization the endpoint belongs to.
+    type: string
+    format: uuid
+  host:
+    description: |-
+      The host of the URL Mountaya delivers the endpoint's events to, with its port
+      when the URL names one: never its path, its query or the credentials it may
+      carry, which a receiver's URL often uses as its secret.
+    type: string
+    pattern: ^[^/?#@\s]+$
+    maxLength: 259
+  status:
+    description: |-
+      Whether Mountaya delivers to the endpoint once this change was made.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEndpointStatus.yaml
+  disabled_reason:
+    description: |-
+      Why the endpoint is disabled. Present while it is.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEndpointDisabledReason.yaml
+  failing_since:
+    description: |-
+      When the endpoint's run of failed deliveries began, null while its last delivery
+      succeeded.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  version:
+    description: |-
+      The endpoint's version once this change was made. It climbs with every change to
+      the endpoint's configuration and status, so of two events about one endpoint the
+      one carrying the higher `version` is the later state: events are not delivered in
+      order. Its health, `failing_since`, does not move it: a delivery failing or
+      succeeding again changes no configuration, and a change asked with the endpoint's
+      `etag` is never refused for it.
+    type: integer
+    format: int64
+    minimum: 1
+  created_at:
+    description: |-
+      When the endpoint was created.
+    type: string
+    format: date-time
+  updated_at:
+    description: |-
+      When the endpoint's configuration or status last changed. Its health,
+      `failing_since`, does not move it.
+    type: string
+    format: date-time
+example:
+  object: organization.webhook_endpoint
+  id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  host: hooks.example.com
+  status: enabled
+  failing_since: null
+  version: 6
+  created_at: '2026-11-02T13:05:47Z'
+  updated_at: '2026-11-14T09:12:44Z'

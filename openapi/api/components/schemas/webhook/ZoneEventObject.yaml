@@ -1,0 +1,130 @@
+description: |-
+  A zone as a webhook event carries it: its identifiers, its name and description, its
+  level, mode and validity window, its status, whether it is private, and its version.
+  Its geometry and source are never carried: `getZone` reads them.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- name
+- description
+- level
+- mode
+- status
+- is_private
+- start_at
+- end_at
+- version
+- created_by
+- created_at
+- updated_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `zone`: the family of the event types that
+      carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: zone
+  id:
+    description: |-
+      Identifier of the zone.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization the zone belongs to.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The zone's name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  description:
+    description: |-
+      The zone's description, null when it has none.
+    type:
+    - string
+    - 'null'
+    maxLength: 100
+  level:
+    description: |-
+      The zone's severity level.
+    allOf:
+    - $ref: ../../enums/zone/ZoneLevel.yaml
+  mode:
+    description: |-
+      How the zone's area was drawn.
+    allOf:
+    - $ref: ../../enums/zone/ZoneMode.yaml
+  status:
+    description: |-
+      Whether the zone has a live publication once this change was made.
+    allOf:
+    - $ref: ../../enums/zone/ZoneStatus.yaml
+  is_private:
+    description: |-
+      Whether the zone is private to the organization.
+    type: boolean
+  start_at:
+    description: |-
+      When the zone's validity window opens, null when it has always been in force.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  end_at:
+    description: |-
+      When the zone's validity window closes, null when it never lapses.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  version:
+    description: |-
+      The zone's version once this change was made. It climbs with every change a read
+      of the zone shows, so of two events about one zone the one carrying the higher
+      `version` is the later state: events are not delivered in order. A delete is the
+      zone's last version change: `zone.deleted` carries the version one past the last
+      the zone held, so an event about it that arrives after its delete is never the
+      later state.
+    type: integer
+    format: int64
+    minimum: 1
+  created_by:
+    description: |-
+      The user who created the zone.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  created_at:
+    description: |-
+      When the zone was created.
+    type: string
+    format: date-time
+  updated_at:
+    description: |-
+      When the zone last changed.
+    type: string
+    format: date-time
+example:
+  object: zone
+  id: a8c4e2f6-1b39-4d75-9e08-3f6a2c1d7b94
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Glacier closure
+  description: Crevasse risk above 2800 m
+  level: warning
+  mode: polygon
+  status: draft
+  is_private: false
+  start_at: '2026-11-01T00:00:00Z'
+  end_at: null
+  version: 7
+  created_by:
+    id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+  created_at: '2026-10-28T16:22:03Z'
+  updated_at: '2026-11-14T09:12:44Z'

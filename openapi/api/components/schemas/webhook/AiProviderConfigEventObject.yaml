@@ -1,0 +1,65 @@
+description: |-
+  An organization's AI provider configuration as a webhook event carries it: the
+  provider, the model, and the hint of the credential, which is never carried.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- organization_id
+- provider
+- model
+- credential_hint
+- version
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.ai_provider_config`: the family
+      of the event types that carry it, and what tells the members of
+      `WebhookEventObject` apart.
+    type: string
+    const: organization.ai_provider_config
+  organization_id:
+    description: |-
+      Identifier of the organization the configuration belongs to.
+    type: string
+    format: uuid
+  provider:
+    description: |-
+      The provider agent runs are routed through.
+    allOf:
+    - $ref: ../../enums/aiconfig/AiProvider.yaml
+  model:
+    description: |-
+      The provider's model agent runs use.
+    type: string
+    minLength: 1
+    maxLength: 200
+  credential_hint:
+    description: |-
+      The last four characters of the stored credential, as
+      `getOrganizationAiProviderConfig` shows them, and empty for a credential shorter
+      than 12 characters, of which four would be too large a part.
+    type: string
+    maxLength: 4
+  version:
+    description: |-
+      The configuration's version once this change was made. It climbs with every change
+      a read of the configuration shows, so of two events about one configuration the
+      one carrying the higher `version` is the later state: events are not delivered in
+      order. A delete is the configuration's last version change:
+      `organization.ai_provider_config.deleted` carries a version past every one the
+      configuration held, and below the one a configuration created afterwards starts
+      at, so an event that arrives after the delete is never mistaken for the later
+      state.
+    type: integer
+    format: int64
+    minimum: 1
+example:
+  object: organization.ai_provider_config
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  provider: anthropic
+  model: claude-sonnet-5-5
+  credential_hint: IjkL
+  version: 5

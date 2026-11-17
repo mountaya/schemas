@@ -1,0 +1,89 @@
+description: |-
+  One destination's line of a webhook reliability report: an endpoint, or the
+  organization's notification emails taken together.
+type: object
+required:
+- attempts_made
+- deliveries_exhausted
+- destination
+- eventual_success_rate
+- first_attempt_success_rate
+- last_success_at
+properties:
+  destination:
+    description: |-
+      Which kind of destination the line is.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookDestinationKind.yaml
+  webhook_endpoint_id:
+    description: |-
+      Identifier of the endpoint, on an endpoint's line.
+    type: string
+    format: uuid
+  status:
+    description: |-
+      Whether Mountaya delivers to the endpoint, on an endpoint's line. Absent
+      on the line of an endpoint the organization has deleted, which a report
+      narrowed to it still carries.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEndpointStatus.yaml
+  failing_since:
+    description: |-
+      When the endpoint's run of failed deliveries began, on an endpoint's
+      line, null while its last delivery succeeded.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  last_success_at:
+    description: |-
+      When a delivery to the destination last succeeded. An endpoint's is
+      its own last success, however long ago, and null when it never had
+      one; the notification emails' is null when none succeeded in the 13
+      months deliveries are kept.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  attempts_made:
+    description: |-
+      The attempts made to the destination in the span.
+    type: integer
+    format: int64
+    minimum: 0
+  first_attempt_success_rate:
+    description: |-
+      The share of the destination's deliveries that succeeded at their first
+      attempt, null when none was made.
+    type:
+    - number
+    - 'null'
+    format: double
+    minimum: 0
+    maximum: 1
+  eventual_success_rate:
+    description: |-
+      The share of the destination's deliveries settled in the span that
+      succeeded, null when none settled.
+    type:
+    - number
+    - 'null'
+    format: double
+    minimum: 0
+    maximum: 1
+  deliveries_exhausted:
+    description: |-
+      The destination's deliveries whose every attempt failed.
+    type: integer
+    format: int64
+    minimum: 0
+example:
+  destination: endpoint
+  webhook_endpoint_id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+  status: enabled
+  failing_since: null
+  last_success_at: '2026-11-14T09:58:12Z'
+  attempts_made: 1240
+  first_attempt_success_rate: 0.982
+  eventual_success_rate: 1
+  deliveries_exhausted: 0

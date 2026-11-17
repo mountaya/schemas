@@ -5,6 +5,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: agent.runs
+  x-task: agent.run.start
   summary: Start a new agent run.
   description: |-
     Starts a new agent run for the user the session token names. The run is

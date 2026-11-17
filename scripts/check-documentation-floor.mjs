@@ -65,6 +65,7 @@ const UNPAGED_LISTINGS = new Map([
   ["getBillingProducts", "the built-in product catalog, one entry per thing an organization can buy"],
   ["getOrganizationUsageData", "one entry per day, surface and resource kind across the requested window, which spans at most 366 days"],
   ["getOrganizationUsageTiles", "one entry per day and resource kind across the requested window, which spans at most 366 days"],
+  ["getWebhookEventTypes", "the public webhook event types, the members of WebhookEventType, which the contract fixes"],
 ]);
 
 // Whether a listing says how much of itself it just served.

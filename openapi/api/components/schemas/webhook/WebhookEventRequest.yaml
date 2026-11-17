@@ -1,0 +1,15 @@
+description: |-
+  The API request that made the change a webhook event records.
+type: object
+required:
+- id
+properties:
+  id:
+    description: |-
+      The request's identifier, the `X-Request-Id` its answer carried: 32 lowercase
+      hexadecimal characters. `getOrganizationWebhookEvents` finds every event one
+      request made by it, as `request_id`.
+    type: string
+    pattern: ^[0-9a-f]{32}$
+example:
+  id: 280bff032ca6aa74cc2c8b1dfba190e2

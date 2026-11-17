@@ -1,0 +1,33 @@
+description: |-
+  An itinerary's share link as a webhook event carries it: the itinerary it opens and
+  when its token was minted. The token itself is never carried: `getItineraryShareLink`
+  reads it.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- itinerary_id
+- created_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `itinerary.share_link`: the family of the event
+      types that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: itinerary.share_link
+  itinerary_id:
+    description: |-
+      Identifier of the itinerary the link opens.
+    type: string
+    format: uuid
+  created_at:
+    description: |-
+      When the link's token was minted: when the link was created, or last rotated.
+    type: string
+    format: date-time
+example:
+  object: itinerary.share_link
+  itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+  created_at: '2026-11-14T09:12:44Z'

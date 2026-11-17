@@ -1,0 +1,19 @@
+description: |-
+  What started a delivery.
+type: string
+enum:
+- event
+- resend
+- test
+- redelivery
+x-enum-varnames:
+- WebhookDeliveryTriggerKindEvent
+- WebhookDeliveryTriggerKindResend
+- WebhookDeliveryTriggerKindTest
+- WebhookDeliveryTriggerKindRedelivery
+x-enum-descriptions:
+- The event itself, delivered to a destination it was recorded for.
+- A resend of one event to one endpoint, asked for with `postOrganizationWebhookDelivery`.
+- A test event sent to one endpoint, asked for with `postOrganizationWebhookDelivery`.
+- A redelivery of every event an endpoint was sent since an instant, asked for with `postOrganizationWebhookDelivery`.
+example: event

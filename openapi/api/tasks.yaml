@@ -1,0 +1,1174 @@
+# Every public task, defined once.
+#
+# A task is one change Mountaya makes, named by the path of the resource it acts on and an
+# imperative verb, as `organization.member.update`. Each one names what triggers it and the
+# webhook event types it records, each with the condition under which it does. Every write
+# operation of this surface names its tasks as `x-task`, and each operation trigger here names
+# the operation back: scripts/check-events.mjs holds the two, and every type a task records, to
+# the `webhooks` of index.yaml, in both directions.
+#
+# A trigger is one of:
+#   operation         an operation of this surface, by its operationId
+#   web-application   a change made signed in to Mountaya's web application, which no operation
+#                     of this contract makes
+#   staff             Mountaya's staff, acting on the organization's agreement
+#   schedule          a schedule Mountaya runs
+#   payment-provider  what the payment provider reports
+#   system            Mountaya itself, on another occasion the description names
+#
+# A task that records nothing public says so with `emits: []`: a write that stores nothing, or
+# whose change no public event type describes.
+
+tasks:
+- name: session.create
+  summary: Mint a session token from a secret key.
+  triggers:
+  - kind: operation
+    operation: postSession
+    description: |-
+      Every session minted, a token returned again included.
+  emits: []
+- name: agent.run.start
+  summary: Start an agent run.
+  description: |-
+    A run stores nothing of its own: every change it makes is a request to this API,
+    recorded by that request's task.
+  triggers:
+  - kind: operation
+    operation: postAgentRun
+    description: |-
+      Every run started.
+  emits: []
+- name: agent.run.input.send
+  summary: Send an input to a running agent run.
+  triggers:
+  - kind: operation
+    operation: postAgentRunInput
+    description: |-
+      Every input delivered to a run.
+  emits: []
+- name: agent.run.feedback.send
+  summary: Rate one assistant message of an agent run.
+  triggers:
+  - kind: operation
+    operation: postAgentRunFeedback
+    description: |-
+      Every rating recorded.
+  emits: []
+- name: itinerary.create
+  summary: Create an itinerary.
+  triggers:
+  - kind: operation
+    operation: postItinerary
+    description: |-
+      Every itinerary created.
+  emits:
+  - type: itinerary.created
+    when: |-
+      Always, with `origin` `created`.
+- name: itinerary.preview
+  summary: Read an uploaded file into a draft without saving anything.
+  triggers:
+  - kind: operation
+    operation: postItineraryPreview
+    description: |-
+      Every file read.
+  emits: []
+- name: itinerary.import
+  summary: Create an itinerary from a confirmed import.
+  triggers:
+  - kind: operation
+    operation: postItineraryImport
+    description: |-
+      Every import confirmed.
+  emits:
+  - type: itinerary.created
+    when: |-
+      Always, with `origin` `imported`. Its segments and waypoints are part of it, and
+      record no event of their own.
+- name: itinerary.duplicate
+  summary: Copy an itinerary.
+  triggers:
+  - kind: operation
+    operation: postItineraryDuplicate
+    description: |-
+      Every copy made.
+  emits:
+  - type: itinerary.created
+    when: |-
+      Always, for the copy, with `origin` `duplicated`. The itinerary copied is not
+      changed.
+- name: itinerary.update
+  summary: Change an itinerary's own fields.
+  triggers:
+  - kind: operation
+    operation: patchItinerary
+    description: |-
+      Every change accepted.
+  emits:
+  - type: itinerary.updated
+    when: |-
+      Always: every accepted change writes a new revision, one that sends the values
+      already held included.
+- name: itinerary.delete
+  summary: Delete an itinerary.
+  triggers:
+  - kind: operation
+    operation: deleteItinerary
+    description: |-
+      Every itinerary deleted.
+  emits:
+  - type: itinerary.deleted
+    when: |-
+      Always.
+  - type: collection.itinerary.removed
+    when: |-
+      Once for each collection that held the itinerary.
+- name: itinerary.publish
+  summary: Publish an itinerary.
+  triggers:
+  - kind: operation
+    operation: postItineraryPublication
+    description: |-
+      Every publication.
+  emits:
+  - type: itinerary.published
+    when: |-
+      Always: a republication replaces the live publication and is recorded too.
+- name: itinerary.unpublish
+  summary: Take an itinerary's publication down.
+  triggers:
+  - kind: operation
+    operation: deleteItineraryPublication
+    description: |-
+      Every request.
+  emits:
+  - type: itinerary.unpublished
+    when: |-
+      When the itinerary was published. Taking down what is not published records
+      nothing.
+- name: itinerary.segment.create
+  summary: Append a segment to an itinerary.
+  triggers:
+  - kind: operation
+    operation: postItinerarySegment
+    description: |-
+      A request that names no `before_segment_id`.
+  emits:
+  - type: itinerary.segment.created
+    when: |-
+      Always. The new segment starts where the last one ends, which is not changed.
+- name: itinerary.segment.insert
+  summary: Insert a segment between two others.
+  triggers:
+  - kind: operation
+    operation: postItinerarySegment
+    description: |-
+      A request that names a `before_segment_id`.
+  emits:
+  - type: itinerary.segment.created
+    when: |-
+      Always.
+  - type: itinerary.segment.updated
+    when: |-
+      For each neighbour re-routed to meet the new segment, at most two.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      For each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it. The change takes no segment out of a group, so this is only ever a
+      group that already held fewer than two.
+- name: itinerary.segment.update
+  summary: Change a segment.
+  triggers:
+  - kind: operation
+    operation: patchItinerarySegment
+    description: |-
+      Every change accepted.
+  emits:
+  - type: itinerary.segment.updated
+    when: |-
+      Always for the segment, whose every accepted change writes a new revision, one
+      that sends the values already held included, and for each neighbour re-routed
+      because a new geometry moved the point they share.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      For each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it. The change takes no segment out of a group, so this is only ever a
+      group that already held fewer than two.
+- name: itinerary.segment.delete
+  summary: Remove the first or the last segment of an itinerary.
+  triggers:
+  - kind: operation
+    operation: deleteItinerarySegment
+    description: |-
+      Every segment removed.
+  emits:
+  - type: itinerary.segment.deleted
+    when: |-
+      Always.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      When the segment's group is left fewer than two segments, which dissolves it.
+- name: itinerary.segment.merge
+  summary: Merge a segment with the one after it.
+  triggers:
+  - kind: operation
+    operation: postItinerarySegmentMerge
+    description: |-
+      Every merge.
+  emits:
+  - type: itinerary.segment.merged
+    when: |-
+      Always, for the segment kept.
+  - type: itinerary.segment.deleted
+    when: |-
+      Always, for the segment absorbed.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      When the merge leaves a group fewer than two segments, which dissolves it.
+- name: itinerary.segment.split
+  summary: Cut a segment in two.
+  triggers:
+  - kind: operation
+    operation: postItinerarySegmentSplit
+    description: |-
+      Every split.
+  emits:
+  - type: itinerary.segment.split
+    when: |-
+      Always, for the segment cut, which is the first half.
+  - type: itinerary.segment.created
+    when: |-
+      Always, for the second half.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      For each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it. The change takes no segment out of a group, so this is only ever a
+      group that already held fewer than two.
+- name: itinerary.segment.convert
+  summary: Convert a segment between routed and freehand.
+  triggers:
+  - kind: operation
+    operation: postItinerarySegmentConvert
+    description: |-
+      Every request.
+  emits:
+  - type: itinerary.segment.converted
+    when: |-
+      When the mode changes. A segment already in the mode asked for records nothing.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      For each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it. The change takes no segment out of a group, so this is only ever a
+      group that already held fewer than two.
+- name: itinerary.segment_group.create
+  summary: Group segments.
+  triggers:
+  - kind: operation
+    operation: postItinerarySegmentGroup
+    description: |-
+      Every group created.
+  emits:
+  - type: itinerary.segment_group.created
+    when: |-
+      Always.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      For each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it. The change takes no segment out of a group, so this is only ever a
+      group that already held fewer than two.
+- name: itinerary.segment_group.update
+  summary: Change a segment group.
+  triggers:
+  - kind: operation
+    operation: patchItinerarySegmentGroup
+    description: |-
+      Every change accepted.
+  emits:
+  - type: itinerary.segment_group.updated
+    when: |-
+      When the group keeps at least two segments: every accepted change writes a new
+      revision of it, one that sends the values already held included.
+  - type: itinerary.segment_group.deleted
+    when: |-
+      For each group of the itinerary the change leaves fewer than two segments, which
+      dissolves it: the group itself when the change takes segments out of it, and any
+      other group that already held fewer than two.
+- name: itinerary.segment_group.delete
+  summary: Dissolve a segment group.
+  triggers:
+  - kind: operation
+    operation: deleteItinerarySegmentGroup
+    description: |-
+      Every group deleted.
+  emits:
+  - type: itinerary.segment_group.deleted
+    when: |-
+      Always. Its segments are kept, ungrouped, and record no event of their own.
+- name: itinerary.waypoint.create
+  summary: Add a waypoint to an itinerary.
+  triggers:
+  - kind: operation
+    operation: postItineraryWaypoint
+    description: |-
+      Every waypoint added.
+  emits:
+  - type: itinerary.waypoint.created
+    when: |-
+      Always.
+- name: itinerary.waypoint.update
+  summary: Change a waypoint.
+  triggers:
+  - kind: operation
+    operation: patchItineraryWaypoint
+    description: |-
+      Every change accepted.
+  emits:
+  - type: itinerary.waypoint.updated
+    when: |-
+      Always: every accepted change writes a new revision, one that sends the values
+      already held included.
+- name: itinerary.waypoint.delete
+  summary: Remove a waypoint.
+  triggers:
+  - kind: operation
+    operation: deleteItineraryWaypoint
+    description: |-
+      Every waypoint removed.
+  emits:
+  - type: itinerary.waypoint.deleted
+    when: |-
+      Always.
+- name: itinerary.share_link.create
+  summary: Mint an itinerary's share link, or return the one it has.
+  triggers:
+  - kind: operation
+    operation: postItineraryShareLink
+    description: |-
+      Every request.
+  emits:
+  - type: itinerary.share_link.created
+    when: |-
+      When the link is minted. Returning the link the itinerary already has records
+      nothing.
+- name: itinerary.share_link.rotate
+  summary: Give an itinerary's share link a new token.
+  triggers:
+  - kind: operation
+    operation: postItineraryShareLinkRotate
+    description: |-
+      Every rotation.
+  emits:
+  - type: itinerary.share_link.rotated
+    when: |-
+      Always.
+- name: itinerary.share_link.delete
+  summary: Remove an itinerary's share link.
+  triggers:
+  - kind: operation
+    operation: deleteItineraryShareLink
+    description: |-
+      Every request.
+  emits:
+  - type: itinerary.share_link.deleted
+    when: |-
+      When the itinerary had a link. Removing one that is not there records nothing.
+- name: itinerary.collab.signal
+  summary: Send a collaboration signal into an itinerary's session.
+  description: |-
+    A signal says where its sender is and what they are drafting; it changes nothing
+    that is kept.
+  triggers:
+  - kind: operation
+    operation: postItineraryCollab
+    description: |-
+      Every signal.
+  emits: []
+- name: zone.create
+  summary: Create a zone.
+  triggers:
+  - kind: operation
+    operation: postZone
+    description: |-
+      Every zone created.
+  emits:
+  - type: zone.created
+    when: |-
+      Always.
+- name: zone.update
+  summary: Change a zone.
+  triggers:
+  - kind: operation
+    operation: patchZone
+    description: |-
+      Every change accepted.
+  emits:
+  - type: zone.updated
+    when: |-
+      Always: every accepted change writes a new revision, one that sends the values
+      already held included.
+- name: zone.delete
+  summary: Delete a zone.
+  triggers:
+  - kind: operation
+    operation: deleteZone
+    description: |-
+      Every zone deleted.
+  emits:
+  - type: zone.deleted
+    when: |-
+      Always.
+  - type: collection.zone.removed
+    when: |-
+      Once for each collection that held the zone.
+- name: zone.publish
+  summary: Publish a zone.
+  triggers:
+  - kind: operation
+    operation: postZonePublication
+    description: |-
+      Every publication.
+  emits:
+  - type: zone.published
+    when: |-
+      Always: a republication replaces the live publication and is recorded too.
+- name: zone.unpublish
+  summary: Take a zone's publication down.
+  triggers:
+  - kind: operation
+    operation: deleteZonePublication
+    description: |-
+      Every request.
+  emits:
+  - type: zone.unpublished
+    when: |-
+      When the zone was published. Taking down what is not published records nothing.
+- name: zone.collab.signal
+  summary: Send a collaboration signal into a zone's session.
+  description: |-
+    A signal says where its sender is and what they are drafting; it changes nothing
+    that is kept.
+  triggers:
+  - kind: operation
+    operation: postZoneCollab
+    description: |-
+      Every signal.
+  emits: []
+- name: collection.create
+  summary: Create a collection.
+  triggers:
+  - kind: operation
+    operation: postCollection
+    description: |-
+      Every collection created.
+  emits:
+  - type: collection.created
+    when: |-
+      Always.
+- name: collection.update
+  summary: Change a collection's own fields.
+  triggers:
+  - kind: operation
+    operation: patchCollection
+    description: |-
+      Every change accepted.
+  emits:
+  - type: collection.updated
+    when: |-
+      When a field changes. A request sending the values the collection already holds
+      writes nothing and records nothing.
+- name: collection.delete
+  summary: Delete a collection.
+  triggers:
+  - kind: operation
+    operation: deleteCollection
+    description: |-
+      Every collection deleted.
+  emits:
+  - type: collection.deleted
+    when: |-
+      Always. The itineraries and zones it held are not changed, and leave it without an
+      event of their own.
+- name: collection.itinerary.add
+  summary: Add itineraries to a collection.
+  triggers:
+  - kind: operation
+    operation: postCollectionItineraries
+    description: |-
+      Every request.
+  emits:
+  - type: collection.itinerary.added
+    when: |-
+      Once for each itinerary the collection did not hold. One it holds keeps its place
+      and records nothing.
+- name: collection.itinerary.move
+  summary: Move an itinerary within a collection.
+  triggers:
+  - kind: operation
+    operation: patchCollectionItinerary
+    description: |-
+      Every request.
+  emits:
+  - type: collection.itinerary.moved
+    when: |-
+      When the itinerary's position changes. A request naming the position it holds
+      records nothing.
+- name: collection.itinerary.remove
+  summary: Remove an itinerary from a collection.
+  triggers:
+  - kind: operation
+    operation: deleteCollectionItinerary
+    description: |-
+      Every request.
+  emits:
+  - type: collection.itinerary.removed
+    when: |-
+      When the collection held the itinerary.
+- name: collection.zone.add
+  summary: Add zones to a collection.
+  triggers:
+  - kind: operation
+    operation: postCollectionZones
+    description: |-
+      Every request.
+  emits:
+  - type: collection.zone.added
+    when: |-
+      Once for each zone the collection did not hold.
+- name: collection.zone.remove
+  summary: Remove a zone from a collection.
+  triggers:
+  - kind: operation
+    operation: deleteCollectionZone
+    description: |-
+      Every request.
+  emits:
+  - type: collection.zone.removed
+    when: |-
+      When the collection held the zone.
+- name: collection.share_link.create
+  summary: Mint a collection's share link, or return the one it has.
+  triggers:
+  - kind: operation
+    operation: postCollectionShareLink
+    description: |-
+      Every request.
+  emits:
+  - type: collection.share_link.created
+    when: |-
+      When the link is minted. Returning the link the collection already has records
+      nothing.
+- name: collection.share_link.rotate
+  summary: Give a collection's share link a new token.
+  triggers:
+  - kind: operation
+    operation: postCollectionShareLinkRotate
+    description: |-
+      Every rotation.
+  emits:
+  - type: collection.share_link.rotated
+    when: |-
+      Always.
+- name: collection.share_link.delete
+  summary: Remove a collection's share link.
+  triggers:
+  - kind: operation
+    operation: deleteCollectionShareLink
+    description: |-
+      Every request.
+  emits:
+  - type: collection.share_link.deleted
+    when: |-
+      When the collection had a link. Removing one that is not there records nothing.
+- name: organization.create
+  summary: Create an organization.
+  triggers:
+  - kind: operation
+    operation: postOrganization
+    description: |-
+      Every organization created.
+  - kind: web-application
+    description: |-
+      An organization created signed in to Mountaya's web application.
+  emits:
+  - type: organization.created
+    when: |-
+      Always.
+  - type: organization.member.created
+    when: |-
+      Always, for its owner, the user who created it.
+- name: organization.update
+  summary: Change an organization's own fields.
+  triggers:
+  - kind: operation
+    operation: patchOrganization
+    description: |-
+      Every change accepted.
+  emits:
+  - type: organization.updated
+    when: |-
+      When the name changes. A request naming the name the organization already holds
+      writes nothing and records nothing.
+- name: organization.settings.update
+  summary: Write an organization's Map Publishing settings.
+  triggers:
+  - kind: operation
+    operation: patchOrganizationSettings
+    description: |-
+      Every change accepted.
+  - kind: staff
+    description: |-
+      Mountaya's staff replace the settings whole, to set a safety rule the
+      organization's agreement fixes.
+  emits:
+  - type: organization.settings.updated
+    when: |-
+      Always: every accepted write replaces the settings and moves their version, one
+      that sends the settings already held included.
+- name: organization.entitlements.update
+  summary: Record what an organization holds.
+  triggers:
+  - kind: staff
+    description: |-
+      Mountaya's staff record a change to the organization's agreement.
+  - kind: payment-provider
+    description: |-
+      The organization's Data API subscription starts or ends.
+  - kind: schedule
+    description: |-
+      Every day, and every week, a check finds that what the organization holds
+      differs from what its Data API subscription or its agreement grants.
+  - kind: system
+    description: |-
+      A member's change to the organization's billing changes what it holds: its
+      billing account is opened, its first payment method opens its Data API
+      subscription, or the subscription is run again. So does Mountaya revising what
+      a subscription grants.
+  emits:
+  - type: organization.entitlements.updated
+    when: |-
+      When what the organization holds changes. A recomputation that finds it unchanged
+      records nothing.
+- name: organization.ownership.transfer
+  summary: Hand an organization on to another member.
+  triggers:
+  - kind: web-application
+    description: |-
+      The owner hands the organization on, signed in to Mountaya's web application.
+  emits:
+  - type: organization.member.updated
+    when: |-
+      Twice: for the member who becomes owner, and for the former owner, who becomes an
+      admin.
+- name: organization.member.update
+  summary: Change a member's role.
+  triggers:
+  - kind: operation
+    operation: patchOrganizationMember
+    description: |-
+      Every request.
+  - kind: web-application
+    description: |-
+      A role changed signed in to Mountaya's web application.
+  emits:
+  - type: organization.member.updated
+    when: |-
+      When the role changes. A request naming the role the member holds records nothing.
+- name: organization.member.delete
+  summary: Remove a member from an organization.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationMember
+    description: |-
+      A request naming a member other than the user it acts as.
+  - kind: web-application
+    description: |-
+      A member removed signed in to Mountaya's web application.
+  emits:
+  - type: organization.member.deleted
+    when: |-
+      When the user was a member, with `reason` `removed`.
+- name: organization.member.leave
+  summary: Leave an organization.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationMember
+    description: |-
+      A request naming the user it acts as.
+  - kind: web-application
+    description: |-
+      A member leaving signed in to Mountaya's web application.
+  emits:
+  - type: organization.member.deleted
+    when: |-
+      When the user was a member, with `reason` `left`.
+- name: organization.member.notification_preferences.update
+  summary: Change which notification emails a member receives.
+  triggers:
+  - kind: operation
+    operation: patchMyOrganizationNotificationPreferences
+    description: |-
+      Every change accepted.
+  emits: []
+- name: organization.invitation.create
+  summary: Invite somebody to an organization.
+  triggers:
+  - kind: operation
+    operation: postOrganizationInvitation
+    description: |-
+      Every invitation made.
+  - kind: web-application
+    description: |-
+      An invitation made signed in to Mountaya's web application.
+  emits:
+  - type: organization.invitation.created
+    when: |-
+      Always.
+  - type: organization.invitation.expired
+    when: |-
+      Once for each invitation of the organization that had lapsed unanswered, cleared
+      before the new one is counted against the seats.
+- name: organization.invitation.revoke
+  summary: Withdraw an invitation.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationInvitation
+    description: |-
+      Every request.
+  - kind: web-application
+    description: |-
+      An invitation withdrawn signed in to Mountaya's web application.
+  emits:
+  - type: organization.invitation.revoked
+    when: |-
+      When the invitation was waiting for an answer.
+  - type: organization.invitation.expired
+    when: |-
+      When the invitation had lapsed unanswered and had not been cleared yet.
+- name: organization.invitation.accept
+  summary: Accept an invitation.
+  triggers:
+  - kind: operation
+    operation: postMyInvitationAccept
+    description: |-
+      Every invitation accepted.
+  - kind: web-application
+    description: |-
+      An invitation accepted signed in to Mountaya's web application.
+  emits:
+  - type: organization.invitation.accepted
+    when: |-
+      Always.
+  - type: organization.member.created
+    when: |-
+      When the person was not a member already.
+  - type: organization.invitation.deleted
+    when: |-
+      Once for each other invitation of the person to the same organization, which
+      joining supersedes.
+- name: organization.invitation.decline
+  summary: Decline an invitation.
+  triggers:
+  - kind: operation
+    operation: deleteMyInvitation
+    description: |-
+      Every request.
+  - kind: web-application
+    description: |-
+      An invitation declined signed in to Mountaya's web application.
+  emits:
+  - type: organization.invitation.declined
+    when: |-
+      When the invitation was waiting for the person.
+- name: organization.invitation.expire
+  summary: Clear the invitations that lapsed unanswered.
+  triggers:
+  - kind: schedule
+    description: |-
+      Every hour.
+  emits:
+  - type: organization.invitation.expired
+    when: |-
+      Once for each invitation that lapsed since the last run.
+- name: user.preferences.update
+  summary: Change a person's display preferences.
+  triggers:
+  - kind: operation
+    operation: patchMyPreferences
+    description: |-
+      Every change accepted.
+  emits: []
+- name: organization.publishable_key.create
+  summary: Create a publishable key.
+  triggers:
+  - kind: operation
+    operation: postOrganizationPublishableKey
+    description: |-
+      Every key created.
+  emits:
+  - type: organization.publishable_key.created
+    when: |-
+      Always.
+- name: organization.publishable_key.update
+  summary: Change a publishable key's name or scopes.
+  triggers:
+  - kind: operation
+    operation: patchOrganizationPublishableKey
+    description: |-
+      Every change accepted.
+  emits:
+  - type: organization.publishable_key.updated
+    when: |-
+      When the name or the scopes change. A request sending the values the key already
+      holds writes nothing and records nothing.
+- name: organization.publishable_key.revoke
+  summary: Revoke a publishable key.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationPublishableKey
+    description: |-
+      Every request.
+  emits:
+  - type: organization.publishable_key.revoked
+    when: |-
+      When the key was in force. Revoking a revoked key records nothing.
+- name: organization.secret_key.create
+  summary: Create a secret key.
+  triggers:
+  - kind: web-application
+    description: |-
+      A secret key created signed in to Mountaya's web application.
+  emits:
+  - type: organization.secret_key.created
+    when: |-
+      Always.
+- name: organization.secret_key.update
+  summary: Rename a secret key.
+  triggers:
+  - kind: web-application
+    description: |-
+      A secret key renamed signed in to Mountaya's web application.
+  emits:
+  - type: organization.secret_key.updated
+    when: |-
+      When the name changes. Renaming a key to the name it already holds writes nothing
+      and records nothing.
+- name: organization.secret_key.revoke
+  summary: Revoke a secret key.
+  triggers:
+  - kind: web-application
+    description: |-
+      A secret key revoked signed in to Mountaya's web application.
+  emits:
+  - type: organization.secret_key.revoked
+    when: |-
+      When the key was in force.
+- name: organization.ai_provider_config.create
+  summary: Configure an organization's AI provider.
+  triggers:
+  - kind: operation
+    operation: postOrganizationAiProviderConfig
+    description: |-
+      Every configuration created.
+  emits:
+  - type: organization.ai_provider_config.created
+    when: |-
+      Always.
+- name: organization.ai_provider_config.update
+  summary: Change an organization's AI provider configuration.
+  triggers:
+  - kind: operation
+    operation: patchOrganizationAiProviderConfig
+    description: |-
+      Every change accepted.
+  emits:
+  - type: organization.ai_provider_config.updated
+    when: |-
+      When the model or the base URL changes, or when a credential is sent, which
+      replaces the one stored. A request sending the model and the base URL already
+      held, and no credential, writes nothing and records nothing.
+- name: organization.ai_provider_config.delete
+  summary: Delete an organization's AI provider configuration.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationAiProviderConfig
+    description: |-
+      Every request.
+  emits:
+  - type: organization.ai_provider_config.deleted
+    when: |-
+      When one was configured. Deleting none records nothing.
+- name: organization.billing.provision
+  summary: Open an organization's billing account.
+  description: |-
+    Opening the account changes nothing a webhook event carries: the subscription is
+    opened by the first card.
+  triggers:
+  - kind: operation
+    operation: postOrganizationBillingProvision
+    description: |-
+      Every request.
+  emits: []
+- name: organization.billing.subscription.run
+  summary: Run an organization's Data API subscription.
+  triggers:
+  - kind: operation
+    operation: postOrganizationBillingSubscription
+    description: |-
+      Every request.
+  emits:
+  - type: organization.billing.subscription.created
+    when: |-
+      When the organization held none and one is opened.
+  - type: organization.billing.subscription.updated
+    when: |-
+      When an end scheduled for the subscription is taken back.
+- name: organization.billing.subscription.cancel
+  summary: End an organization's Data API subscription at the end of its period.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationBillingSubscription
+    description: |-
+      Every request.
+  emits:
+  - type: organization.billing.subscription.updated
+    when: |-
+      When an end is scheduled, with `cancel_at_period_end` true. The end itself is
+      `organization.billing.subscription.canceled`, recorded when the period closes.
+- name: organization.billing.subscription.sync
+  summary: |-
+    Record a change the payment provider reports on a Data API subscription.
+  triggers:
+  - kind: payment-provider
+    description: |-
+      The payment provider reports a change to the organization's Data API subscription.
+  - kind: schedule
+    description: |-
+      Every day, and every week, a check finds the subscription changed at the payment
+      provider in a way not recorded yet.
+  - kind: staff
+    description: |-
+      Mountaya's staff move the organization to an agreement, which ends its Data API
+      subscription at the end of its period.
+  emits:
+  - type: organization.billing.subscription.created
+    when: |-
+      When the report is of a subscription the organization did not hold.
+  - type: organization.billing.subscription.updated
+    when: |-
+      When its status, its scheduled end or its period changes.
+  - type: organization.billing.subscription.paused
+    when: |-
+      When collection on it is paused.
+  - type: organization.billing.subscription.resumed
+    when: |-
+      When collection on it resumes.
+  - type: organization.billing.subscription.canceled
+    when: |-
+      When it ends.
+- name: organization.billing.invoice.record
+  summary: Record what the payment provider reports on an invoice.
+  triggers:
+  - kind: payment-provider
+    description: |-
+      The payment provider reports an invoice paid, a payment failed, or a payment
+      waiting for the payer.
+  emits:
+  - type: organization.billing.invoice.paid
+    when: |-
+      When the invoice is paid.
+  - type: organization.billing.invoice.payment_failed
+    when: |-
+      When a payment of it fails.
+  - type: organization.billing.invoice.payment_action_required
+    when: |-
+      When a payment of it waits for the payer to confirm it.
+- name: organization.billing.info.update
+  summary: Write what an organization's invoices are addressed to.
+  triggers:
+  - kind: operation
+    operation: patchOrganizationBillingInfo
+    description: |-
+      Every change accepted.
+  emits:
+  - type: organization.billing.info.updated
+    when: |-
+      When the request names at least one part of the billing information, each named
+      in `fields`. A request naming none writes nothing and records nothing.
+- name: organization.billing.payment_method.setup
+  summary: Start confirming a new payment method.
+  description: |-
+    Nothing is saved until the payment method is confirmed and attached, which records
+    `organization.billing.payment_method.attached`.
+  triggers:
+  - kind: operation
+    operation: postOrganizationBillingPaymentMethodSetup
+    description: |-
+      Every request.
+  emits: []
+- name: organization.billing.payment_method.attach
+  summary: Save a confirmed payment method.
+  triggers:
+  - kind: operation
+    operation: postOrganizationBillingPaymentMethod
+    description: |-
+      Every payment method saved.
+  - kind: payment-provider
+    description: |-
+      The payment provider reports a payment method confirmed, as a method that
+      confirms after the request does.
+  - kind: schedule
+    description: |-
+      Every day, a check finds that the payment method the organization is charged on
+      was saved without being recorded, and records it.
+  emits:
+  - type: organization.billing.payment_method.attached
+    when: |-
+      Once for each payment method saved, whether or not it becomes the one the
+      organization is charged on: `is_default` says whether it was when the event was
+      recorded.
+  - type: organization.billing.payment_method.updated
+    when: |-
+      When the payment method saved becomes the one the organization is charged on:
+      once for it and once for the former default.
+  - type: organization.billing.info.updated
+    when: |-
+      When the organization's billing information held no address and the payment
+      method's is copied to it, with `fields` naming `address`.
+  - type: organization.billing.subscription.created
+    when: |-
+      When the first card opens the organization's Data API subscription.
+- name: organization.billing.payment_method.detach
+  summary: Remove a payment method.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationBillingPaymentMethod
+    description: |-
+      Every payment method removed.
+  emits:
+  - type: organization.billing.payment_method.detached
+    when: |-
+      Always.
+- name: organization.billing.payment_method.set_default
+  summary: Make a payment method the one the organization is charged on.
+  triggers:
+  - kind: operation
+    operation: postOrganizationBillingPaymentMethodSetDefault
+    description: |-
+      Every request.
+  emits:
+  - type: organization.billing.payment_method.updated
+    when: |-
+      When the default changes: once for the new default and once for the former one.
+- name: organization.webhook_endpoint.create
+  summary: Create a webhook endpoint.
+  triggers:
+  - kind: operation
+    operation: postOrganizationWebhookEndpoint
+    description: |-
+      Every endpoint created.
+  - kind: web-application
+    description: |-
+      An endpoint created signed in to Mountaya's web application.
+  emits:
+  - type: organization.webhook_endpoint.created
+    when: |-
+      Always.
+- name: organization.webhook_endpoint.update
+  summary: Change a webhook endpoint.
+  triggers:
+  - kind: operation
+    operation: patchOrganizationWebhookEndpoint
+    description: |-
+      Every change accepted.
+  - kind: web-application
+    description: |-
+      An endpoint changed, enabled or disabled signed in to Mountaya's web application.
+  emits:
+  - type: organization.webhook_endpoint.updated
+    when: |-
+      When its URL, description or event types are written.
+  - type: organization.webhook_endpoint.enabled
+    when: |-
+      When a disabled endpoint is enabled.
+  - type: organization.webhook_endpoint.disabled
+    when: |-
+      When an enabled endpoint is disabled, with `disabled_reason` `requested`.
+- name: organization.webhook_endpoint.delete
+  summary: Delete a webhook endpoint.
+  triggers:
+  - kind: operation
+    operation: deleteOrganizationWebhookEndpoint
+    description: |-
+      Every endpoint deleted.
+  - kind: web-application
+    description: |-
+      An endpoint deleted signed in to Mountaya's web application.
+  emits:
+  - type: organization.webhook_endpoint.deleted
+    when: |-
+      Always.
+- name: organization.webhook_endpoint.secret.rotate
+  summary: Replace a webhook endpoint's signing secret.
+  triggers:
+  - kind: web-application
+    description: |-
+      A secret rotated signed in to Mountaya's web application.
+  emits:
+  - type: organization.webhook_endpoint.secret_rotated
+    when: |-
+      Always.
+- name: organization.webhook_endpoint.monitor
+  summary: Watch the webhook endpoints whose deliveries fail.
+  triggers:
+  - kind: schedule
+    description: |-
+      Every hour.
+  - kind: system
+    description: |-
+      Each delivery attempt recorded.
+  emits:
+  - type: organization.webhook_endpoint.failing
+    when: |-
+      When every delivery to an endpoint has failed for 24 hours.
+  - type: organization.webhook_endpoint.disabled
+    when: |-
+      When every delivery to an endpoint has failed for 72 hours, with `disabled_reason`
+      `failing`.
+  - type: organization.webhook_endpoint.recovered
+    when: |-
+      When a delivery succeeds to an endpoint whose run of failed deliveries was reported
+      failing.
+- name: organization.webhook_delivery.resend
+  summary: Deliver one event to an endpoint again.
+  triggers:
+  - kind: operation
+    operation: postOrganizationWebhookDelivery
+    description: |-
+      A request naming an `event_id`.
+  - kind: web-application
+    description: |-
+      A resend asked for signed in to Mountaya's web application.
+  emits: []
+- name: organization.webhook_delivery.test
+  summary: Send an endpoint a test event.
+  triggers:
+  - kind: operation
+    operation: postOrganizationWebhookDelivery
+    description: |-
+      A request naming a `test`.
+  - kind: web-application
+    description: |-
+      A test event sent signed in to Mountaya's web application.
+  emits: []
+- name: organization.webhook_delivery.redeliver
+  summary: Deliver an endpoint every event it was sent since an instant.
+  triggers:
+  - kind: operation
+    operation: postOrganizationWebhookDelivery
+    description: |-
+      A request naming a `since`.
+  - kind: web-application
+    description: |-
+      A redelivery asked for signed in to Mountaya's web application.
+  emits: []

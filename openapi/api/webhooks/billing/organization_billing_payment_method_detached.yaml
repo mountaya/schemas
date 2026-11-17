@@ -1,0 +1,77 @@
+post:
+  operationId: webhookOrganizationBillingPaymentMethodDetached
+  summary: A payment method was removed.
+  description: |-
+    A payment method was removed from the organization.
+
+    `data.object` is an `PaymentMethodEventObject`.
+
+    Recorded by:
+    - `organization.billing.payment_method.detach`, triggered by
+      `deleteOrganizationBillingPaymentMethod`. Always.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.billing.payment_method.detached` event, in the envelope every
+      webhook event shares. Verify `Mountaya-Signature` over these bytes as they
+      arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.billing.payment_method.detached`.
+                type: string
+                const: organization.billing.payment_method.detached
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The payment method.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/PaymentMethodEventObject.yaml
+        example:
+          id: 019a8897-2139-7e9d-84d5-037395cf492e
+          object: webhook_event
+          type: organization.billing.payment_method.detached
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.billing.payment_method.detach
+          related_object:
+            type: organization.billing.payment_method
+            id: pm_1QeX9kLmT2c9vR0b
+          data:
+            object:
+              object: organization.billing.payment_method
+              id: pm_1QeX9kLmT2c9vR0b
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              is_default: false
+          request:
+            id: 4fd767197ee7814a7be14cabcdf64443
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

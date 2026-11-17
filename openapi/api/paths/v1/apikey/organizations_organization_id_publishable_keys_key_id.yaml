@@ -127,6 +127,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.keys
+  x-task: organization.publishable_key.update
   summary: Update a publishable key's name or scopes.
   description: |-
     Changes what a key is called, what it reaches, or both. Each field is
@@ -373,6 +374,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.keys
+  x-task: organization.publishable_key.revoke
   summary: Revoke a publishable key.
   description: |-
     Revokes a publishable key. Mountaya answers every client still presenting

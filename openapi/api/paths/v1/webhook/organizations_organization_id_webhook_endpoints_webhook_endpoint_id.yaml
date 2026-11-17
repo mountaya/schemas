@@ -1,0 +1,369 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- $ref: ../../../index.yaml#/components/parameters/WebhookEndpointIdPath
+get:
+  operationId: getOrganizationWebhookEndpoint
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.webhooks
+  summary: Retrieve a webhook endpoint.
+  description: |-
+    Returns one of the organization's webhook endpoints, as
+    `getOrganizationWebhookEndpoints` lists it. Its secret is never answered.
+    - A session token minted for `api` without a user is asked for no member role on
+      this read; one minted for `studio-embedded` without a user is the `401` a key
+      alone gets. One that names a user is answered only while that user holds the owner
+      or admin role in the organization, and is a 403 otherwise.
+    - The answer's `ETag` is the endpoint's `etag`. Send it as `If-Match` on
+      `patchOrganizationWebhookEndpoint` or `deleteOrganizationWebhookEndpoint` to make
+      the change conditional on nobody having changed the endpoint since.
+
+    Like every read made with a session token naming a user, it is limited to 1200 a
+    minute per user the token names and then to 6000 a minute per organization, and one
+    made with a session token naming nobody is held as the key alone is, to 600 a minute
+    per calling address and then 6000 per organization; past either, the answer is a
+    `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token. A
+    publishable key without a session token is not accepted here: a key written to be
+    shipped in a browser cannot be sufficient on its own to read or change an
+    organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read an endpoint
+    source: |
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-endpoints/e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data'
+  - lang: js
+    label: Check whether an endpoint is delivered to
+    source: |
+      const response = await fetch(
+        "https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-endpoints/e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85",
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      // A disabled endpoint says why: a member disabled it, or Mountaya did after 72 hours of failures.
+      const delivering = data.status === "enabled";
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Webhooks
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The endpoint, without its secret.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/webhook/WebhookEndpoint.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key does not
+        carry the `management` scope, or the path names an organization other than the
+        key's own, whether or not it exists, or the session token names a user without
+        the owner or admin role in the organization. A session token minted for `api`
+        without a user is asked for no role: it IS the organization's own backend's
+        credential, minted server-side from its secret key, so it authorizes the read
+        without a member behind it. One minted for `studio-embedded` without a user is
+        the `401` a key alone gets. The blanket refusal in this document's introduction,
+        an `Origin` or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no webhook endpoint with the identifier given, one of
+        another organization included, so an endpoint id cannot be probed here. Answered
+        only from Mountaya's web application: the path names an organization the person
+        is not a member of, or one that does not exist. The two answer alike, so the
+        path cannot be used to learn which organizations exist. Under a publishable key
+        an identifier other than the key's organization is a `403` instead, whether or
+        not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+patch:
+  operationId: patchOrganizationWebhookEndpoint
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.webhooks
+  x-task: organization.webhook_endpoint.update
+  summary: Update a webhook endpoint.
+  description: |-
+    Changes an endpoint's URL, description, event types or status. Each field is
+    optional and an omitted one keeps its value; `enabled_events` is replaced whole. An
+    empty object changes nothing and answers the endpoint as it stands.
+    - Owner or admin only (403 otherwise).
+    - `url` and `enabled_events` are held to the rules of a new endpoint's, and refused
+      the same way.
+    - `status` `disabled` stops every delivery to the endpoint, the ones still retrying
+      included, which end `canceled`. `enabled` starts them again from the next event
+      recorded, and clears `failing_since`; the events recorded while it was disabled
+      are not sent on their own, and `postOrganizationWebhookDelivery` redelivers those
+      of the last 30 days.
+    - The secret is not changed here.
+    - `If-Match` makes the change conditional: send the endpoint's `etag`, and an
+      endpoint changed since is refused with `412`, changing nothing.
+    - It is limited, together with the organization's other endpoint writes this
+      document's introduction lists, to 30 a minute per user and then 300 a minute per
+      organization; past either, the answer is a `429` carrying `Retry-After`, and
+      nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token naming a
+    user, a member with the owner or admin role, whom the request acts as. A session
+    token naming no user is refused with **401**, and a publishable key without a
+    session token is not accepted here: a key written to be shipped in a browser cannot
+    be sufficient on its own to read or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Enable an endpoint again
+    source: |
+      curl -s -X PATCH https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-endpoints/e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)" \
+        -H "Content-Type: application/json" \
+        -d '{"status": "enabled"}'
+  - lang: js
+    label: Add an event type without losing the others
+    source: |
+      const url = "https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-endpoints/e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85";
+      const headers = { "X-API-Key": "pk_...", "X-Session-Token": "sess_...", "Content-Type": "application/json" };
+
+      // enabled_events is REPLACED, not merged, so read the current list first. If-Match makes
+      // the write a 412 if anybody changed the endpoint after the read.
+      const { data: endpoint } = await fetch(url, { headers }).then((response) => response.json());
+      await fetch(url, {
+        method: "PATCH",
+        headers: { ...headers, "If-Match": endpoint.etag, "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ enabled_events: [...endpoint.enabled_events, "collection.*"] }),
+      });
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Webhooks
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      What to change. Send only what is changing.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/webhook/WebhookEndpointUpdateParams.yaml
+  responses:
+    '200':
+      description: |-
+        The endpoint after the change, without its secret.
+      headers:
+        ETag:
+          $ref: ../../../index.yaml#/components/headers/ETag
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/webhook/WebhookEndpoint.yaml
+              required:
+              - data
+    '400':
+      description: |-
+        The request was malformed, or a field failed validation: each entry names what,
+        a field-level one at its `path`, as on a new endpoint. The same
+        `Idempotency-Key` sent with another request is refused here too, at `["request",
+        "headers", "Idempotency-Key"]`. A refusal the write itself made is stored for
+        its key, so a repeat of the key is refused again in the same words, marked
+        `Idempotent-Replayed: true`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key does not
+        carry the `management` scope, or the path names an organization other than the
+        key's own, whether or not it exists, or the user the session token names is not
+        a member of the key's organization, or is a member who is neither owner nor
+        admin. A user outside the organization and a member without the role answer
+        alike. The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no webhook endpoint with the identifier given, one of
+        another organization included, so an endpoint id cannot be probed here. Answered
+        only from Mountaya's web application: the path names an organization the person
+        is not a member of, or one that does not exist. The two answer alike, so the
+        path cannot be used to learn which organizations exist. Under a publishable key
+        an identifier other than the key's organization is a `403` instead, whether or
+        not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+delete:
+  operationId: deleteOrganizationWebhookEndpoint
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.webhooks
+  x-task: organization.webhook_endpoint.delete
+  summary: Delete a webhook endpoint.
+  description: |-
+    Deletes an endpoint: nothing is delivered to it from then on, and its deliveries
+    still retrying end `canceled`. Its deliveries already made stay readable for the 13
+    months deliveries are kept, and `getOrganizationWebhookDeliveries` and
+    `getOrganizationWebhookHealth` still narrow to it by its identifier. It frees its
+    place under the organization's `webhook-endpoints` limit.
+    - Owner or admin only (403 otherwise).
+    - An endpoint already deleted is a `404`; a delete retried with the first one's
+      `Idempotency-Key` is answered its first `200`.
+    - `If-Match` makes the deletion conditional: send the endpoint's `etag`, and an
+      endpoint changed since is refused with `412`, deleting nothing.
+    - It is limited, together with the organization's other endpoint writes this
+      document's introduction lists, to 30 a minute per user and then 300 a minute per
+      organization; past either, the answer is a `429` carrying `Retry-After`, and
+      nothing is done.
+
+    Requires a publishable key with the `management` scope AND a session token naming a
+    user, a member with the owner or admin role, whom the request acts as. A session
+    token naming no user is refused with **401**, and a publishable key without a
+    session token is not accepted here: a key written to be shipped in a browser cannot
+    be sufficient on its own to read or change an organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Delete an endpoint
+    source: |
+      curl -s -X DELETE https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-endpoints/e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85 \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)"
+  - lang: js
+    label: Delete an endpoint, safely retried
+    source: |
+      // The same Idempotency-Key on a retry answers the first 200 rather than a 404.
+      const idempotencyKey = crypto.randomUUID();
+      await fetch("https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-endpoints/e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85", {
+        method: "DELETE",
+        headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_...", "Idempotency-Key": idempotencyKey },
+      });
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Webhooks
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/IfMatchHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The endpoint is deleted. There is no payload.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  type: 'null'
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key does not
+        carry the `management` scope, or the path names an organization other than the
+        key's own, whether or not it exists, or the user the session token names is not
+        a member of the key's organization, or is a member who is neither owner nor
+        admin. A user outside the organization and a member without the role answer
+        alike. The blanket refusal in this document's introduction, an `Origin` or
+        `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no webhook endpoint with the identifier given, one of
+        another organization included, so an endpoint id cannot be probed here. Answered
+        only from Mountaya's web application: the path names an organization the person
+        is not a member of, or one that does not exist. The two answer alike, so the
+        path cannot be used to learn which organizations exist. Under a publishable key
+        an identifier other than the key's organization is a `403` instead, whether or
+        not it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '412':
+      $ref: ../../../index.yaml#/components/responses/PreconditionFailed
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

@@ -393,7 +393,9 @@ info:
     state a request can conflict with. `AI_PROVIDER_NOT_CONFIGURED`: it starts
     no agent run, the one thing that code refuses. `IDEMPOTENCY_KEY_IN_USE`,
     `IDEMPOTENCY_ANSWER_UNAVAILABLE` and `PRECONDITION_FAILED`: it takes no
-    write, so it takes no `Idempotency-Key` and no `If-Match`. `LIMIT_REACHED`: none of
+    write, so it takes no `Idempotency-Key` and no `If-Match`.
+    `REDELIVERY_IN_PROGRESS` and `SECRET_ROTATION_IN_OVERLAP`: it manages no
+    webhook endpoint, the one thing those codes refuse. `LIMIT_REACHED`: none of
     the ceilings that code names is reached here, since each is a count a
     write meets, and this surface's
     monthly allowance is told by its `429` and its `Retry-After`.

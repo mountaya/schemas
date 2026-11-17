@@ -153,6 +153,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.share_link.create
   summary: Mint the collection's share link, or return the one it has.
   description: |-
     Sets the collection's share link: mints one when the collection has none,
@@ -322,6 +323,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.share_link.delete
   summary: Remove the collection's share link.
   description: |-
     Removes the collection's share link, so every URL built from its token stops

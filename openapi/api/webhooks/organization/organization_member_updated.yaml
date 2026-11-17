@@ -1,0 +1,96 @@
+post:
+  operationId: webhookOrganizationMemberUpdated
+  summary: A member's role changed.
+  description: |-
+    A member's role changed: through `patchOrganizationMember`, or when ownership was
+    handed on, which records one for each of the two members.
+
+    `data.object` is an `OrganizationMemberEventObject`. `data.previous_attributes`
+    carries the former `role`.
+
+    Recorded by:
+    - `organization.ownership.transfer`, triggered by a change made in Mountaya's web
+      application. Twice: for the member who becomes owner, and for the former owner,
+      who becomes an admin.
+    - `organization.member.update`, triggered by `patchOrganizationMember` or a change
+      made in Mountaya's web application. When the role changes. A request naming the
+      role the member holds records nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.member.updated` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.member.updated`.
+                type: string
+                const: organization.member.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The organization member.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/OrganizationMemberEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      role:
+                        description: |-
+                          The former `role`.
+                        allOf:
+                        - $ref: ../../components/enums/organization/OrganizationRole.yaml
+        example:
+          id: 019a8eed-e1ad-7753-b049-b0e20d79577a
+          object: webhook_event
+          type: organization.member.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.member.update
+          related_object:
+            type: organization.member
+            id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+          data:
+            object:
+              object: organization.member
+              user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+              role: contributor
+              joined_at: '2026-03-11T14:02:09Z'
+            previous_attributes:
+              role: viewer
+          request:
+            id: 2c5ed6d8b8f7c706e9a0d5c5144ed90b
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

@@ -416,12 +416,13 @@ would hide one every caller needs.
 
 **A ceiling is a 429**, and its class is `RateLimitError` all the same. A call past a ceiling,
 the seats, the published itineraries or the published zones an arrangement allows, the
-invitations an organization may have waiting at once or the itineraries a personal space keeps,
-is the one 429 whose entry says so in a code: its `code` reads `LIMIT_REACHED`, and its
-`extensions.metadata` names the ceiling with what it allows and what is held. It names no wait,
-since no wait lifts a ceiling: something is freed, or the arrangement changes. So the error
-carries no `retryAfter`, the client never repeats it (§2), and a reader tells a ceiling from a
-limit counted over a window by its code, never by the wait it lacks.
+invitations an organization may have waiting at once, the webhook endpoints it may hold, the
+allowed domains it may list or the itineraries a personal space keeps, is the one 429 whose entry
+says so in a code: its `code` reads `LIMIT_REACHED`, and its `extensions.metadata` names the
+ceiling with what it allows and what is held. It names no wait, since no wait lifts a ceiling: something is freed, or the
+arrangement changes. So the error carries no `retryAfter`, the client never repeats it (§2), and
+a reader tells a ceiling from a limit counted over a window by its code, never by the wait it
+lacks.
 
 **402 is one class**, whatever its entries carry, and so is 409. Every surface answers it with
 `PAYMENT_REQUIRED`, and each of its facts (a product not held, a card missing for the Data API,

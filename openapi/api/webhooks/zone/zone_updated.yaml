@@ -1,0 +1,139 @@
+post:
+  operationId: webhookZoneUpdated
+  summary: A zone changed.
+  description: |-
+    A zone was changed: its fields, its area or its validity window.
+
+    `data.object` is an `ZoneEventObject`. `data.previous_attributes` carries the former
+    value of each of `name`, `description`, `level`, `mode`, `is_private`, `start_at`
+    and `end_at` that changed.
+
+    Recorded by:
+    - `zone.update`, triggered by `patchZone`. Always: every accepted change writes a
+      new revision, one that sends the values already held included.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `zone.updated` event, in the envelope every webhook event shares. Verify
+      `Mountaya-Signature` over these bytes as they arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `zone.updated`.
+                type: string
+                const: zone.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The zone.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/ZoneEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      name:
+                        description: |-
+                          The former `name`.
+                        type: string
+                        minLength: 2
+                        maxLength: 30
+                      description:
+                        description: |-
+                          The former `description`.
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 100
+                      level:
+                        description: |-
+                          The former `level`.
+                        allOf:
+                        - $ref: ../../components/enums/zone/ZoneLevel.yaml
+                      mode:
+                        description: |-
+                          The former `mode`.
+                        allOf:
+                        - $ref: ../../components/enums/zone/ZoneMode.yaml
+                      is_private:
+                        description: |-
+                          The former `is_private`.
+                        type: boolean
+                      start_at:
+                        description: |-
+                          The former `start_at`.
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
+                      end_at:
+                        description: |-
+                          The former `end_at`.
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
+        example:
+          id: 019a87f3-9ecd-78b9-b2ec-ea09d1148b22
+          object: webhook_event
+          type: zone.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: zone.update
+          related_object:
+            type: zone
+            id: a8c4e2f6-1b39-4d75-9e08-3f6a2c1d7b94
+          data:
+            object:
+              object: zone
+              id: a8c4e2f6-1b39-4d75-9e08-3f6a2c1d7b94
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Glacier closure
+              description: Crevasse risk above 2800 m
+              level: warning
+              mode: polygon
+              status: draft
+              is_private: false
+              start_at: '2026-11-01T00:00:00Z'
+              end_at: null
+              version: 7
+              created_by:
+                id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+              created_at: '2026-10-28T16:22:03Z'
+              updated_at: '2026-11-14T09:12:44Z'
+            previous_attributes:
+              level: info
+          request:
+            id: c2dd7a185e675b3e07c168a1935492ef
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

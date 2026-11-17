@@ -19,10 +19,16 @@ properties:
       Display name of the segment group, 2 to 30 characters as sent. Leading and
       trailing whitespace is then trimmed, and what remains must still be at
       least 2 characters. Optional and not nullable: omit it to keep the current
-      name.
+      name. A name is one line: a tab, a line break or a line separator between
+      two of its characters is a `400`, and one at either end is trimmed with
+      the whitespace there.
     type: string
     minLength: 2
     maxLength: 30
+    # Double-quoted: `\\x` is the expression's own escape and `\u` is YAML's, so
+    # each character past U+00FF is in the expression as itself, which every
+    # regular-expression dialect reads alike. Every name declares this pattern.
+    pattern: "^[\\x00-\\x20\\x7F-\\xA0\\xAD\u1680\u180E\u2000-\u200D\u2028\u2029\u202F\u205F-\u2064\u3000\uFEFF]*(?:[^\\x00-\\x20\\x7F-\\xA0\\xAD\u1680\u180E\u2000-\u200D\u2028\u2029\u202F\u205F-\u2064\u3000\uFEFF](?:[\\x00-\\x08\\x0B\\x0C\\x0E-\\x20\\x7F-\\xA0\\xAD\u1680\u180E\u2000-\u200D\u202F\u205F-\u2064\u3000\uFEFF]*[^\\x00-\\x20\\x7F-\\xA0\\xAD\u1680\u180E\u2000-\u200D\u2028\u2029\u202F\u205F-\u2064\u3000\uFEFF])*[\\x00-\\x20\\x7F-\\xA0\\xAD\u1680\u180E\u2000-\u200D\u2028\u2029\u202F\u205F-\u2064\u3000\uFEFF]*)?$"
   segment_ids:
     description: |-
       The group's new membership, replacing the current one. Optional and not

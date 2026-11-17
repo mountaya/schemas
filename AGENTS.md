@@ -16,13 +16,21 @@ because it lands later and on someone else.
 Inside a surface, every tree is split by domain, and the same names in each:
 `paths/v1/<domain>/`, `components/schemas/<domain>/`, `components/enums/<domain>/`,
 `components/parameters/<domain>/`. The domains are `activity`, `agent`, `aiconfig`,
-`apikey`, `billing`, `collab`, `collection`, `itinerary`, `layer`, `organization`, `usage`
-and `zone`, plus `common`. The directory is not part of any name: a component name is
+`apikey`, `billing`, `collab`, `collection`, `itinerary`, `layer`, `organization`, `usage`,
+`webhook` and `zone`, plus `common`. The directory is not part of any name: a component name is
 global to its bundle, so moving a file between domains changes no bundle and no client, and
 two domains declaring the same name is a `check:surfaces` failure rather than two
 components. **`index.yaml` holds no definitions**: every entry in every
 `components` bucket is a `$ref`, and the reasoning a component carries lives in its own
 file.
+
+The Map Studio surface carries two more authored things, both about the webhook events every
+change records. `openapi/api/webhooks/<domain>/<type>.yaml` is one entry of the bundle's
+top-level `webhooks` per public event type, `$ref`d from `index.yaml` as a path is: what
+Mountaya POSTs to an endpoint. `openapi/api/tasks.yaml` defines every task, the change a write
+or a schedule makes, once: what triggers it and the event types it records. No bundle carries
+`tasks.yaml`; tools read it as authored. `openapi/api/webhooks/signature-vectors.json` holds the
+test vectors every receiver's signature check is held to.
 
 `sdk/` is the third tree and it is neither authored YAML nor a built bundle. It is the half of
 the contract that is not a shape: what every Mountaya SDK must DO that OpenAPI cannot say, namely the
@@ -56,7 +64,7 @@ before it runs anything, so no command here depends on the Node a shell happens 
 still be wrong: a stale bundle parses, a leaked internal symbol is valid YAML, an enum that
 exists on REST and not on GraphQL is two valid schemas. `verify` runs `check`, `lint`,
 `check:leaks`, `check:docs`, `check:surfaces`, `check:composition`, `check:auth`,
-`check:errors`, `check:fields`, `check:http`, `check:examples` and `check:sdk`. `npm run ci`
+`check:errors`, `check:fields`, `check:http`, `check:examples`, `check:events` and `check:sdk`. `npm run ci`
 adds the questions about the repository, the commit messages, the raw bundles, the SDL, the Node
 versions and breaking changes, and `mise run ci` runs all of it on the floor Node as well as the
 pin, each from a fresh `npm ci`, so a green `verify` is necessary, not sufficient. CI runs it on
@@ -194,6 +202,31 @@ message is the first time most people meet the rule.
 - **No `default` on a required property, and none in a request body that is not JSON.** The
   server's request validator inserts a `default` before it checks `required`, and cannot
   write a form body back after inserting one. `check:composition` fails both.
+- **Every write names its task, and every task's events are described.** Every `POST`,
+  `PATCH` and `DELETE` but `postOrganizationLookup` carries `x-task`: the name of a task
+  `openapi/api/tasks.yaml` defines, `<resource path>.<imperative verb>`, or a list of them
+  where the request decides which, and that task names the operation back among its
+  `triggers`. A write that stores nothing names a task with `emits: []`. Every type a task
+  `emits` is an entry of `webhooks` and a member of `WebhookEventType`, and every entry is
+  emitted by some task. A trigger that is not an operation is `web-application`, `staff`,
+  `schedule`, `payment-provider` or `system`, never an internal operation's name. A new write
+  is therefore three edits: its `x-task`, its task, and an entry per new event type.
+  `check:events` holds all of it in both directions.
+- **A webhook payload is the envelope with a lean object.** Each entry of `webhooks` is a
+  `POST` whose body is `allOf` of `WebhookEvent` and an object narrowing `type` to its
+  constant and `data.object` to the kind's `<Kind>EventObject`, the member of
+  `WebhookEventObject` its family maps to. A lean object requires an `object` constant naming
+  its family, bounds every string (a `maxLength`, a UUID, date or date-time format, a closed
+  set, or a pattern anchored at both ends that repeats nothing without a ceiling) and every
+  array, and reaches none of the schemas `FORBIDDEN` in `scripts/check-events.mjs` names:
+  geometry, share tokens, key values, secrets and credentials. Nor does it declare a property
+  named for one: a name is read word by word against `FORBIDDEN_TOKENS` (`api_key`,
+  `signing_secret` and `callback_url` are refused as `key`, `secret` and `url` are), and the
+  one property so named that carries none, `credential_hint`, is on the closed
+  `ALLOWED_PROPERTIES`, by its schema, with why. A `previous_attributes`
+  narrowing names only fields the object carries. `check:events` holds every one,
+  recomputes the signature vectors, and finds each, as it is, among the cases of
+  `sdk/fixtures/transport/webhook-signature.json`.
 - **Every part of a form body declares its own `type`.** The validator decodes a form part
   by its property's own `type`, so a part typed only through `$ref` or `allOf` decodes to
   null and is refused whatever it carried. `check:composition` fails it.

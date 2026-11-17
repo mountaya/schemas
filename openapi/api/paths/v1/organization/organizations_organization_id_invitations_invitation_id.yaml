@@ -121,6 +121,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.invitations
+  x-task: organization.invitation.revoke
   summary: Withdraw a pending invitation.
   description: |-
     Withdraws an invitation still waiting for an answer, which frees its seat.

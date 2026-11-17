@@ -1,0 +1,25 @@
+description: |-
+  A notification email Mountaya sends a person about an organization.
+type: string
+enum:
+- invitation
+- member-role-changed
+- member-removed
+- collection-deleted
+- webhook-endpoint-failing
+- webhook-endpoint-disabled
+x-enum-varnames:
+- NotificationTypeInvitation
+- NotificationTypeMemberRoleChanged
+- NotificationTypeMemberRemoved
+- NotificationTypeCollectionDeleted
+- NotificationTypeWebhookEndpointFailing
+- NotificationTypeWebhookEndpointDisabled
+x-enum-descriptions:
+- Somebody invited the address to the organization. Sent to the address invited, always.
+- 'Somebody else changed the member''s role. A security notification: always sent, and never turned off.'
+- 'Somebody else removed the member from the organization. A security notification: always sent, and never turned off.'
+- Somebody else deleted one of the organization's collections. Sent to every member, unless they turned it off.
+- Every delivery to one of the organization's webhook endpoints has failed for 24 hours. Sent to owners and admins, unless they turned it off.
+- One of the organization's webhook endpoints was disabled. Sent to owners and admins, unless they turned it off.
+example: collection-deleted

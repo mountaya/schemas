@@ -1,0 +1,75 @@
+description: |-
+  One attempt of a delivery: when it was due and made, how it ended, and
+  what the endpoint answered. Nothing an attempt records names how Mountaya
+  made it.
+type: object
+required:
+- attempt
+- outcome
+- scheduled_at
+properties:
+  attempt:
+    description: |-
+      Which attempt it is, from 1, the `Mountaya-Delivery-Attempt` it was
+      sent with.
+    type: integer
+    format: int32
+    minimum: 1
+    maximum: 32
+  outcome:
+    description: |-
+      How the attempt ended.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookAttemptOutcome.yaml
+  failure_kind:
+    description: |-
+      How the attempt failed, present on a failed one.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookFailureKind.yaml
+  failure_class:
+    description: |-
+      Whose the failure is, present on a failed attempt.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookFailureClass.yaml
+  scheduled_at:
+    description: |-
+      When the delivery schedule made the attempt due, a receiver's
+      `Retry-After` included.
+    type: string
+    format: date-time
+  attempted_at:
+    description: |-
+      When the attempt was made, absent on one canceled before it was.
+    type: string
+    format: date-time
+  duration_ms:
+    description: |-
+      How long the endpoint took to answer, in milliseconds, on an attempt
+      that reached it.
+    type: integer
+    format: int32
+    minimum: 0
+    maximum: 10000
+  response_status:
+    description: |-
+      The HTTP status the endpoint answered, on an attempt it answered.
+    type: integer
+    format: int32
+    minimum: 100
+    maximum: 599
+  response_body:
+    description: |-
+      The first 2 KiB of the endpoint's answer, as it sent them, on an attempt
+      it answered with a body. A notification email's attempt carries none.
+    type: string
+    maxLength: 2048
+example:
+  attempt: 2
+  outcome: failed
+  failure_kind: http-status
+  failure_class: receiver
+  scheduled_at: '2026-11-14T09:13:45Z'
+  attempted_at: '2026-11-14T09:13:46Z'
+  duration_ms: 212
+  response_status: 503
+  response_body: Service Unavailable

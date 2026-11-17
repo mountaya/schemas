@@ -1,0 +1,140 @@
+description: |-
+  The reliability of an organization's webhooks over a span of time: Mountaya's
+  service availability apart from each endpoint's success, as totals, as a
+  series of hours or days, and one line per destination. It covers the
+  organization's endpoints and its notification emails, or one endpoint.
+type: object
+required:
+- destinations
+- end_at
+- granularity
+- series
+- start_at
+- totals
+properties:
+  webhook_endpoint_id:
+    description: |-
+      The endpoint the report is narrowed to, when it is.
+    type: string
+    format: uuid
+  start_at:
+    description: |-
+      The first instant the report covers, inclusive.
+    type: string
+    format: date-time
+  end_at:
+    description: |-
+      The instant the report ends at, exclusive.
+    type: string
+    format: date-time
+  granularity:
+    description: |-
+      How long each point of `series` covers.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookHealthGranularity.yaml
+  totals:
+    description: |-
+      The figures of the whole span.
+    allOf:
+    - $ref: ./WebhookHealthFigures.yaml
+  series:
+    description: |-
+      The figures of each hour or day of the span, oldest first, every one of
+      them present, an empty one with zero counts and null rates.
+    type: array
+    maxItems: 168
+    items:
+      $ref: ./WebhookHealthPoint.yaml
+  destinations:
+    description: |-
+      One line per destination: each endpoint of the organization, or the one
+      endpoint the report is narrowed to, and the notification emails, on a
+      report that is not narrowed.
+    type: array
+    maxItems: 32
+    items:
+      $ref: ./WebhookHealthDestination.yaml
+example:
+  start_at: '2026-11-13T10:00:00Z'
+  end_at: '2026-11-14T10:00:00Z'
+  granularity: hour
+  totals:
+    events_recorded: 1284
+    attempts_due: 1312
+    attempts_made: 1312
+    availability: 1
+    dispatch_delay_p50_ms: 410
+    dispatch_delay_p95_ms: 1730
+    dispatched_within_60s: 1
+    first_attempt_success_rate: 0.982
+    eventual_success_rate: 1
+    response_time_p50_ms: 182
+    response_time_p95_ms: 640
+    deliveries_succeeded: 1290
+    deliveries_pending: 2
+    deliveries_exhausted: 0
+    deliveries_canceled: 0
+    failures:
+    - failure_kind: http-status
+      failure_class: receiver
+      count: 14
+    - failure_kind: timeout
+      failure_class: receiver
+      count: 6
+  series:
+  - start_at: '2026-11-13T10:00:00Z'
+    events_recorded: 58
+    attempts_due: 60
+    attempts_made: 60
+    availability: 1
+    dispatch_delay_p50_ms: 395
+    dispatch_delay_p95_ms: 1210
+    dispatched_within_60s: 1
+    first_attempt_success_rate: 0.966
+    eventual_success_rate: 1
+    response_time_p50_ms: 176
+    response_time_p95_ms: 598
+    deliveries_succeeded: 58
+    deliveries_pending: 0
+    deliveries_exhausted: 0
+    deliveries_canceled: 0
+    failures:
+    - failure_kind: http-status
+      failure_class: receiver
+      count: 2
+  - start_at: '2026-11-14T09:00:00Z'
+    events_recorded: 58
+    attempts_due: 60
+    attempts_made: 60
+    availability: 1
+    dispatch_delay_p50_ms: 395
+    dispatch_delay_p95_ms: 1210
+    dispatched_within_60s: 1
+    first_attempt_success_rate: 0.966
+    eventual_success_rate: 1
+    response_time_p50_ms: 176
+    response_time_p95_ms: 598
+    deliveries_succeeded: 58
+    deliveries_pending: 0
+    deliveries_exhausted: 0
+    deliveries_canceled: 0
+    failures:
+    - failure_kind: http-status
+      failure_class: receiver
+      count: 2
+  destinations:
+  - destination: endpoint
+    webhook_endpoint_id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+    status: enabled
+    failing_since: null
+    last_success_at: '2026-11-14T09:58:12Z'
+    attempts_made: 1240
+    first_attempt_success_rate: 0.982
+    eventual_success_rate: 1
+    deliveries_exhausted: 0
+  - destination: email
+    last_success_at: '2026-11-14T09:12:47Z'
+    attempts_made: 44
+    first_attempt_success_rate: 1
+    eventual_success_rate: 1
+    deliveries_exhausted: 0

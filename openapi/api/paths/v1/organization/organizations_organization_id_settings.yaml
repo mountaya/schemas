@@ -133,6 +133,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.organizations
+  x-task: organization.settings.update
   summary: Update an organization's Map Publishing settings.
   description: |-
     Applies a partial update to the settings that shape an organization's
@@ -154,6 +155,13 @@ patch:
       set, so the order of its slugs changes nothing, and `domains` is
       compared once each entry is normalized the way it is stored. A
       self-serve organization's administrators set its `domains` themselves.
+    - `safety_rules.domains` holds as many entries as the organization's
+      agreement allows, 1 unless it says otherwise: a request that would leave
+      more, and more than the list holds now, is refused at `allowed-domains`,
+      a `429` coded `LIMIT_REACHED` with no `Retry-After`, and nothing is
+      changed. Remove one first, or agree a higher limit. A list holding more
+      than a lowered limit is kept: its entries may be edited or removed, and
+      none added until it holds fewer than the limit.
     - The organization's limits, the per-minute rate limits and monthly
       allowances among them, are not settings and are not here: they are the
       organization's agreement's, and a caller that exhausts one is refused by
@@ -295,7 +303,7 @@ patch:
     '413':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
-      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+      $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':
       $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':

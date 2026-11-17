@@ -1,0 +1,127 @@
+description: |-
+  One delivery of a webhook event to one destination: one of the
+  organization's endpoints, or a notification email to one person. It
+  carries where it stands and its last attempt; `getOrganizationWebhookDelivery`
+  reads every attempt.
+type: object
+required:
+- attempt_count
+- created_at
+- destination
+- event_id
+- event_type
+- id
+- next_attempt_at
+- outcome
+- trigger
+properties:
+  id:
+    description: |-
+      Identifier of the delivery.
+    type: string
+    format: uuid
+  event_id:
+    description: |-
+      Identifier of the event delivered, which `getOrganizationWebhookEvent`
+      reads.
+    type: string
+    format: uuid
+  event_type:
+    description: |-
+      The type of the event delivered.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEventType.yaml
+  destination:
+    description: |-
+      Where the delivery goes.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookDestinationKind.yaml
+  webhook_endpoint_id:
+    description: |-
+      Identifier of the endpoint, on a delivery to an endpoint.
+    type: string
+    format: uuid
+  recipient:
+    description: |-
+      The person the email went to, on a notification email.
+    allOf:
+    - $ref: ./WebhookDeliveryRecipient.yaml
+  notification:
+    description: |-
+      Which notification the email was, on a notification email.
+    allOf:
+    - $ref: ../../enums/organization/NotificationType.yaml
+  trigger:
+    description: |-
+      What started the delivery.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookDeliveryTriggerKind.yaml
+  trigger_id:
+    description: |-
+      Identifier of the resend, test or redelivery that started the delivery,
+      the `id` `postOrganizationWebhookDelivery` answered. Absent when the event
+      itself started it.
+    type: string
+    format: uuid
+  outcome:
+    description: |-
+      Where the delivery stands.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookDeliveryOutcome.yaml
+  attempt_count:
+    description: |-
+      How many attempts were made, the canceled ones left out.
+    type: integer
+    format: int32
+    minimum: 0
+  last_attempt_at:
+    description: |-
+      When the last attempt was made. Absent before the first.
+    type: string
+    format: date-time
+  next_attempt_at:
+    description: |-
+      When the next attempt is due, null when none is: the delivery succeeded,
+      was exhausted or canceled.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  failure_kind:
+    description: |-
+      How the last attempt failed, present while that attempt is a failure.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookFailureKind.yaml
+  failure_class:
+    description: |-
+      Whose the last attempt's failure is, present beside `failure_kind`.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookFailureClass.yaml
+  response_status:
+    description: |-
+      The HTTP status the endpoint answered the last attempt with, on a
+      delivery to an endpoint that answered at all.
+    type: integer
+    format: int32
+    minimum: 100
+    maximum: 599
+  created_at:
+    description: |-
+      When the delivery was started.
+    type: string
+    format: date-time
+example:
+  id: 019a8eee-07c2-7a1d-8f43-5b9e2c6d1a07
+  event_id: 019a8eed-e1ad-7753-b049-b0e20d79577a
+  event_type: organization.member.updated
+  destination: endpoint
+  webhook_endpoint_id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+  trigger: event
+  outcome: retrying
+  attempt_count: 2
+  last_attempt_at: '2026-11-14T09:13:46Z'
+  next_attempt_at: '2026-11-14T09:18:46Z'
+  failure_kind: http-status
+  failure_class: receiver
+  response_status: 503
+  created_at: '2026-11-14T09:12:45Z'

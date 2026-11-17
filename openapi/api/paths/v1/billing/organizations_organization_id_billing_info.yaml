@@ -153,6 +153,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.billing
+  x-task: organization.billing.info.update
   summary: Update an organization's billing information.
   description: |-
     Writes what invoices are addressed to, and returns the whole record after

@@ -336,7 +336,9 @@ info:
     kept; it is put in Unicode's composed normal form (NFC); and the
     whitespace and the invisible characters at its ends, a zero-width space
     or joiner, a soft hyphen or a byte-order mark, are removed. The
-    characters left inside it are kept as sent. A minimum length is counted
+    characters left inside it are kept as sent. A name is one line: a tab,
+    a line break or a line separator left inside it is a `400`. A minimum
+    length is counted
     after that, so `e` sent with a combining accent counts as one character,
     and a name that holds nothing to read, only spaces, invisible characters
     or combining marks, is a `400`. A name sent in two forms, composed or
@@ -354,7 +356,9 @@ info:
     created; a part of an itinerary answers with the whole itinerary, so the
     part it made is also named at `extensions.metadata.created.id`. Every other
     success is a `200`, but for the three agent operations, which answer `202`
-    because the run goes on after the answer.
+    because the run goes on after the answer, and for
+    `postOrganizationWebhookDelivery`, which answers `202` because the
+    deliveries it starts do.
 
     **Absence and state.** A `404` means the identifier names nothing this
     credential may see. A thing that may simply not be there, an itinerary's
@@ -398,8 +402,8 @@ info:
     operation says whether repeating it WITHOUT a key can have a second effect.
 
     **Conditional writes.** `Itinerary`, `ItineraryWithDetails`, `Zone`,
-    `Collection`, `Organization`, `OrganizationSettings`, `PublishableKey` and
-    `AiProviderConfig` carry an `etag`, and every answer returning one carries
+    `Collection`, `Organization`, `OrganizationSettings`, `PublishableKey`,
+    `AiProviderConfig` and `WebhookEndpoint` carry an `etag`, and every answer returning one carries
     the same value in an `ETag` header: an opaque strong tag that moves
     whenever what that read returns moves. A write to one of them, to a part of
     an itinerary, or to what a collection holds takes `If-Match`: one tag, or
@@ -464,8 +468,8 @@ info:
     broken on `id`, and declares its default. A listing whose order is not the
     caller's to choose takes no `sort`, and its description states the order
     it answers in: the memberships under `/v1/me` and the invitations waiting
-    there, and the invoices and the payment methods of an organization's
-    billing. A query parameter the operation does not declare is a `400`.
+    there, the invoices and the payment methods of an organization's
+    billing, and its webhook endpoints, events and deliveries. A query parameter the operation does not declare is a `400`.
 
     ## Errors
 
@@ -508,7 +512,8 @@ info:
       BAD_REQUEST (400), UNAUTHORIZED (401), PAYMENT_REQUIRED (402),
       FORBIDDEN (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), CONFLICT (409),
       AI_PROVIDER_NOT_CONFIGURED (409), IDEMPOTENCY_KEY_IN_USE (409),
-      IDEMPOTENCY_ANSWER_UNAVAILABLE (409), PRECONDITION_FAILED (412),
+      IDEMPOTENCY_ANSWER_UNAVAILABLE (409), REDELIVERY_IN_PROGRESS (409),
+      SECRET_ROTATION_IN_OVERLAP (409), PRECONDITION_FAILED (412),
       PAYLOAD_TOO_LARGE (413),
       TOO_MANY_REQUESTS (429), VALIDATION_FAILED, LIMIT_REACHED,
       INTERNAL_ERROR (500), NOT_IMPLEMENTED (501), BAD_GATEWAY (502),
@@ -561,7 +566,7 @@ info:
     organization, and answer it when another is still running: the change was
     not made, and the same request can be sent again.
 
-    Five codes in the vocabulary refine the code of a status rather than
+    Seven codes in the vocabulary refine the code of a status rather than
     having one of their own. VALIDATION_FAILED replaces BAD_REQUEST on the
     entries of a 400 that name what failed, so a client can branch on
     validation failures without parsing messages; most carry a field `path`,
@@ -581,11 +586,25 @@ info:
     once. `extensions.metadata` is the
     `ResponseMetadataIdempotentAnswer` naming the status it was answered with
     and its `Location` and `ETag`, and the resource is read again rather than
-    the write sent once more. LIMIT_REACHED
+    the write sent once more. REDELIVERY_IN_PROGRESS replaces CONFLICT on the
+    409 `postOrganizationWebhookDelivery` answers to a redelivery asked of an
+    endpoint while another redelivery to it is still running: one runs at a
+    time for an endpoint, and `extensions.metadata` is the
+    `WebhookDeliveryTrigger` of the one running, whose deliveries
+    `getOrganizationWebhookDeliveries` lists by its `id` as `trigger_id`. Ask
+    again once it is over. SECRET_ROTATION_IN_OVERLAP replaces CONFLICT on the
+    409 a webhook endpoint's signing secret is answered with, rotated in
+    Mountaya's web application with an overlap, while the secret an earlier
+    rotation replaced still signs beside the one in force: that rotation would stop
+    the secret before receivers moved off it. `extensions.metadata` names the
+    instant the overlap ends, after which a rotation with an overlap is taken; a
+    rotation with no overlap, which stops every earlier secret at once, is taken
+    at any time. LIMIT_REACHED
     replaces TOO_MANY_REQUESTS on the entry of a 429 that refuses a ceiling
     rather than a limit counted over a window: the seats, the published
     itineraries and the published zones an organization's agreement allows,
-    the invitations an organization may have waiting at once and the three
+    the invitations an organization may have waiting at once, the webhook
+    endpoints it may hold, the allowed domains it may list and the three
     itineraries a person's personal space keeps. Every such refusal names its
     ceiling at `extensions.metadata`,
     as `ResponseMetadataLimitReached`: `limit`, a `LimitKey`, with `allowed` and
@@ -596,7 +615,7 @@ info:
     lifts. Every other 429, on this surface and on the others, is a plain
     TOO_MANY_REQUESTS carrying `Retry-After`, and every 402 a plain
     PAYMENT_REQUIRED. PRECONDITION_FAILED is not one
-    of the five: it is the 412's own code, the answer to a stale `If-Match`,
+    of the seven: it is the 412's own code, the answer to a stale `If-Match`,
     and that status carries no other.
 
     A 402 is declared only where a call needs a product the organization does
@@ -708,7 +727,7 @@ info:
     Those are the whole of it: a ceiling, an agreement's included, is never a
     402.
 
-    The ceilings are five, and each is a `429` coded LIMIT_REACHED with no
+    The ceilings are seven, and each is a `429` coded LIMIT_REACHED with no
     `Retry-After`, its `ResponseMetadataLimitReached` giving both figures.
     `postItineraryPublication` and `postZonePublication` refuse a first
     publish when the organization already has as many published itineraries
@@ -725,6 +744,17 @@ info:
     invitation never meets it, since the invitation already holds its seat.
     An organization keeps at most 500 invitations waiting at once: one more
     is refused at `pending-invitations`, which no agreement raises. An
+    organization holds 2 webhook endpoints unless its agreement says
+    otherwise, 6 at most, since each endpoint is sent every event it
+    subscribes to: one more, created by `postOrganizationWebhookEndpoint`, is
+    refused at `webhook-endpoints`, and clears by deleting one or by agreeing
+    a higher limit. An organization's allowed domains hold 1 entry unless
+    its agreement says otherwise, which may allow any number, none included,
+    or no limit at all: a `patchOrganizationSettings` that would leave more
+    in `safety_rules.domains`, and more than the list holds now, is refused
+    at `allowed-domains`, and clears by removing one or by agreeing a higher
+    limit. A list holding more than a lowered limit is kept, and its entries
+    may still be edited or removed. An
     organization that holds Map Studio drafts as many itineraries as it
     likes, with no limit on their segments or waypoints. A person's personal
     space, owned by no organization and made from Mountaya's web application
@@ -972,6 +1002,9 @@ info:
     | Invitations | `postOrganizationInvitation` | 30 a minute per user, 200 a day per organization, the invitations sent from Mountaya's web application included; an invitation counts toward the day only once the user is known to be an owner or admin of the organization and the request is well formed, so one refused with a `400` or for the user's role never spends it |
     | Session tokens | `postSession` | 60 refused requests a minute per calling address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and user, and 10 per secret key and surface; 6,000 tokens minted a minute per secret key, a token returned again not counted |
     | Organization creation | `postOrganization` | 10 a minute and 50 a day per user |
+    | Webhook resends, tests and redeliveries | `postOrganizationWebhookDelivery` | 30 a minute per user, then 300 a minute per organization |
+    | Webhook redeliveries | `postOrganizationWebhookDelivery` | 10 redeliveries an hour per user, 30 redeliveries an hour per organization, counting only a request naming `since`; checked after the row above, so a request it refuses counts nothing here |
+    | Webhook endpoint writes | `postOrganizationWebhookEndpoint`, `patchOrganizationWebhookEndpoint`, `deleteOrganizationWebhookEndpoint` | 30 a minute per user, then 300 a minute per organization, one allowance for the three |
     | Billing reads the payment provider answers | `getOrganizationBillingPaymentMethods`, `getOrganizationBillingInvoices`, `getOrganizationBillingInfo`, `getOrganizationBillingPromotionCode`, and `postOrganizationBillingProvision`, which checks its promotion code as the preview does | 60 a minute per user, then 300 a minute per organization, one allowance for the five, the four reads held to the reads above as well |
     | Billing writes the payment provider makes | `postOrganizationBillingPaymentMethodSetup`, `postOrganizationBillingPaymentMethod`, `postOrganizationBillingPaymentMethodSetDefault`, `deleteOrganizationBillingPaymentMethod`, `postOrganizationBillingSubscription`, `deleteOrganizationBillingSubscription`, `patchOrganizationBillingInfo` | 30 a minute per user, then 300 a minute per organization, one allowance for the seven, apart from the billing reads' |
     | Organization lookup | `postOrganizationLookup` | 60 a minute per calling address |
@@ -1024,6 +1057,79 @@ info:
     recorded as data usage of the same kind: `studio-embedded` under a key,
     `studio-online` from Mountaya's web application. It never meets a Data
     API limit: the writes that do it are held to the limits above.
+
+    ## Webhooks
+
+    Every change Mountaya keeps in an organization is recorded as a **webhook
+    event**: a member's role changed, an itinerary published, an invoice
+    paid. The organization reads them with `getOrganizationWebhookEvents` for
+    13 months, whether or not anything was sent them, and Mountaya delivers
+    them to the **webhook endpoints** it creates with
+    `postOrganizationWebhookEndpoint`, 2 unless its agreement says
+    otherwise and 6 at most, each sent the types its `enabled_events`
+    names. They are not the live streams, such as `getOrganizationEvents`,
+    which tell an open studio what changed while it
+    watches and keep nothing: a webhook event is kept, delivered to a URL of
+    the organization's own, and retried until it is received. A change in a
+    person's personal space is delivered nowhere.
+
+    Each public type is an entry of this document's `webhooks`, which gives its
+    payload and what records it, and `getWebhookEventTypes` lists them. A type
+    is the path of the resource it is about and what happened to it,
+    `organization.member.updated`; everything before its last dot is its
+    family, and an endpoint takes `<family>.*` for every type of one family, or
+    `*` for every type. Every payload is one envelope, `WebhookEvent`: its `id`,
+    `type`, the `api_version` of this contract it follows, the `task` that
+    recorded it, the `related_object` it is about, `data.object`, that object as
+    lean as its kind allows, `data.previous_attributes` where a change moved a
+    field, the `request` whose `X-Request-Id` caused it, and the `actor` who
+    made it. `data.object` carries identifiers and bounded figures, never
+    geometry, a file or a credential, so read the resource itself for more.
+
+    A **task** is one change Mountaya makes, named after the resource's path
+    and an imperative verb, `organization.member.update`. Every write operation
+    names the tasks it runs as `x-task`, and this contract's `tasks.yaml`
+    defines each one: what triggers it, an operation of this surface or
+    something else, and the event types it records, each with when.
+
+    A delivery is a `POST` of the event, as `application/json`, with
+    `User-Agent: Mountaya-Webhooks/1` and four headers: `Mountaya-Signature`,
+    `t=<timestamp>,v1=<signature>`, the HMAC-SHA256 of `<t>.<body>` keyed by
+    the endpoint's secret, `whsk_` prefix included, one `v1` per secret in
+    force while a rotated secret overlaps its successor for up to 7 days; and
+    `Mountaya-Event-Id`, `Mountaya-Event-Type` and `Mountaya-Delivery-Attempt`,
+    which restate the body for routing and are not signed. Verify the
+    signature over the body as it arrived, before parsing it, and refuse a `t`
+    more than 300 seconds from your clock; the vectors in
+    `webhooks/signature-vectors.json` show each case. This API answers the
+    secret once, from `postOrganizationWebhookEndpoint`; an owner or an admin
+    reads it again in Mountaya's web application.
+
+    An endpoint acknowledges a delivery with any `2xx` within 10 seconds, and
+    should answer before doing slow work. Anything else, a `3xx` included, which
+    is never followed, is a failed attempt, retried immediately and then after
+    1 minute, 5 and 30 minutes, then 2, 5, 10, 14, 20 and 20 hours, about 72
+    hours in all; a `Retry-After` the endpoint sends postpones an attempt within
+    that schedule. Mountaya delivers each event at least once and in no promised
+    order: deduplicate on its `id`, and order the events of one resource by the
+    `version` its object carries, or read the resource. An endpoint every
+    delivery to which has failed for 24 hours records
+    `organization.webhook_endpoint.failing` and its owners and admins are
+    emailed; at 72 hours Mountaya disables it, recording
+    `organization.webhook_endpoint.disabled`, and cancels what it was still
+    retrying. A delivery that succeeds to an endpoint reported failing ends its
+    run and records `organization.webhook_endpoint.recovered`.
+
+    `getOrganizationWebhookDeliveries` lists every delivery, kept 13 months,
+    each attempt with whose its failure was: the receiver's, such as a timeout or
+    a `5xx`, or Mountaya's, which counts against Mountaya's service availability
+    and never the endpoint's. `getOrganizationWebhookHealth` reports both. The
+    notification emails Mountaya sends about the organization are deliveries of
+    its events as well, to the person they concern, listed beside the
+    endpoints' with their recipient and never their content.
+    `postOrganizationWebhookDelivery` resends one event recorded in the last 30
+    days, sends a test event, or redelivers every event of the last 30 days from
+    an instant on.
 
     ## Versioning
 
@@ -1124,6 +1230,12 @@ components:
       $ref: ./components/parameters/apikey/KeyIdPath.yaml
     PaymentMethodIdPath:
       $ref: ./components/parameters/billing/PaymentMethodIdPath.yaml
+    WebhookEndpointIdPath:
+      $ref: ./components/parameters/webhook/WebhookEndpointIdPath.yaml
+    WebhookEventIdPath:
+      $ref: ./components/parameters/webhook/WebhookEventIdPath.yaml
+    WebhookDeliveryIdPath:
+      $ref: ./components/parameters/webhook/WebhookDeliveryIdPath.yaml
 
     # The window and the key filter both usage operations take. Written once
     # because the two operations ask for the same range in the same words, and
@@ -1156,6 +1268,27 @@ components:
       $ref: ./components/parameters/common/NameSearchQuery.yaml
     IsPrivateQuery:
       $ref: ./components/parameters/common/IsPrivateQuery.yaml
+
+    # The filters the webhook reads share: the endpoint a listing of deliveries and the
+    # reliability report narrow to, and the range all three cover.
+    WebhookEndpointIdQuery:
+      $ref: ./components/parameters/webhook/WebhookEndpointIdQuery.yaml
+    WebhookStartAtQuery:
+      $ref: ./components/parameters/webhook/WebhookStartAtQuery.yaml
+    WebhookEndAtQuery:
+      $ref: ./components/parameters/webhook/WebhookEndAtQuery.yaml
+
+    # The headers Mountaya sends with every webhook delivery, which each entry of
+    # `webhooks` declares. Only `Mountaya-Signature` is to be relied on: the body is what
+    # is signed, and the other three restate it for routing.
+    MountayaSignatureHeader:
+      $ref: ./components/parameters/webhook/MountayaSignatureHeader.yaml
+    MountayaEventIdHeader:
+      $ref: ./components/parameters/webhook/MountayaEventIdHeader.yaml
+    MountayaEventTypeHeader:
+      $ref: ./components/parameters/webhook/MountayaEventTypeHeader.yaml
+    MountayaDeliveryAttemptHeader:
+      $ref: ./components/parameters/webhook/MountayaDeliveryAttemptHeader.yaml
 
   # The response headers. `XRequestId`, `WWWAuthenticate` and `IdempotentReplayed`
   # are declared on the responses that carry them by
@@ -1562,6 +1695,8 @@ components:
       $ref: ./components/schemas/billing/BillingInfoTaxIdParams.yaml
     BillingInfoUpdateParams:
       $ref: ./components/schemas/billing/BillingInfoUpdateParams.yaml
+    BillingInfoField:
+      $ref: ./components/enums/billing/BillingInfoField.yaml
     BillingInterval:
       $ref: ./components/enums/billing/BillingInterval.yaml
     BillingPricing:
@@ -1623,6 +1758,146 @@ components:
       $ref: ./components/enums/usage/UsageTileSurface.yaml
     UsageTilePoint:
       $ref: ./components/schemas/usage/UsageTilePoint.yaml
+
+    # Webhooks. A webhook event is the envelope `WebhookEvent`, whose `data.object` is one
+    # lean object per kind, named after the kind with `EventObject`, and told apart by its
+    # `object`. Each carries identifiers and bounded figures and nothing else, which
+    # scripts/check-events.mjs holds. The endpoints, deliveries and the reliability report
+    # follow.
+    AiProviderConfigEventObject:
+      $ref: ./components/schemas/webhook/AiProviderConfigEventObject.yaml
+    BillingInfoEventObject:
+      $ref: ./components/schemas/webhook/BillingInfoEventObject.yaml
+    CollectionEventObject:
+      $ref: ./components/schemas/webhook/CollectionEventObject.yaml
+    CollectionItineraryEventObject:
+      $ref: ./components/schemas/webhook/CollectionItineraryEventObject.yaml
+    CollectionShareLinkEventObject:
+      $ref: ./components/schemas/webhook/CollectionShareLinkEventObject.yaml
+    CollectionZoneEventObject:
+      $ref: ./components/schemas/webhook/CollectionZoneEventObject.yaml
+    InvoiceEventObject:
+      $ref: ./components/schemas/webhook/InvoiceEventObject.yaml
+    ItineraryEventObject:
+      $ref: ./components/schemas/webhook/ItineraryEventObject.yaml
+    ItinerarySegmentEventObject:
+      $ref: ./components/schemas/webhook/ItinerarySegmentEventObject.yaml
+    ItinerarySegmentGroupEventObject:
+      $ref: ./components/schemas/webhook/ItinerarySegmentGroupEventObject.yaml
+    ItineraryShareLinkEventObject:
+      $ref: ./components/schemas/webhook/ItineraryShareLinkEventObject.yaml
+    ItineraryWaypointEventObject:
+      $ref: ./components/schemas/webhook/ItineraryWaypointEventObject.yaml
+    OrganizationEntitlementsEventObject:
+      $ref: ./components/schemas/webhook/OrganizationEntitlementsEventObject.yaml
+    OrganizationEventObject:
+      $ref: ./components/schemas/webhook/OrganizationEventObject.yaml
+    OrganizationInvitationEventObject:
+      $ref: ./components/schemas/webhook/OrganizationInvitationEventObject.yaml
+    OrganizationMemberEventObject:
+      $ref: ./components/schemas/webhook/OrganizationMemberEventObject.yaml
+    OrganizationSettingsEventObject:
+      $ref: ./components/schemas/webhook/OrganizationSettingsEventObject.yaml
+    OrganizationSubscriptionEventObject:
+      $ref: ./components/schemas/webhook/OrganizationSubscriptionEventObject.yaml
+    PaymentMethodEventObject:
+      $ref: ./components/schemas/webhook/PaymentMethodEventObject.yaml
+    PublishableKeyEventObject:
+      $ref: ./components/schemas/webhook/PublishableKeyEventObject.yaml
+    SecretKeyEventObject:
+      $ref: ./components/schemas/webhook/SecretKeyEventObject.yaml
+    WebhookAttemptOutcome:
+      $ref: ./components/enums/webhook/WebhookAttemptOutcome.yaml
+    WebhookDelivery:
+      $ref: ./components/schemas/webhook/WebhookDelivery.yaml
+    WebhookDeliveryAttempt:
+      $ref: ./components/schemas/webhook/WebhookDeliveryAttempt.yaml
+    WebhookDeliveryCreateParams:
+      $ref: ./components/schemas/webhook/WebhookDeliveryCreateParams.yaml
+    WebhookDeliveryOutcome:
+      $ref: ./components/enums/webhook/WebhookDeliveryOutcome.yaml
+    WebhookDeliveryRecipient:
+      $ref: ./components/schemas/webhook/WebhookDeliveryRecipient.yaml
+    WebhookDeliveryTestParams:
+      $ref: ./components/schemas/webhook/WebhookDeliveryTestParams.yaml
+    WebhookDeliveryTrigger:
+      $ref: ./components/schemas/webhook/WebhookDeliveryTrigger.yaml
+    WebhookDeliveryTriggerKind:
+      $ref: ./components/enums/webhook/WebhookDeliveryTriggerKind.yaml
+    WebhookDeliveryWithAttempts:
+      $ref: ./components/schemas/webhook/WebhookDeliveryWithAttempts.yaml
+    WebhookDestinationKind:
+      $ref: ./components/enums/webhook/WebhookDestinationKind.yaml
+    WebhookEndpoint:
+      $ref: ./components/schemas/webhook/WebhookEndpoint.yaml
+    WebhookEndpointCreateParams:
+      $ref: ./components/schemas/webhook/WebhookEndpointCreateParams.yaml
+    WebhookEndpointDisabledReason:
+      $ref: ./components/enums/webhook/WebhookEndpointDisabledReason.yaml
+    WebhookEndpointEventObject:
+      $ref: ./components/schemas/webhook/WebhookEndpointEventObject.yaml
+    WebhookEndpointStatus:
+      $ref: ./components/enums/webhook/WebhookEndpointStatus.yaml
+    WebhookEndpointUpdateParams:
+      $ref: ./components/schemas/webhook/WebhookEndpointUpdateParams.yaml
+    WebhookEndpointWithSecret:
+      $ref: ./components/schemas/webhook/WebhookEndpointWithSecret.yaml
+    WebhookEvent:
+      $ref: ./components/schemas/webhook/WebhookEvent.yaml
+    WebhookEventActor:
+      $ref: ./components/schemas/webhook/WebhookEventActor.yaml
+    WebhookEventActorType:
+      $ref: ./components/enums/webhook/WebhookEventActorType.yaml
+    WebhookEventCatalogEntry:
+      $ref: ./components/schemas/webhook/WebhookEventCatalogEntry.yaml
+    WebhookEventData:
+      $ref: ./components/schemas/webhook/WebhookEventData.yaml
+    WebhookEventObject:
+      $ref: ./components/schemas/webhook/WebhookEventObject.yaml
+    WebhookEventRelatedObject:
+      $ref: ./components/schemas/webhook/WebhookEventRelatedObject.yaml
+    WebhookEventRequest:
+      $ref: ./components/schemas/webhook/WebhookEventRequest.yaml
+    WebhookEventType:
+      $ref: ./components/enums/webhook/WebhookEventType.yaml
+    WebhookEventWithDeliveries:
+      $ref: ./components/schemas/webhook/WebhookEventWithDeliveries.yaml
+    WebhookFailureClass:
+      $ref: ./components/enums/webhook/WebhookFailureClass.yaml
+    WebhookFailureKind:
+      $ref: ./components/enums/webhook/WebhookFailureKind.yaml
+    WebhookHealth:
+      $ref: ./components/schemas/webhook/WebhookHealth.yaml
+    WebhookHealthDestination:
+      $ref: ./components/schemas/webhook/WebhookHealthDestination.yaml
+    WebhookHealthFailure:
+      $ref: ./components/schemas/webhook/WebhookHealthFailure.yaml
+    WebhookHealthFigures:
+      $ref: ./components/schemas/webhook/WebhookHealthFigures.yaml
+    WebhookHealthGranularity:
+      $ref: ./components/enums/webhook/WebhookHealthGranularity.yaml
+    WebhookHealthPoint:
+      $ref: ./components/schemas/webhook/WebhookHealthPoint.yaml
+    WebhookHealthWindow:
+      $ref: ./components/enums/webhook/WebhookHealthWindow.yaml
+    ZoneEventObject:
+      $ref: ./components/schemas/webhook/ZoneEventObject.yaml
+
+    # What notification emails a member receives about an organization.
+    NotificationPreference:
+      $ref: ./components/schemas/organization/NotificationPreference.yaml
+    NotificationPreferenceUpdate:
+      $ref: ./components/schemas/organization/NotificationPreferenceUpdate.yaml
+    NotificationPreferences:
+      $ref: ./components/schemas/organization/NotificationPreferences.yaml
+    NotificationPreferencesUpdateParams:
+      $ref: ./components/schemas/organization/NotificationPreferencesUpdateParams.yaml
+    NotificationType:
+      $ref: ./components/enums/organization/NotificationType.yaml
+    OrganizationMemberDeletionReason:
+      $ref: ./components/enums/organization/OrganizationMemberDeletionReason.yaml
+    ItineraryOrigin:
+      $ref: ./components/enums/itinerary/ItineraryOrigin.yaml
 
     Overlay:
       $ref: ../shared/schemas/layer/Overlay.yaml
@@ -1949,6 +2224,19 @@ tags:
     The account behind the maps: what can be bought, what the organization
     holds, the card it is charged on, and the invoices it has been sent. Every
     operation here needs a session token beside the key.
+- name: Webhooks
+  description: |-
+    Where an organization's webhook events are delivered, and how reliably:
+    its endpoints, every event recorded, every delivery made, to an endpoint
+    or as a notification email, and the reliability report that keeps
+    Mountaya's service availability apart from each endpoint's success. Every
+    operation here needs a session token beside the key.
+- name: Webhook Events
+  description: |-
+    What Mountaya sends an endpoint: one entry per public webhook event type,
+    each a `POST` of the event, signed with the endpoint's secret. The
+    introduction's Webhooks section says how a delivery is signed, retried
+    and recorded.
 paths:
   /v1/activities:
     $ref: ./paths/v1/activity/activities.yaml
@@ -2070,6 +2358,8 @@ paths:
     $ref: ./paths/v1/organization/me_invitations_invitation_id.yaml
   /v1/me/invitations/{invitation_id}/accept:
     $ref: ./paths/v1/organization/me_invitations_invitation_id_accept.yaml
+  /v1/me/organizations/{organization_id}/notification-preferences:
+    $ref: ./paths/v1/organization/me_organizations_organization_id_notification_preferences.yaml
 
   /v1/organizations/{organization_id}/ai-provider-config:
     $ref: ./paths/v1/aiconfig/organizations_organization_id_ai_provider_config.yaml
@@ -2078,6 +2368,24 @@ paths:
     $ref: ./paths/v1/apikey/organizations_organization_id_publishable_keys.yaml
   /v1/organizations/{organization_id}/publishable-keys/{key_id}:
     $ref: ./paths/v1/apikey/organizations_organization_id_publishable_keys_key_id.yaml
+
+  /v1/organizations/{organization_id}/webhook-endpoints:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_endpoints.yaml
+  /v1/organizations/{organization_id}/webhook-endpoints/{webhook_endpoint_id}:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_endpoints_webhook_endpoint_id.yaml
+  /v1/organizations/{organization_id}/webhook-events:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_events.yaml
+  /v1/organizations/{organization_id}/webhook-events/{event_id}:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_events_event_id.yaml
+  /v1/organizations/{organization_id}/webhook-deliveries:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_deliveries.yaml
+  /v1/organizations/{organization_id}/webhook-deliveries/{delivery_id}:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_deliveries_delivery_id.yaml
+  /v1/organizations/{organization_id}/webhook-health:
+    $ref: ./paths/v1/webhook/organizations_organization_id_webhook_health.yaml
+  # The catalog is the same for every organization, as the AI providers' is.
+  /v1/webhook-event-types:
+    $ref: ./paths/v1/webhook/webhook_event_types.yaml
 
   /v1/organizations/{organization_id}/usage/tiles:
     $ref: ./paths/v1/usage/organizations_organization_id_usage_tiles.yaml
@@ -2110,3 +2418,164 @@ paths:
 
   /v1/sessions:
     $ref: ./paths/v1/apikey/sessions.yaml
+
+# Every public webhook event type, one entry each: what Mountaya POSTs to an endpoint when
+# the event is recorded. Keyed by the type, which is a member of `WebhookEventType`, and
+# held to the tasks that record it by scripts/check-events.mjs.
+webhooks:
+  organization.created:
+    $ref: ./webhooks/organization/organization_created.yaml
+  organization.updated:
+    $ref: ./webhooks/organization/organization_updated.yaml
+  organization.member.created:
+    $ref: ./webhooks/organization/organization_member_created.yaml
+  organization.member.updated:
+    $ref: ./webhooks/organization/organization_member_updated.yaml
+  organization.member.deleted:
+    $ref: ./webhooks/organization/organization_member_deleted.yaml
+  organization.invitation.created:
+    $ref: ./webhooks/organization/organization_invitation_created.yaml
+  organization.invitation.accepted:
+    $ref: ./webhooks/organization/organization_invitation_accepted.yaml
+  organization.invitation.declined:
+    $ref: ./webhooks/organization/organization_invitation_declined.yaml
+  organization.invitation.revoked:
+    $ref: ./webhooks/organization/organization_invitation_revoked.yaml
+  organization.invitation.expired:
+    $ref: ./webhooks/organization/organization_invitation_expired.yaml
+  organization.invitation.deleted:
+    $ref: ./webhooks/organization/organization_invitation_deleted.yaml
+  collection.created:
+    $ref: ./webhooks/collection/collection_created.yaml
+  collection.updated:
+    $ref: ./webhooks/collection/collection_updated.yaml
+  collection.deleted:
+    $ref: ./webhooks/collection/collection_deleted.yaml
+  collection.itinerary.added:
+    $ref: ./webhooks/collection/collection_itinerary_added.yaml
+  collection.itinerary.removed:
+    $ref: ./webhooks/collection/collection_itinerary_removed.yaml
+  collection.itinerary.moved:
+    $ref: ./webhooks/collection/collection_itinerary_moved.yaml
+  collection.zone.added:
+    $ref: ./webhooks/collection/collection_zone_added.yaml
+  collection.zone.removed:
+    $ref: ./webhooks/collection/collection_zone_removed.yaml
+  collection.share_link.created:
+    $ref: ./webhooks/collection/collection_share_link_created.yaml
+  collection.share_link.rotated:
+    $ref: ./webhooks/collection/collection_share_link_rotated.yaml
+  collection.share_link.deleted:
+    $ref: ./webhooks/collection/collection_share_link_deleted.yaml
+  itinerary.created:
+    $ref: ./webhooks/itinerary/itinerary_created.yaml
+  itinerary.updated:
+    $ref: ./webhooks/itinerary/itinerary_updated.yaml
+  itinerary.deleted:
+    $ref: ./webhooks/itinerary/itinerary_deleted.yaml
+  itinerary.published:
+    $ref: ./webhooks/itinerary/itinerary_published.yaml
+  itinerary.unpublished:
+    $ref: ./webhooks/itinerary/itinerary_unpublished.yaml
+  itinerary.segment.created:
+    $ref: ./webhooks/itinerary/itinerary_segment_created.yaml
+  itinerary.segment.updated:
+    $ref: ./webhooks/itinerary/itinerary_segment_updated.yaml
+  itinerary.segment.deleted:
+    $ref: ./webhooks/itinerary/itinerary_segment_deleted.yaml
+  itinerary.segment.merged:
+    $ref: ./webhooks/itinerary/itinerary_segment_merged.yaml
+  itinerary.segment.split:
+    $ref: ./webhooks/itinerary/itinerary_segment_split.yaml
+  itinerary.segment.converted:
+    $ref: ./webhooks/itinerary/itinerary_segment_converted.yaml
+  itinerary.segment_group.created:
+    $ref: ./webhooks/itinerary/itinerary_segment_group_created.yaml
+  itinerary.segment_group.updated:
+    $ref: ./webhooks/itinerary/itinerary_segment_group_updated.yaml
+  itinerary.segment_group.deleted:
+    $ref: ./webhooks/itinerary/itinerary_segment_group_deleted.yaml
+  itinerary.waypoint.created:
+    $ref: ./webhooks/itinerary/itinerary_waypoint_created.yaml
+  itinerary.waypoint.updated:
+    $ref: ./webhooks/itinerary/itinerary_waypoint_updated.yaml
+  itinerary.waypoint.deleted:
+    $ref: ./webhooks/itinerary/itinerary_waypoint_deleted.yaml
+  itinerary.share_link.created:
+    $ref: ./webhooks/itinerary/itinerary_share_link_created.yaml
+  itinerary.share_link.rotated:
+    $ref: ./webhooks/itinerary/itinerary_share_link_rotated.yaml
+  itinerary.share_link.deleted:
+    $ref: ./webhooks/itinerary/itinerary_share_link_deleted.yaml
+  zone.created:
+    $ref: ./webhooks/zone/zone_created.yaml
+  zone.updated:
+    $ref: ./webhooks/zone/zone_updated.yaml
+  zone.deleted:
+    $ref: ./webhooks/zone/zone_deleted.yaml
+  zone.published:
+    $ref: ./webhooks/zone/zone_published.yaml
+  zone.unpublished:
+    $ref: ./webhooks/zone/zone_unpublished.yaml
+  organization.publishable_key.created:
+    $ref: ./webhooks/apikey/organization_publishable_key_created.yaml
+  organization.publishable_key.updated:
+    $ref: ./webhooks/apikey/organization_publishable_key_updated.yaml
+  organization.publishable_key.revoked:
+    $ref: ./webhooks/apikey/organization_publishable_key_revoked.yaml
+  organization.secret_key.created:
+    $ref: ./webhooks/apikey/organization_secret_key_created.yaml
+  organization.secret_key.updated:
+    $ref: ./webhooks/apikey/organization_secret_key_updated.yaml
+  organization.secret_key.revoked:
+    $ref: ./webhooks/apikey/organization_secret_key_revoked.yaml
+  organization.ai_provider_config.created:
+    $ref: ./webhooks/aiconfig/organization_ai_provider_config_created.yaml
+  organization.ai_provider_config.updated:
+    $ref: ./webhooks/aiconfig/organization_ai_provider_config_updated.yaml
+  organization.ai_provider_config.deleted:
+    $ref: ./webhooks/aiconfig/organization_ai_provider_config_deleted.yaml
+  organization.settings.updated:
+    $ref: ./webhooks/organization/organization_settings_updated.yaml
+  organization.entitlements.updated:
+    $ref: ./webhooks/organization/organization_entitlements_updated.yaml
+  organization.billing.subscription.created:
+    $ref: ./webhooks/billing/organization_billing_subscription_created.yaml
+  organization.billing.subscription.updated:
+    $ref: ./webhooks/billing/organization_billing_subscription_updated.yaml
+  organization.billing.subscription.paused:
+    $ref: ./webhooks/billing/organization_billing_subscription_paused.yaml
+  organization.billing.subscription.resumed:
+    $ref: ./webhooks/billing/organization_billing_subscription_resumed.yaml
+  organization.billing.subscription.canceled:
+    $ref: ./webhooks/billing/organization_billing_subscription_canceled.yaml
+  organization.billing.invoice.paid:
+    $ref: ./webhooks/billing/organization_billing_invoice_paid.yaml
+  organization.billing.invoice.payment_failed:
+    $ref: ./webhooks/billing/organization_billing_invoice_payment_failed.yaml
+  organization.billing.invoice.payment_action_required:
+    $ref: ./webhooks/billing/organization_billing_invoice_payment_action_required.yaml
+  organization.billing.payment_method.attached:
+    $ref: ./webhooks/billing/organization_billing_payment_method_attached.yaml
+  organization.billing.payment_method.updated:
+    $ref: ./webhooks/billing/organization_billing_payment_method_updated.yaml
+  organization.billing.payment_method.detached:
+    $ref: ./webhooks/billing/organization_billing_payment_method_detached.yaml
+  organization.billing.info.updated:
+    $ref: ./webhooks/billing/organization_billing_info_updated.yaml
+  organization.webhook_endpoint.created:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_created.yaml
+  organization.webhook_endpoint.updated:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_updated.yaml
+  organization.webhook_endpoint.deleted:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_deleted.yaml
+  organization.webhook_endpoint.enabled:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_enabled.yaml
+  organization.webhook_endpoint.disabled:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_disabled.yaml
+  organization.webhook_endpoint.failing:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_failing.yaml
+  organization.webhook_endpoint.recovered:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_recovered.yaml
+  organization.webhook_endpoint.secret_rotated:
+    $ref: ./webhooks/webhook/organization_webhook_endpoint_secret_rotated.yaml

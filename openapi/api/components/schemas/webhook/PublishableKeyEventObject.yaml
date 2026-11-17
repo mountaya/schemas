@@ -1,0 +1,82 @@
+description: |-
+  A publishable key as a webhook event carries it: its identifiers, its name, its scopes
+  and the last four characters of its value. The value itself is never carried:
+  `getOrganizationPublishableKey` reads it.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- name
+- scopes
+- suffix
+- version
+- created_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.publishable_key`: the family of
+      the event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: organization.publishable_key
+  id:
+    description: |-
+      Identifier of the key.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization the key belongs to.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The key's name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  scopes:
+    description: |-
+      The scopes the key carries once this change was made.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: ../../enums/apikey/PublishableKeyScope.yaml
+  suffix:
+    description: |-
+      The last four characters of the key's value.
+    type: string
+    minLength: 4
+    maxLength: 4
+  version:
+    description: |-
+      The key's version once this change was made. It climbs with every change a read of
+      the key shows, so of two events about one key the one carrying the higher
+      `version` is the later state: events are not delivered in order.
+    type: integer
+    format: int64
+    minimum: 1
+  created_at:
+    description: |-
+      When the key was created.
+    type: string
+    format: date-time
+  revoked_at:
+    description: |-
+      When the key was revoked. Present once it is.
+    type: string
+    format: date-time
+example:
+  object: organization.publishable_key
+  id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Website embed
+  scopes:
+  - publishing
+  suffix: 2e5a
+  version: 3
+  created_at: '2026-02-03T11:45:02Z'

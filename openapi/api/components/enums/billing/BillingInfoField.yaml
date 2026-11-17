@@ -1,0 +1,20 @@
+description: |-
+  A part of an organization's billing information a change wrote: what its
+  invoices are addressed to.
+type: string
+enum:
+- name
+- email
+- address
+- tax-id
+x-enum-varnames:
+- BillingInfoFieldName
+- BillingInfoFieldEmail
+- BillingInfoFieldAddress
+- BillingInfoFieldTaxId
+x-enum-descriptions:
+- The name invoices are addressed to.
+- The email invoices and receipts are sent to.
+- The postal address invoices carry.
+- The tax identifier invoices carry.
+example: address

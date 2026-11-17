@@ -1,0 +1,15 @@
+description: |-
+  Whose a failed attempt is. A receiver's failure counts against the endpoint's success
+  rate; Mountaya's counts against Mountaya's service availability, never against the
+  endpoint.
+type: string
+enum:
+- receiver
+- mountaya
+x-enum-varnames:
+- WebhookFailureClassReceiver
+- WebhookFailureClassMountaya
+x-enum-descriptions:
+- 'The receiver''s: the endpoint, its network or its certificate, or the recipient''s mailbox.'
+- 'Mountaya''s: the attempt could not be made through no fault of the receiver. It is retried like any other.'
+example: receiver

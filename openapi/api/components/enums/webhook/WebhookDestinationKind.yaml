@@ -1,0 +1,13 @@
+description: |-
+  Where a delivery goes.
+type: string
+enum:
+- endpoint
+- email
+x-enum-varnames:
+- WebhookDestinationKindEndpoint
+- WebhookDestinationKindEmail
+x-enum-descriptions:
+- One of the organization's webhook endpoints, named by `webhook_endpoint_id`.
+- A notification email to a person, named by `recipient`.
+example: endpoint

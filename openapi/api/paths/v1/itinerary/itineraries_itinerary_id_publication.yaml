@@ -7,6 +7,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.publish
   summary: Publish the itinerary's current draft.
   description: |-
     Sets the itinerary's publication to its current draft: the draft's content
@@ -308,6 +309,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.unpublish
   summary: Take the itinerary's publication down.
   description: |-
     Takes the itinerary off the public surfaces. Mountaya stops serving it from

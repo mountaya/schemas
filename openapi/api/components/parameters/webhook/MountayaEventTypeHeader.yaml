@@ -1,0 +1,9 @@
+name: Mountaya-Event-Type
+in: header
+required: true
+description: |-
+  The event's `type`, so a receiver can route a delivery before it parses the
+  body. Informational: it is not signed.
+example: organization.member.updated
+schema:
+  $ref: ../../enums/webhook/WebhookEventType.yaml

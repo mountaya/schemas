@@ -1,0 +1,48 @@
+description: |-
+  Which notification emails about an organization a member receives. A
+  member is sent each one unless they turned it off, and a security
+  notification is always sent.
+type: object
+required:
+- notifications
+- organization_id
+- user_id
+properties:
+  organization_id:
+    description: |-
+      Identifier of the organization the notifications are about.
+    type: string
+    format: uuid
+  user_id:
+    description: |-
+      Identifier of the member, the user the session token names.
+    type: string
+    format: uuid
+  notifications:
+    description: |-
+      One entry per notification the member can receive in the organization:
+      the security notifications, `member-role-changed` and `member-removed`,
+      locked on; `collection-deleted`; and for an owner or an admin,
+      `webhook-endpoint-failing` and `webhook-endpoint-disabled`. The
+      `invitation` email goes to an address before it is a member's, and is
+      never listed.
+    type: array
+    maxItems: 16
+    items:
+      $ref: ./NotificationPreference.yaml
+example:
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  notifications:
+  - notification: member-role-changed
+    email: true
+    locked: true
+    locked_reason: Security notifications are always sent.
+  - notification: member-removed
+    email: true
+    locked: true
+    locked_reason: Security notifications are always sent.
+  - notification: collection-deleted
+    email: false
+    locked: false
+    locked_reason: null

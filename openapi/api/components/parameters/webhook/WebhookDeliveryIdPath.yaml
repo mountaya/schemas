@@ -1,0 +1,11 @@
+name: delivery_id
+in: path
+required: true
+description: |-
+  Identifier of the delivery, the `id` a `WebhookDelivery` carries. One that
+  names no delivery of the organization within the 13 months deliveries are
+  kept is answered `404`.
+example: 019a8eee-07c2-7a1d-8f43-5b9e2c6d1a07
+schema:
+  type: string
+  format: uuid

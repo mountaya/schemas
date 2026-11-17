@@ -1,0 +1,53 @@
+description: |-
+  The object a webhook event carries at `data.object`: one lean object per kind, told
+  apart by its `object`, which is the family of the event's type.
+oneOf:
+- $ref: ./OrganizationEventObject.yaml
+- $ref: ./OrganizationMemberEventObject.yaml
+- $ref: ./OrganizationInvitationEventObject.yaml
+- $ref: ./CollectionEventObject.yaml
+- $ref: ./CollectionItineraryEventObject.yaml
+- $ref: ./CollectionZoneEventObject.yaml
+- $ref: ./CollectionShareLinkEventObject.yaml
+- $ref: ./ItineraryEventObject.yaml
+- $ref: ./ItinerarySegmentEventObject.yaml
+- $ref: ./ItinerarySegmentGroupEventObject.yaml
+- $ref: ./ItineraryWaypointEventObject.yaml
+- $ref: ./ItineraryShareLinkEventObject.yaml
+- $ref: ./ZoneEventObject.yaml
+- $ref: ./PublishableKeyEventObject.yaml
+- $ref: ./SecretKeyEventObject.yaml
+- $ref: ./AiProviderConfigEventObject.yaml
+- $ref: ./OrganizationSettingsEventObject.yaml
+- $ref: ./OrganizationEntitlementsEventObject.yaml
+- $ref: ./OrganizationSubscriptionEventObject.yaml
+- $ref: ./InvoiceEventObject.yaml
+- $ref: ./PaymentMethodEventObject.yaml
+- $ref: ./BillingInfoEventObject.yaml
+- $ref: ./WebhookEndpointEventObject.yaml
+discriminator:
+  propertyName: object
+  mapping:
+    organization: ./OrganizationEventObject.yaml
+    organization.member: ./OrganizationMemberEventObject.yaml
+    organization.invitation: ./OrganizationInvitationEventObject.yaml
+    collection: ./CollectionEventObject.yaml
+    collection.itinerary: ./CollectionItineraryEventObject.yaml
+    collection.zone: ./CollectionZoneEventObject.yaml
+    collection.share_link: ./CollectionShareLinkEventObject.yaml
+    itinerary: ./ItineraryEventObject.yaml
+    itinerary.segment: ./ItinerarySegmentEventObject.yaml
+    itinerary.segment_group: ./ItinerarySegmentGroupEventObject.yaml
+    itinerary.waypoint: ./ItineraryWaypointEventObject.yaml
+    itinerary.share_link: ./ItineraryShareLinkEventObject.yaml
+    zone: ./ZoneEventObject.yaml
+    organization.publishable_key: ./PublishableKeyEventObject.yaml
+    organization.secret_key: ./SecretKeyEventObject.yaml
+    organization.ai_provider_config: ./AiProviderConfigEventObject.yaml
+    organization.settings: ./OrganizationSettingsEventObject.yaml
+    organization.entitlements: ./OrganizationEntitlementsEventObject.yaml
+    organization.billing.subscription: ./OrganizationSubscriptionEventObject.yaml
+    organization.billing.invoice: ./InvoiceEventObject.yaml
+    organization.billing.payment_method: ./PaymentMethodEventObject.yaml
+    organization.billing.info: ./BillingInfoEventObject.yaml
+    organization.webhook_endpoint: ./WebhookEndpointEventObject.yaml

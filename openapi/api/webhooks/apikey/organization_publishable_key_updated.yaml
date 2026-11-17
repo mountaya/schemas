@@ -1,0 +1,107 @@
+post:
+  operationId: webhookOrganizationPublishableKeyUpdated
+  summary: A publishable key's name or scopes changed.
+  description: |-
+    A publishable key's name or scopes were written.
+
+    `data.object` is an `PublishableKeyEventObject`. `data.previous_attributes` carries
+    the former value of each of `name` and `scopes` that changed.
+
+    Recorded by:
+    - `organization.publishable_key.update`, triggered by
+      `patchOrganizationPublishableKey`. When the name or the scopes change. A request
+      sending the values the key already holds writes nothing and records nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.publishable_key.updated` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.publishable_key.updated`.
+                type: string
+                const: organization.publishable_key.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The publishable key.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/PublishableKeyEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      name:
+                        description: |-
+                          The former `name`.
+                        type: string
+                        minLength: 2
+                        maxLength: 30
+                      scopes:
+                        description: |-
+                          The former `scopes`.
+                        type: array
+                        uniqueItems: true
+                        items:
+                          $ref: ../../components/enums/apikey/PublishableKeyScope.yaml
+        example:
+          id: 019a81e1-0cc6-7306-babc-44b07e617290
+          object: webhook_event
+          type: organization.publishable_key.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.publishable_key.update
+          related_object:
+            type: organization.publishable_key
+            id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+          data:
+            object:
+              object: organization.publishable_key
+              id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Website embed
+              scopes:
+              - publishing
+              suffix: 2e5a
+              version: 3
+              created_at: '2026-02-03T11:45:02Z'
+            previous_attributes:
+              scopes:
+              - publishing
+              - tiles
+          request:
+            id: 9a309cd7e7684ca077b3eddc97075a91
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

@@ -1,0 +1,40 @@
+description: |-
+  How an attempt failed. `internal` is Mountaya's; every other kind is the receiver's.
+type: string
+enum:
+- timeout
+- connection
+- tls
+- redirect
+- http-status
+- refused-address
+- bounced
+- unknown-mailbox
+- blocklisted
+- spam
+- internal
+x-enum-varnames:
+- WebhookFailureKindTimeout
+- WebhookFailureKindConnection
+- WebhookFailureKindTls
+- WebhookFailureKindRedirect
+- WebhookFailureKindHttpStatus
+- WebhookFailureKindRefusedAddress
+- WebhookFailureKindBounced
+- WebhookFailureKindUnknownMailbox
+- WebhookFailureKindBlocklisted
+- WebhookFailureKindSpam
+- WebhookFailureKindInternal
+x-enum-descriptions:
+- The endpoint did not answer within 10 seconds.
+- No connection could be made to the endpoint's host, or it closed before answering.
+- 'The endpoint''s TLS was refused: a certificate that does not verify, or a version older than 1.2.'
+- The endpoint answered a `3xx`, which is never followed.
+- The endpoint answered a status other than `2xx` or `3xx`; `response_status` names it.
+- The endpoint's host resolved to an address Mountaya never delivers to, such as a private or loopback one.
+- The email bounced.
+- The recipient's mail server does not know the address.
+- The address is on a blocklist, so the email was not sent.
+- The recipient's mail server took the email for spam.
+- Mountaya could not make the attempt, through no fault of the receiver.
+example: timeout

@@ -1,0 +1,103 @@
+post:
+  operationId: webhookItineraryWaypointUpdated
+  summary: A waypoint changed.
+  description: |-
+    A waypoint was changed.
+
+    `data.object` is an `ItineraryWaypointEventObject`. `data.previous_attributes`
+    carries the former value of each of `name` and `mode` that changed.
+
+    Recorded by:
+    - `itinerary.waypoint.update`, triggered by `patchItineraryWaypoint`. Always: every
+      accepted change writes a new revision, one that sends the values already held
+      included.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `itinerary.waypoint.updated` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `itinerary.waypoint.updated`.
+                type: string
+                const: itinerary.waypoint.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The itinerary waypoint.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/ItineraryWaypointEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      name:
+                        description: |-
+                          The former `name`.
+                        type:
+                        - string
+                        - 'null'
+                        minLength: 2
+                        maxLength: 30
+                      mode:
+                        description: |-
+                          The former `mode`.
+                        allOf:
+                        - $ref: ../../components/enums/itinerary/WaypointMode.yaml
+        example:
+          id: 019a8d9f-dfbb-78ee-9b06-7f5a06734f3d
+          object: webhook_event
+          type: itinerary.waypoint.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: itinerary.waypoint.update
+          related_object:
+            type: itinerary.waypoint
+            id: f2a96c18-3d5b-4e71-8c04-9a6e1b7d3f52
+          data:
+            object:
+              object: itinerary.waypoint
+              id: f2a96c18-3d5b-4e71-8c04-9a6e1b7d3f52
+              itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+              name: Refuge du Lac Blanc
+              mode: point
+              itinerary_version: 34
+              created_at: '2026-07-05T08:02:44Z'
+            previous_attributes:
+              name: Lac Blanc
+          request:
+            id: 30a4f7ba07c71d02a9870ec800017374
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

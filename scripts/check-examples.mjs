@@ -322,6 +322,24 @@ for (const surface of ["api", "tiles"]) {
     }
   }
 
+  // What Mountaya sends an endpoint: each entry of `webhooks` carries the example of the event
+  // it describes, which is the payload a receiver's tests are written against, and the
+  // headers it is delivered with.
+  for (const [type, item] of Object.entries(document.webhooks ?? {})) {
+    const operation = item.post;
+    if (operation === undefined) continue;
+    for (const parameter of (operation.parameters ?? []).map(resolve)) {
+      if ("example" in parameter && parameter.schema !== undefined) {
+        sites.push({ value: parameter.example, schema: parameter.schema, where: `webhooks.${type} parameter ${parameter.name}` });
+      }
+    }
+    for (const [media, body] of Object.entries(operation.requestBody?.content ?? {})) {
+      if ("example" in body && body.schema !== undefined) {
+        sites.push({ value: body.example, schema: body.schema, where: `webhooks.${type} ${media}` });
+      }
+    }
+  }
+
   for (const site of sites) {
     checked += 1;
     validate(site.value, site.schema, resolve, `${path}: ${site.where}`, problems);

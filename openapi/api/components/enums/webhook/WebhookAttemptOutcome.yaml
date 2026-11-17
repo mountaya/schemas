@@ -1,0 +1,16 @@
+description: |-
+  How one attempt of a delivery ended.
+type: string
+enum:
+- succeeded
+- failed
+- canceled
+x-enum-varnames:
+- WebhookAttemptOutcomeSucceeded
+- WebhookAttemptOutcomeFailed
+- WebhookAttemptOutcomeCanceled
+x-enum-descriptions:
+- The endpoint answered a `2xx` within 10 seconds, or the email was sent.
+- The attempt failed. `failure_kind` says how and `failure_class` whose the failure is.
+- 'The attempt was not made: its endpoint was disabled or deleted first, no delivery slot came free before its schedule ended, or the recipient of a notification email stopped receiving it before it was sent.'
+example: succeeded

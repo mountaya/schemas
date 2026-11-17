@@ -1,0 +1,40 @@
+description: |-
+  An organization's billing information as a webhook event carries it: whose it is, and
+  which of its parts the change wrote. What invoices are addressed to is never carried:
+  `getOrganizationBillingInfo` reads it.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- organization_id
+- fields
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.billing.info`: the family of the
+      event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: organization.billing.info
+  organization_id:
+    description: |-
+      Identifier of the organization the billing information belongs to.
+    type: string
+    format: uuid
+  fields:
+    description: |-
+      The parts of the billing information the change wrote, each once. A part
+      written with the value it already held is listed too.
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      $ref: ../../enums/billing/BillingInfoField.yaml
+example:
+  object: organization.billing.info
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  fields:
+  - address
+  - tax-id

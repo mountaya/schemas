@@ -1,0 +1,78 @@
+post:
+  operationId: webhookOrganizationSettingsUpdated
+  summary: An organization's Map Publishing settings changed.
+  description: |-
+    An organization's Map Publishing settings were written: by a member, or by Mountaya
+    where the organization's agreement fixes a setting.
+
+    `data.object` is an `OrganizationSettingsEventObject`.
+
+    Recorded by:
+    - `organization.settings.update`, triggered by `patchOrganizationSettings` or
+      Mountaya's staff. Always: every accepted write replaces the settings and moves
+      their version, one that sends the settings already held included.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.settings.updated` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.settings.updated`.
+                type: string
+                const: organization.settings.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The organization settings.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/OrganizationSettingsEventObject.yaml
+        example:
+          id: 019a8d9b-7862-7f7f-8985-38df14d3bbbb
+          object: webhook_event
+          type: organization.settings.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.settings.update
+          related_object:
+            type: organization.settings
+            id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          data:
+            object:
+              object: organization.settings
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              version: 9
+          request:
+            id: 8b0a90feadd3459014cf1850eda552c6
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

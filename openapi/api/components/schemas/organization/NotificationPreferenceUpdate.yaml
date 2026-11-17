@@ -1,0 +1,22 @@
+description: |-
+  Whether to send a member one notification email.
+type: object
+additionalProperties: false
+required:
+- email
+- notification
+properties:
+  notification:
+    description: |-
+      The notification. A locked one, a security notification, is a `400`
+      naming it, and so is one the member is not listed for, such as a
+      webhook endpoint's for a member who is neither owner nor admin.
+    allOf:
+    - $ref: ../../enums/organization/NotificationType.yaml
+  email:
+    description: |-
+      Whether the member is sent it by email.
+    type: boolean
+example:
+  notification: collection-deleted
+  email: false

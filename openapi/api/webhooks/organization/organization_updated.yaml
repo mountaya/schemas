@@ -1,0 +1,94 @@
+post:
+  operationId: webhookOrganizationUpdated
+  summary: An organization's name changed.
+  description: |-
+    An organization's own fields were changed, which is its name.
+
+    `data.object` is an `OrganizationEventObject`. `data.previous_attributes` carries
+    the former `name`.
+
+    Recorded by:
+    - `organization.update`, triggered by `patchOrganization`. When the name changes. A
+      request naming the name the organization already holds writes nothing and records
+      nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.updated` event, in the envelope every webhook event shares.
+      Verify `Mountaya-Signature` over these bytes as they arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.updated`.
+                type: string
+                const: organization.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The organization.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/OrganizationEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      name:
+                        description: |-
+                          The former `name`.
+                        type: string
+                        minLength: 2
+                        maxLength: 30
+        example:
+          id: 019a8ea5-9ada-7132-bc39-f3484cdcbc28
+          object: webhook_event
+          type: organization.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.update
+          related_object:
+            type: organization
+            id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          data:
+            object:
+              object: organization
+              id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Alpine Guides
+              version: 4
+              created_at: '2026-02-03T08:41:27Z'
+              updated_at: '2026-11-14T09:12:44Z'
+            previous_attributes:
+              name: Alpine Guide
+          request:
+            id: 1b6d99211445b27d5182882687dcc64c
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

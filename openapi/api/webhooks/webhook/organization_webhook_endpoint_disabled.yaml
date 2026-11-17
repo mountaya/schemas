@@ -1,0 +1,88 @@
+post:
+  operationId: webhookOrganizationWebhookEndpointDisabled
+  summary: A webhook endpoint was disabled.
+  description: |-
+    A webhook endpoint was disabled: by a member, or by Mountaya after 72 hours of
+    failed deliveries. `disabled_reason` says which.
+
+    `data.object` is an `WebhookEndpointEventObject`.
+
+    Recorded by:
+    - `organization.webhook_endpoint.update`, triggered by
+      `patchOrganizationWebhookEndpoint` or a change made in Mountaya's web application.
+      When an enabled endpoint is disabled, with `disabled_reason` `requested`.
+    - `organization.webhook_endpoint.monitor`, triggered by a schedule that runs every
+      hour. When every delivery to an endpoint has failed for 72 hours, with
+      `disabled_reason` `failing`.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.webhook_endpoint.disabled` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.webhook_endpoint.disabled`.
+                type: string
+                const: organization.webhook_endpoint.disabled
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The webhook endpoint.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/WebhookEndpointEventObject.yaml
+        example:
+          id: 019a89bd-310d-75cf-9999-8cea8053e6ab
+          object: webhook_event
+          type: organization.webhook_endpoint.disabled
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.webhook_endpoint.update
+          related_object:
+            type: organization.webhook_endpoint
+            id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+          data:
+            object:
+              object: organization.webhook_endpoint
+              id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              host: hooks.example.com
+              status: disabled
+              disabled_reason: failing
+              failing_since: '2026-11-11T09:00:00Z'
+              version: 6
+              created_at: '2026-11-02T13:05:47Z'
+              updated_at: '2026-11-14T09:12:44Z'
+          request:
+            id: 5f41f723c2765214e5e6cabdd6d4e2be
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

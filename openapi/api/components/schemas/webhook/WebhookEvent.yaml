@@ -1,0 +1,110 @@
+description: |-
+  A webhook event: a change Mountaya recorded, as it is delivered to an endpoint and
+  listed by `getOrganizationWebhookEvents`. The body of a delivery is exactly this
+  object, and its signature covers those bytes. Every public type and the lean object it
+  carries is an entry of this document's `webhooks`.
+type: object
+required:
+- id
+- object
+- type
+- api_version
+- created_at
+- organization_id
+- task
+- related_object
+- data
+- request
+- actor
+properties:
+  id:
+    description: |-
+      Identifier of the event. Its leading bits are the moment it was recorded, so
+      identifiers sort by time. A delivery can arrive more than once, so a receiver
+      deduplicates on it.
+    type: string
+    format: uuid
+  object:
+    description: |-
+      Always `webhook_event`.
+    type: string
+    const: webhook_event
+  type:
+    description: |-
+      What happened. The family before its last dot names the kind of `data.object`.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEventType.yaml
+  api_version:
+    description: |-
+      The contract version the payload follows: the `info.version` of the document that
+      describes it.
+    type: string
+    pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+    maxLength: 32
+  created_at:
+    description: |-
+      When the change was made.
+    type: string
+    format: date-time
+  organization_id:
+    description: |-
+      Identifier of the organization the change was made in.
+    type: string
+    format: uuid
+  task:
+    description: |-
+      The task that recorded the event: the resource's path and what was done, such as
+      `organization.member.update`. The contract's `tasks.yaml` lists every task with
+      what triggers it and the event types it records.
+    type: string
+    pattern: ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$
+    maxLength: 128
+  related_object:
+    description: |-
+      The object the event is about.
+    allOf:
+    - $ref: ./WebhookEventRelatedObject.yaml
+  data:
+    description: |-
+      The object, and what the change moved.
+    allOf:
+    - $ref: ./WebhookEventData.yaml
+  request:
+    description: |-
+      The request that made the change, a change made signed in to Mountaya's web
+      application or by Mountaya's staff included. Null only when Mountaya made the
+      change on its own: a schedule, work finished after a request was answered, or the
+      payment provider's report.
+    oneOf:
+    - $ref: ./WebhookEventRequest.yaml
+    - type: 'null'
+  actor:
+    description: |-
+      Who made the change.
+    allOf:
+    - $ref: ./WebhookEventActor.yaml
+example:
+  id: 019a8eed-e1ad-7753-b049-b0e20d79577a
+  object: webhook_event
+  type: organization.member.updated
+  api_version: 0.8.0
+  created_at: '2026-11-14T09:12:44Z'
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  task: organization.member.update
+  related_object:
+    type: organization.member
+    id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  data:
+    object:
+      object: organization.member
+      user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+      role: contributor
+      joined_at: '2026-03-11T14:02:09Z'
+    previous_attributes:
+      role: viewer
+  request:
+    id: 2c5ed6d8b8f7c706e9a0d5c5144ed90b
+  actor:
+    type: user
+    user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+    key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916

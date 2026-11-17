@@ -8,6 +8,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.waypoint.update
   summary: Update an existing waypoint.
   description: |-
     Updates an existing waypoint within the itinerary. Every field is optional:
@@ -249,6 +250,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.waypoint.delete
   summary: Delete a waypoint from an itinerary.
   description: |-
     Permanently deletes the waypoint. This action cannot be undone. The

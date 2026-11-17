@@ -7,6 +7,9 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task:
+  - itinerary.segment.create
+  - itinerary.segment.insert
   summary: Create a segment, at the end of the chain or before another.
   description: |-
     Creates a new segment within the itinerary, at the end of its chain or

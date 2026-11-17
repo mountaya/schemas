@@ -1,0 +1,70 @@
+description: |-
+  An invoice as a webhook event carries it: its identifier, its status and its amounts.
+  The links to the invoice's page and document are never carried:
+  `getOrganizationBillingInvoices` lists them.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- status
+- total
+- amount_due
+- currency
+- created_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.billing.invoice`: the family of
+      the event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: organization.billing.invoice
+  id:
+    description: |-
+      Identifier of the invoice, as the payment provider issues it. It is not a UUID.
+    type: string
+    maxLength: 255
+  organization_id:
+    description: |-
+      Identifier of the organization the invoice is addressed to.
+    type: string
+    format: uuid
+  status:
+    description: |-
+      The invoice's status once this change was made.
+    allOf:
+    - $ref: ../../enums/billing/InvoiceStatus.yaml
+  total:
+    description: |-
+      The invoice's total, in the currency's minor unit.
+    type: integer
+    format: int64
+  amount_due:
+    description: |-
+      What is left to pay, in the currency's minor unit.
+    type: integer
+    format: int64
+  currency:
+    description: |-
+      The invoice's currency, a lowercase ISO 4217 code.
+    type: string
+    pattern: ^[a-z]{3}$
+    maxLength: 3
+  created_at:
+    description: |-
+      When the invoice was raised.
+    type: string
+    format: date-time
+example:
+  object: organization.billing.invoice
+  id: in_1QeX4bLmT2c9vR0a
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  status: paid
+  total: 4900
+  amount_due: 0
+  currency: eur
+  created_at: '2026-11-01T00:04:12Z'

@@ -16,6 +16,120 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 
 ### Added
 
+- Webhook events: every change Mountaya keeps in an organization is recorded as a webhook event,
+  and the bundle's top-level `webhooks` carries one entry per public type, 78 of them, each a
+  `POST` of the event with its headers, its payload and an example. Every payload is the envelope
+  `WebhookEvent` (`id`, `object`, `type`, `api_version`, `created_at`, `organization_id`, `task`,
+  `related_object`, `data` with `object` and `previous_attributes`, `request` and `actor`), with
+  `WebhookEventData`, `WebhookEventRelatedObject`, `WebhookEventRequest` and `WebhookEventActor`.
+  `data.object` is `WebhookEventObject`, a union discriminated by `object` of one lean object per
+  kind: `OrganizationEventObject`, `OrganizationMemberEventObject`,
+  `OrganizationInvitationEventObject`, `CollectionEventObject`, `CollectionItineraryEventObject`,
+  `CollectionZoneEventObject`, `CollectionShareLinkEventObject`, `ItineraryEventObject`,
+  `ItinerarySegmentEventObject`, `ItinerarySegmentGroupEventObject`,
+  `ItineraryWaypointEventObject`, `ItineraryShareLinkEventObject`, `ZoneEventObject`,
+  `PublishableKeyEventObject`, `SecretKeyEventObject`, `AiProviderConfigEventObject`,
+  `OrganizationSettingsEventObject`, `OrganizationEntitlementsEventObject`,
+  `OrganizationSubscriptionEventObject`, `InvoiceEventObject`, `PaymentMethodEventObject`,
+  `BillingInfoEventObject` and `WebhookEndpointEventObject`. A lean object carries identifiers and
+  bounded figures, a `version` where the resource has one, and never geometry, a file or a
+  credential: a share link carries no token, a key only its `suffix`, the AI provider
+  configuration only its `credential_hint`, an endpoint neither its secret nor its URL, only the
+  URL's `host`, since a receiver's URL is often a credential of its own. `BillingInfoEventObject`
+  names the parts of the billing information a change wrote (`fields`, `BillingInfoField`).
+  A delete is a resource's last version change: `itinerary.deleted`, `collection.deleted`,
+  `zone.deleted` and `organization.ai_provider_config.deleted` carry a `version` past the last
+  the resource held, so a receiver that applies an event only when its `version` is newer applies
+  the delete too, and never an event that arrives after it. `zone.updated` reports a former
+  `mode`. The actor of `organization.invitation.declined` is the person invited, a `user` with
+  no `user_id`: an organization is not told which account answers an invitation it made to an
+  address. `credential_hint` is empty for a credential shorter than 12 characters, on the read
+  of the AI provider configuration as on its events. A request naming only the values a
+  publishable key, a secret key, a collection, an organization's name or the AI provider
+  configuration already holds writes nothing, moves no `etag` and records no event; the tasks
+  whose every accepted change is recorded (an itinerary, its segments, segment groups and
+  waypoints, a zone, an organization's settings) say so in their `when`.
+  `organization.webhook_endpoint.recovered` reports an endpoint reported failing that succeeded
+  again.
+- `WebhookEventType`, the public types, its members dotted and snake_case, with
+  `WebhookEventActorType`; `ItineraryOrigin` and `OrganizationMemberDeletionReason`, the
+  `origin` of `itinerary.created` and the `reason` of `organization.member.deleted`.
+- `x-task` on every write but `postOrganizationLookup`: the task it runs, or the tasks where the
+  request decides, as `postItinerarySegment` names `itinerary.segment.create` and
+  `itinerary.segment.insert`. `openapi/api/tasks.yaml` defines each of the 88 tasks once: its
+  summary, its triggers, an operation of this surface, a change made in Mountaya's web
+  application, Mountaya's staff, a schedule or the payment provider's report, and each event type
+  it records, with when.
+- `getOrganizationWebhookEndpoints`, `postOrganizationWebhookEndpoint`,
+  `getOrganizationWebhookEndpoint`, `patchOrganizationWebhookEndpoint` and
+  `deleteOrganizationWebhookEndpoint`, on `/v1/organizations/{organization_id}/webhook-endpoints`,
+  under `admin.webhooks`: `WebhookEndpoint`, which carries an `etag` its health never moves and a
+  `created_by` null once its creator's account is deleted, `WebhookEndpointWithSecret`,
+  the create's answer and the one that carries the `whsk_` secret, `WebhookEndpointCreateParams`
+  and `WebhookEndpointUpdateParams`, with `WebhookEndpointStatus` and
+  `WebhookEndpointDisabledReason`. An organization holds 2 unless its agreement says otherwise, 6
+  at most: one more is a `429` coded `LIMIT_REACHED` at the new `LimitKey` member
+  `webhook-endpoints`. The three writes are limited together to 30 a minute per user and 300 per
+  organization, a `429` carrying `Retry-After` past either.
+- `getOrganizationWebhookEvents` and `getOrganizationWebhookEvent`, on
+  `/v1/organizations/{organization_id}/webhook-events`: every public event of the last 13 months,
+  filtered by `type`, `family`, `related_object_id`, `request_id`, `actor_type`,
+  `actor_user_id`, `delivery_outcome`, `start_at` and `end_at`; the read answers
+  `WebhookEventWithDeliveries`, whose `delivery_count` is how many deliveries were made of the
+  event and whose `deliveries` carries them all up to 100, the 100 most recently started past
+  that.
+- `getOrganizationWebhookDeliveries`, `postOrganizationWebhookDelivery` and
+  `getOrganizationWebhookDelivery`, on `/v1/organizations/{organization_id}/webhook-deliveries`:
+  every delivery, to an endpoint or as a notification email (`WebhookDeliveryRecipient`, never the
+  content), filtered by `webhook_endpoint_id`, which an endpoint deleted since still narrows to,
+  `event_id`, `destination`, `outcome`, `failure_class`, `failure_kind`, `event_type`,
+  `trigger_id`, and `start_at` and `end_at`, the range a delivery started in; the read answers
+  `WebhookDeliveryWithAttempts`. The create answers `202` with a `WebhookDeliveryTrigger` and
+  takes `WebhookDeliveryCreateParams`: a resend (`event_id`), a test (`test`,
+  `WebhookDeliveryTestParams`) or a redelivery (`since`), 30 days back at most and never from an
+  instant still to come, limited to 30 a
+  minute per user and 300 per organization, a redelivery to 10 an hour per user and 30 per
+  organization besides. One redelivery runs at a time for an endpoint: another asked meanwhile is
+  a `409` coded `REDELIVERY_IN_PROGRESS`, its metadata the `WebhookDeliveryTrigger` running. A
+  member recipient is named by their account, its `email` the address the account holds when
+  read, answered only while that account is still a member of the organization. With `WebhookDelivery`, `WebhookDeliveryAttempt`,
+  `WebhookDestinationKind`, `WebhookDeliveryOutcome`, `WebhookAttemptOutcome`,
+  `WebhookFailureKind`, `WebhookFailureClass` and `WebhookDeliveryTriggerKind`.
+- `getOrganizationWebhookHealth`, on `/v1/organizations/{organization_id}/webhook-health`: the
+  reliability of the organization's webhooks or of one endpoint, over a `window` (`24h`, `7d`,
+  `30d`) or a range, as `WebhookHealth` with `WebhookHealthFigures`, `WebhookHealthPoint`,
+  `WebhookHealthFailure`, `WebhookHealthDestination`, `WebhookHealthWindow` and
+  `WebhookHealthGranularity`. Mountaya's service availability is reported apart from each
+  endpoint's success rates.
+- `REDELIVERY_IN_PROGRESS` and `SECRET_ROTATION_IN_OVERLAP` in the error vocabulary, each
+  refining the `409` of a webhook endpoint's redelivery asked while another runs, and of its
+  signing secret's rotation asked while the secret an earlier rotation replaced still signs.
+- `getWebhookEventTypes`, on `/v1/webhook-event-types`: the public types with their families, as
+  `WebhookEventCatalogEntry`.
+- `getMyOrganizationNotificationPreferences` and `patchMyOrganizationNotificationPreferences`, on
+  `/v1/me/organizations/{organization_id}/notification-preferences`: which notification emails the
+  acting user receives about the organization, as `NotificationPreferences` and
+  `NotificationPreference`, set with `NotificationPreferencesUpdateParams` and
+  `NotificationPreferenceUpdate`, the notifications being `NotificationType`. The security
+  notifications are locked, and naming one is a `400`.
+- `MountayaSignatureHeader`, `MountayaEventIdHeader`, `MountayaEventTypeHeader` and
+  `MountayaDeliveryAttemptHeader`, the headers of a delivery, and
+  `openapi/api/webhooks/signature-vectors.json`, the test vectors of `Mountaya-Signature`.
+- The Map Studio introduction's Webhooks section, and the tags `Webhooks` and `Webhook Events`.
+- `sdk/model.json`: `tasks` on every operation that writes, and `webhooks` on the Map Studio
+  surface, one entry per event type naming its envelope, its object and its previous attributes.
+- `npm run check:events`, in `verify`: the writes, the tasks and the webhook events name each
+  other in both directions, every payload is the envelope with a lean object that reaches no
+  geometry and no credential and bounds every string, and every signature vector is recomputed
+  and found, as it is, in the SDK fixture `sdk/fixtures/transport/webhook-signature.json`.
+  `check:examples` reads the examples of `webhooks` as well.
+- `transport.webhooks.verify-signature`: a webhook delivery read as its event only once a `v1` of
+  its `Mountaya-Signature` matches the HMAC-SHA256 of `<t>.<body>` under the endpoint's whole
+  secret, compared in constant time, and its `t` is within the receiver's tolerance either way,
+  300 seconds by default, a missing header, a malformed one, a signature no `v1` matches and a
+  timestamp outside the tolerance each refused by its reason, in that order. Its fixture,
+  `sdk/fixtures/transport/webhook-signature.json`, holds the cases of the signature vectors under
+  their names, beside those of the header, the order and the tolerance.
 - `geo.navigation.steps`: a route's turn-by-turn steps, from the Data API's `DirectionsStep` or
   REST's `ItineraryDirectionsStep`, read into REST's kebab-case vocabulary, a list whose ranges do
   not tile the route's geometry refused whole.
@@ -64,6 +178,16 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 
 ### Changed
 
+- **Breaking.** `patchOrganizationSettings`: an organization's allowed domains,
+  `EmbeddedStudioSafetyRules.domains`, hold as many entries as its agreement allows, 1 unless it
+  says otherwise, any number, none included, or no limit at all. A request that would leave more,
+  and more than the list holds now, is a `429` coded `LIMIT_REACHED` at the new `LimitKey` member
+  `allowed-domains`, with no `Retry-After`, and nothing is changed; the operation's `429` is
+  `TooManyRequestsOrLimitReached`. A list holding more than a lowered limit is kept, and its
+  entries may be edited or removed. The fixed bound of 30 entries is gone: `domains` declares
+  `maxItems: 100`, a bound on any one list whatever the agreement allows. The descriptions of
+  `EmbeddedStudioSafetyRules`, `LimitKey`, the Map Studio API's introduction and its error
+  vocabulary, the Data API's `ErrorCode` and `sdk/SPEC.md` §2 say so.
 - `ActivitySlug`, on REST and the Data API: the values are listed by foot first, then cycling
   (`road-cycling`, `gravel-bike`, `mountain-bike`), then winter sports, the order the activity
   catalog groups them in. No value is added, removed or renamed; a generated client lists them in
@@ -440,6 +564,20 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   to the `409` of a name already taken, between names written from this release on. A
   `description` holding a NUL is a `400` naming it, where it was the opaque `500`. The Map Studio
   API's introduction states it under "Text".
+- **Breaking.** A name is one line, and every name a request body carries declares it as a
+  `pattern`: the `name` of `OrganizationCreateParams`, `OrganizationUpdateParams`,
+  `CollectionCreateParams`, `CollectionUpdateParams`, `ZoneCreateParams`, `ZoneUpdateParams`,
+  `PublishableKeyCreateParams`, `PublishableKeyUpdateParams`, `ItineraryCreateParams`,
+  `ItineraryUpdateParams`, `ItineraryDuplicateParams`, `ItineraryImportConfirmParams`,
+  `ItineraryImportConfirmSegment`, `ItineraryImportConfirmWaypoint`, `SegmentCreateParams`,
+  `SegmentUpdateParams`, `SegmentGroupCreateParams`, `SegmentGroupUpdateParams`,
+  `WaypointCreateParams` and `WaypointUpdateParams`, and the `first_name` and `second_name` of
+  `SegmentSplitParams`. A tab, a line feed, a carriage return, or a line or paragraph separator
+  (U+2028, U+2029) between two characters of a name is a `400` naming the field, given with the
+  request's other `400`s for what it sends, before the operation's `403` and `402`. One at either
+  end is trimmed with the whitespace there, so `Alps` followed by a line break is still the name
+  `Alps`. The pattern names each character past U+00FF as the character itself, so every
+  regular-expression dialect reads it alike.
 - Descriptions only. The Map Studio API's introduction states that no operation answers
   `BAD_GATEWAY`, as none answers `NOT_IMPLEMENTED`, and that the four event streams answer
   `SERVICE_UNAVAILABLE` with `Retry-After` when their events, or what the caller's access is

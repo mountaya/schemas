@@ -1,0 +1,86 @@
+post:
+  operationId: webhookOrganizationWebhookEndpointRecovered
+  summary: A webhook endpoint reported failing succeeded again.
+  description: |-
+    A delivery succeeded to a webhook endpoint whose run of failed deliveries was
+    reported with `organization.webhook_endpoint.failing`: the run is over, and
+    `failing_since` is null again. A run that ends before it was reported records
+    nothing.
+
+    `data.object` is an `WebhookEndpointEventObject`. The event is a signal about the
+    endpoint's deliveries, not a change of the endpoint: it carries the endpoint's
+    `version` as it is, which it does not move, so it is read for `failing_since` and
+    ordered by `created_at`, never applied as a newer state of the endpoint.
+
+    Recorded by:
+    - `organization.webhook_endpoint.monitor`, triggered by a schedule that runs every
+      hour, or by Mountaya itself, as each delivery attempt is recorded. When a delivery
+      succeeds to an endpoint whose run of failed deliveries was reported failing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.webhook_endpoint.recovered` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.webhook_endpoint.recovered`.
+                type: string
+                const: organization.webhook_endpoint.recovered
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The webhook endpoint.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/WebhookEndpointEventObject.yaml
+        example:
+          id: 019a8a1c-4b62-7e05-a8d3-5c91f0e27b64
+          object: webhook_event
+          type: organization.webhook_endpoint.recovered
+          api_version: 0.8.0
+          created_at: '2026-11-14T11:37:08Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.webhook_endpoint.monitor
+          related_object:
+            type: organization.webhook_endpoint
+            id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+          data:
+            object:
+              object: organization.webhook_endpoint
+              id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              host: hooks.example.com
+              status: enabled
+              failing_since: null
+              version: 6
+              created_at: '2026-11-02T13:05:47Z'
+              updated_at: '2026-11-14T09:12:44Z'
+          request: null
+          actor:
+            type: mountaya
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

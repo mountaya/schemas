@@ -154,6 +154,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.billing
+  x-task: organization.billing.payment_method.attach
   summary: Save a confirmed card against an organization.
   description: |-
     Completes the card collection started by

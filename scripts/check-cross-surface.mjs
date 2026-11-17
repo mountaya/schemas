@@ -220,6 +220,9 @@ const SPELLED_ELSEWHERE = new Map([
     "an event name: a topic and an action joined by a dot, each of them kebab-case" }],
   ["CollabStreamEventType", { spelling: new RegExp(`${DOTTED_KEBAB.source}|${KEBAB.source}`), why:
     "an event name: a topic and an action joined by a dot, each of them kebab-case" }],
+  ["WebhookEventType", { spelling: /^[a-z0-9]+(_[a-z0-9]+)*(\.[a-z0-9]+(_[a-z0-9]+)*)+$/, why:
+    "a webhook event type: the resource's path, each segment's hyphens written as underscores so " +
+    "a segment reads as one word, then what happened to it, joined by dots" }],
   ["OverlayContentType", { spelling: /^[a-z]+\/[a-z0-9.+-]+$/, why:
     "a media type, which its registration spells" }],
   ["UnitLegend", { spelling: /^[a-z]+(\/[a-z]+)?$/, why:

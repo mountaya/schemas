@@ -181,6 +181,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.billing
+  x-task: organization.billing.subscription.cancel
   summary: End an organization's Data API subscription at the end of its period.
   description: |-
     Ends the organization's metered Data API subscription when its current
@@ -353,6 +354,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.billing
+  x-task: organization.billing.subscription.run
   summary: Run an organization's Data API subscription.
   description: |-
     Runs the organization's metered Data API subscription, whatever state it is

@@ -1,0 +1,83 @@
+post:
+  operationId: webhookOrganizationBillingInfoUpdated
+  summary: An organization's billing information changed.
+  description: |-
+    What the organization's invoices are addressed to was written.
+
+    `data.object` is an `BillingInfoEventObject`.
+
+    Recorded by:
+    - `organization.billing.info.update`, triggered by `patchOrganizationBillingInfo`.
+      When the request names at least one part of the billing information, each named
+      in `fields`. A request naming none writes nothing and records nothing.
+    - `organization.billing.payment_method.attach`, triggered by
+      `postOrganizationBillingPaymentMethod`. When the organization's billing
+      information held no address and the payment method's is copied to it, with
+      `fields` naming `address`.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.billing.info.updated` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.billing.info.updated`.
+                type: string
+                const: organization.billing.info.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The billing information.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/BillingInfoEventObject.yaml
+        example:
+          id: 019a858b-1105-707a-bd1f-6430c82397c8
+          object: webhook_event
+          type: organization.billing.info.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.billing.info.update
+          related_object:
+            type: organization.billing.info
+            id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          data:
+            object:
+              object: organization.billing.info
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              fields:
+              - address
+              - tax-id
+          request:
+            id: 64533832df588120bab251dc9bc69596
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

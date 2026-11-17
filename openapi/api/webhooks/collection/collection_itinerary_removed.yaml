@@ -1,0 +1,80 @@
+post:
+  operationId: webhookCollectionItineraryRemoved
+  summary: An itinerary left a collection.
+  description: |-
+    An itinerary left a collection: it was removed from it, or the itinerary was
+    deleted.
+
+    `data.object` is an `CollectionItineraryEventObject`.
+
+    Recorded by:
+    - `itinerary.delete`, triggered by `deleteItinerary`. Once for each collection that
+      held the itinerary.
+    - `collection.itinerary.remove`, triggered by `deleteCollectionItinerary`. When the
+      collection held the itinerary.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `collection.itinerary.removed` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `collection.itinerary.removed`.
+                type: string
+                const: collection.itinerary.removed
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The itinerary of a collection.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/CollectionItineraryEventObject.yaml
+        example:
+          id: 019a89c5-b1cb-74bd-bef4-ea111d5af842
+          object: webhook_event
+          type: collection.itinerary.removed
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: itinerary.delete
+          related_object:
+            type: collection.itinerary
+            id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+          data:
+            object:
+              object: collection.itinerary
+              collection_id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+              itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+              collection_version: 13
+          request:
+            id: ceb40714b51baba9fcc8e5fa168f64ff
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

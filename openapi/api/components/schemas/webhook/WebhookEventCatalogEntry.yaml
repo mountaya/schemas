@@ -1,0 +1,41 @@
+description: |-
+  A public webhook event type, as `getWebhookEventTypes` lists it.
+type: object
+required:
+- description
+- family
+- summary
+- type
+properties:
+  type:
+    description: |-
+      The event type.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEventType.yaml
+  family:
+    description: |-
+      The type's family: the type without what happened, which names the kind
+      of object `data.object` holds. `enabled_events` takes a family followed
+      by `.*` for every type of it.
+    type: string
+    pattern: ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$
+    maxLength: 64
+  summary:
+    description: |-
+      What happened, in one line of at most 120 characters.
+    type: string
+    maxLength: 120
+  description:
+    description: |-
+      When the event is recorded, as this document's entry for the type says.
+      Mountaya writes it rather than an organization, so the 100-character
+      ceiling of a description an organization writes does not apply to it;
+      it holds at most 2000 characters.
+    type: string
+    maxLength: 2000
+example:
+  type: organization.member.updated
+  family: organization.member
+  summary: A member's role changed.
+  description: |-
+    A member's role changed: through `patchOrganizationMember`, or when ownership was handed on, which records one for each of the two members.

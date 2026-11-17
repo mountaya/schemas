@@ -1,0 +1,66 @@
+description: |-
+  A segment as a webhook event carries it: its identifiers, its name and how it is
+  drawn. Its geometry and figures are never carried, and neither is its place in the
+  chain: an insert, a removal at the head, a merge or a split renumbers the segments
+  after it, which record no event of their own. `getItinerary` reads the whole chain.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- itinerary_id
+- name
+- mode
+- itinerary_version
+- created_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `itinerary.segment`: the family of the event
+      types that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: itinerary.segment
+  id:
+    description: |-
+      Identifier of the segment.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the itinerary the segment belongs to.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The segment's name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  mode:
+    description: |-
+      How the segment is drawn once this change was made.
+    allOf:
+    - $ref: ../../enums/itinerary/SegmentMode.yaml
+  itinerary_version:
+    description: |-
+      The itinerary's `version` once this change was made, which every change to its
+      segments, segment groups and waypoints moves. Of two events about one itinerary,
+      the one carrying the higher figure is the later state.
+    type: integer
+    format: int64
+    minimum: 1
+  created_at:
+    description: |-
+      When the segment was created.
+    type: string
+    format: date-time
+example:
+  object: itinerary.segment
+  id: 4e8a1c37-6f20-4b95-8d13-a7c9e2f05b61
+  itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+  name: Col de Balme
+  mode: directions
+  itinerary_version: 32
+  created_at: '2026-07-04T09:20:05Z'

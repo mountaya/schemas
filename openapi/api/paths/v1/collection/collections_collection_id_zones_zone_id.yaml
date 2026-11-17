@@ -8,6 +8,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.zone.remove
   summary: Remove a zone from a collection.
   description: |-
     Removes one zone from the collection. The zone itself is not deleted: only

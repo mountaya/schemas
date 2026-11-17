@@ -1,0 +1,41 @@
+description: |-
+  A payment method as a webhook event carries it: its identifier and whether it is the
+  one the organization is charged on. `getOrganizationBillingPaymentMethods` reads its
+  details.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- is_default
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.billing.payment_method`: the
+      family of the event types that carry it, and what tells the members of
+      `WebhookEventObject` apart.
+    type: string
+    const: organization.billing.payment_method
+  id:
+    description: |-
+      Identifier of the payment method, the payment provider's `pm_` identifier. It is
+      not a UUID.
+    type: string
+    maxLength: 255
+  organization_id:
+    description: |-
+      Identifier of the organization the payment method belongs to.
+    type: string
+    format: uuid
+  is_default:
+    description: |-
+      Whether the organization is charged on it once this change was made.
+    type: boolean
+example:
+  object: organization.billing.payment_method
+  id: pm_1QeX9kLmT2c9vR0b
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  is_default: true

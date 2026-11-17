@@ -68,6 +68,10 @@ const TARGET = join("sdk", "model.json");
 // `success.status` became `success.responses`, one entry per success status with the headers
 // it declares; the `null` kind and the `closed` flag on an object; and `timeoutMs`,
 // `idempotencyKey`, `conditional`, `pagination` and `notModified` on an operation.
+//
+// Added since, which moves no version: `tasks` on an operation that writes, and `webhooks` on
+// a surface that sends any, one entry per public event type naming its envelope, its object
+// and the fields its `previous_attributes` can carry.
 const MODEL_VERSION = 2;
 
 const BANNER =
@@ -114,7 +118,7 @@ const FORMATS = new Set(["binary", "date", "date-time", "double", "email", "int3
 const OPERATION_KEYS = new Set([
   "deprecated", "description", "operationId", "parameters", "requestBody", "responses",
   "security", "summary", "tags", "x-acting-user", "x-codeSamples", "x-idempotent",
-  "x-pending-invitee", "x-pkey-scope", "x-sdk-ignore", "x-sdk-namespace", "x-timeout-ms",
+  "x-pending-invitee", "x-pkey-scope", "x-sdk-ignore", "x-sdk-namespace", "x-task", "x-timeout-ms",
 ]);
 const PARAMETER_KEYS = new Set(["description", "example", "in", "name", "required", "schema"]);
 const MEDIA_KEYS = new Set(["example", "examples", "schema"]);
@@ -916,6 +920,12 @@ const restSurface = (surface, document) => {
       }
       check(!client.has("last-event-id") || success.kind === "event-stream", `${where}: Last-Event-ID on an operation that answers no event stream`);
 
+      // The tasks the operation triggers, as `tasks.yaml` names them: one, or several where the
+      // request decides which. A read names none.
+      const task = operation["x-task"];
+      const tasks = task === undefined ? [] : Array.isArray(task) ? task : [task];
+      check(tasks.every((name) => typeof name === "string" && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(name)), `${where}: x-task names something that is not a task`);
+
       const record = {
         operationId: id,
         method: method.toUpperCase(),
@@ -936,6 +946,7 @@ const restSurface = (surface, document) => {
         success,
         ...(notModified && { notModified: true }),
         errors,
+        ...(tasks.length > 0 && { tasks }),
         summary: operation.summary,
         ...(operation.description !== undefined && { description: operation.description }),
       };
@@ -948,6 +959,39 @@ const restSurface = (surface, document) => {
 
   operations.sort((a, b) => byCodeUnit(a.operationId, b.operationId));
   templates.sort((a, b) => byCodeUnit(a.operationId, b.operationId));
+
+  // --- webhooks: what Mountaya sends an endpoint ---
+  //
+  // One entry per public webhook event type, keyed in the document by the type. Every entry
+  // is a POST whose body is the shared envelope narrowed to the type and to the lean object its
+  // `data.object` holds, so the model states the pair and nothing else: a generator types an
+  // event by its `type` from this list, and reads the envelope and the object as components.
+  const webhooks = [];
+  for (const [type, item] of Object.entries(document.webhooks ?? {})) {
+    const where = `openapi/${surface}.yaml webhooks.${type}`;
+    check(Object.keys(item).length === 1 && item.post !== undefined, `${where}: a webhook that is not one POST`);
+    check(typeof item.post.operationId === "string", `${where}: a webhook with no operationId`);
+    const schema = item.post.requestBody?.content?.[JSON_MEDIA]?.schema;
+    const [envelope, narrowing] = schema?.allOf ?? [];
+    check(envelope?.$ref !== undefined && narrowing?.type === "object", `${where}: a payload that is not the envelope narrowed to its type`);
+    check(narrowing.properties?.type?.const === type, `${where}: a payload whose type is not narrowed to "${type}"`);
+    const object = narrowing.properties?.data?.properties?.object?.allOf?.[0]?.$ref;
+    check(object !== undefined, `${where}: a payload that names no object at data.object`);
+    const previous = Object.keys(narrowing.properties?.data?.properties?.previous_attributes?.properties ?? {});
+    check(
+      previous.every((field) => built.get(refName(object, "schemas", where))?.properties?.some((property) => property.name === field)),
+      `${where}: previous_attributes names a field data.object does not carry`,
+    );
+    webhooks.push({
+      type,
+      envelope: refName(envelope.$ref, "schemas", where),
+      object: refName(object, "schemas", where),
+      ...(previous.length > 0 && { previousAttributes: previous }),
+      summary: item.post.summary,
+      ...(item.post.description !== undefined && { description: item.post.description }),
+    });
+  }
+  webhooks.sort((a, b) => byCodeUnit(a.type, b.type));
 
   // --- usage: which direction each component travels in ---
   //
@@ -1005,6 +1049,11 @@ const restSurface = (surface, document) => {
     }
     for (const error of operation.errors) reach(error.metadata?.type, "response");
   }
+  // What a webhook carries is received too, by the endpoint the event is delivered to.
+  for (const webhook of webhooks) {
+    reach({ kind: "ref", name: webhook.envelope }, "response");
+    reach({ kind: "ref", name: webhook.object }, "response");
+  }
   // Every envelope is something received, whichever operation answers with it.
   for (const schema of schemas.filter((candidate) => candidate.role === "envelope")) {
     reach({ kind: "ref", name: schema.name }, "response");
@@ -1026,7 +1075,13 @@ const restSurface = (surface, document) => {
 
   check(Array.isArray(document.servers) && document.servers.length === 1, `openapi/${surface}.yaml: expected exactly one server`);
 
-  return { origin: document.servers[0].url, operations, templates, schemas: ordered };
+  return {
+    origin: document.servers[0].url,
+    operations,
+    templates,
+    schemas: ordered,
+    ...(webhooks.length > 0 && { webhooks }),
+  };
 };
 
 // --- the Data API --------------------------------------------------------------

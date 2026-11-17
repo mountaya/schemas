@@ -1,0 +1,46 @@
+description: |-
+  A webhook endpoint to create: where Mountaya delivers, and which event types
+  it is sent.
+type: object
+additionalProperties: false
+required:
+- url
+- enabled_events
+properties:
+  url:
+    description: |-
+      The URL Mountaya delivers to. It is `https`, written in printable ASCII,
+      at most 2048 characters, with no credentials before its host and no
+      fragment, its host, port included, at most 259 characters; and that host
+      resolves to a public address: a private, loopback or link-local one is a
+      `400` naming `url`, and so is one that cannot be resolved.
+    type: string
+    format: uri
+    pattern: ^https://
+    maxLength: 2048
+  description:
+    description: |-
+      What the endpoint is for, at most 100 characters, trimmed. Omitted, the
+      endpoint has none.
+    type: string
+    maxLength: 100
+  enabled_events:
+    description: |-
+      The event types the endpoint is sent: each a member of
+      `WebhookEventType`, a family followed by `.*`, or `*` for every public
+      type, those added later included. A type or a family the contract does
+      not publish is a `400` naming its position.
+    type: array
+    minItems: 1
+    maxItems: 128
+    uniqueItems: true
+    items:
+      type: string
+      pattern: ^(\*|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*\.(\*|[a-z][a-z0-9_]*))$
+      maxLength: 128
+example:
+  url: https://hooks.example.com/mountaya
+  description: Membership sync
+  enabled_events:
+  - organization.member.*
+  - organization.invitation.accepted

@@ -1,0 +1,78 @@
+post:
+  operationId: webhookOrganizationBillingSubscriptionCanceled
+  summary: A Data API subscription ended.
+  description: |-
+    An organization's Data API subscription ended, at the end of its period or because
+    it could not be paid.
+
+    `data.object` is an `OrganizationSubscriptionEventObject`.
+
+    Recorded by:
+    - `organization.billing.subscription.sync`, triggered by the payment provider's
+      report. When it ends.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.billing.subscription.canceled` event, in the envelope every
+      webhook event shares. Verify `Mountaya-Signature` over these bytes as they
+      arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.billing.subscription.canceled`.
+                type: string
+                const: organization.billing.subscription.canceled
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The Data API subscription.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/OrganizationSubscriptionEventObject.yaml
+        example:
+          id: 019a8410-0ba8-7ec2-beee-e4d728186c64
+          object: webhook_event
+          type: organization.billing.subscription.canceled
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.billing.subscription.sync
+          related_object:
+            type: organization.billing.subscription
+            id: sub_1QeX2aLmT2c9vR0c
+          data:
+            object:
+              object: organization.billing.subscription
+              id: sub_1QeX2aLmT2c9vR0c
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              status: canceled
+              paused: false
+              cancel_at_period_end: false
+              current_period_end_at: '2026-12-01T00:00:00Z'
+          request: null
+          actor:
+            type: mountaya
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

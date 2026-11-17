@@ -1,0 +1,21 @@
+# The headers below are those Mountaya sends with every webhook delivery, documented on
+# each entry of `webhooks`. Only the body is signed, so this one is the only header a
+# receiver relies on; the other three are informational.
+name: Mountaya-Signature
+in: header
+required: true
+description: |-
+  The delivery's signature, `t=<timestamp>,v1=<signature>`. `t` is the Unix
+  time in seconds the attempt was signed at, and `v1` the lowercase
+  hexadecimal HMAC-SHA256 of `<t>.<body>`, keyed by the endpoint's secret as
+  UTF-8 bytes, `whsk_` prefix included, where `<body>` is the request body
+  exactly as it arrived. While a rotated secret overlaps its successor, for
+  up to 7 days, the header carries one `v1` for each, and either verifies.
+  Accept a delivery when one `v1` equals the signature computed with your
+  secret, compared in constant time, and `t` is within 300 seconds of your
+  clock. The test vectors in this contract's `webhooks/signature-vectors.json`
+  show each case.
+example: t=1763111564,v1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d
+schema:
+  type: string
+  maxLength: 1024

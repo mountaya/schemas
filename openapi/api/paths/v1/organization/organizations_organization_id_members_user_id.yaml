@@ -8,6 +8,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.members
+  x-task: organization.member.update
   summary: Change a member's role.
   description: |-
     Changes what one member may do in the organization. The role is the whole
@@ -195,6 +196,9 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.members
+  x-task:
+  - organization.member.delete
+  - organization.member.leave
   summary: Remove a member from an organization, or leave it.
   description: |-
     Removes one member from the organization. What they created stays with the

@@ -1,0 +1,58 @@
+description: |-
+  An organization as a webhook event carries it: its identifier, its name and its
+  version. `getOrganization` reads the rest.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- name
+- version
+- created_at
+- updated_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization`: the family of the event types
+      that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: organization
+  id:
+    description: |-
+      Identifier of the organization.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The organization's name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  version:
+    description: |-
+      The organization's version once this change was made. It climbs with every change
+      a read of the organization shows, so of two events about one organization the one
+      carrying the higher `version` is the later state: events are not delivered in
+      order.
+    type: integer
+    format: int64
+    minimum: 1
+  created_at:
+    description: |-
+      When the organization was created.
+    type: string
+    format: date-time
+  updated_at:
+    description: |-
+      When the organization's own fields last changed.
+    type: string
+    format: date-time
+example:
+  object: organization
+  id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Alpine Guides
+  version: 4
+  created_at: '2026-02-03T08:41:27Z'
+  updated_at: '2026-11-14T09:12:44Z'

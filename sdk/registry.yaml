@@ -397,6 +397,18 @@ capabilities:
       first attempt, with a configuration error naming the stream API.
     fixture: transport/event-stream-method.json
 
+  - id: transport.webhooks.verify-signature
+    layer: transport
+    api: true
+    rule: >-
+      A webhook delivery is read as its event only once a `v1` of its `Mountaya-Signature`
+      equals, compared in constant time, the HMAC-SHA256 of `<t>.<body>` keyed by the endpoint's
+      whole secret, and then only where `t` is within the receiver's tolerance of its clock either
+      way, 300 seconds unless the receiver states another, a missing header, a malformed one, a
+      signature no `v1` matches and a timestamp outside the tolerance each refused by its own
+      reason, in that order.
+    fixture: transport/webhook-signature.json
+
   # ── geo ─────────────────────────────────────────────────────────────────────
   - id: geo.units.convert
     layer: geo

@@ -165,9 +165,11 @@ for (const code of tile) {
 // that was meant to be left out.
 const SDL_EXEMPT = new Map([
   ["AI_PROVIDER_NOT_CONFIGURED", "a per-entry refinement of a 409 answered only when an agent run is started, which the Data API cannot do"],
-  ["LIMIT_REACHED", "a per-entry refinement of the 429 that refuses a ceiling rather than a limit counted over a window, the seats, the published itineraries, the published zones, the pending invitations and the personal space's itineraries, none of which the Data API reaches"],
+  ["LIMIT_REACHED", "a per-entry refinement of the 429 that refuses a ceiling rather than a limit counted over a window, the seats, the published itineraries, the published zones, the pending invitations, the webhook endpoints, the allowed domains and the personal space's itineraries, none of which the Data API reaches"],
   ["IDEMPOTENCY_KEY_IN_USE", "a per-entry refinement of the 409 a write answers while another request with its Idempotency-Key still runs; the Data API takes no write and no Idempotency-Key"],
   ["IDEMPOTENCY_ANSWER_UNAVAILABLE", "a per-entry refinement of the 409 a write answers when the first answer to its Idempotency-Key cannot be replayed, too large to keep whole, a 5xx after the write or carrying a credential shown once; the Data API takes no write and no Idempotency-Key"],
+  ["REDELIVERY_IN_PROGRESS", "a per-entry refinement of the 409 a webhook redelivery is answered while another to the same endpoint still runs; the Data API takes no write"],
+  ["SECRET_ROTATION_IN_OVERLAP", "a per-entry refinement of the 409 a webhook endpoint's secret rotation is answered while the secret an earlier rotation replaced still signs; the Data API takes no write"],
   ["PRECONDITION_FAILED", "the 412 a stale If-Match is answered with; the Data API changes no state, so it takes no If-Match"],
 ]);
 {
@@ -334,11 +336,13 @@ for (const entry of ALLOWED_DANGLING) {
 // Each value is matched by the words a passage uses for it rather than by its slug,
 // so a value with no words here fails until someone writes them.
 const CEILING_WORDS = new Map([
+  ["allowed-domains", /\ballowed domains\b/],
   ["pending-invitations", /\binvitations\b/],
   ["personal-itineraries", /\bpersonal space\b/],
   ["published-itineraries", /\bpublished itineraries\b/],
   ["published-zones", /\bpublished zones\b/],
   ["seats", /\bseats\b/],
+  ["webhook-endpoints", /\bwebhook endpoints\b/],
 ]);
 {
   const limitKeys =
@@ -372,7 +376,7 @@ const CEILING_WORDS = new Map([
     ],
     [
       "openapi/api/index.yaml, the paragraph on the ceilings",
-      between(introduction, "The ceilings are five", "since no agreement and no card changes either"),
+      between(introduction, "The ceilings are seven", "since no agreement and no card changes either"),
     ],
     [
       "graphql/data, the LIMIT_REACHED sentence of ErrorCode",

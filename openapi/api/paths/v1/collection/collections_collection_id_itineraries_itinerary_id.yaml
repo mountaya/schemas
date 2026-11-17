@@ -8,6 +8,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.itinerary.move
   summary: Set an itinerary's position within a collection.
   description: |-
     Sets the zero-based display position of an itinerary within the collection
@@ -171,6 +172,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.itinerary.remove
   summary: Remove an itinerary from a collection.
   description: |-
     Removes one itinerary from the collection and closes the collection's

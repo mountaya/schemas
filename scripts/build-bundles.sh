@@ -79,11 +79,12 @@ for surface in api tiles; do
   # bundles cleanly and takes its operations with it.
   #
   # Counted rather than merely present: "at least one operationId" passes on a
-  # bundle that lost all but one. The expected count is written down per surface
+  # bundle that lost all but one. An entry of `webhooks` carries one as well, so the
+  # Map Studio count is its operations and its webhook event types together. The expected count is written down per surface
   # and moves with a deliberate edit, which is the point: adding or removing an
   # operation is exactly the change that should not pass unnoticed.
   case "$surface" in
-    api)   expected=108 ;;
+    api)   expected=200 ;;
     tiles) expected=19 ;;
     *)     echo "no expected operation count for surface $surface" >&2; exit 1 ;;
   esac

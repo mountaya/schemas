@@ -8,6 +8,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.segment.update
   summary: Update an existing segment.
   description: |-
     Updates an existing segment within the itinerary. Every field is optional:
@@ -257,6 +258,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.segment.delete
   summary: Delete a segment from an itinerary.
   description: |-
     Permanently deletes the segment. This action cannot be undone.

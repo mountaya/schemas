@@ -1,0 +1,13 @@
+description: |-
+  Why a membership ended.
+type: string
+enum:
+- removed
+- left
+x-enum-varnames:
+- OrganizationMemberDeletionReasonRemoved
+- OrganizationMemberDeletionReasonLeft
+x-enum-descriptions:
+- Somebody else removed the member.
+- The member left.
+example: removed

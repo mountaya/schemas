@@ -165,6 +165,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.update
   summary: Update an existing collection.
   description: |-
     Updates the collection's name, description and privacy. Every field is
@@ -380,6 +381,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.collections
+  x-task: collection.delete
   summary: Delete a collection.
   description: |-
     Permanently deletes the collection. The itineraries and zones it held are

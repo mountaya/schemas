@@ -1,0 +1,36 @@
+description: |-
+  An organization's Map Publishing settings as a webhook event carries them: whose they
+  are, and their version. `getOrganizationSettings` reads the settings themselves.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- organization_id
+- version
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.settings`: the family of the
+      event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: organization.settings
+  organization_id:
+    description: |-
+      Identifier of the organization the settings belong to.
+    type: string
+    format: uuid
+  version:
+    description: |-
+      The settings's version once this change was made. It climbs with every change a
+      read of the settings shows, so of two events about one settings the one carrying
+      the higher `version` is the later state: events are not delivered in order.
+    type: integer
+    format: int64
+    minimum: 1
+example:
+  object: organization.settings
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  version: 9

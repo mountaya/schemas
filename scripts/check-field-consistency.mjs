@@ -76,6 +76,10 @@ const WAIVED = [
   { property: "content", shapes: 2, why:
     "A caller's message to an agent is bounded; the agent's own output is not, because a ceiling " +
     "on it would be a promise about a model rather than about this API." },
+  { property: "currency", shapes: 2, why:
+    "A billing read reports the currency as the payment provider gives it and promises no more; a " +
+    "webhook event bounds every string it carries, so the invoice it carries holds the three " +
+    "lowercase letters of an ISO 4217 code, which is what the provider gives." },
   { property: "country", shapes: 2, why:
     "A billing address accepts the empty string to CLEAR the country, so it declares no minimum; " +
     "the country a payment method is held in is always the full two letters." },
@@ -87,15 +91,19 @@ const WAIVED = [
   { property: "duration", shapes: 2, why:
     "A segment's is a count of seconds; a promotion code's is the payment provider's word for " +
     "how long a discount lasts. The collision is unfortunate and both fields name it." },
-  { property: "email", shapes: 2, why:
+  { property: "email", shapes: 3, why:
     "Every address a request carries or a read returns about an account or an invitation is " +
     "held to the 254 characters an address may run to; the email on a place a caller authored " +
-    "carries the ceiling every caller-authored field on a waypoint carries." },
-  { property: "id", shapes: 3, why:
+    "carries the ceiling every caller-authored field on a waypoint carries; and on a member's " +
+    "notification preferences it is a boolean, whether the notification is sent by email." },
+  { property: "id", shapes: 5, why:
     "Most are UUIDs Mountaya issues. The others are opaque identifiers issued elsewhere, by a " +
     "payment provider or as a composite path, and each of them says not to parse it as a UUID; " +
     "a payment method's carries the `pm_` pattern its path parameter declares, so the id a " +
-    "listing returns is provably one the operations acting on it accept." },
+    "listing returns is provably one the operations acting on it accept. A webhook event bounds " +
+    "every string it carries, so the provider's identifiers it holds, and the object it is about, " +
+    "are held to 255 characters; and the request an event names is the request's `X-Request-Id`, " +
+    "32 hexadecimal characters." },
   { property: "key", shapes: 5, why:
     "Five unrelated closed vocabularies: a publishable key's value, an AI credential field's " +
     "snake_case id, a caller-authored waypoint property's kebab-case id, a tile layer's concept " +
@@ -114,8 +122,10 @@ const WAIVED = [
     "created. Two meanings of one word, each named where it is declared." },
   { property: "message", shapes: 2, why:
     "A caller's message to an agent is bounded; the sentence an error event carries is not." },
-  { property: "name", shapes: 6, why:
-    "Two to thirty for every resource this API mints; two to a hundred for a payer, who is a " +
+  { property: "name", shapes: 7, why:
+    "Two to thirty for every resource this API mints, and on the way in a pattern besides, " +
+    "which holds the name to one line before the server trims it, as a read never needs to; " +
+    "two to a hundred for a payer, who is a " +
     "legal entity; no minimum on the billing update, where the empty string restores the " +
     "organization's own name; one to a hundred and twenty for a named geographic boundary; a " +
     "dotted identifier of at most sixty-four characters for a client tool, which a model calls " +
@@ -132,7 +142,12 @@ const WAIVED = [
   { property: "segment_ids", shapes: 2, why:
     "A duplicate copies a trimmed run and needs at least one; a group of one segment is " +
     "indistinguishable from naming that segment, so a group needs at least two. Both say so." },
-  { property: "type", shapes: 11, why:
+  { property: "object", shapes: 24, why:
+    "Every webhook event object names its own kind as a constant, the family of the event types " +
+    "that carry it, which is what discriminates `WebhookEventObject`; and the envelope names " +
+    "itself `webhook_event`. One constant per kind is the design rather than a divergence, and " +
+    "a new kind arrives with a new one." },
+  { property: "type", shapes: 12, why:
     "A tax identifier's register, bounded because the vocabulary is the payment provider's, and " +
     "declaring the register the server applies when a write omits it, where the read has none " +
     "to declare; a " +
@@ -141,7 +156,8 @@ const WAIVED = [
     "Each geometry declares a single-value enum of its own name, which is what makes the union " +
     "discriminable at all: a shared `type: string` would let a Point claim to be a Polygon. The " +
     "eight are therefore the design rather than a divergence, and a ninth arrives with a ninth " +
-    "geometry." },
+    "geometry. The object a webhook event is about names its type as its family, dotted words " +
+    "bounded to 64 characters." },
   { property: "end_at", shapes: 2, why:
     "A zone's validity window closes at an INSTANT, so it is a date-time; a usage report is " +
     "asked for in whole UTC days, so its bound is a date. Sending an instant to the usage " +
@@ -160,9 +176,10 @@ const WAIVED = [
     "resolves the moment an overlay depicts, and a date-time on the tile routes, where it IS " +
     "that moment. The capability says the parameter is available; the parameter carries the " +
     "value." },
-  { property: "url", shapes: 2, why:
-    "An address this API mints or hands on, resolvable as given, and a caller-authored link held " +
-    "to a scheme and a ceiling." },
+  { property: "url", shapes: 3, why:
+    "An address this API mints or hands on, resolvable as given; a caller-authored link held " +
+    "to a scheme and a ceiling; and the address of a webhook endpoint, which Mountaya delivers " +
+    "to, so it is https alone and runs to the 2048 characters a URL may." },
   { property: "value", shapes: 5, why:
     "Five unrelated measurements and identifiers: a tax registration number as a request sends " +
     "it, bounded at 64, and as a read returns it, at 100; a caller-authored waypoint property; " +
@@ -194,6 +211,10 @@ const WAIVED = [
     "collection's itineraries its position, the members joined_at, the invitations created_at, " +
     "and the keys created_at and name. check:http holds each to one form: an enum of keys with " +
     "a default." },
+  { property: "summary", shapes: 2, why:
+    "A webhook event type's summary is Mountaya's own one line, bounded at 120 characters as " +
+    "getWebhookEventTypes answers it; an agent's tool result carries a line the agent wrote for " +
+    "the chat transcript, unbounded for the reason `content` is." },
 ];
 
 const walk = (directory) =>
@@ -596,6 +617,7 @@ for (const [key, why] of NULL_ON_CREATE) {
 const ETAG_READS = [
   "itinerary/Itinerary", "zone/Zone", "collection/Collection", "organization/Organization",
   "organization/OrganizationSettings", "apikey/PublishableKey", "aiconfig/AiProviderConfig",
+  "webhook/WebhookEndpoint",
 ];
 for (const name of ETAG_READS) {
   const path = `${SCHEMAS}/${name}.yaml`;

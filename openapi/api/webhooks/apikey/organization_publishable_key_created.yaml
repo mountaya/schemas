@@ -1,0 +1,82 @@
+post:
+  operationId: webhookOrganizationPublishableKeyCreated
+  summary: A publishable key was created.
+  description: |-
+    A publishable key was created.
+
+    `data.object` is an `PublishableKeyEventObject`.
+
+    Recorded by:
+    - `organization.publishable_key.create`, triggered by
+      `postOrganizationPublishableKey`. Always.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.publishable_key.created` event, in the envelope every webhook
+      event shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.publishable_key.created`.
+                type: string
+                const: organization.publishable_key.created
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The publishable key.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/PublishableKeyEventObject.yaml
+        example:
+          id: 019a8647-4d15-76ff-a1b1-7f6a8ed47802
+          object: webhook_event
+          type: organization.publishable_key.created
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.publishable_key.create
+          related_object:
+            type: organization.publishable_key
+            id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+          data:
+            object:
+              object: organization.publishable_key
+              id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Website embed
+              scopes:
+              - publishing
+              suffix: 2e5a
+              version: 3
+              created_at: '2026-02-03T11:45:02Z'
+          request:
+            id: 68c220177e4b4b3ee4c0b3f745888276
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

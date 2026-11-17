@@ -8,6 +8,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.billing
+  x-task: organization.billing.payment_method.detach
   summary: Detach a payment method from an organization.
   description: |-
     Removes a saved payment method from the organization.

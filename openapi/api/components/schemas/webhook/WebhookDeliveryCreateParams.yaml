@@ -1,0 +1,41 @@
+description: |-
+  What to deliver to one of the organization's endpoints, beside
+  `webhook_endpoint_id`: exactly one of `event_id`, a resend of one event;
+  `test`, a test event; or `since`, a redelivery of every event the endpoint
+  was sent from an instant on. None of them, or more than one, is a `400`.
+type: object
+additionalProperties: false
+required:
+- webhook_endpoint_id
+properties:
+  webhook_endpoint_id:
+    description: |-
+      Identifier of the endpoint to deliver to. A disabled one is a `409`:
+      enable it first.
+    type: string
+    format: uuid
+  event_id:
+    description: |-
+      A resend: the event to deliver again, recorded in the last 30 days,
+      whether or not the endpoint was sent it the first time or its
+      `enabled_events` names its type. It starts one delivery, its own
+      attempts on the delivery schedule.
+    type: string
+    format: uuid
+  test:
+    description: |-
+      A test: a test event of the type named, delivered once without retries.
+    allOf:
+    - $ref: ./WebhookDeliveryTestParams.yaml
+  since:
+    description: |-
+      A redelivery: every event recorded from this instant on, at most 30 days
+      ago, whose type the endpoint's `enabled_events` names, delivered again
+      oldest first at a paced rate, each its own delivery carrying the
+      redelivery's `trigger_id`. An instant further back, or one still to
+      come, is a `400` naming it.
+    type: string
+    format: date-time
+example:
+  webhook_endpoint_id: e4b7a1d9-5c26-4f83-a0e1-7d2c9b6f3a85
+  event_id: 019a8eed-e1ad-7753-b049-b0e20d79577a

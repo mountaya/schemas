@@ -163,6 +163,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.share_link.create
   summary: Mint the itinerary's share link, or return the one it has.
   description: |-
     Sets the itinerary's share link: mints one when the itinerary has none,
@@ -336,6 +337,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.share_link.delete
   summary: Remove the itinerary's share link.
   description: |-
     Removes the itinerary's share link, so every URL built from its token stops

@@ -1,0 +1,13 @@
+description: |-
+  How long each point of a webhook reliability report's series covers.
+type: string
+enum:
+- hour
+- day
+x-enum-varnames:
+- WebhookHealthGranularityHour
+- WebhookHealthGranularityDay
+x-enum-descriptions:
+- An hour, starting on the hour, in UTC.
+- A UTC calendar day.
+example: hour

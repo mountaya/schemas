@@ -1,0 +1,17 @@
+description: |-
+  The window a webhook reliability report covers, ending at the hour the report is asked
+  in.
+type: string
+enum:
+- 24h
+- 7d
+- 30d
+x-enum-varnames:
+- WebhookHealthWindow24h
+- WebhookHealthWindow7d
+- WebhookHealthWindow30d
+x-enum-descriptions:
+- The last 24 hours, an hour at a time.
+- The last 7 days, an hour at a time.
+- The last 30 days, a day at a time.
+example: 24h

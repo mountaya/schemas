@@ -154,6 +154,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.organizations
+  x-task: organization.ai_provider_config.create
   summary: Configure an organization's AI provider.
   description: |-
     Creates the organization's AI provider configuration for the studio
@@ -354,6 +355,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.organizations
+  x-task: organization.ai_provider_config.update
   summary: Update an organization's AI provider configuration.
   description: |-
     Changes the organization's AI provider configuration, merged into what is
@@ -558,6 +560,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.organizations
+  x-task: organization.ai_provider_config.delete
   summary: Delete an organization's AI provider configuration.
   description: |-
     Removes the organization's AI provider configuration, the stored

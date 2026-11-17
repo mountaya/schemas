@@ -1,0 +1,14 @@
+# The webhook event a read names. Spelled `event_id`, as a delivery carries it, rather
+# than after the collaboration stream's events, which have no identifier a path takes.
+name: event_id
+in: path
+required: true
+description: |-
+  Identifier of the webhook event, the `id` a `WebhookEvent` carries and the
+  `Mountaya-Event-Id` header of each of its deliveries. One that names no
+  event of the organization within the 13 months events are kept is answered
+  `404`.
+example: 019a8eed-e1ad-7753-b049-b0e20d79577a
+schema:
+  type: string
+  format: uuid

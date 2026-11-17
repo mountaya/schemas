@@ -1,0 +1,35 @@
+description: |-
+  One point of a webhook reliability report's series: the figures of one hour
+  or one day.
+allOf:
+- $ref: ./WebhookHealthFigures.yaml
+- type: object
+  required:
+  - start_at
+  properties:
+    start_at:
+      description: |-
+        When the hour or the day the point covers begins, in UTC.
+      type: string
+      format: date-time
+example:
+  start_at: '2026-11-14T09:00:00Z'
+  events_recorded: 58
+  attempts_due: 60
+  attempts_made: 60
+  availability: 1
+  dispatch_delay_p50_ms: 395
+  dispatch_delay_p95_ms: 1210
+  dispatched_within_60s: 1
+  first_attempt_success_rate: 0.966
+  eventual_success_rate: 1
+  response_time_p50_ms: 176
+  response_time_p95_ms: 598
+  deliveries_succeeded: 58
+  deliveries_pending: 0
+  deliveries_exhausted: 0
+  deliveries_canceled: 0
+  failures:
+  - failure_kind: http-status
+    failure_class: receiver
+    count: 2

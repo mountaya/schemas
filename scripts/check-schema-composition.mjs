@@ -53,6 +53,7 @@ const EXTENSIONS = new Set([
   "x-acting-user",         // whether the session token must, may or need not name the user an operation acts as
   "x-pending-invitee",     // whether a user whose invitation is still waiting may make it, beside the members
   "x-timeout-ms",          // the time budget an operation runs under, which a client's own timeout outlasts
+  "x-task",                // the task, or the tasks, a write triggers, each defined in openapi/api/tasks.yaml
 ]);
 
 // GraphQL has the same hole: an unknown directive is a schema that still builds.

@@ -1,0 +1,28 @@
+description: |-
+  The failed attempts of one kind in a webhook reliability report.
+type: object
+required:
+- count
+- failure_class
+- failure_kind
+properties:
+  failure_kind:
+    description: |-
+      How the attempts failed.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookFailureKind.yaml
+  failure_class:
+    description: |-
+      Whose the failures are, which the kind decides.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookFailureClass.yaml
+  count:
+    description: |-
+      How many attempts failed this way.
+    type: integer
+    format: int64
+    minimum: 0
+example:
+  failure_kind: http-status
+  failure_class: receiver
+  count: 14

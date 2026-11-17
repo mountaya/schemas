@@ -1,0 +1,30 @@
+description: |-
+  Who made the change a webhook event records.
+type: object
+required:
+- type
+properties:
+  type:
+    description: |-
+      What kind of actor it is.
+    allOf:
+    - $ref: ../../enums/webhook/WebhookEventActorType.yaml
+  user_id:
+    description: |-
+      Identifier of the person, when `type` is `user`. Absent on
+      `organization.invitation.declined`: its actor is the person invited, whom the
+      invitation names by the address it was sent to, and an organization is not told
+      which account answers an invitation it made to an address.
+    type: string
+    format: uuid
+  key_id:
+    description: |-
+      Identifier of the publishable key the request was made with: always when `type` is
+      `key`, and when `type` is `user` and the person acted through a key rather than
+      signed in to Mountaya's web application.
+    type: string
+    format: uuid
+example:
+  type: user
+  user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+  key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916

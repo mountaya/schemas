@@ -1,0 +1,21 @@
+description: |-
+  The notification emails to turn on or off. A notification left out keeps
+  its setting.
+type: object
+additionalProperties: false
+required:
+- notifications
+properties:
+  notifications:
+    description: |-
+      One entry per notification to set, at least one, each notification at
+      most once: naming one twice is a `400` naming the second.
+    type: array
+    minItems: 1
+    maxItems: 16
+    items:
+      $ref: ./NotificationPreferenceUpdate.yaml
+example:
+  notifications:
+  - notification: collection-deleted
+    email: false

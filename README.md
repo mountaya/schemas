@@ -276,10 +276,10 @@ begins for a spent monthly allowance. Wait that long, with a little jitter of yo
 again. A limit counts a request when it arrives, so a refused request counts in its window too.
 Every limit is best-effort: a request that cannot be counted is allowed rather than refused.
 
-**A ceiling is a `429` too, and carries no `Retry-After`.** Five counts on the Map Studio API are
-ceilings rather than rates: the seats, the published itineraries and the published zones an
-organization's agreement allows, the 500 invitations an organization may have waiting at once,
-and the three itineraries a personal space keeps. A write past one is a `429` whose entry is coded
+**A ceiling is a `429` too, and carries no `Retry-After`.** Seven counts on the Map Studio API are
+ceilings rather than rates: the seats, the published itineraries, the published zones, the
+webhook endpoints and the allowed domains an organization's agreement allows, the 500 invitations
+an organization may have waiting at once, and the three itineraries a personal space keeps. A write past one is a `429` whose entry is coded
 `LIMIT_REACHED` and whose `extensions.metadata` names the ceiling with what it allows and what is
 held. No wait lifts it: something is freed, or the agreement changes, so it is not sent again as
 it is.
@@ -833,6 +833,49 @@ file:
 `postItineraryPreview`'s `file` part carries it, and so does every open map a request body
 can carry.
 
+## Tasks and webhook events
+
+Every change Mountaya keeps in an organization is recorded as a webhook event, and delivered to
+the organization's webhook endpoints. Three parts of this contract describe that, each from its
+own side, and `npm run check:events` holds them to each other in both directions.
+
+- **The payloads** are the `webhooks` of [`openapi/api.yaml`](openapi/api.yaml), OpenAPI 3.1's
+  top-level object: one entry per public event type, keyed by the type, a `POST` of the event
+  with the headers it is delivered with, its payload and a full example. Every payload is the one
+  envelope, `WebhookEvent`, narrowed to its type and to the lean object its `data.object` holds,
+  one per kind of resource (`OrganizationMemberEventObject`, `ItineraryEventObject`, ...),
+  named after the kind with `EventObject`. A lean object carries identifiers and bounded figures,
+  never geometry, a file or a credential, so a payload stays small whatever the resource holds.
+  The types are the members of `WebhookEventType`, and `getWebhookEventTypes` lists them.
+- **The tasks** are [`openapi/api/tasks.yaml`](openapi/api/tasks.yaml). A task is one change
+  Mountaya makes, named after the resource's path and an imperative verb,
+  `organization.member.update`; the file defines each one once, with what triggers it and every
+  event type it records, each with when. It is a source document for tools, read as it is
+  authored: no bundle carries it.
+- **`x-task`** on every write operation names the task it runs, or the tasks where the request
+  decides which: `postItinerarySegment` appends or inserts, and names both.
+
+```yaml
+patch:
+  operationId: patchOrganizationMember
+  x-task: organization.member.update
+```
+
+A write that stores nothing names a task that records nothing, `emits: []`, as `postSession`
+does, so that every write is accounted for. The one write exempt is `postOrganizationLookup`,
+which is a read sent as a `POST`. A trigger that is not an operation of this surface is one of a
+closed list: a change made in Mountaya's web application, Mountaya's staff, a schedule, the
+payment provider's report, or Mountaya itself on another occasion the task names.
+
+Verifying a delivery's `Mountaya-Signature` is the one thing every receiver must get exactly
+right, so [`openapi/api/webhooks/signature-vectors.json`](openapi/api/webhooks/signature-vectors.json)
+holds test vectors for it: a valid delivery, the two halves of a rotation in which two secrets
+sign at once, a body tampered with on the way, and a delivery outside the 300-second tolerance.
+`check:events` recomputes every signature in it and runs a reference verifier over every case,
+so the vectors cannot drift from the scheme the header describes, and finds every case as it is
+in the SDK fixture `sdk/fixtures/transport/webhook-signature.json`, so the SDKs cannot drift
+from the vectors.
+
 ## The behaviour beside the shapes
 
 A bundle says what an operation takes and returns. It cannot say when a request is repeated, how
@@ -846,8 +889,9 @@ written first. If you are writing an SDK, that directory is the rest of the cont
 
 One file in that directory is built rather than authored. `sdk/model.json` is the two bundles
 and the SDL restated as a single language-neutral document: every schema with its nullability
-settled, every operation with the credentials it declares, every Data API query with its ordered
-selection tree and its full document. `npm run build` writes it and `npm run check` rebuilds it
+settled, every operation with the credentials it declares and the tasks it runs, every webhook
+event type with its envelope and its object, every Data API query with its ordered selection tree
+and its full document. `npm run build` writes it and `npm run check` rebuilds it
 and compares bytes, as they do the bundles, so it cannot describe a contract the documents
 beside it do not. Mountaya's native SDKs print their generated surface from it. If you are
 generating your own client, generate from the bundles and the SDL: the model's format has its

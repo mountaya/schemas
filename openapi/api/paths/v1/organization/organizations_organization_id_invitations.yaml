@@ -181,6 +181,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.invitations
+  x-task: organization.invitation.create
   summary: Invite somebody to an organization by email.
   description: |-
     Invites one address, with the role the person holds once they accept. A

@@ -40,7 +40,8 @@ properties:
     description: |-
       A non-sensitive fragment of the configured credential, the last four
       characters of the provider key, shown so an admin can recognize the key
-      without revealing it.
+      without revealing it. Empty for a key shorter than 12 characters, of which
+      four would be too large a part.
     type: string
     maxLength: 4
   etag:

@@ -1,0 +1,22 @@
+description: |-
+  Where a delivery stands.
+type: string
+enum:
+- pending
+- retrying
+- succeeded
+- exhausted
+- canceled
+x-enum-varnames:
+- WebhookDeliveryOutcomePending
+- WebhookDeliveryOutcomeRetrying
+- WebhookDeliveryOutcomeSucceeded
+- WebhookDeliveryOutcomeExhausted
+- WebhookDeliveryOutcomeCanceled
+x-enum-descriptions:
+- Not attempted yet, or a notification email handed over whose status is not known yet.
+- Attempted and failed, with another attempt scheduled.
+- 'Delivered: the endpoint answered a `2xx`, or the email was sent.'
+- Every attempt the schedule allows failed, and none is left.
+- 'Stopped before it succeeded: its endpoint was disabled or deleted, no delivery slot came free before its schedule ended, or the recipient of a notification email stopped receiving it before it was sent.'
+example: pending

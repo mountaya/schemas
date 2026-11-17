@@ -1,0 +1,13 @@
+description: |-
+  Whether Mountaya delivers events to a webhook endpoint.
+type: string
+enum:
+- enabled
+- disabled
+x-enum-varnames:
+- WebhookEndpointStatusEnabled
+- WebhookEndpointStatusDisabled
+x-enum-descriptions:
+- Mountaya delivers the endpoint every event of a type it is sent.
+- Mountaya delivers the endpoint nothing, and cancels the deliveries still retrying. `disabled_reason` says why.
+example: enabled

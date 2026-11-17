@@ -179,6 +179,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.keys
+  x-task: organization.publishable_key.create
   summary: Create a publishable key.
   description: |-
     Creates a publishable key with exactly the scopes the request names: none

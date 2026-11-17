@@ -91,6 +91,7 @@ written here, one sentence each.
 | `transport.events.reconnect` | ✅ | · | · | · |
 | `transport.events.stall` | ✅ | · | · | · |
 | `transport.events.method-refusal` | ✅ | · | · | · |
+| `transport.webhooks.verify-signature` | ✅ | · | · | · |
 
 ## Geo
 

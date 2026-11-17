@@ -1,0 +1,174 @@
+description: |-
+  The reliability figures of a span of time: what was recorded and delivered,
+  how fast, and how often it failed, split by whose the failure was. A rate is
+  a share between 0 and 1, null where nothing it divides by happened.
+type: object
+required:
+- attempts_due
+- attempts_made
+- availability
+- deliveries_canceled
+- deliveries_exhausted
+- deliveries_pending
+- deliveries_succeeded
+- dispatch_delay_p50_ms
+- dispatch_delay_p95_ms
+- dispatched_within_60s
+- eventual_success_rate
+- events_recorded
+- failures
+- first_attempt_success_rate
+- response_time_p50_ms
+- response_time_p95_ms
+properties:
+  events_recorded:
+    description: |-
+      The public events recorded, whether or not anything was sent them.
+    type: integer
+    format: int64
+    minimum: 0
+  attempts_due:
+    description: |-
+      The attempts the delivery schedule made due.
+    type: integer
+    format: int64
+    minimum: 0
+  attempts_made:
+    description: |-
+      The attempts made.
+    type: integer
+    format: int64
+    minimum: 0
+  availability:
+    description: |-
+      Mountaya's service availability: the share of the attempts due that
+      were made on schedule with no failure of Mountaya's. A receiver's
+      failure counts here as an attempt made; only a failure classed
+      `mountaya` and an attempt made late lower it.
+    type:
+    - number
+    - 'null'
+    format: double
+    minimum: 0
+    maximum: 1
+  dispatch_delay_p50_ms:
+    description: |-
+      The median time from an event being recorded to its first attempt, in
+      milliseconds.
+    type:
+    - integer
+    - 'null'
+    format: int64
+    minimum: 0
+  dispatch_delay_p95_ms:
+    description: |-
+      The 95th percentile of the time from an event being recorded to its
+      first attempt, in milliseconds.
+    type:
+    - integer
+    - 'null'
+    format: int64
+    minimum: 0
+  dispatched_within_60s:
+    description: |-
+      The share of the deliveries whose first attempt was made within 60
+      seconds of the event.
+    type:
+    - number
+    - 'null'
+    format: double
+    minimum: 0
+    maximum: 1
+  first_attempt_success_rate:
+    description: |-
+      The share of the deliveries that succeeded at their first attempt.
+    type:
+    - number
+    - 'null'
+    format: double
+    minimum: 0
+    maximum: 1
+  eventual_success_rate:
+    description: |-
+      The share of the deliveries settled in the span that succeeded, at any
+      attempt.
+    type:
+    - number
+    - 'null'
+    format: double
+    minimum: 0
+    maximum: 1
+  response_time_p50_ms:
+    description: |-
+      The median time an endpoint took to answer an attempt, in
+      milliseconds. Notification emails are left out.
+    type:
+    - integer
+    - 'null'
+    format: int64
+    minimum: 0
+  response_time_p95_ms:
+    description: |-
+      The 95th percentile of the time an endpoint took to answer an attempt,
+      in milliseconds. Notification emails are left out.
+    type:
+    - integer
+    - 'null'
+    format: int64
+    minimum: 0
+  deliveries_succeeded:
+    description: |-
+      The deliveries that succeeded.
+    type: integer
+    format: int64
+    minimum: 0
+  deliveries_pending:
+    description: |-
+      The deliveries still unsettled at the end of the span: waiting for an
+      attempt, or for a retry.
+    type: integer
+    format: int64
+    minimum: 0
+  deliveries_exhausted:
+    description: |-
+      The deliveries whose every attempt failed.
+    type: integer
+    format: int64
+    minimum: 0
+  deliveries_canceled:
+    description: |-
+      The deliveries canceled because their endpoint was disabled or deleted.
+    type: integer
+    format: int64
+    minimum: 0
+  failures:
+    description: |-
+      The failed attempts, one entry per kind that happened, the most frequent
+      first.
+    type: array
+    maxItems: 32
+    items:
+      $ref: ./WebhookHealthFailure.yaml
+example:
+  events_recorded: 1284
+  attempts_due: 1312
+  attempts_made: 1312
+  availability: 1
+  dispatch_delay_p50_ms: 410
+  dispatch_delay_p95_ms: 1730
+  dispatched_within_60s: 1
+  first_attempt_success_rate: 0.982
+  eventual_success_rate: 1
+  response_time_p50_ms: 182
+  response_time_p95_ms: 640
+  deliveries_succeeded: 1290
+  deliveries_pending: 2
+  deliveries_exhausted: 0
+  deliveries_canceled: 0
+  failures:
+  - failure_kind: http-status
+    failure_class: receiver
+    count: 14
+  - failure_kind: timeout
+    failure_class: receiver
+    count: 6

@@ -1,0 +1,51 @@
+description: |-
+  An itinerary's place in a collection: which collection, which itinerary, and where it
+  sits. `getCollection` reads the order of the whole.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- collection_id
+- itinerary_id
+- collection_version
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `collection.itinerary`: the family of the event
+      types that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: collection.itinerary
+  collection_id:
+    description: |-
+      Identifier of the collection.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the itinerary.
+    type: string
+    format: uuid
+  position:
+    description: |-
+      Where the itinerary sits in the collection once this change was made, counted from
+      0. Absent on `collection.itinerary.removed`. A move shifts the itineraries between
+      its two positions, which record no event of their own.
+    type: integer
+    format: int32
+    minimum: 0
+  collection_version:
+    description: |-
+      The collection's `version` once this change was made, which every change to what
+      it holds moves. Of two events about one collection, the one carrying the higher
+      figure is the later state.
+    type: integer
+    format: int64
+    minimum: 1
+example:
+  object: collection.itinerary
+  collection_id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+  itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+  position: 3
+  collection_version: 13

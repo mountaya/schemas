@@ -1,0 +1,36 @@
+description: |-
+  Whether a member receives one notification email about an organization.
+type: object
+required:
+- email
+- locked
+- locked_reason
+- notification
+properties:
+  notification:
+    description: |-
+      The notification.
+    allOf:
+    - $ref: ../../enums/organization/NotificationType.yaml
+  email:
+    description: |-
+      Whether the member is sent it by email. On by default.
+    type: boolean
+  locked:
+    description: |-
+      Whether the member may turn it off. A security notification is always
+      sent, and is locked.
+    type: boolean
+  locked_reason:
+    description: |-
+      Why it cannot be turned off, in the request's `Accept-Language`, null on
+      a notification that can.
+    type:
+    - string
+    - 'null'
+    maxLength: 200
+example:
+  notification: member-role-changed
+  email: true
+  locked: true
+  locked_reason: Security notifications are always sent.

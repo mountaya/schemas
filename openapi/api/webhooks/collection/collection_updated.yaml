@@ -1,0 +1,110 @@
+post:
+  operationId: webhookCollectionUpdated
+  summary: A collection's name, description or privacy changed.
+  description: |-
+    A collection's own fields were changed.
+
+    `data.object` is an `CollectionEventObject`. `data.previous_attributes` carries the
+    former value of each of `name`, `description` and `is_private` that changed.
+
+    Recorded by:
+    - `collection.update`, triggered by `patchCollection`. When a field changes. A
+      request sending the values the collection already holds writes nothing and
+      records nothing.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `collection.updated` event, in the envelope every webhook event shares. Verify
+      `Mountaya-Signature` over these bytes as they arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `collection.updated`.
+                type: string
+                const: collection.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The collection.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/CollectionEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      name:
+                        description: |-
+                          The former `name`.
+                        type: string
+                        minLength: 2
+                        maxLength: 30
+                      description:
+                        description: |-
+                          The former `description`.
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 100
+                      is_private:
+                        description: |-
+                          The former `is_private`.
+                        type: boolean
+        example:
+          id: 019a8d5b-1059-73c5-849c-ffaf86349866
+          object: webhook_event
+          type: collection.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: collection.update
+          related_object:
+            type: collection
+            id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+          data:
+            object:
+              object: collection
+              id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Summer huts
+              description: Hut to hut routes for the summer season
+              is_private: false
+              version: 12
+              created_by:
+                id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+              created_at: '2026-05-02T10:14:51Z'
+              updated_at: '2026-11-14T09:12:44Z'
+            previous_attributes:
+              name: Summer hut routes
+          request:
+            id: bc15b5586ef05d578a65cc992b823c74
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

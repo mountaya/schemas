@@ -1,0 +1,91 @@
+description: |-
+  A collection as a webhook event carries it: its identifiers, its name and description,
+  whether it is private, and its version. `getCollection` reads the itineraries and
+  zones it holds.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- name
+- description
+- is_private
+- version
+- created_by
+- created_at
+- updated_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `collection`: the family of the event types
+      that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: collection
+  id:
+    description: |-
+      Identifier of the collection.
+    type: string
+    format: uuid
+  organization_id:
+    description: |-
+      Identifier of the organization the collection belongs to.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The collection's name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  description:
+    description: |-
+      The collection's description, null when it has none.
+    type:
+    - string
+    - 'null'
+    maxLength: 100
+  is_private:
+    description: |-
+      Whether the collection is private to the organization.
+    type: boolean
+  version:
+    description: |-
+      The collection's version once this change was made. It climbs with every change a
+      read of the collection shows, so of two events about one collection the one
+      carrying the higher `version` is the later state: events are not delivered in
+      order. A delete is the collection's last version change: `collection.deleted`
+      carries the version one past the last the collection held, so an event about it
+      that arrives after its delete is never the later state.
+    type: integer
+    format: int64
+    minimum: 1
+  created_by:
+    description: |-
+      The user who created the collection.
+    allOf:
+    - $ref: ../common/RelationToUser.yaml
+  created_at:
+    description: |-
+      When the collection was created.
+    type: string
+    format: date-time
+  updated_at:
+    description: |-
+      When the collection last changed.
+    type: string
+    format: date-time
+example:
+  object: collection
+  id: 5f1c8a94-2d63-4e07-b9a1-0c4e7d2f8b36
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  name: Summer huts
+  description: Hut to hut routes for the summer season
+  is_private: false
+  version: 12
+  created_by:
+    id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+  created_at: '2026-05-02T10:14:51Z'
+  updated_at: '2026-11-14T09:12:44Z'

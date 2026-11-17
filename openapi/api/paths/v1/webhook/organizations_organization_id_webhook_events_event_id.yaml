@@ -1,0 +1,113 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+- $ref: ../../../index.yaml#/components/parameters/WebhookEventIdPath
+get:
+  operationId: getOrganizationWebhookEvent
+  x-idempotent: true
+  x-pkey-scope: management
+  x-acting-user: optional
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.webhooks
+  summary: Retrieve a webhook event with its deliveries.
+  description: |-
+    Returns one webhook event, the envelope its deliveries carried, with the deliveries
+    made of it: one per endpoint it was sent to, per notification email it caused, and
+    per resend or redelivery since, each with its last attempt.
+    - `delivery_count` is how many deliveries were made of the event, and `deliveries`
+      carries them all up to 100. Past that it carries the 100 most recently started:
+      `getOrganizationWebhookDeliveries` pages every one of them by `event_id`.
+    - A session token minted for `api` without a user is asked for no member role on
+      this read; one minted for `studio-embedded` without a user is the `401` a key
+      alone gets. One that names a user is answered only while that user holds the owner
+      or admin role in the organization, and is a 403 otherwise.
+    - An event is kept 13 months; one older is a `404`.
+
+    Like every read made with a session token naming a user, it is limited to 1200 a
+    minute per user the token names and then to 6000 a minute per organization, and one
+    made with a session token naming nobody is held as the key alone is, to 600 a minute
+    per calling address and then 6000 per organization; past either, the answer is a
+    `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `management` scope AND a session token. A
+    publishable key without a session token is not accepted here: a key written to be
+    shipped in a browser cannot be sufficient on its own to read or change an
+    organization's account.
+  x-codeSamples:
+  - lang: curl
+    label: Read an event
+    source: |
+      curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-events/019a8eed-e1ad-7753-b049-b0e20d79577a \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data.deliveries'
+  - lang: js
+    label: Find which endpoints never received an event
+    source: |
+      const response = await fetch(
+        "https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/webhook-events/019a8eed-e1ad-7753-b049-b0e20d79577a",
+        { headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." } },
+      );
+
+      const { data } = await response.json();
+      const missed = data.deliveries
+        .filter((delivery) => delivery.destination === "endpoint" && delivery.outcome === "exhausted")
+        .map((delivery) => delivery.webhook_endpoint_id);
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Webhooks
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The event, with its deliveries.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/webhook/WebhookEventWithDeliveries.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key does not
+        carry the `management` scope, or the path names an organization other than the
+        key's own, whether or not it exists, or the session token names a user without
+        the owner or admin role in the organization. A session token minted for `api`
+        without a user is asked for no role: it IS the organization's own backend's
+        credential, minted server-side from its secret key, so it authorizes the read
+        without a member behind it. One minted for `studio-embedded` without a user is
+        the `401` a key alone gets. The blanket refusal in this document's introduction,
+        an `Origin` or `Referer` the organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The organization has no webhook event with the identifier given within the 13
+        months events are kept, one of another organization included. Answered only from
+        Mountaya's web application: the path names an organization the person is not a
+        member of, or one that does not exist. The two answer alike, so the path cannot
+        be used to learn which organizations exist. Under a publishable key an
+        identifier other than the key's organization is a `403` instead, whether or not
+        it exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

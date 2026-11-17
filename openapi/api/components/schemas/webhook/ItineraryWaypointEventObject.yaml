@@ -1,0 +1,66 @@
+description: |-
+  A waypoint as a webhook event carries it: its identifiers, its name and its mode. Its
+  location and content are never carried: `getItinerary` reads them.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- itinerary_id
+- name
+- mode
+- itinerary_version
+- created_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `itinerary.waypoint`: the family of the event
+      types that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: itinerary.waypoint
+  id:
+    description: |-
+      Identifier of the waypoint.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the itinerary the waypoint belongs to.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The waypoint's name, null on one that carries none.
+    type:
+    - string
+    - 'null'
+    minLength: 2
+    maxLength: 30
+  mode:
+    description: |-
+      What kind of waypoint it is.
+    allOf:
+    - $ref: ../../enums/itinerary/WaypointMode.yaml
+  itinerary_version:
+    description: |-
+      The itinerary's `version` once this change was made, which every change to its
+      segments, segment groups and waypoints moves. Of two events about one itinerary,
+      the one carrying the higher figure is the later state.
+    type: integer
+    format: int64
+    minimum: 1
+  created_at:
+    description: |-
+      When the waypoint was created.
+    type: string
+    format: date-time
+example:
+  object: itinerary.waypoint
+  id: f2a96c18-3d5b-4e71-8c04-9a6e1b7d3f52
+  itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+  name: Refuge du Lac Blanc
+  mode: point
+  itinerary_version: 34
+  created_at: '2026-07-05T08:02:44Z'

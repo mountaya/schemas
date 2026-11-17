@@ -1,0 +1,63 @@
+description: |-
+  An organization's Data API subscription as a webhook event carries it: its
+  identifier, its status, whether it is paused, and when its period ends.
+  `getOrganizationBillingSubscription` reads its items and discount.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- organization_id
+- status
+- paused
+- cancel_at_period_end
+- current_period_end_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.billing.subscription`: the family
+      of the event types that carry it, and what tells the members of
+      `WebhookEventObject` apart.
+    type: string
+    const: organization.billing.subscription
+  id:
+    description: |-
+      Identifier of the subscription, the payment provider's `sub_` identifier. It is
+      not a UUID. An organization holds one Data API subscription at a time, and one
+      opened after another ended carries another identifier: the events of one
+      subscription share it.
+    type: string
+    maxLength: 255
+  organization_id:
+    description: |-
+      Identifier of the organization the subscription belongs to.
+    type: string
+    format: uuid
+  status:
+    description: |-
+      The subscription's status once this change was made.
+    allOf:
+    - $ref: ../../enums/billing/SubscriptionStatus.yaml
+  paused:
+    description: |-
+      Whether collection on the subscription is paused.
+    type: boolean
+  cancel_at_period_end:
+    description: |-
+      Whether the subscription ends when its current period does.
+    type: boolean
+  current_period_end_at:
+    description: |-
+      When the subscription's current period ends.
+    type: string
+    format: date-time
+example:
+  object: organization.billing.subscription
+  id: sub_1QeX2aLmT2c9vR0c
+  organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+  status: active
+  paused: false
+  cancel_at_period_end: false
+  current_period_end_at: '2026-12-01T00:00:00Z'

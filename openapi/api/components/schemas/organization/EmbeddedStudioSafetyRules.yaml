@@ -92,10 +92,18 @@ properties:
       accepts either in the `frame-ancestors` policy that names the sites
       allowed to frame a page.
 
-      Bounded because this list is walked on every publishable-key request: an
-      unbounded allowlist is per-request work an organization could grant itself
-      once and pay for forever. Thirty origins is well past what a publisher
-      with several sites needs, and an entry is a host name rather than a URL.
+      It holds as many entries as the organization's agreement allows, 1 by
+      default: the `allowed-domains` limit, which an agreement may raise, lower
+      or make unlimited. A write that would leave more entries than that limit,
+      and more than the list holds now, is a `429` coded `LIMIT_REACHED` at
+      `allowed-domains`, and nothing is changed. A list holding more than a
+      lowered limit is kept as it is: its entries may be edited or removed, and
+      none added until it holds fewer than the limit.
+
+      Apart from that limit, the list holds 100 entries at most, whatever the
+      agreement allows, since it is walked on every publishable-key request and
+      sent whole in the policy that names the sites allowed to frame the hosted
+      embed. More is a `400` naming the list.
 
       Who sets it depends on how the organization is covered. On a self-serve
       organization, whose keys serve the Data API, it is its administrators',
@@ -103,7 +111,7 @@ properties:
       an agreement it is set by Mountaya, as the agreement states, and a
       `patchOrganizationSettings` that changes it is a `403`.
     type: array
-    maxItems: 30
+    maxItems: 100
     items:
       type: string
       minLength: 1

@@ -1,0 +1,11 @@
+# The closing instant of the range the webhook reads cover, the twin of start_at.
+name: end_at
+in: query
+required: false
+description: |-
+  The instant the range ends at, exclusive, as an RFC 3339 date-time.
+  Omitted, the range runs to the moment the request is answered.
+example: '2026-11-15T00:00:00Z'
+schema:
+  type: string
+  format: date-time

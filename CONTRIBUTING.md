@@ -7,7 +7,9 @@ undone:
 
 - **`openapi/api/`, `openapi/shared/`, `openapi/tiles/` and `graphql/data/` are authored
   here.** Edit them here. That includes each surface's `index.yaml`, the barrel that lists
-  its paths and declares its shared components.
+  its paths and declares its shared components, and on the Map Studio surface the entries of
+  its `webhooks`, the task catalog `openapi/api/tasks.yaml`, which no bundle carries, and the
+  signature test vectors beside the webhook entries.
 - **`openapi/api.yaml` and `openapi/tiles.yaml` are built.** They are the bundles, produced
   by `npm run build` from the sources above, and they carry a DO-NOT-EDIT banner saying so.
 - **`sdk/` is authored here and is neither.** It carries the behaviour every Mountaya SDK must
@@ -27,6 +29,8 @@ check` is what turns that into a caught mistake.
 
 ```
 openapi/api/              Map Studio API sources: index.yaml, paths, components
+openapi/api/webhooks/     one entry of the bundle's `webhooks` per public event type, and the signature vectors
+openapi/api/tasks.yaml    every task: what triggers it and the webhook event types it records
 openapi/shared/           schemas, enums, parameters and security schemes both OpenAPI surfaces reference
 openapi/tiles/            Tile API sources
 openapi/api.yaml          the built Map Studio bundle
@@ -57,8 +61,9 @@ Every authored tree is split by the domain that owns the thing, and the same dom
 are used in all of them: `paths/v1/<domain>/`, `components/schemas/<domain>/`,
 `components/enums/<domain>/`, `components/parameters/<domain>/`. The domains are
 `activity`, `agent`, `aiconfig`, `apikey`, `billing`, `collab`, `collection`, `itinerary`,
-`layer`, `organization`, `usage` and `zone`, plus `common` for what belongs to none of
-them.
+`layer`, `organization`, `usage`, `webhook` and `zone`, plus `common` for what belongs to
+none of them. The webhook entries are split the same way, under `webhooks/<domain>/`, by the
+domain of the resource the event is about.
 
 Two consequences worth knowing before you add a file:
 
@@ -120,6 +125,7 @@ npm run check:errors      # the documents agree about what a client may be sent
 npm run check:fields      # one property name means one thing everywhere it is declared
 npm run check:http        # every operation uses HTTP the way the introduction says it does
 npm run check:examples    # every example satisfies the schema it sits on
+npm run check:events      # the writes, the tasks and the webhook events name each other, and the payloads stay lean
 npm run check:sdk         # the SDK registry and its fixtures describe the same capabilities
 ```
 
@@ -401,6 +407,37 @@ The checks past `lint` are there because a document can be well formed and still
   an action, each from a closed list with what it is; and paging only by the shared
   `cursor` and `limit`, reporting `pagination`, with a `sort`, where a listing takes one,
   that is an enum of keys with a default and belongs to a listing that pages.
+- **`check:events`**: a change Mountaya keeps is described from three sides, and each can
+  be edited alone and still build, lint and pass every other gate. An operation's `x-task`
+  names the task a write runs; `openapi/api/tasks.yaml` defines each task, what triggers it
+  and the event types it records; the `webhooks` of the Map Studio bundle describe each type's
+  payload. It asks every question in both directions: every write but `postOrganizationLookup`
+  names a task that exists and whose triggers name the write back, no read names one, every
+  type a task records has an entry and is a member of `WebhookEventType`, and every entry is
+  recorded by some task. It then asks what a payload may carry, because a webhook event leaves
+  the organization's control the moment it is delivered: every entry is the `WebhookEvent`
+  envelope narrowed to its type and to the lean object `WebhookEventObject` maps its family
+  to, and no lean object reaches a schema that carries geometry or a credential, which
+  `FORBIDDEN` in the script names one by one, declares a property named for one, or carries a
+  string or an array without a bound. A property's name is read word by word
+  (`FORBIDDEN_TOKENS`: a key, a token, a secret, a password, a credential, a hash, a URL,
+  geometry, coordinates, a bounding box, a position), so `api_key`, `key_hash` and
+  `signing_secret` are refused as `key` is; a property so named that carries none of it is
+  allowed by its schema and name alone, on the closed `ALLOWED_PROPERTIES`, with why
+  (`credential_hint` today), and an entry naming a property no lean object declares fails. The
+  refusals check themselves on every run: a copy of a lean object is planted with a property of
+  every kind refused, and a refusal that lets one by fails the check.
+  Its example names a task that records its type. Last, it recomputes every signature in
+  `openapi/api/webhooks/signature-vectors.json` and runs a reference verifier over every case,
+  since a vector that drifted would pass a wrong implementation in every receiver at once, and
+  finds every case, under its name and as it is, in `sdk/fixtures/transport/webhook-signature.json`,
+  so the SDKs are held to the same secrets, headers, bodies and outcomes as every other receiver.
+
+  Adding a write, then, is three edits: its `x-task`, its task in `tasks.yaml`, and for each
+  event type it records that no task recorded before, a member of `WebhookEventType` and an
+  entry of `webhooks` with its payload and example. A new kind of object is a lean schema under
+  `components/schemas/webhook/`, named `<Kind>EventObject`, and a member of
+  `WebhookEventObject`'s `oneOf` and mapping.
 - **`check:sdk`**: `sdk/` is the half of the contract no bundle can express, and it is two
   documents that have to agree: `registry.yaml` claims each capability and `fixtures/**.json`
   proves it. A fixture no entry names is a rule that is proven and never claimed, so no port

@@ -1,0 +1,34 @@
+description: |-
+  What a webhook event says about its object.
+type: object
+required:
+- object
+properties:
+  object:
+    description: |-
+      The object once the change was made, as lean as its kind allows: identifiers and
+      bounded figures, never geometry, a file or a credential. For a type ending in
+      `deleted`, `revoked`, `removed` or `detached`, the object as it was, its `status`
+      and every other member included. Where the object carries a `version`, a delete
+      is its last version change: the `deleted` event carries a version past the last
+      the object held, so a receiver that applies an event only when its `version` is
+      newer applies the delete too, and never an event that arrives after it. Its
+      `object` names its kind, which is the family of the event's type.
+    allOf:
+    - $ref: ./WebhookEventObject.yaml
+  previous_attributes:
+    description: |-
+      The fields of `data.object` the change moved, each with the value it held before.
+      Present on the types whose entry in `webhooks` says so, such as
+      `organization.member.updated`, which carries the member's former `role`. A field
+      that did not move is not in it.
+    type: object
+    additionalProperties: true
+example:
+  object:
+    object: organization.member
+    user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+    role: contributor
+    joined_at: '2026-03-11T14:02:09Z'
+  previous_attributes:
+    role: viewer

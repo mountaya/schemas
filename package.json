@@ -24,8 +24,9 @@
     "check:sdk": "node scripts/check-sdk-registry.mjs && node scripts/generate-parity.mjs --check",
     "generate:parity": "node scripts/generate-parity.mjs",
     "check:examples": "node scripts/check-examples.mjs",
+    "check:events": "node scripts/check-events.mjs",
     "check:breaking": "bash scripts/check-breaking-changes.sh",
-    "verify": "npm run check && npm run lint && npm run check:leaks && npm run check:docs && npm run check:surfaces && npm run check:composition && npm run check:auth && npm run check:errors && npm run check:fields && npm run check:http && npm run check:examples && npm run check:sdk",
+    "verify": "npm run check && npm run lint && npm run check:leaks && npm run check:docs && npm run check:surfaces && npm run check:composition && npm run check:auth && npm run check:errors && npm run check:fields && npm run check:http && npm run check:examples && npm run check:events && npm run check:sdk",
     "ci": "npm run check:repository && npm run check:version && npm run check:node && npm run check:commits && npm run check:extensions && npm run check:graphql && npm run verify && npm run check:breaking",
     "preview": "redocly build-docs openapi/api.yaml -o api.html"
   },

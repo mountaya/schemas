@@ -8,6 +8,7 @@ post:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: admin.billing
+  x-task: organization.billing.payment_method.set_default
   summary: Choose which payment method an organization is charged on.
   description: |-
     Makes one saved payment method the one invoices and subscriptions charge,

@@ -1,0 +1,46 @@
+description: |-
+  A membership as a webhook event carries it: the member's account and the role they
+  hold. The member's address and name are not carried: `getOrganizationMembers` lists
+  them while they are a member.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- user_id
+- role
+- joined_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `organization.member`: the family of the event
+      types that carry it, and what tells the members of `WebhookEventObject` apart.
+    type: string
+    const: organization.member
+  user_id:
+    description: |-
+      Identifier of the member's account, the `user_id` that names them on
+      `patchOrganizationMember` and `deleteOrganizationMember`.
+    type: string
+    format: uuid
+  role:
+    description: |-
+      The role the member holds once this change was made, or held when they left.
+    allOf:
+    - $ref: ../../enums/organization/OrganizationRole.yaml
+  joined_at:
+    description: |-
+      When the member joined the organization.
+    type: string
+    format: date-time
+  reason:
+    description: |-
+      Why the membership ended. Present on `organization.member.deleted` alone.
+    allOf:
+    - $ref: ../../enums/organization/OrganizationMemberDeletionReason.yaml
+example:
+  object: organization.member
+  user_id: 7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1
+  role: contributor
+  joined_at: '2026-03-11T14:02:09Z'

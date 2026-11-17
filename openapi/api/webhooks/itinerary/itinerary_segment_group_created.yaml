@@ -1,0 +1,80 @@
+post:
+  operationId: webhookItinerarySegmentGroupCreated
+  summary: A segment group was created.
+  description: |-
+    A segment group was created.
+
+    `data.object` is an `ItinerarySegmentGroupEventObject`.
+
+    Recorded by:
+    - `itinerary.segment_group.create`, triggered by `postItinerarySegmentGroup`.
+      Always.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `itinerary.segment_group.created` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `itinerary.segment_group.created`.
+                type: string
+                const: itinerary.segment_group.created
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The itinerary segment group.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/ItinerarySegmentGroupEventObject.yaml
+        example:
+          id: 019a8d92-df3b-737c-9cd2-c26fd8df6673
+          object: webhook_event
+          type: itinerary.segment_group.created
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: itinerary.segment_group.create
+          related_object:
+            type: itinerary.segment_group
+            id: 6b3d9f12-7e45-4a80-b1c6-2d8e5f0a9c34
+          data:
+            object:
+              object: itinerary.segment_group
+              id: 6b3d9f12-7e45-4a80-b1c6-2d8e5f0a9c34
+              itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+              name: Day 3
+              color: '#3b82f6'
+              itinerary_version: 33
+              created_at: '2026-07-05T07:41:18Z'
+          request:
+            id: 217f3f6b2d4870e4ef1ddf584ddc209a
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

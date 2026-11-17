@@ -1,0 +1,13 @@
+description: |-
+  Why a webhook endpoint is disabled.
+type: string
+enum:
+- requested
+- failing
+x-enum-varnames:
+- WebhookEndpointDisabledReasonRequested
+- WebhookEndpointDisabledReasonFailing
+x-enum-descriptions:
+- A member disabled it.
+- Mountaya disabled it after every delivery to it failed for 72 hours.
+example: requested

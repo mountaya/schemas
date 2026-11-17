@@ -20,8 +20,9 @@ const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "tr
 const WRITES = new Set(["post", "put", "patch", "delete"]);
 
 // The only operations that answer 202: each starts work that goes on after the
-// answer, an agent run, and the two inputs to a run already going.
-const ACCEPTED = new Set(["postAgentRun", "postAgentRunInput", "postAgentRunFeedback"]);
+// answer, an agent run, and the two inputs to a run already going, and the deliveries
+// of a resend, a test or a redelivery, which run on the delivery schedule.
+const ACCEPTED = new Set(["postAgentRun", "postAgentRunInput", "postAgentRunFeedback", "postOrganizationWebhookDelivery"]);
 
 // The writes that take no `Idempotency-Key`, and why each can. Every one of them is
 // `x-idempotent: true`, which this gate asks of each: a write a repeat can make twice
@@ -67,6 +68,8 @@ const CEILINGS = new Map([
   ["postItineraryPublication", ["published-itineraries"]],
   ["postZonePublication", ["published-zones"]],
   ["postOrganizationInvitation", ["seats", "pending-invitations"]],
+  ["postOrganizationWebhookEndpoint", ["webhook-endpoints"]],
+  ["patchOrganizationSettings", ["allowed-domains"]],
 ]);
 const LIMIT_REACHED = "ResponseMetadataLimitReached";
 
@@ -90,6 +93,7 @@ const NAMES_WHAT_IT_MADE = new Map([
   ["postItineraryImport", "/v1/itineraries/{itinerary_id}"],
   ["postZone", "/v1/zones/{zone_id}"],
   ["postCollection", "/v1/collections/{collection_id}"],
+  ["postOrganizationWebhookEndpoint", "/v1/organizations/{organization_id}/webhook-endpoints/{webhook_endpoint_id}"],
 ]);
 
 // The operations NAMES_WHAT_IT_MADE names that were found, so an entry left behind by a
@@ -141,12 +145,15 @@ const RESOURCE_SEGMENTS = new Map([
   ["share-link", "a resource's share link"],
   ["subscription", "the organization's Data API subscription"],
   ["ai-provider-config", "the organization's AI provider configuration"],
+  ["webhook-endpoints", "an organization's webhook endpoints"],
+  ["webhook-deliveries", "the deliveries of an organization's webhook events, which a resend, a test and a redelivery add to"],
 ]);
 
 // The resources whose reads carry `etag`, and the writes a condition applies to.
 const ETAG_RESOURCES = new Set([
   "Itinerary", "ItineraryWithDetails", "Zone", "Collection", "Organization",
-  "OrganizationSettings", "PublishableKey", "AiProviderConfig",
+  "OrganizationSettings", "PublishableKey", "AiProviderConfig", "WebhookEndpoint",
+  "WebhookEndpointWithSecret",
 ]);
 const CONDITIONAL_RESOURCE_ROUTES = [
   /^\/v1\/itineraries\/\{itinerary_id\}$/,
@@ -156,6 +163,7 @@ const CONDITIONAL_RESOURCE_ROUTES = [
   /^\/v1\/organizations\/\{organization_id\}\/settings$/,
   /^\/v1\/organizations\/\{organization_id\}\/publishable-keys\/\{key_id\}$/,
   /^\/v1\/organizations\/\{organization_id\}\/ai-provider-config$/,
+  /^\/v1\/organizations\/\{organization_id\}\/webhook-endpoints\/\{webhook_endpoint_id\}$/,
 ];
 const CONDITIONAL_WRITE_ROUTES = [
   /^\/v1\/itineraries\/\{itinerary_id\}\/(segments|segment-groups|waypoints|publication)(\/.*)?$/,

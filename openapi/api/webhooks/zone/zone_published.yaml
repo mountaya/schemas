@@ -1,0 +1,89 @@
+post:
+  operationId: webhookZonePublished
+  summary: A zone was published.
+  description: |-
+    A zone was published: a first publication, or a republication replacing the live
+    one.
+
+    `data.object` is an `ZoneEventObject`.
+
+    Recorded by:
+    - `zone.publish`, triggered by `postZonePublication`. Always: a republication
+      replaces the live publication and is recorded too.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `zone.published` event, in the envelope every webhook event shares. Verify
+      `Mountaya-Signature` over these bytes as they arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `zone.published`.
+                type: string
+                const: zone.published
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The zone.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/ZoneEventObject.yaml
+        example:
+          id: 019a858d-321a-78b3-a72e-1c2e5d517550
+          object: webhook_event
+          type: zone.published
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: zone.publish
+          related_object:
+            type: zone
+            id: a8c4e2f6-1b39-4d75-9e08-3f6a2c1d7b94
+          data:
+            object:
+              object: zone
+              id: a8c4e2f6-1b39-4d75-9e08-3f6a2c1d7b94
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              name: Glacier closure
+              description: Crevasse risk above 2800 m
+              level: warning
+              mode: polygon
+              status: published
+              is_private: false
+              start_at: '2026-11-01T00:00:00Z'
+              end_at: null
+              version: 7
+              created_by:
+                id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+              created_at: '2026-10-28T16:22:03Z'
+              updated_at: '2026-11-14T09:12:44Z'
+          request:
+            id: e7106cf2515aac4b846f67fdb3c064f0
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

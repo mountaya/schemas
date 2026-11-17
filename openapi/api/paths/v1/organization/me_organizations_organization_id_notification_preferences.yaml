@@ -1,0 +1,267 @@
+parameters:
+- $ref: ../../../index.yaml#/components/parameters/OrganizationIdPath
+get:
+  operationId: getMyOrganizationNotificationPreferences
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.users
+  summary: Retrieve the acting user's notification emails for an organization.
+  description: |-
+    Returns which notification emails about the organization the user the session token
+    names receives. Every one is on until the member turns it off, and the security
+    notifications, a role changed or a removal made by somebody else, are always sent:
+    they are listed locked, with the reason.
+    - An owner and an admin are listed the notifications about the organization's
+      webhook endpoints as well; a contributor and a viewer are not, and are sent none.
+    - The invitation email goes to an address before it belongs to a member, and is
+      never listed.
+
+    Like every read made with a session token, it is limited to 1200 a minute per user
+    the token names and then to 6000 a minute per organization; past either, the answer
+    is a `429` carrying `Retry-After`.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session token
+    minted for `studio-embedded` naming a user, a member of the key's organization in
+    any role, whom the request acts as. A publishable key without a session token minted
+    for `studio-embedded` naming a user, a token minted for another surface included, is
+    refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Read the acting user's notification emails
+    source: |
+      curl -s https://api.mountaya.com/v1/me/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/notification-preferences \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." | jq '.data.notifications'
+  - lang: js
+    label: Render the toggles, locked ones disabled
+    source: |
+      const response = await fetch("https://api.mountaya.com/v1/me/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/notification-preferences", {
+        headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." },
+      });
+
+      const { data } = await response.json();
+      const toggles = data.notifications.map((entry) => ({
+        id: entry.notification,
+        checked: entry.email,
+        disabled: entry.locked,
+        hint: entry.locked_reason,
+      }));
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Users
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  responses:
+    '200':
+      description: |-
+        The notification emails the user receives about the organization.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/NotificationPreferences.yaml
+              required:
+              - data
+    '400':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the organization does
+        not hold Embedded Studio, the product the `studio-embedded` scope belongs to and
+        the one a publishable key needs to act as a user. It is agreed rather than
+        bought, so it clears when the organization's agreement changes rather than when
+        the request does. The product is checked before the key's scopes, so a key that
+        lacks the scope as well is answered this rather than a `403`.
+
+        It asks for Embedded Studio alone and never for Map Studio: notification emails
+        belong to the person rather than to anything Map Studio makes.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key does not
+        carry the `studio-embedded` scope, or the path names an organization other than
+        the key's own, whether or not it exists, or the user the session token names is
+        not a member of the key's organization, as a user whose invitation is still
+        waiting, or who has been removed or has left, is not. Any role passes. The
+        blanket refusal in this document's introduction, an `Origin` or `Referer` the
+        organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The account the session token names does not exist, as when the person deleted
+        it after the token was minted. The answer is the same opaque one an identifier
+        naming nobody gets. Mint a token for a user who exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+patch:
+  operationId: patchMyOrganizationNotificationPreferences
+  x-idempotent: true
+  x-pkey-scope: studio-embedded
+  x-acting-user: required
+  x-timeout-ms: 30000
+  x-sdk-namespace: admin.users
+  x-task: organization.member.notification_preferences.update
+  summary: |-
+    Turn the acting user's notification emails for an organization on or off.
+  description: |-
+    Turns notification emails about the organization on or off for the user the session
+    token names, and answers them all afterwards. A notification left out keeps its
+    setting. A user changes their own and nobody else's, so this names nobody: it writes
+    those of the user the session token names.
+    - A security notification, `member-role-changed` or `member-removed`, is always
+      sent: naming one is a `400` naming it, and nothing is changed. So is naming
+      `invitation`, which no member is sent, or a webhook endpoint's notification as a
+      contributor or a viewer.
+    - Any role changes them, a viewer's included, since they change nothing the
+      organization holds.
+
+    Requires a publishable key with the `studio-embedded` scope AND a session token
+    minted for `studio-embedded` naming a user, a member of the key's organization in
+    any role, whom the request acts as. A publishable key without a session token minted
+    for `studio-embedded` naming a user, a token minted for another surface included, is
+    refused with **401**.
+  x-codeSamples:
+  - lang: curl
+    label: Stop the collection emails
+    source: |
+      curl -s -X PATCH https://api.mountaya.com/v1/me/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/notification-preferences \
+        -H "X-API-Key: pk_..." \
+        -H "X-Session-Token: sess_..." \
+        -H "Idempotency-Key: $(uuidgen)" \
+        -H "Content-Type: application/json" \
+        -d '{"notifications": [{"notification": "collection-deleted", "email": false}]}'
+  - lang: js
+    label: Toggle one notification
+    source: |
+      const response = await fetch("https://api.mountaya.com/v1/me/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/notification-preferences", {
+        method: "PATCH",
+        headers: {
+          "X-API-Key": "pk_...",
+          "X-Session-Token": "sess_...",
+          "Idempotency-Key": crypto.randomUUID(),
+          "Content-Type": "application/json",
+        },
+        // A locked notification is a 400: send only the ones the reader listed unlocked.
+        body: JSON.stringify({ notifications: [{ notification: "webhook-endpoint-failing", email: false }] }),
+      });
+
+      const { data } = await response.json();
+  security:
+  - ApiKey: []
+    SessionToken: []
+  tags:
+  - Users
+  parameters:
+  - $ref: ../../../index.yaml#/components/parameters/IdempotencyKeyHeader
+  - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
+  requestBody:
+    description: |-
+      The notifications to turn on or off. Send only what is changing.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../components/schemas/organization/NotificationPreferencesUpdateParams.yaml
+  responses:
+    '200':
+      description: |-
+        Every notification email the user receives about the organization after the
+        change, not only the ones that changed.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - type: object
+              properties:
+                data:
+                  $ref: ../../../components/schemas/organization/NotificationPreferences.yaml
+              required:
+              - data
+    '400':
+      description: |-
+        The request was malformed, or a field failed validation: each entry names what,
+        a field-level one at its `path`. A locked notification, one the member is not
+        listed for, and a notification named twice are each refused at its position in
+        `notifications`, and nothing is changed. The same `Idempotency-Key` sent with
+        another request is refused here too, at `["request", "headers",
+        "Idempotency-Key"]`. A refusal the write itself made is stored for its key, so a
+        repeat of the key is refused again in the same words, marked
+        `Idempotent-Replayed: true`.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
+    '401':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+    '402':
+      description: |-
+        A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the organization does
+        not hold Embedded Studio, the product the `studio-embedded` scope belongs to and
+        the one a publishable key needs to act as a user. It is agreed rather than
+        bought, so it clears when the organization's agreement changes rather than when
+        the request does. The product is checked before the key's scopes, so a key that
+        lacks the scope as well is answered this rather than a `403`.
+
+        It asks for Embedded Studio alone and never for Map Studio: notification emails
+        belong to the person rather than to anything Map Studio makes.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+    '403':
+      description: |-
+        The credential is valid and this operation is not open to it: the key does not
+        carry the `studio-embedded` scope, or the path names an organization other than
+        the key's own, whether or not it exists, or the user the session token names is
+        not a member of the key's organization, as a user whose invitation is still
+        waiting, or who has been removed or has left, is not. Any role passes. The
+        blanket refusal in this document's introduction, an `Origin` or `Referer` the
+        organization does not allow, answers here as well.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+    '404':
+      description: |-
+        The account the session token names does not exist, as when the person deleted
+        it after the token was minted. The answer is the same opaque one an identifier
+        naming nobody gets. Mint a token for a user who exists.
+      content:
+        application/json:
+          schema:
+            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+    '409':
+      $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
+    '413':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+    '429':
+      $ref: ../../../index.yaml#/components/responses/TooManyRequests
+    '500':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+    '504':
+      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

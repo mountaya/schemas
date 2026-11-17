@@ -1,0 +1,96 @@
+post:
+  operationId: webhookOrganizationBillingPaymentMethodUpdated
+  summary: A payment method became, or stopped being, the default.
+  description: |-
+    Which payment method the organization is charged on changed: one records it for the
+    new default and one for the former.
+
+    `data.object` is an `PaymentMethodEventObject`. `data.previous_attributes` carries
+    the former `is_default`.
+
+    Recorded by:
+    - `organization.billing.payment_method.attach`, triggered by
+      `postOrganizationBillingPaymentMethod`. When the payment method saved becomes
+      the one the organization is charged on: once for it and once for the former
+      default.
+    - `organization.billing.payment_method.set_default`, triggered by
+      `postOrganizationBillingPaymentMethodSetDefault`. When the default changes: once
+      for the new default and once for the former one.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `organization.billing.payment_method.updated` event, in the envelope every
+      webhook event shares. Verify `Mountaya-Signature` over these bytes as they
+      arrived, before parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `organization.billing.payment_method.updated`.
+                type: string
+                const: organization.billing.payment_method.updated
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The payment method.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/PaymentMethodEventObject.yaml
+                  previous_attributes:
+                    description: |-
+                      The former value of each field of `data.object` the change moved,
+                      and of no other.
+                    type: object
+                    properties:
+                      is_default:
+                        description: |-
+                          The former `is_default`.
+                        type: boolean
+        example:
+          id: 019a8339-4a10-74bd-a72e-1ef308a09010
+          object: webhook_event
+          type: organization.billing.payment_method.updated
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: organization.billing.payment_method.attach
+          related_object:
+            type: organization.billing.payment_method
+            id: pm_1QeX9kLmT2c9vR0b
+          data:
+            object:
+              object: organization.billing.payment_method
+              id: pm_1QeX9kLmT2c9vR0b
+              organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+              is_default: true
+            previous_attributes:
+              is_default: false
+          request:
+            id: 96818287a055aa7519a3ed6356c4c691
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.

@@ -8,6 +8,7 @@ patch:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.segment_group.update
   summary: Update a segment group.
   description: |-
     Updates the group's name, color, speed, or membership. Membership changes
@@ -261,6 +262,7 @@ delete:
   x-acting-user: required
   x-timeout-ms: 30000
   x-sdk-namespace: studio.itineraries
+  x-task: itinerary.segment_group.delete
   summary: Delete a segment group.
   description: |-
     Dissolves the group. Its members are un-grouped and are otherwise untouched:

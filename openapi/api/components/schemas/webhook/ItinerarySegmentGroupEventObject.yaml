@@ -1,0 +1,65 @@
+description: |-
+  A segment group as a webhook event carries it: its identifiers, its name and its
+  colour. Which segments it holds is not carried: `getItinerary` reads it.
+
+  Every string it carries is bounded, and it carries no geometry, no file and no
+  credential, so a payload stays small whatever the resource holds.
+type: object
+required:
+- object
+- id
+- itinerary_id
+- name
+- color
+- itinerary_version
+- created_at
+properties:
+  object:
+    description: |-
+      The kind of object this is, always `itinerary.segment_group`: the family of the
+      event types that carry it, and what tells the members of `WebhookEventObject`
+      apart.
+    type: string
+    const: itinerary.segment_group
+  id:
+    description: |-
+      Identifier of the segment group.
+    type: string
+    format: uuid
+  itinerary_id:
+    description: |-
+      Identifier of the itinerary the group belongs to.
+    type: string
+    format: uuid
+  name:
+    description: |-
+      The segment group's name.
+    type: string
+    minLength: 2
+    maxLength: 30
+  color:
+    description: |-
+      The group's colour, six lowercase hexadecimal digits after `#`.
+    type: string
+    pattern: ^#[0-9a-f]{6}$
+  itinerary_version:
+    description: |-
+      The itinerary's `version` once this change was made, which every change to its
+      segments, segment groups and waypoints moves. Of two events about one itinerary,
+      the one carrying the higher figure is the later state.
+    type: integer
+    format: int64
+    minimum: 1
+  created_at:
+    description: |-
+      When the group was created.
+    type: string
+    format: date-time
+example:
+  object: itinerary.segment_group
+  id: 6b3d9f12-7e45-4a80-b1c6-2d8e5f0a9c34
+  itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+  name: Day 3
+  color: '#3b82f6'
+  itinerary_version: 33
+  created_at: '2026-07-05T07:41:18Z'

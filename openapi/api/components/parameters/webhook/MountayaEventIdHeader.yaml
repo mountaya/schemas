@@ -1,0 +1,11 @@
+name: Mountaya-Event-Id
+in: header
+required: true
+description: |-
+  The event's `id`, the same in every attempt of every delivery of it.
+  Informational: it is not signed, so read the `id` of the verified body
+  before relying on it.
+example: 019a8eed-e1ad-7753-b049-b0e20d79577a
+schema:
+  type: string
+  format: uuid

@@ -1,0 +1,79 @@
+post:
+  operationId: webhookItineraryWaypointDeleted
+  summary: A waypoint was removed from an itinerary.
+  description: |-
+    A waypoint was removed.
+
+    `data.object` is an `ItineraryWaypointEventObject`.
+
+    Recorded by:
+    - `itinerary.waypoint.delete`, triggered by `deleteItineraryWaypoint`. Always.
+  tags:
+  - Webhook Events
+  security: []
+  parameters:
+  - $ref: ../../index.yaml#/components/parameters/MountayaSignatureHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventIdHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaEventTypeHeader
+  - $ref: ../../index.yaml#/components/parameters/MountayaDeliveryAttemptHeader
+  requestBody:
+    description: |-
+      The `itinerary.waypoint.deleted` event, in the envelope every webhook event
+      shares. Verify `Mountaya-Signature` over these bytes as they arrived, before
+      parsing them.
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: ../../components/schemas/webhook/WebhookEvent.yaml
+          - type: object
+            properties:
+              type:
+                description: |-
+                  Always `itinerary.waypoint.deleted`.
+                type: string
+                const: itinerary.waypoint.deleted
+              data:
+                type: object
+                properties:
+                  object:
+                    description: |-
+                      The itinerary waypoint.
+                    allOf:
+                    - $ref: ../../components/schemas/webhook/ItineraryWaypointEventObject.yaml
+        example:
+          id: 019a8690-dc70-7c0f-bbe2-2b3c12990b93
+          object: webhook_event
+          type: itinerary.waypoint.deleted
+          api_version: 0.8.0
+          created_at: '2026-11-14T09:12:44Z'
+          organization_id: d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b
+          task: itinerary.waypoint.delete
+          related_object:
+            type: itinerary.waypoint
+            id: f2a96c18-3d5b-4e71-8c04-9a6e1b7d3f52
+          data:
+            object:
+              object: itinerary.waypoint
+              id: f2a96c18-3d5b-4e71-8c04-9a6e1b7d3f52
+              itinerary_id: 9c2e4f81-5a37-4d06-b8e2-1f7a3c5d9e40
+              name: Refuge du Lac Blanc
+              mode: point
+              itinerary_version: 34
+              created_at: '2026-07-05T08:02:44Z'
+          request:
+            id: 73dcb24f915df29b1e8ba29a0412679b
+          actor:
+            type: user
+            user_id: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
+            key_id: 3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916
+  responses:
+    '200':
+      description: |-
+        Any `2xx` answered within 10 seconds acknowledges the delivery, whatever its
+        body, of which Mountaya keeps the first 2 KiB. Answer before doing slow work.
+    '400':
+      description: |-
+        Any other answer, a `3xx` included, is a failed attempt, retried on the delivery
+        schedule. Answer `400` to a signature that does not verify.
