@@ -1,6 +1,6 @@
 {
   "capability": "transport.errors.envelope",
-  "description": "What an error carries off a failed answer. `status` is the answer's status, `headers` the headers it sends, each left out where it sends none, and `errors` and `extensions` are the members of its body, each left out where the body carries none; a case with neither is an answer with no body. `class` is the contract's name for the error raised, and `status` the status it carries, the answer's own. `code` is the first entry's code, and null where there is no entry. `errors` is every entry as sent, a numeric index in a path still a number. `metadata` is the body's `extensions.metadata` exactly as sent, and null where the answer carries none, which is what tells a 409 refused by a lock, naming the member holding it at `holder.id`, from a 409 refused because another write landed first. `requestId` is the answer's `X-Request-Id` exactly as sent, the id a caller quotes to support, and null where the answer sends none. `rateLimit` is the state the answer's `RateLimit-Policy` and `RateLimit` describe, read by the rule `transport.ratelimit.parse` proves, and null where the answer sends no `RateLimit-Policy`. `retryAfter` is the whole seconds the answer's `Retry-After` names, which the error carries for its caller to schedule the next call from however long the wait, and null where the answer names none. Every error carries the wait its answer names, whatever the status: a 503 that names one is a `ServerError` carrying it, and a 409 whose key is still in use, which names the second the first request may take, is an `IdempotencyKeyInUseError`, a `ConflictError` of its own, carrying that second. An answer that names none carries null. A 402 is one class whatever its entries carry, and `code` is still its first entry's. A member of `errors` that is no entry (an object with a string `message`) is left out of the entries an error carries, and `errors` that are no list carry none. `surface` names the one surface a case is about, left out where every surface reads the answer alike: a Data API answer whose status is a success and whose body carries `errors` is a `DataError` carrying that status, an error the API answered, even where none of them is an entry to read.",
+  "description": "What an error carries off a failed answer. `status` is the answer's status, `headers` the headers it sends, each left out where it sends none, and `errors` and `extensions` are the members of its body, each left out where the body carries none; a case with neither is an answer with no body. `class` is the contract's name for the error raised, and `status` the status it carries, the answer's own. `code` is the first entry's code, and null where there is no entry; it is typed by the one open vocabulary every surface's codes make up, so a code no surface declares is kept exactly as sent. Where a case names `hasCode`, the codes it asks about, the expectation answers each: whether any entry carries it, the first or another. `errors` is every entry as sent, a numeric index in a path still a number. `metadata` is the body's `extensions.metadata` exactly as sent, and null where the answer carries none, which is what tells a 409 refused by a lock, naming the member holding it at `holder.id`, from a 409 refused because another write landed first. `requestId` is the answer's `X-Request-Id` exactly as sent, the id a caller quotes to support, and null where the answer sends none. `rateLimit` is the state the answer's `RateLimit-Policy` and `RateLimit` describe, read by the rule `transport.ratelimit.parse` proves, and null where the answer sends no `RateLimit-Policy`. `retryAfter` is the whole seconds the answer's `Retry-After` names, which the error carries for its caller to schedule the next call from however long the wait, and null where the answer names none. Every error carries the wait its answer names, whatever the status: a 503 that names one is a `ServerError` carrying it, and a 409 whose key is still in use, which names the second the first request may take, is an `IdempotencyKeyInUseError`, a `ConflictError` of its own, carrying that second. An answer that names none carries null. A 402 is one class whatever its entries carry, and `code` is still its first entry's. A member of `errors` that is no entry (an object with a string `message`) is left out of the entries an error carries, and `errors` that are no list carry none. `surface` names the one surface a case is about, left out where every surface reads the answer alike: a Data API answer whose status is a success and whose body carries `errors` is a `DataError` carrying that status, an error the API answered, even where none of them is an entry to read. `nextStep` is the sentence the error's message carries after the API's own words, word for word, and null where its message names none: the next step a caller can take, which the status, the first entry's code and what the operation declares of its credentials choose, as `sdk/SPEC.md` §3 lists them. `declares` is what the case's operation declares of them, `actingUser` its `x-acting-user` and `requiresSecretKey` whether a secret key authenticates it, as `postSession` alone does, each as `transport.credentials` reads it and left out where the operation declares neither. `answeredAtMs` is the instant the answer arrived, from which the wait a spent monthly allowance names is counted, where the step names that instant.",
   "cases": [
     {
       "name": "409-lock-names-its-holder",
@@ -41,6 +41,7 @@
             "id": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
           }
         },
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
         "retryAfter": null,
@@ -75,6 +76,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "0af7651916cd43dd8448eb211c80319c",
         "retryAfter": null,
@@ -110,6 +112,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "The first request with this Idempotency-Key is still running: send the same call again with the error's idempotencyKey, never a new key, which would make the write twice.",
         "rateLimit": null,
         "requestId": "5b8aa5a2d2c872e8321cf37308d69df2",
         "retryAfter": 1,
@@ -145,6 +148,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "The resource changed since the etag this write names was read: read it again, and decide what the write should be now.",
         "rateLimit": null,
         "requestId": "a3ce929d0e0e47364bf92f3577b34da6",
         "retryAfter": null,
@@ -190,6 +194,7 @@
             "id": "8f14e45f-ceea-467a-9575-3f1b1a2d9c47"
           }
         },
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "d2c872e8321cf37308d69df25b8aa5a2",
         "retryAfter": null,
@@ -238,6 +243,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "e47364bf92f3577b34da6a3ce929d0e0",
         "retryAfter": null,
@@ -284,6 +290,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "The API's message says which applies: a product of the organization's agreement is changed with Mountaya (https://mountaya.com/en/contact/), and a missing payment method is added, or an invoice still owed paid, in the organization's billing settings.",
         "rateLimit": null,
         "requestId": "1916cd43dd8448eb211c80319c0af765",
         "retryAfter": null,
@@ -330,6 +337,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "The API's message says which applies: a product of the organization's agreement is changed with Mountaya (https://mountaya.com/en/contact/), and a missing payment method is added, or an invoice still owed paid, in the organization's billing settings.",
         "rateLimit": null,
         "requestId": "7308d69df25b8aa5a2d2c872e8321cf3",
         "retryAfter": null,
@@ -346,6 +354,7 @@
         "code": null,
         "errors": [],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": null,
         "retryAfter": null,
@@ -355,6 +364,7 @@
     {
       "name": "429-carries-the-wait-it-was-sent",
       "input": {
+        "answeredAtMs": 1800000000000,
         "errors": [
           {
             "extensions": {
@@ -383,6 +393,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "The organization's monthly allowance on this API is spent: it renews when the next billing period begins in 3600 seconds (at 2027-01-15T09:00:00Z), so this call is not repeated before then. A larger allowance is set in the organization's agreement with Mountaya (https://mountaya.com/en/contact/).",
         "rateLimit": {
           "policies": [
             {
@@ -434,6 +445,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "Wait before calling again.",
         "rateLimit": null,
         "requestId": "0af7651916cd43dd8448eb211c80319c",
         "retryAfter": null,
@@ -471,6 +483,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": "Wait 17 seconds before calling again.",
         "rateLimit": {
           "policies": [
             {
@@ -516,6 +529,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "a3ce929d0e0e47364bf92f3577b34da6",
         "retryAfter": 3600,
@@ -551,6 +565,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "d2c872e8321cf37308d69df25b8aa5a2",
         "retryAfter": null,
@@ -574,6 +589,7 @@
         "code": null,
         "errors": [],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "e47364bf92f3577b34da6a3ce929d0e0",
         "retryAfter": null,
@@ -591,6 +607,7 @@
         "code": null,
         "errors": [],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": null,
         "retryAfter": null,
@@ -626,6 +643,7 @@
           }
         ],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "1916cd43dd8448eb211c80319c0af765",
         "retryAfter": null,
@@ -649,10 +667,523 @@
         "code": null,
         "errors": [],
         "metadata": null,
+        "nextStep": null,
         "rateLimit": null,
         "requestId": "7308d69df25b8aa5a2d2c872e8321cf3",
         "retryAfter": null,
         "status": 200
+      }
+    },
+    {
+      "name": "401-names-the-credential-to-check",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "UNAUTHORIZED"
+            },
+            "message": "Authentication is required"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "6d0e47364bf92f3577b34da6a3ce929d"
+        },
+        "status": 401
+      },
+      "expect": {
+        "class": "AuthenticationError",
+        "code": "UNAUTHORIZED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "UNAUTHORIZED"
+            },
+            "message": "Authentication is required"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Check the credential this client sends: a key that is unknown, rotated or disabled, and a session token that has expired, are refused.",
+        "rateLimit": null,
+        "requestId": "6d0e47364bf92f3577b34da6a3ce929d",
+        "retryAfter": null,
+        "status": 401
+      }
+    },
+    {
+      "name": "401-of-a-call-acting-as-a-member-names-the-user-its-token-names",
+      "input": {
+        "declares": {
+          "actingUser": "required"
+        },
+        "errors": [
+          {
+            "extensions": {
+              "code": "UNAUTHORIZED"
+            },
+            "message": "Authentication is required"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "b34da6a3ce929d0e0e47364bf92f3577"
+        },
+        "status": 401
+      },
+      "expect": {
+        "class": "AuthenticationError",
+        "code": "UNAUTHORIZED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "UNAUTHORIZED"
+            },
+            "message": "Authentication is required"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Check the credential this client sends: a key that is unknown, rotated or disabled, and a session token that has expired, are refused. This call acts as the user its session token was minted for, so mint the token with postSession's user_id set to that user.",
+        "rateLimit": null,
+        "requestId": "b34da6a3ce929d0e0e47364bf92f3577",
+        "retryAfter": null,
+        "status": 401
+      }
+    },
+    {
+      "name": "401-of-a-mint-names-the-secret-key",
+      "input": {
+        "declares": {
+          "requiresSecretKey": true
+        },
+        "errors": [
+          {
+            "extensions": {
+              "code": "UNAUTHORIZED"
+            },
+            "message": "Authentication is required"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "3577b34da6a3ce929d0e0e47364bf92f"
+        },
+        "status": 401
+      },
+      "expect": {
+        "class": "AuthenticationError",
+        "code": "UNAUTHORIZED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "UNAUTHORIZED"
+            },
+            "message": "Authentication is required"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Check the secret key this client sends: one that is unknown, revoked or malformed, or one of a canceled organization, is refused.",
+        "rateLimit": null,
+        "requestId": "3577b34da6a3ce929d0e0e47364bf92f",
+        "retryAfter": null,
+        "status": 401
+      }
+    },
+    {
+      "name": "403-names-the-scope-the-organization-and-the-page",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "Access is forbidden"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "929d0e0e47364bf92f3577b34da6a3ce"
+        },
+        "status": 403
+      },
+      "expect": {
+        "class": "ForbiddenError",
+        "code": "FORBIDDEN",
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "Access is forbidden"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Check that the key carries the scope this call needs, that the resource belongs to the key's organization, and that the page calling is one the organization allows.",
+        "rateLimit": null,
+        "requestId": "929d0e0e47364bf92f3577b34da6a3ce",
+        "retryAfter": null,
+        "status": 403
+      }
+    },
+    {
+      "name": "403-of-a-call-acting-as-a-member-names-the-member-and-the-role",
+      "input": {
+        "declares": {
+          "actingUser": "required"
+        },
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "Access is forbidden"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "47364bf92f3577b34da6a3ce929d0e0e"
+        },
+        "status": 403
+      },
+      "expect": {
+        "class": "ForbiddenError",
+        "code": "FORBIDDEN",
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "Access is forbidden"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Check that the key carries the scope this call needs, that the resource belongs to the key's organization, and that the page calling is one the organization allows. This call acts as the user its session token names (postSession's user_id), who must be a member of the key's organization holding the role the call asks.",
+        "rateLimit": null,
+        "requestId": "47364bf92f3577b34da6a3ce929d0e0e",
+        "retryAfter": null,
+        "status": 403
+      }
+    },
+    {
+      "name": "403-of-a-mint-names-the-publishable-key-and-the-user",
+      "input": {
+        "declares": {
+          "requiresSecretKey": true
+        },
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "Access is forbidden"
+          }
+        ],
+        "headers": {
+          "X-Request-Id": "f92f3577b34da6a3ce929d0e0e47364b"
+        },
+        "status": 403
+      },
+      "expect": {
+        "class": "ForbiddenError",
+        "code": "FORBIDDEN",
+        "errors": [
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "Access is forbidden"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Check that the publishable key in the body is one this secret key's organization issued, and that user_id names a member of that organization or a user holding an invitation to it.",
+        "rateLimit": null,
+        "requestId": "f92f3577b34da6a3ce929d0e0e47364b",
+        "retryAfter": null,
+        "status": 403
+      }
+    },
+    {
+      "name": "409-answer-unavailable-names-the-read",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE"
+            },
+            "message": "The answer to this idempotency key cannot be given again"
+          }
+        ],
+        "extensions": {
+          "metadata": {
+            "etag": "\"d1\"",
+            "location": "/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245",
+            "status": 201
+          }
+        },
+        "headers": {
+          "X-Request-Id": "a6a3ce929d0e0e47364bf92f3577b34d"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "IdempotentAnswerUnavailableError",
+        "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE",
+        "errors": [
+          {
+            "extensions": {
+              "code": "IDEMPOTENCY_ANSWER_UNAVAILABLE"
+            },
+            "message": "The answer to this idempotency key cannot be given again"
+          }
+        ],
+        "metadata": {
+          "etag": "\"d1\"",
+          "location": "/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245",
+          "status": 201
+        },
+        "nextStep": "The write was made, and its answer cannot be given again: read the resource again rather than sending the write once more.",
+        "rateLimit": null,
+        "requestId": "a6a3ce929d0e0e47364bf92f3577b34d",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "429-ceiling-names-what-lifts-it",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "LIMIT_REACHED"
+            },
+            "message": "The organization's seats are all held"
+          }
+        ],
+        "extensions": {
+          "metadata": {
+            "allowed": 10,
+            "limit": "seats",
+            "used": 10
+          }
+        },
+        "headers": {
+          "X-Request-Id": "ce929d0e0e47364bf92f3577b34da6a3"
+        },
+        "status": 429
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "LIMIT_REACHED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "LIMIT_REACHED"
+            },
+            "message": "The organization's seats are all held"
+          }
+        ],
+        "metadata": {
+          "allowed": 10,
+          "limit": "seats",
+          "used": 10
+        },
+        "nextStep": "No wait lifts a ceiling, so this call is not repeated: free a place in what the error's metadata names, or change the organization's agreement with Mountaya (https://mountaya.com/en/contact/) where it sets that ceiling.",
+        "rateLimit": null,
+        "requestId": "ce929d0e0e47364bf92f3577b34da6a3",
+        "retryAfter": null,
+        "status": 429
+      }
+    },
+    {
+      "name": "429-of-one-second-names-one-second",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "headers": {
+          "Retry-After": "1",
+          "X-Request-Id": "0e47364bf92f3577b34da6a3ce929d0e"
+        },
+        "status": 429
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Wait 1 second before calling again.",
+        "rateLimit": null,
+        "requestId": "0e47364bf92f3577b34da6a3ce929d0e",
+        "retryAfter": 1,
+        "status": 429
+      }
+    },
+    {
+      "name": "429-of-a-mint-names-its-limits",
+      "input": {
+        "declares": {
+          "requiresSecretKey": true
+        },
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "headers": {
+          "Retry-After": "30",
+          "X-Request-Id": "64bf92f3577b34da6a3ce929d0e0e473"
+        },
+        "status": 429
+      },
+      "expect": {
+        "class": "RateLimitError",
+        "code": "TOO_MANY_REQUESTS",
+        "errors": [
+          {
+            "extensions": {
+              "code": "TOO_MANY_REQUESTS"
+            },
+            "message": "Rate limit has been exceeded"
+          }
+        ],
+        "metadata": null,
+        "nextStep": "Wait 30 seconds before calling again. Minting is limited per secret key, per client IP address and secret key whose requests keep failing, and per user_id it refuses, so check the publishable key and the user_id before asking again.",
+        "rateLimit": null,
+        "requestId": "64bf92f3577b34da6a3ce929d0e0e473",
+        "retryAfter": 30,
+        "status": 429
+      }
+    },
+    {
+      "name": "has-code-asks-every-entry-not-the-first-alone",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          },
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "The key does not reach this scope"
+          }
+        ],
+        "hasCode": [
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "PAYMENT_REQUIRED"
+        ],
+        "headers": {
+          "X-Request-Id": "1916cd43dd8448eb211c80319c0af765"
+        },
+        "status": 402
+      },
+      "expect": {
+        "class": "BillingError",
+        "code": "PAYMENT_REQUIRED",
+        "errors": [
+          {
+            "extensions": {
+              "code": "PAYMENT_REQUIRED"
+            },
+            "message": "Payment is required"
+          },
+          {
+            "extensions": {
+              "code": "FORBIDDEN"
+            },
+            "message": "The key does not reach this scope"
+          }
+        ],
+        "hasCode": {
+          "FORBIDDEN": true,
+          "NOT_FOUND": false,
+          "PAYMENT_REQUIRED": true
+        },
+        "metadata": null,
+        "nextStep": "The API's message says which applies: a product of the organization's agreement is changed with Mountaya (https://mountaya.com/en/contact/), and a missing payment method is added, or an invoice still owed paid, in the organization's billing settings.",
+        "rateLimit": null,
+        "requestId": "1916cd43dd8448eb211c80319c0af765",
+        "retryAfter": null,
+        "status": 402
+      }
+    },
+    {
+      "name": "a-code-no-surface-declares-is-kept-as-sent",
+      "input": {
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT_PENDING"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "hasCode": [
+          "CONFLICT",
+          "CONFLICT_PENDING"
+        ],
+        "headers": {
+          "X-Request-Id": "0af7651916cd43dd8448eb211c80319c"
+        },
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": "CONFLICT_PENDING",
+        "errors": [
+          {
+            "extensions": {
+              "code": "CONFLICT_PENDING"
+            },
+            "message": "Resource conflicts with current state"
+          }
+        ],
+        "hasCode": {
+          "CONFLICT": false,
+          "CONFLICT_PENDING": true
+        },
+        "metadata": null,
+        "nextStep": null,
+        "rateLimit": null,
+        "requestId": "0af7651916cd43dd8448eb211c80319c",
+        "retryAfter": null,
+        "status": 409
+      }
+    },
+    {
+      "name": "an-error-with-no-entry-has-no-code",
+      "input": {
+        "hasCode": [
+          "CONFLICT"
+        ],
+        "status": 409
+      },
+      "expect": {
+        "class": "ConflictError",
+        "code": null,
+        "errors": [],
+        "hasCode": {
+          "CONFLICT": false
+        },
+        "metadata": null,
+        "nextStep": null,
+        "rateLimit": null,
+        "requestId": null,
+        "retryAfter": null,
+        "status": 409
       }
     }
   ]

@@ -1,0 +1,943 @@
+{
+  "capability": "map.road-access.layers",
+  "description": "How a map draws an itinerary source's restricted stretches. `source` is one source of a tile specification as the Tile API answers it, and `shown` is the host's word on whether the stretches are shown, which they are until it hides them. A source draws its stretches beside its first layer of the `itinerary_lines` source layer that is a `line` and no casing (an id ending in `-casing`), and a source with no such layer draws none. The pair binds that line's source, its own where it names one, and reads `constants.sourceLayer`, which no specification declares a layer for; its layers are named after the line, its id followed by `__road-access-stripe` and by `__road-access-icon`. The stripes are a `line` layer at the line's width, `constants.unstatedLineWidth` where it states none, and in its zoom window, with round caps and joins, painting the stripe pattern of each stretch's kind (`map.icons.stripe-pattern`), the image `constants.stripeImagePrefix` followed by the kind, at `constants.stripeOpacity`, at the rank `constants.ranks.stripes`. The icons are a `symbol` layer at the middle of each stretch, in the zoom window of the source's first `itinerary_points` layer or the line's where it has none, stamping the warning sprite of each stretch's kind, its `glyph` in its `color` (`constants.kindStyles`) as `map.icons.missing-image` names it, at `constants.iconSize`, upright and giving way to one another, at the rank `constants.ranks.icons`. Each image is matched on the feature's `kind`, over `constants.kinds` in order, and a kind the table does not name is drawn as `restricted`. Stretches a host hid are born hidden. The expectation is the layers in order, each with its `rank` and the `layer` as MapLibre's style specification writes it.",
+  "constants": {
+    "iconSize": 0.7,
+    "kindStyles": {
+      "forbidden": {
+        "color": "#e03131",
+        "glyph": "road-access-forbidden"
+      },
+      "local-access": {
+        "color": "#0c8599",
+        "glyph": "road-access-local-access"
+      },
+      "permit": {
+        "color": "#9c36b5",
+        "glyph": "road-access-permit"
+      },
+      "private": {
+        "color": "#e8590c",
+        "glyph": "road-access-private"
+      },
+      "restricted": {
+        "color": "#495057",
+        "glyph": "road-access-restricted"
+      },
+      "service": {
+        "color": "#1971c2",
+        "glyph": "road-access-service"
+      }
+    },
+    "kinds": [
+      "forbidden",
+      "private",
+      "permit",
+      "service",
+      "local-access",
+      "restricted"
+    ],
+    "ranks": {
+      "icons": 90,
+      "stripes": 55
+    },
+    "sourceLayer": "itinerary_restrictions",
+    "stripeImagePrefix": "road-access-stripe-",
+    "stripeOpacity": 0.9,
+    "unstatedLineWidth": 1
+  },
+  "cases": [
+    {
+      "name": "one-pair-beside-the-first-line-that-is-no-casing",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "line-a-casing",
+              "key": "line-a-casing",
+              "layout": null,
+              "paint": {
+                "line-color": "#ffffff",
+                "line-width": [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "zoom"
+                  ],
+                  7,
+                  4,
+                  16,
+                  7
+                ]
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 6
+            },
+            {
+              "filter": [
+                "!=",
+                [
+                  "get",
+                  "dashed"
+                ],
+                true
+              ],
+              "id": "line-a",
+              "key": "line-a",
+              "layout": null,
+              "paint": {
+                "line-color": "#1c7ed6",
+                "line-width": 4
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 6
+            },
+            {
+              "filter": [
+                "==",
+                [
+                  "get",
+                  "dashed"
+                ],
+                true
+              ],
+              "id": "line-a-dashed",
+              "key": "line-a-dashed",
+              "layout": null,
+              "paint": {
+                "line-dasharray": [
+                  2,
+                  2
+                ],
+                "line-width": 4
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 6
+            },
+            {
+              "id": "point-a",
+              "key": "point-a",
+              "layout": null,
+              "paint": null,
+              "source_layer": "itinerary_points",
+              "type": "symbol",
+              "zoom_max": 22,
+              "zoom_min": 11
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": [
+        {
+          "layer": {
+            "id": "line-a__road-access-stripe",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "maxzoom": 22,
+            "minzoom": 6,
+            "paint": {
+              "line-opacity": 0.9,
+              "line-pattern": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "road-access-stripe-forbidden",
+                "private",
+                "road-access-stripe-private",
+                "permit",
+                "road-access-stripe-permit",
+                "service",
+                "road-access-stripe-service",
+                "local-access",
+                "road-access-stripe-local-access",
+                "restricted",
+                "road-access-stripe-restricted",
+                "road-access-stripe-restricted"
+              ],
+              "line-width": 4
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "line"
+          },
+          "rank": 55
+        },
+        {
+          "layer": {
+            "id": "line-a__road-access-icon",
+            "layout": {
+              "icon-allow-overlap": false,
+              "icon-ignore-placement": false,
+              "icon-image": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "section-icon-road-access-forbidden-e03131",
+                "private",
+                "section-icon-road-access-private-e8590c",
+                "permit",
+                "section-icon-road-access-permit-9c36b5",
+                "service",
+                "section-icon-road-access-service-1971c2",
+                "local-access",
+                "section-icon-road-access-local-access-0c8599",
+                "restricted",
+                "section-icon-road-access-restricted-495057",
+                "section-icon-road-access-restricted-495057"
+              ],
+              "icon-rotation-alignment": "viewport",
+              "icon-size": 0.7,
+              "symbol-placement": "line-center"
+            },
+            "maxzoom": 22,
+            "minzoom": 11,
+            "paint": {
+              "icon-opacity": 1
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "symbol"
+          },
+          "rank": 90
+        }
+      ]
+    },
+    {
+      "name": "the-stripes-take-the-width-the-line-is-drawn-at",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "route",
+              "key": "route",
+              "layout": null,
+              "paint": {
+                "line-color": [
+                  "get",
+                  "color"
+                ],
+                "line-width": [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "zoom"
+                  ],
+                  7,
+                  2,
+                  10,
+                  2,
+                  13,
+                  3,
+                  16,
+                  5
+                ]
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 20,
+              "zoom_min": 5
+            },
+            {
+              "id": "waypoints",
+              "key": "waypoints",
+              "layout": null,
+              "paint": null,
+              "source_layer": "itinerary_points",
+              "type": "symbol",
+              "zoom_max": 18,
+              "zoom_min": 9
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": [
+        {
+          "layer": {
+            "id": "route__road-access-stripe",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "maxzoom": 20,
+            "minzoom": 5,
+            "paint": {
+              "line-opacity": 0.9,
+              "line-pattern": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "road-access-stripe-forbidden",
+                "private",
+                "road-access-stripe-private",
+                "permit",
+                "road-access-stripe-permit",
+                "service",
+                "road-access-stripe-service",
+                "local-access",
+                "road-access-stripe-local-access",
+                "restricted",
+                "road-access-stripe-restricted",
+                "road-access-stripe-restricted"
+              ],
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "line"
+          },
+          "rank": 55
+        },
+        {
+          "layer": {
+            "id": "route__road-access-icon",
+            "layout": {
+              "icon-allow-overlap": false,
+              "icon-ignore-placement": false,
+              "icon-image": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "section-icon-road-access-forbidden-e03131",
+                "private",
+                "section-icon-road-access-private-e8590c",
+                "permit",
+                "section-icon-road-access-permit-9c36b5",
+                "service",
+                "section-icon-road-access-service-1971c2",
+                "local-access",
+                "section-icon-road-access-local-access-0c8599",
+                "restricted",
+                "section-icon-road-access-restricted-495057",
+                "section-icon-road-access-restricted-495057"
+              ],
+              "icon-rotation-alignment": "viewport",
+              "icon-size": 0.7,
+              "symbol-placement": "line-center"
+            },
+            "maxzoom": 18,
+            "minzoom": 9,
+            "paint": {
+              "icon-opacity": 1
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "symbol"
+          },
+          "rank": 90
+        }
+      ]
+    },
+    {
+      "name": "a-line-stating-no-width-has-stripes-of-the-unstated-width-and-icons-in-its-window",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "route",
+              "key": "route",
+              "layout": null,
+              "paint": null,
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 18,
+              "zoom_min": 5
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": [
+        {
+          "layer": {
+            "id": "route__road-access-stripe",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "maxzoom": 18,
+            "minzoom": 5,
+            "paint": {
+              "line-opacity": 0.9,
+              "line-pattern": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "road-access-stripe-forbidden",
+                "private",
+                "road-access-stripe-private",
+                "permit",
+                "road-access-stripe-permit",
+                "service",
+                "road-access-stripe-service",
+                "local-access",
+                "road-access-stripe-local-access",
+                "restricted",
+                "road-access-stripe-restricted",
+                "road-access-stripe-restricted"
+              ],
+              "line-width": 1
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "line"
+          },
+          "rank": 55
+        },
+        {
+          "layer": {
+            "id": "route__road-access-icon",
+            "layout": {
+              "icon-allow-overlap": false,
+              "icon-ignore-placement": false,
+              "icon-image": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "section-icon-road-access-forbidden-e03131",
+                "private",
+                "section-icon-road-access-private-e8590c",
+                "permit",
+                "section-icon-road-access-permit-9c36b5",
+                "service",
+                "section-icon-road-access-service-1971c2",
+                "local-access",
+                "section-icon-road-access-local-access-0c8599",
+                "restricted",
+                "section-icon-road-access-restricted-495057",
+                "section-icon-road-access-restricted-495057"
+              ],
+              "icon-rotation-alignment": "viewport",
+              "icon-size": 0.7,
+              "symbol-placement": "line-center"
+            },
+            "maxzoom": 18,
+            "minzoom": 5,
+            "paint": {
+              "icon-opacity": 1
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "symbol"
+          },
+          "rank": 90
+        }
+      ]
+    },
+    {
+      "name": "a-line-of-another-source-layer-or-a-label-is-not-the-one-marked",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "slope-line",
+              "key": "slope-line",
+              "layout": null,
+              "paint": null,
+              "source_layer": "slope",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 0
+            },
+            {
+              "id": "route-label",
+              "key": "route-label",
+              "layout": null,
+              "paint": null,
+              "source_layer": "itinerary_lines",
+              "type": "symbol",
+              "zoom_max": 22,
+              "zoom_min": 0
+            },
+            {
+              "id": "route",
+              "key": "route",
+              "layout": null,
+              "paint": {
+                "line-width": 3
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 0
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": [
+        {
+          "layer": {
+            "id": "route__road-access-stripe",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "line-opacity": 0.9,
+              "line-pattern": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "road-access-stripe-forbidden",
+                "private",
+                "road-access-stripe-private",
+                "permit",
+                "road-access-stripe-permit",
+                "service",
+                "road-access-stripe-service",
+                "local-access",
+                "road-access-stripe-local-access",
+                "restricted",
+                "road-access-stripe-restricted",
+                "road-access-stripe-restricted"
+              ],
+              "line-width": 3
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "line"
+          },
+          "rank": 55
+        },
+        {
+          "layer": {
+            "id": "route__road-access-icon",
+            "layout": {
+              "icon-allow-overlap": false,
+              "icon-ignore-placement": false,
+              "icon-image": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "section-icon-road-access-forbidden-e03131",
+                "private",
+                "section-icon-road-access-private-e8590c",
+                "permit",
+                "section-icon-road-access-permit-9c36b5",
+                "service",
+                "section-icon-road-access-service-1971c2",
+                "local-access",
+                "section-icon-road-access-local-access-0c8599",
+                "restricted",
+                "section-icon-road-access-restricted-495057",
+                "section-icon-road-access-restricted-495057"
+              ],
+              "icon-rotation-alignment": "viewport",
+              "icon-size": 0.7,
+              "symbol-placement": "line-center"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "icon-opacity": 1
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "symbol"
+          },
+          "rank": 90
+        }
+      ]
+    },
+    {
+      "name": "a-line-naming-its-own-source-binds-the-stretches-to-it",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "route",
+              "key": "route",
+              "layout": null,
+              "paint": {
+                "line-width": 5
+              },
+              "source": "itinerary-live",
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 0
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": [
+        {
+          "layer": {
+            "id": "route__road-access-stripe",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "line-opacity": 0.9,
+              "line-pattern": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "road-access-stripe-forbidden",
+                "private",
+                "road-access-stripe-private",
+                "permit",
+                "road-access-stripe-permit",
+                "service",
+                "road-access-stripe-service",
+                "local-access",
+                "road-access-stripe-local-access",
+                "restricted",
+                "road-access-stripe-restricted",
+                "road-access-stripe-restricted"
+              ],
+              "line-width": 5
+            },
+            "source": "itinerary-live",
+            "source-layer": "itinerary_restrictions",
+            "type": "line"
+          },
+          "rank": 55
+        },
+        {
+          "layer": {
+            "id": "route__road-access-icon",
+            "layout": {
+              "icon-allow-overlap": false,
+              "icon-ignore-placement": false,
+              "icon-image": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "section-icon-road-access-forbidden-e03131",
+                "private",
+                "section-icon-road-access-private-e8590c",
+                "permit",
+                "section-icon-road-access-permit-9c36b5",
+                "service",
+                "section-icon-road-access-service-1971c2",
+                "local-access",
+                "section-icon-road-access-local-access-0c8599",
+                "restricted",
+                "section-icon-road-access-restricted-495057",
+                "section-icon-road-access-restricted-495057"
+              ],
+              "icon-rotation-alignment": "viewport",
+              "icon-size": 0.7,
+              "symbol-placement": "line-center"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "icon-opacity": 1
+            },
+            "source": "itinerary-live",
+            "source-layer": "itinerary_restrictions",
+            "type": "symbol"
+          },
+          "rank": 90
+        }
+      ]
+    },
+    {
+      "name": "stretches-a-host-hid-are-born-hidden",
+      "input": {
+        "shown": false,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "route",
+              "key": "route",
+              "layout": null,
+              "paint": {
+                "line-width": 4
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 0
+            },
+            {
+              "id": "waypoints",
+              "key": "waypoints",
+              "layout": null,
+              "paint": null,
+              "source_layer": "itinerary_points",
+              "type": "symbol",
+              "zoom_max": 22,
+              "zoom_min": 11
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": [
+        {
+          "layer": {
+            "id": "route__road-access-stripe",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round",
+              "visibility": "none"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "line-opacity": 0.9,
+              "line-pattern": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "road-access-stripe-forbidden",
+                "private",
+                "road-access-stripe-private",
+                "permit",
+                "road-access-stripe-permit",
+                "service",
+                "road-access-stripe-service",
+                "local-access",
+                "road-access-stripe-local-access",
+                "restricted",
+                "road-access-stripe-restricted",
+                "road-access-stripe-restricted"
+              ],
+              "line-width": 4
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "line"
+          },
+          "rank": 55
+        },
+        {
+          "layer": {
+            "id": "route__road-access-icon",
+            "layout": {
+              "icon-allow-overlap": false,
+              "icon-ignore-placement": false,
+              "icon-image": [
+                "match",
+                [
+                  "get",
+                  "kind"
+                ],
+                "forbidden",
+                "section-icon-road-access-forbidden-e03131",
+                "private",
+                "section-icon-road-access-private-e8590c",
+                "permit",
+                "section-icon-road-access-permit-9c36b5",
+                "service",
+                "section-icon-road-access-service-1971c2",
+                "local-access",
+                "section-icon-road-access-local-access-0c8599",
+                "restricted",
+                "section-icon-road-access-restricted-495057",
+                "section-icon-road-access-restricted-495057"
+              ],
+              "icon-rotation-alignment": "viewport",
+              "icon-size": 0.7,
+              "symbol-placement": "line-center",
+              "visibility": "none"
+            },
+            "maxzoom": 22,
+            "minzoom": 11,
+            "paint": {
+              "icon-opacity": 1
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_restrictions",
+            "type": "symbol"
+          },
+          "rank": 90
+        }
+      ]
+    },
+    {
+      "name": "a-source-that-draws-no-itinerary-line-draws-no-stretch",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "zones",
+          "layers": [
+            {
+              "id": "zone-fill",
+              "key": "zone-fill",
+              "layout": null,
+              "paint": null,
+              "source_layer": "fills",
+              "type": "fill",
+              "zoom_max": 22,
+              "zoom_min": 0
+            },
+            {
+              "id": "zone-outline",
+              "key": "zone-outline",
+              "layout": null,
+              "paint": null,
+              "source_layer": "fills",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 0
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/zones/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "a-source-whose-only-itinerary-line-is-a-casing-draws-no-stretch",
+      "input": {
+        "shown": true,
+        "source": {
+          "id": "itinerary",
+          "layers": [
+            {
+              "id": "line-a-casing",
+              "key": "line-a-casing",
+              "layout": null,
+              "paint": {
+                "line-color": "#ffffff",
+                "line-width": [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "zoom"
+                  ],
+                  7,
+                  4,
+                  16,
+                  7
+                ]
+              },
+              "source_layer": "itinerary_lines",
+              "type": "line",
+              "zoom_max": 22,
+              "zoom_min": 6
+            }
+          ],
+          "tiles": [
+            "https://tiles.test/itinerary/{z}/{x}/{y}"
+          ],
+          "type": "vector",
+          "zoom_max": 22,
+          "zoom_min": 0
+        }
+      },
+      "expect": []
+    }
+  ]
+}

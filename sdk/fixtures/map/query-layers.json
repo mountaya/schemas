@@ -1,0 +1,348 @@
+{
+  "capability": "map.query.layers",
+  "description": "Which layers a point query asks the renderer about. `placed` lists the layers the map placed, in the order it placed them, each `{ id, rank }` with the rank it was placed at (`geo.layers.order`), `constants.bands` naming the bands the queries read; `live` lists the layers the live style holds, the base map's among them. Each query asks about the layers the map placed in the bands it reads that the live style still holds, in the order the map placed them, and never about a layer of the base map: `features` reads every band, `pois` the points of interest band, `zones` the zones band, and `itineraries` the itinerary line and point bands. A layer placed at a rank between two bands is in neither. A layer placed again at the rank it holds keeps its place in the order the map placed them, and one placed again at another rank is placed anew, last. A renderer refuses a layer its style no longer holds, which happens for a beat as a base-map switch replays the map, so such a layer is left out. The expectation holds, for each query, the ids of the layers it asks about, or null where none is left and it asks the renderer nothing.",
+  "constants": {
+    "bands": {
+      "itineraryLine": 50,
+      "itineraryPoint": 90,
+      "poi": 80,
+      "zone": 40
+    }
+  },
+  "cases": [
+    {
+      "name": "each-query-asks-about-its-bands-the-live-style-holds",
+      "input": {
+        "live": [
+          "background",
+          "road-label",
+          "itinerary-line",
+          "zone-fill",
+          "hut"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          },
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "hut",
+            "rank": 80
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "itinerary-line",
+          "zone-fill",
+          "hut"
+        ],
+        "itineraries": [
+          "itinerary-line"
+        ],
+        "pois": [
+          "hut"
+        ],
+        "zones": [
+          "zone-fill"
+        ]
+      }
+    },
+    {
+      "name": "a-map-that-placed-nothing-asks-nothing",
+      "input": {
+        "live": [
+          "background",
+          "road-label"
+        ],
+        "placed": []
+      },
+      "expect": {
+        "features": null,
+        "itineraries": null,
+        "pois": null,
+        "zones": null
+      }
+    },
+    {
+      "name": "a-layer-the-live-style-lost-is-not-asked-about",
+      "input": {
+        "live": [
+          "itinerary-point"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "itinerary-point"
+        ],
+        "itineraries": [
+          "itinerary-point"
+        ],
+        "pois": null,
+        "zones": null
+      }
+    },
+    {
+      "name": "layers-placed-and-all-lost-ask-nothing",
+      "input": {
+        "live": [
+          "background"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "zone-fill",
+            "rank": 40
+          }
+        ]
+      },
+      "expect": {
+        "features": null,
+        "itineraries": null,
+        "pois": null,
+        "zones": null
+      }
+    },
+    {
+      "name": "a-rank-between-two-bands-is-in-neither",
+      "input": {
+        "live": [
+          "itinerary-line",
+          "my-overlay"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "my-overlay",
+            "rank": 52
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "itinerary-line",
+          "my-overlay"
+        ],
+        "itineraries": [
+          "itinerary-line"
+        ],
+        "pois": null,
+        "zones": null
+      }
+    },
+    {
+      "name": "the-other-bands-answer-the-features-query-alone",
+      "input": {
+        "live": [
+          "hillshade",
+          "slope",
+          "coverage",
+          "restricted",
+          "arrows",
+          "corridor",
+          "draft"
+        ],
+        "placed": [
+          {
+            "id": "hillshade",
+            "rank": 10
+          },
+          {
+            "id": "slope",
+            "rank": 20
+          },
+          {
+            "id": "coverage",
+            "rank": 30
+          },
+          {
+            "id": "restricted",
+            "rank": 55
+          },
+          {
+            "id": "arrows",
+            "rank": 60
+          },
+          {
+            "id": "corridor",
+            "rank": 70
+          },
+          {
+            "id": "draft",
+            "rank": 100
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "hillshade",
+          "slope",
+          "coverage",
+          "restricted",
+          "arrows",
+          "corridor",
+          "draft"
+        ],
+        "itineraries": null,
+        "pois": null,
+        "zones": null
+      }
+    },
+    {
+      "name": "each-list-keeps-the-order-the-map-placed-its-layers",
+      "input": {
+        "live": [
+          "poi-water",
+          "itinerary-line",
+          "poi-food",
+          "itinerary-point"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          },
+          {
+            "id": "poi-food",
+            "rank": 80
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "poi-water",
+            "rank": 80
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "itinerary-point",
+          "poi-food",
+          "itinerary-line",
+          "poi-water"
+        ],
+        "itineraries": [
+          "itinerary-point",
+          "itinerary-line"
+        ],
+        "pois": [
+          "poi-food",
+          "poi-water"
+        ],
+        "zones": null
+      }
+    },
+    {
+      "name": "a-layer-placed-again-at-the-rank-it-holds-keeps-its-place",
+      "input": {
+        "live": [
+          "itinerary-line",
+          "itinerary-point",
+          "hut"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          },
+          {
+            "id": "hut",
+            "rank": 80
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "itinerary-line",
+          "itinerary-point",
+          "hut"
+        ],
+        "itineraries": [
+          "itinerary-line",
+          "itinerary-point"
+        ],
+        "pois": [
+          "hut"
+        ],
+        "zones": null
+      }
+    },
+    {
+      "name": "a-layer-placed-again-at-another-rank-is-placed-anew-last",
+      "input": {
+        "live": [
+          "itinerary-line",
+          "itinerary-point",
+          "hut"
+        ],
+        "placed": [
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          },
+          {
+            "id": "hut",
+            "rank": 80
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 90
+          }
+        ]
+      },
+      "expect": {
+        "features": [
+          "itinerary-point",
+          "hut",
+          "itinerary-line"
+        ],
+        "itineraries": [
+          "itinerary-point",
+          "itinerary-line"
+        ],
+        "pois": [
+          "hut"
+        ],
+        "zones": null
+      }
+    }
+  ]
+}

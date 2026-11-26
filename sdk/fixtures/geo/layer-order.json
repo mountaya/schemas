@@ -1,7 +1,21 @@
 {
   "capability": "geo.layers.order",
-  "description": "Which rank a tile layer draws at. A hillshade is always the terrain rank whatever its source layer says; everything else reads the source-layer table and falls back to the overlay rank. The table is a RECORD rather than a map because a consumer may patch it.",
+  "description": "Which rank a tile layer draws at. A hillshade is always the terrain rank, the `hillshade` band, whatever its source layer says; everything else reads the source-layer table and falls back to the overlay rank, the `overlay` band. `constants.layerRankBands` is the twelve bands a layer stack draws in, bottom to top, each by name with its rank: a layer of a greater rank draws above one of a lesser, and every rank `constants.tileSourceLayerRanks` gives a source layer is a band's. The table is a RECORD rather than a map because a consumer may patch it. `constants.poiSourceLayerNames` lists the source layers that carry points of interest, in order, and `constants.poiSourceLayers` is the same layers as a set, written as an array whose order says nothing.",
   "constants": {
+    "layerRankBands": {
+      "hillshade": 10,
+      "overlay": 20,
+      "streetview-coverage": 30,
+      "zone": 40,
+      "itinerary-line": 50,
+      "itinerary-focus": 52,
+      "itinerary-restriction": 55,
+      "itinerary-direction": 60,
+      "streetview-corridor": 70,
+      "poi": 80,
+      "itinerary-point": 90,
+      "chrome": 100
+    },
     "poiSourceLayerNames": [
       "parking",
       "poi_accommodation",
@@ -11,7 +25,15 @@
       "road",
       "street_furniture"
     ],
-    "poiSourceLayers": {},
+    "poiSourceLayers": [
+      "parking",
+      "poi_accommodation",
+      "poi_food",
+      "poi_healthcare",
+      "poi_tourism",
+      "road",
+      "street_furniture"
+    ],
     "tileSourceLayerRanks": {
       "itinerary_lines": 50,
       "itinerary_points": 90,

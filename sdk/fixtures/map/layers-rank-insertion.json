@@ -1,0 +1,308 @@
+{
+  "capability": "map.layers.rank-insertion",
+  "description": "Where a ranked layer is placed in the order a renderer draws. `base` lists the base map's own layers, which carry no rank, bottom first, and `steps` are played in order: `place` places the layer `id` at `rank`, as a map places a layer of its own or one a caller adds at a rank (`geo.layers.order` names the bands), and `remove` takes the layer `id` off. A layer is placed beneath the lowest layer of a greater rank and above every other, so layers of one rank stack in the order they were placed and the base map's own layers stay beneath every rank. A layer placed again at the rank it holds keeps its place, and one placed again at another rank moves to the top of its new band. A layer removed leaves the order, and removing one that is not placed changes nothing. The expectation is the ids the renderer draws once every step is played, bottom first, the base map's own among them.",
+  "cases": [
+    {
+      "name": "bands-stack-by-rank-whatever-order-they-are-placed-in",
+      "input": {
+        "base": [
+          "base-road"
+        ],
+        "steps": [
+          {
+            "id": "overlay-weather",
+            "rank": 20,
+            "step": "place"
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50,
+            "step": "place"
+          },
+          {
+            "id": "coverage",
+            "rank": 30,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "base-road",
+        "overlay-weather",
+        "coverage",
+        "itinerary-line"
+      ]
+    },
+    {
+      "name": "a-lower-rank-placed-last-goes-beneath-the-higher-ones",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "hut",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "zone-fill",
+            "rank": 40,
+            "step": "place"
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90,
+            "step": "place"
+          },
+          {
+            "id": "relief",
+            "rank": 10,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "relief",
+        "zone-fill",
+        "hut",
+        "itinerary-point"
+      ]
+    },
+    {
+      "name": "layers-of-one-rank-stack-in-the-order-placed",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "b",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "c",
+            "rank": 80,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "a-layer-placed-again-at-its-own-rank-keeps-its-place",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "b",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "a-layer-placed-again-at-another-rank-moves-to-the-top-of-its-new-band",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "b",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "c",
+            "rank": 90,
+            "step": "place"
+          },
+          {
+            "id": "a",
+            "rank": 90,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "b",
+        "c",
+        "a"
+      ]
+    },
+    {
+      "name": "a-layer-moved-back-goes-to-the-top-of-its-old-band",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "b",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "c",
+            "rank": 90,
+            "step": "place"
+          },
+          {
+            "id": "a",
+            "rank": 90,
+            "step": "place"
+          },
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "b",
+        "a",
+        "c"
+      ]
+    },
+    {
+      "name": "a-removed-layer-placed-again-takes-the-top-of-its-band",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "b",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "a",
+            "step": "remove"
+          },
+          {
+            "id": "a",
+            "rank": 80,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "b",
+        "a"
+      ]
+    },
+    {
+      "name": "the-base-maps-own-layers-stay-beneath-every-rank",
+      "input": {
+        "base": [
+          "background",
+          "water",
+          "road-label"
+        ],
+        "steps": [
+          {
+            "id": "hut",
+            "rank": 80,
+            "step": "place"
+          },
+          {
+            "id": "relief",
+            "rank": 10,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "background",
+        "water",
+        "road-label",
+        "relief",
+        "hut"
+      ]
+    },
+    {
+      "name": "a-rank-between-two-bands-stands-between-them",
+      "input": {
+        "base": [],
+        "steps": [
+          {
+            "id": "itinerary-line",
+            "rank": 50,
+            "step": "place"
+          },
+          {
+            "id": "stripes",
+            "rank": 55,
+            "step": "place"
+          },
+          {
+            "id": "own",
+            "rank": 52,
+            "step": "place"
+          }
+        ]
+      },
+      "expect": [
+        "itinerary-line",
+        "own",
+        "stripes"
+      ]
+    },
+    {
+      "name": "removing-a-layer-not-placed-changes-nothing",
+      "input": {
+        "base": [
+          "background"
+        ],
+        "steps": [
+          {
+            "id": "a",
+            "rank": 20,
+            "step": "place"
+          },
+          {
+            "id": "b",
+            "step": "remove"
+          }
+        ]
+      },
+      "expect": [
+        "background",
+        "a"
+      ]
+    }
+  ]
+}

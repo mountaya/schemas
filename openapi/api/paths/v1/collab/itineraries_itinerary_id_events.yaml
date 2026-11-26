@@ -119,10 +119,10 @@ get:
     open is refused with **429** and `Retry-After`, and no stream starts. A
     reopen after a `reconnect` event counts as an open.
 
-    At most 20 streams are held open at once for each user, 50 for each calling
-    address and 1,000 for each organization, counted across every event stream.
-    An open past any of them is a `429` with `Retry-After`, and no stream
-    starts; a stream gives its place back when it ends.
+    At most 20 streams are held open at once for each user, 50 for each client
+    IP address and 1,000 for each organization, counted across every event
+    stream. An open past any of them is a `429` with `Retry-After`, and no
+    stream starts; a stream gives its place back when it ends.
 
     The `studio-embedded` scope is NOT the scope the resource itself reads
     under. `getItinerary` takes `publishing`, and holding `publishing` does not
@@ -269,9 +269,9 @@ get:
                 type: reconnect
                 reason: credential-expired
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     # Live collaboration is part of Map Studio, which the organization's
     # agreement grants, so subscribing to this itinerary's collaboration stream is
     # refused when the organization does not hold it.
@@ -301,7 +301,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -312,7 +312,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         No itinerary with that identifier is reachable: either none exists, or
@@ -324,11 +324,11 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '503':
       description: |-
         The stream cannot be opened right now: the session's live events, or
@@ -343,4 +343,4 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml

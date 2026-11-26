@@ -1,0 +1,553 @@
+{
+  "capability": "map.events.access-standing",
+  "description": "Whether a refusal of access stands on a map, step by step, and when its end is told. Each case plays `steps` in order: `refused` is a request refused access (`map.events.access-refused`), naming the `source` whose tile was refused, or null for a request that names no source, a style, a sprite or the layers manifest; `tile` is a tile of a `source` loading; `style` is a style loading; `givenBack` is the base map shown before a switch shown again, the style that switch asked for not having arrived, refused or failing, which a renderer may load anew. `tile`, `style` and `givenBack` state `held`, the ids of the sources the style holds as they arrive. A `refused` step may state the `status` it is refused with, one of the refusal statuses of `map.events.access-refused`, which a runner chooses where it states none, and the credential its request left with, `sentUnder`, as that capability reads it: a 401 or a 403 of a request that left under a credential the client no longer sends is told to nobody, so it starts no standing, keeps none standing, and no tile or style ends it. A source's refusal stands until a tile of that source loads, and one that names no source until the next style loads; each answer also ends the refusal of every source the style no longer holds, so a source that left the style takes its refusal with it at the next answer. A base map given back answers nothing as it loads: it ends no refusal, the refusal of the style that did not arrive among them, which stands until a style the map asks for loads. The expectation has one entry per step: `standing`, whether a refusal stands once the step is played, which is what the map's standing answer reads, and `restored`, whether that step ended the last refusal standing, which is told once to whoever listens; an answer while nothing stands ends nothing and tells nothing.",
+  "cases": [
+    {
+      "name": "each-sources-refusal-ends-with-a-tile-of-its-own",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "source": "zones",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope",
+              "zones"
+            ],
+            "source": "slope",
+            "step": "tile"
+          },
+          {
+            "held": [
+              "slope",
+              "zones"
+            ],
+            "source": "zones",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-sprites-refusal-ends-with-the-next-style",
+      "input": {
+        "steps": [
+          {
+            "source": null,
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          },
+          {
+            "held": [
+              "outdoors"
+            ],
+            "step": "style"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-source-that-left-the-style-ends-at-the-next-answer",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "source": "zones",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "zones"
+            ],
+            "source": "zones",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "the-end-is-told-once",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "step": "style"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        },
+        {
+          "restored": false,
+          "standing": false
+        },
+        {
+          "restored": false,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-refusal-after-the-end-stands-again-and-ends-again",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          },
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-style-keeps-the-refusal-of-a-source-it-still-holds",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope",
+              "outdoors"
+            ],
+            "step": "style"
+          },
+          {
+            "held": [
+              "slope",
+              "outdoors"
+            ],
+            "source": "slope",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-style-ends-the-refusal-of-a-source-it-no-longer-holds",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "outdoors"
+            ],
+            "step": "style"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-tile-of-another-source-ends-nothing",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope",
+              "zones"
+            ],
+            "source": "zones",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        }
+      ]
+    },
+    {
+      "name": "an-answer-while-nothing-stands-tells-nothing",
+      "input": {
+        "steps": [
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "step": "style"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": false
+        },
+        {
+          "restored": false,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "the-manifests-refusal-ends-with-the-next-style",
+      "input": {
+        "steps": [
+          {
+            "source": null,
+            "step": "refused"
+          },
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "step": "style"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-refusal-of-a-credential-the-client-no-longer-sends-never-stands",
+      "input": {
+        "steps": [
+          {
+            "sentUnder": "superseded",
+            "source": "slope",
+            "status": 401,
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": false
+        },
+        {
+          "restored": false,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-refusal-of-a-credential-the-client-no-longer-sends-keeps-nothing-standing",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "sentUnder": "superseded",
+            "source": "zones",
+            "status": 403,
+            "step": "refused"
+          },
+          {
+            "held": [
+              "slope",
+              "zones"
+            ],
+            "source": "slope",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-style-given-back-after-a-refused-switch-ends-no-refusal",
+      "input": {
+        "steps": [
+          {
+            "source": null,
+            "status": 402,
+            "step": "refused"
+          },
+          {
+            "held": [
+              "outdoors"
+            ],
+            "step": "givenBack"
+          },
+          {
+            "held": [
+              "satellite"
+            ],
+            "step": "style"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": true,
+          "standing": false
+        }
+      ]
+    },
+    {
+      "name": "a-tile-of-a-style-given-back-ends-its-sources-refusal-and-not-the-switches",
+      "input": {
+        "steps": [
+          {
+            "source": "slope",
+            "step": "refused"
+          },
+          {
+            "source": null,
+            "status": 402,
+            "step": "refused"
+          },
+          {
+            "held": [
+              "outdoors",
+              "slope"
+            ],
+            "step": "givenBack"
+          },
+          {
+            "held": [
+              "outdoors",
+              "slope"
+            ],
+            "source": "slope",
+            "step": "tile"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        },
+        {
+          "restored": false,
+          "standing": true
+        }
+      ]
+    }
+  ]
+}

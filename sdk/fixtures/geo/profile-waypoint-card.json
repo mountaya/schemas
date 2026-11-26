@@ -1,0 +1,348 @@
+{
+  "capability": "geo.profile.waypoint-card",
+  "description": "What a card about one place states, before any of it is drawn. `details` are what the place records, as `geo.data.itinerary-waypoints` reads them: its `amenities`, `timing` (`cutoffAt` and `stopDuration` in seconds), `contact` and `properties`. `cutoffMoment`, where a case states one, is what the caller's formatter answers for the place's cut-off instant, and with none the caller has no formatter. `units` are the reader's `language` and `length` system, which a duration, a distance and a number are written in. A word is stated by its section and key in the elements' words, as `{ word }`. The card states `services`, each service the place offers in its order, its `amenity` and its `name`: its word in the `amenities` section, or `{ value }`, the service itself, where that section holds none; `timing`, the cut-off only through the caller's formatter, its value what the formatter answers, then the planned stop written as a duration (`geo.profile.unit-formatting`), a stop that rounds to no minute taking no line; `contact`, as opening hours, address, phone, email, website and booking page, each its `label` and its `value`, a phone with the `href` `tel:` and an email `mailto:` followed by the value, and a website and a booking page with the `href` they read as past their white space and `external` true only where they are a web address (`geo.profile.web-address`); and `fields`, each custom field its `key`, its author's `label` and its `value` written by its declared format, with the `href` its value reads as past its white space only where it is declared `url` and is a web address (`geo.profile.waypoint-property-value`). An address is read as the text the place records, as `geo.data.itinerary-waypoints` keeps it, never as an address type would rewrite it, so an address a rewrite would turn into a web address is stated as text. A section with no line is empty. The expectation is `services`, `timing`, `contact` and `fields`.",
+  "cases": [
+    {
+      "name": "every-contact-line-in-its-order-a-phone-and-an-email-with-their-scheme",
+      "input": {
+        "details": {
+          "contact": {
+            "address": "Val Veny, 11013 Courmayeur",
+            "bookingUrl": "https://refuge.example/book",
+            "email": "refuge@example.com",
+            "openingHours": "June to September",
+            "phone": "+39 0165 844080",
+            "website": "https://refuge.example"
+          }
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [
+          {
+            "label": {
+              "word": "waypointCard.openingHours"
+            },
+            "value": "June to September"
+          },
+          {
+            "label": {
+              "word": "waypointCard.address"
+            },
+            "value": "Val Veny, 11013 Courmayeur"
+          },
+          {
+            "href": "tel:+39 0165 844080",
+            "label": {
+              "word": "waypointCard.phone"
+            },
+            "value": "+39 0165 844080"
+          },
+          {
+            "href": "mailto:refuge@example.com",
+            "label": {
+              "word": "waypointCard.email"
+            },
+            "value": "refuge@example.com"
+          },
+          {
+            "external": true,
+            "href": "https://refuge.example",
+            "label": {
+              "word": "waypointCard.website"
+            },
+            "value": "https://refuge.example"
+          },
+          {
+            "external": true,
+            "href": "https://refuge.example/book",
+            "label": {
+              "word": "waypointCard.booking"
+            },
+            "value": "https://refuge.example/book"
+          }
+        ],
+        "fields": [],
+        "services": [],
+        "timing": []
+      }
+    },
+    {
+      "name": "a-website-that-is-no-web-address-is-stated-as-text",
+      "input": {
+        "details": {
+          "contact": {
+            "bookingUrl": "javascript:alert(1)",
+            "website": "refuge dot example"
+          }
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [
+          {
+            "label": {
+              "word": "waypointCard.website"
+            },
+            "value": "refuge dot example"
+          },
+          {
+            "label": {
+              "word": "waypointCard.booking"
+            },
+            "value": "javascript:alert(1)"
+          }
+        ],
+        "fields": [],
+        "services": [],
+        "timing": []
+      }
+    },
+    {
+      "name": "a-cut-off-only-through-the-callers-formatter-then-the-planned-stop",
+      "input": {
+        "cutoffMoment": "10:30",
+        "details": {
+          "timing": {
+            "cutoffAt": "2026-08-29T10:30:00Z",
+            "stopDuration": 1200
+          }
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [],
+        "fields": [],
+        "services": [],
+        "timing": [
+          {
+            "label": {
+              "word": "waypointCard.cutoff"
+            },
+            "value": "10:30"
+          },
+          {
+            "label": {
+              "word": "waypointCard.stop"
+            },
+            "value": "20m"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-cut-off-with-no-formatter-takes-no-line",
+      "input": {
+        "details": {
+          "timing": {
+            "cutoffAt": "2026-08-29T10:30:00Z",
+            "stopDuration": 1200
+          }
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [],
+        "fields": [],
+        "services": [],
+        "timing": [
+          {
+            "label": {
+              "word": "waypointCard.stop"
+            },
+            "value": "20m"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-stop-that-rounds-to-no-minute-takes-no-line",
+      "input": {
+        "details": {
+          "timing": {
+            "stopDuration": 20
+          }
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [],
+        "fields": [],
+        "services": [],
+        "timing": []
+      }
+    },
+    {
+      "name": "services-by-name-one-with-no-name-by-its-value",
+      "input": {
+        "details": {
+          "amenities": [
+            "water",
+            "sauna",
+            "hot-meal"
+          ]
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [],
+        "fields": [],
+        "services": [
+          {
+            "amenity": "water",
+            "name": {
+              "word": "amenities.water"
+            }
+          },
+          {
+            "amenity": "sauna",
+            "name": {
+              "value": "sauna"
+            }
+          },
+          {
+            "amenity": "hot-meal",
+            "name": {
+              "word": "amenities.hot-meal"
+            }
+          }
+        ],
+        "timing": []
+      }
+    },
+    {
+      "name": "custom-fields-by-their-declared-format",
+      "input": {
+        "details": {
+          "properties": [
+            {
+              "format": "distance",
+              "key": "next-water",
+              "label": "Next water",
+              "value": "3600"
+            },
+            {
+              "format": "url",
+              "key": "page",
+              "label": "Page",
+              "value": " https://refuge.example/page "
+            },
+            {
+              "format": "url",
+              "key": "script",
+              "label": "Script",
+              "value": "javascript:alert(1)"
+            },
+            {
+              "key": "warden",
+              "label": "Warden",
+              "value": "Marie"
+            }
+          ]
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [],
+        "fields": [
+          {
+            "key": "next-water",
+            "label": "Next water",
+            "value": "3.6 km"
+          },
+          {
+            "href": "https://refuge.example/page",
+            "key": "page",
+            "label": "Page",
+            "value": " https://refuge.example/page "
+          },
+          {
+            "key": "script",
+            "label": "Script",
+            "value": "javascript:alert(1)"
+          },
+          {
+            "key": "warden",
+            "label": "Warden",
+            "value": "Marie"
+          }
+        ],
+        "services": [],
+        "timing": []
+      }
+    },
+    {
+      "name": "a-place-that-records-nothing-states-nothing",
+      "input": {
+        "details": {},
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [],
+        "fields": [],
+        "services": [],
+        "timing": []
+      }
+    },
+    {
+      "name": "an-address-is-linked-as-written-and-never-as-rewritten",
+      "input": {
+        "details": {
+          "contact": {
+            "bookingUrl": "https://refuge.example/caf%C3%A9",
+            "website": "https://refuge.example/sale-50%-off"
+          }
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "contact": [
+          {
+            "label": {
+              "word": "waypointCard.website"
+            },
+            "value": "https://refuge.example/sale-50%-off"
+          },
+          {
+            "external": true,
+            "href": "https://refuge.example/caf%C3%A9",
+            "label": {
+              "word": "waypointCard.booking"
+            },
+            "value": "https://refuge.example/caf%C3%A9"
+          }
+        ],
+        "fields": [],
+        "services": [],
+        "timing": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,316 @@
+# The two glyph sets every Mountaya SDK draws its markers and its controls with, by Mountaya's own
+# names, each mapped onto the Lucide icon that draws it.
+#
+# Authored. `scripts/build-sdk-elements.mjs` reads this file, `artwork.yaml` beside it and the
+# icons of the pinned `lucide-static` devDependency, and writes `glyphs.json`, which `npm run
+# check` compares byte for byte. Edit this file, never `glyphs.json`.
+#
+# A name is Mountaya's, and a Lucide name is only the drawing it borrows. The names come from the
+# contract's own vocabularies (a waypoint's icon, an amenity, a kind of road access, a point of
+# interest's category) and from the role a control plays, so a host holding a licence for another
+# set keys it identically and nothing else changes. The drawings are approximations rather than
+# equivalents, and where one is a deliberate compromise the comment beside it says why: Lucide has
+# no ladder, no via ferrata and no mountain pass, so `ladder` borrows `chevrons-up` and `pass`
+# borrows `triangle`. A licensee gets the exact glyphs; everyone else gets something legible,
+# which is the right trade for a fallback.
+#
+# Lucide is stroke-based: every drawing is an open outline with no fill of its own, so both sets
+# are stroked, 2 units wide in a 24-unit box. `NOTICE` beside this file carries Lucide's licences,
+# and every copy of the markup carries them too.
+
+# The marker set: what a map, a profile, a table and a card mark a place with. Every icon a
+# waypoint can carry is named here, since a waypoint states its icon and a name this set lacks
+# draws the fallback pin.
+marker:
+  paint: stroke
+  strokeWidth: 2
+  viewBox: 24
+  glyphs:
+    airport: plane
+
+    # The amenity badges, in the marker set because they belong to the marker family and not
+    # because they belong to the map's sprites. A service is read from a badge over a chart or a
+    # chip in a row, never from a pin on a tile, so these are drawn from the marker set while the
+    # map's sprites go on enumerating the waypoint and point-of-interest vocabularies alone.
+    #
+    # Prefixed rather than sharing the waypoint names beside them: `picnic`, `shop`, `parking` and
+    # `cable-car` are in both vocabularies and answer different questions. A waypoint icon is the
+    # picture an author chose for a pin; an amenity is a fact about the place, and one hut states
+    # several at once. An SDK applies the prefix to the amenity, so no renderer spells it.
+    amenity-accommodation: bed
+    amenity-assistance: handshake
+    amenity-cable-car: cable-car
+    amenity-camping: tent
+    # A cup for anything poured. At badge size a reader recognises a shape rather than a detail,
+    # so one glyph carries the tea and the beer.
+    amenity-drinks: coffee
+    amenity-drop-bag: backpack
+    amenity-first-aid: briefcase-medical
+    amenity-food: utensils
+    amenity-hot-meal: soup
+    amenity-luggage-storage: luggage
+    amenity-medical: cross
+    amenity-mobile-signal: signal
+    amenity-parking: circle-parking
+    amenity-pet-friendly: dog
+    amenity-picnic: trees
+    amenity-power-charging: battery-charging
+    amenity-public-transport: train-front
+    amenity-rest-area: armchair
+    amenity-shelter: umbrella
+    amenity-shop: store
+    amenity-showers: shower-head
+    amenity-shuttle: bus
+    amenity-snacks: cookie
+    amenity-timing-checkpoint: timer
+    amenity-toilets: toilet
+    amenity-viewpoint: eye
+    amenity-waste: trash-2
+    amenity-water: droplet
+    amenity-wheelchair-access: accessibility
+    amenity-wifi: wifi
+
+    apartment-building: building-2
+    ascent: trending-up
+    bed: bed
+    bus: bus
+    cable-car: cable-car
+    camper-van: caravan
+    campground: tent-tree
+    camping: tent
+    cart: shopping-cart
+    charging-station: ev-charger
+    circle-check: circle-check
+    circle-info: info
+    circle-warning: circle-alert
+    climbing: mountain-snow
+    clock: clock
+    cutlery: utensils
+    descent: trending-down
+    distance: ruler
+    droplet: droplet
+    duration: timer
+    eye: eye
+    flag: flag
+    flag-end: flag-triangle-right
+    flag-start: flag-triangle-left
+    gate: fence
+    helicopter: plane-takeoff
+    hut: house
+    ladder: chevrons-up
+    map-pin: map-pin
+    medical-cross: cross
+    megaphone: megaphone
+    mountain: mountain
+    parking-sign: circle-parking
+    pass: triangle
+    picnic: trees
+    # A point on the map with no category of its own: the pin a place a search found is drawn with.
+    point: circle-dot
+
+    # The warning icon a restricted stretch of a route carries, one per kind of restriction (the
+    # kinds `geo.data.road-access-kinds` reads). Prefixed with `road-access-` rather than sharing
+    # the names beside them: `house` already draws a hut, and a stretch open only to its residents
+    # is a different fact about the way. The icon layer applies the prefix to the kind, so no
+    # renderer spells it.
+    road-access-forbidden: ban
+    road-access-local-access: house
+    road-access-permit: ticket
+    road-access-private: lock
+    road-access-restricted: triangle-alert
+    road-access-service: wrench
+
+    shop: store
+    shower: shower-head
+    signal: radio-tower
+    split: split
+    toilet: toilet
+    train: train-front
+    tram: tram-front
+    trash: trash-2
+    trophy: trophy
+
+# The control set: the glyphs the controls, the panels, the search and the tables draw with, and
+# the editing surfaces beside them, kept whole so a licensed set keys every role the same way.
+#
+# Keyed by the role a glyph plays rather than by its shape (`zoom-in`, not `plus`), because the
+# role is what stays fixed when a set is swapped: a licensee keying their set `plus` would have to
+# know which control happens to use a plus today.
+control:
+  paint: stroke
+  strokeWidth: 2
+  viewBox: 24
+  glyphs:
+    action-add: plus
+    action-add-poi: receipt-text
+    action-add-waypoint: map-pin-plus
+    action-capture-view: camera
+    action-configure: sliders-horizontal
+    action-copy: copy
+    action-delete: trash-2
+    action-disable-link: link-2-off
+    action-draw: pen-tool
+    action-duplicate: copy-plus
+    action-edit: pencil
+    action-embed: code
+    action-engine: route
+    action-export: download
+    action-group: group
+    action-insert: plus
+    action-insert-after: corner-down-right
+    action-insert-before: corner-up-right
+    action-merge: merge
+    action-merge-next: arrow-down-to-line
+    action-merge-previous: arrow-up-to-line
+    action-move: move
+    action-pick-point: crosshair
+    action-publish: cloud-upload
+    action-rename: text-cursor-input
+    action-repeat-via: repeat-2
+    action-reset: rotate-ccw
+    action-retry: rotate-cw
+    action-rotate-link: refresh-cw
+    action-send: arrow-up
+    action-set-speed: gauge
+    action-split: split
+    action-split-merge: git-fork
+    action-stop: circle-stop
+    action-streetview: eye
+    action-ungroup: ungroup
+    agent: bot
+    agent-stop: square
+    amenities: grid-2x2
+    api-key: key
+    appearance: palette
+    ascent: trending-up
+    authoring: pen-line
+    back: arrow-left
+    camera-mode-chase: rabbit
+    camera-mode-cinematic: clapperboard
+    camera-mode-director: bot
+    camera-mode-drone: drone
+    camera-mode-helicopter: plane
+    camera-mode-overview: map
+    camera-mode-smart: sparkles
+    check: check
+    chevron-down: chevron-down
+    chevron-right: chevron-right
+    chevron-up: chevron-up
+    close: x
+    collection-edit: folder-pen
+    collection-new: folder-plus
+    compass: compass
+    contact: book-user
+    controls: sliders-horizontal
+    danger: octagon-alert
+    datum-aspect: compass
+    datum-difficulty: signal
+    datum-distance: ruler
+    datum-duration: clock
+    datum-elevation: mountain
+    datum-generic: gauge
+    datum-humidity: droplets
+    datum-slope: triangle
+    datum-snow-depth: snowflake
+    datum-snowfall: cloud-snow
+    datum-speed: gauge
+    datum-surface: layers
+    datum-temperature: thermometer
+    datum-visibility: eye
+    datum-waytype: road
+    datum-wind: wind
+    default-view: axis-3d
+    descent: trending-down
+    directions: route
+    download: download
+    error: circle-x
+    explore: compass
+    external-link: external-link
+    feedback-negative: thumbs-down
+    feedback-positive: thumbs-up
+    folder: folder
+    format-csv: table
+    format-fit: watch
+    format-geojson: braces
+    format-gpx: satellite
+    format-kml: globe
+    format-kmz: file-archive
+    format-tcx: activity
+    frame-custom: sliders-vertical
+    frame-square: square
+    frame-vertical: smartphone
+    frame-widescreen: monitor
+    freehand: footprints
+    geolocate: navigation
+    guide: book-open
+    help: circle-question-mark
+    import: file-input
+    import-external: globe
+    info: info
+    itinerary: waypoints
+    layers: layers
+    locked: lock
+    media: image
+    media-loop: repeat
+    media-pause: pause
+    media-play: play
+    media-stop: square
+    menu: menu
+    more: ellipsis
+    pin: map-pin
+    pin-filled: pin
+    place: map-pin
+    preferences: settings
+    profile: trending-up
+    profile-graph: chart-line
+    profile-minimal: tag
+    profile-strip: rectangle-horizontal
+    properties: tag
+    reachability: clock-fading
+    rejected: x
+    route-loop: rotate-cw
+    route-point-to-point: arrow-right
+    routed: route
+    scope-organization: building-2
+    scope-personal: circle-user
+    search: search
+    search-empty: search-x
+    share: share-2
+    share-email: mail
+    # The six networks, all answered by the generic share mark. Lucide carries no brand marks,
+    # and the alternative to one neutral glyph is six near-logos: a paper plane for Telegram, a
+    # speech bubble for WhatsApp. Those are guesses at the trademarks rather than substitutes for
+    # them, and they would read as the real thing. A share row names every button it draws, so the
+    # repetition costs a reader nothing that the label was not already carrying.
+    share-facebook: share-2
+    share-linkedin: share-2
+    share-reddit: share-2
+    share-telegram: share-2
+    share-whatsapp: share-2
+    share-x: share-2
+    shot-hold: circle-pause
+    shot-orbit: rotate-cw
+    skipped: ban
+    streetview: person-standing
+    success: circle-check
+    suggest: sparkles
+    theme-dark: moon
+    theme-light: sun
+    time-window: calendar-clock
+    timing: timer
+    unavailable: minus
+    upload: upload
+    video: video
+    visibility-private: lock
+    visibility-public: globe
+    warning: triangle-alert
+    zone: spline
+    zone-mode-circle: circle-dashed
+    # Lucide has no scribble; the signature is the closest hand-drawn line it ships and reads
+    # as one at card size. A licensee gets the exact glyph.
+    zone-mode-freehand: signature
+    zone-mode-polygon: pentagon
+    zone-mode-sector: chart-pie
+    zone-mode-sensor: radar
+    zoom-in: plus
+    zoom-out: minus

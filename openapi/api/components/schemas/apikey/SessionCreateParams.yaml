@@ -34,14 +34,14 @@ properties:
       application. A user who is neither a member nor invited answers `403`,
       the same answer whether or not the user exists, and nothing is minted.
 
-      Omitted, the session names no user, and no operation whose
+      Omitted, the session is minted without `user_id`, and no operation whose
       `x-acting-user` is `required` accepts it. Whatever its surface, it reads
       what the publishable key alone does: the last published snapshot and
       never a draft, and public-only listings. Minted for `api` it also makes
       every `management` read its key's `management` scope allows, so a
-      session naming nobody for a key carrying `management` stays on your own
-      backend, and one you hand to a page is minted for a key without
-      `management`; minted for `studio-embedded`, for an Embedded
+      session minted without `user_id` for a key carrying `management` stays
+      on your own backend, and one you hand to a page is minted for a key
+      without `management`; minted for `studio-embedded`, for an Embedded
       Studio's read-only viewer, it makes no `management` read, which answers
       it `401`. Name a member when a backend or a viewer must read drafts. A
       malformed value, or the nil UUID, is a `400` naming the field.
@@ -61,10 +61,10 @@ properties:
       `studio-embedded` scope, and a key that does not is a `403`, and only
       for an organization that holds Embedded Studio, one that does not being
       the `402` a `studio-embedded` operation answers. It may name a member,
-      for the editor, or nobody, for a viewer that only reads, which is then
-      served what the publishable key alone is: published content and never a
-      draft, and the organization's private resources only by their id, never
-      in a listing.
+      for the editor, or be minted without `user_id`, for a viewer that only
+      reads, which is then served what the publishable key alone is: published
+      content and never a draft, and the organization's private resources only
+      by their id, never in a listing.
 
       `mcp` is minted only for Mountaya's MCP server, and asked for here it is
       a `403`.

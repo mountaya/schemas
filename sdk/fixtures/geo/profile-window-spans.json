@@ -1,0 +1,232 @@
+{
+  "capability": "geo.profile.window-spans",
+  "description": "Which stretches a profile draws under its chart, its band strip and its section chips, and where. `spans` are the stretches in the order given, each its `from` and `to` in meters from the start of the itinerary, in either order; `totalDistance` is the itinerary's length, and `window`, where a case states one, the stretch the chart is drawn over, its two ends in either order, the whole itinerary where absent. A stretch is drawn only where it overlaps the window, cut at the window's ends: a stretch the window does not reach, one that only touches an end of it, and one of no length are left out, since a sliver of no width is still announced to a screen reader. The expectation is the stretches drawn, in the order given, each its place in the list, `index`, its two ends in order, `from` and `to`, and the x its start and its end are drawn at, `start` and `end`, held to the frame (`geo.profile.plot-scale`).",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 0.001
+  },
+  "cases": [
+    {
+      "name": "a-stretch-the-window-does-not-reach-is-left-out",
+      "input": {
+        "spans": [
+          {
+            "from": 0,
+            "to": 4000
+          },
+          {
+            "from": 4000,
+            "to": 10000
+          }
+        ],
+        "totalDistance": 10000,
+        "window": {
+          "from": 5000,
+          "to": 10000
+        }
+      },
+      "expect": [
+        {
+          "end": 100,
+          "from": 4000,
+          "index": 1,
+          "start": 0,
+          "to": 10000
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-touching-the-window-at-one-end-is-left-out",
+      "input": {
+        "spans": [
+          {
+            "from": 0,
+            "to": 5000
+          },
+          {
+            "from": 6000,
+            "to": 8000
+          }
+        ],
+        "totalDistance": 10000,
+        "window": {
+          "from": 5000,
+          "to": 10000
+        }
+      },
+      "expect": [
+        {
+          "end": 60,
+          "from": 6000,
+          "index": 1,
+          "start": 20,
+          "to": 8000
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-crossing-both-ends-is-cut-at-each",
+      "input": {
+        "spans": [
+          {
+            "from": 1000,
+            "to": 9000
+          }
+        ],
+        "totalDistance": 10000,
+        "window": {
+          "from": 2000,
+          "to": 8000
+        }
+      },
+      "expect": [
+        {
+          "end": 100,
+          "from": 1000,
+          "index": 0,
+          "start": 0,
+          "to": 9000
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-of-no-length-is-left-out",
+      "input": {
+        "spans": [
+          {
+            "from": 3000,
+            "to": 3000
+          },
+          {
+            "from": 3000,
+            "to": 6000
+          }
+        ],
+        "totalDistance": 10000
+      },
+      "expect": [
+        {
+          "end": 60,
+          "from": 3000,
+          "index": 1,
+          "start": 30,
+          "to": 6000
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-given-backwards-is-read-in-order",
+      "input": {
+        "spans": [
+          {
+            "from": 7500,
+            "to": 2500
+          }
+        ],
+        "totalDistance": 10000
+      },
+      "expect": [
+        {
+          "end": 75,
+          "from": 2500,
+          "index": 0,
+          "start": 25,
+          "to": 7500
+        }
+      ]
+    },
+    {
+      "name": "with-no-window-the-chart-is-the-whole-itinerary",
+      "input": {
+        "spans": [
+          {
+            "from": 0,
+            "to": 2500
+          },
+          {
+            "from": 2500,
+            "to": 10000
+          },
+          {
+            "from": 10000,
+            "to": 12000
+          }
+        ],
+        "totalDistance": 10000
+      },
+      "expect": [
+        {
+          "end": 25,
+          "from": 0,
+          "index": 0,
+          "start": 0,
+          "to": 2500
+        },
+        {
+          "end": 100,
+          "from": 2500,
+          "index": 1,
+          "start": 25,
+          "to": 10000
+        }
+      ]
+    },
+    {
+      "name": "the-stretches-keep-the-order-given",
+      "input": {
+        "spans": [
+          {
+            "from": 6000,
+            "to": 8000
+          },
+          {
+            "from": 2000,
+            "to": 4000
+          }
+        ],
+        "totalDistance": 10000
+      },
+      "expect": [
+        {
+          "end": 80,
+          "from": 6000,
+          "index": 0,
+          "start": 60,
+          "to": 8000
+        },
+        {
+          "end": 40,
+          "from": 2000,
+          "index": 1,
+          "start": 20,
+          "to": 4000
+        }
+      ]
+    },
+    {
+      "name": "a-window-given-backwards-is-read-in-order",
+      "input": {
+        "spans": [
+          {
+            "from": 4000,
+            "to": 6000
+          }
+        ],
+        "totalDistance": 10000,
+        "window": {
+          "from": 8000,
+          "to": 2000
+        }
+      },
+      "expect": [
+        {
+          "end": 66.667,
+          "from": 4000,
+          "index": 0,
+          "start": 33.333,
+          "to": 6000
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "capability": "geo.camera.bounds-of",
-  "description": "The box [west, south, east, north] covering every position of a list of geometries, a collection of any depth flattened first. A longitude is read in two frames, as written and with the western hemisphere turned a turn east, and the box is the narrower of the two: a set as written more than half a turn wide that the turned frame reads narrower is framed across the antimeridian, its west edge within [-180, 180] and its east edge past 180. A set whose every position lies on the antimeridian, written as both 180 and -180, keeps its written width. A position short of a longitude or a latitude bounds nothing, and with nothing to bound the expectation is null.",
+  "description": "The box [west, south, east, north] covering every position of a list of geometries, a collection of any depth flattened first. A longitude is read in two frames, as written and with the western hemisphere turned a turn east, and the box is the narrower of the two: a set as written more than half a turn wide that the turned frame reads narrower is framed across the antimeridian, its west edge within [-180, 180] and its east edge past 180. A set whose every position lies on the antimeridian, written as both 180 and -180, keeps its written width. A position short of a longitude or a latitude, or with either at no finite number, bounds nothing, and with nothing to bound the expectation is null.",
   "tolerance": {
     "kind": "absolute",
     "value": 1e-9
@@ -256,6 +256,44 @@
         "geometries": []
       },
       "expect": null
+    },
+    {
+      "name": "a-position-at-no-finite-number-bounds-nothing",
+      "input": {
+        "geometries": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                {
+                  "$number": "NaN"
+                },
+                45.92
+              ],
+              [
+                6.95,
+                {
+                  "$number": "Infinity"
+                }
+              ],
+              [
+                6.88,
+                45.8
+              ]
+            ],
+            "type": "LineString"
+          }
+        ]
+      },
+      "expect": [
+        6.86,
+        45.8,
+        6.88,
+        45.85
+      ]
     }
   ]
 }

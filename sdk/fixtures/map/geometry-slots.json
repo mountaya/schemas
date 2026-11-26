@@ -1,0 +1,571 @@
+{
+  "capability": "map.geometry.slots",
+  "description": "What a map's preview, highlight and emphasis hold, played as a script. Each slot holds one geometry, or none, in a colour, its own colour (`map.geometry.layers`) until a call names another. `steps` are played in order, each on its `slot`: `set` draws `geometry` in `color`, the slot's own colour where absent, a null geometry drawing none; `edit` changes the `geometry`, the `color` or both, keeping the one it does not state; and `clear` takes the slot down and gives it back its own colour. Writing one slot never clears another. The expectation has one entry per step: what each slot holds, its `geometry` and its `color`, which is what the map draws for it.",
+  "cases": [
+    {
+      "name": "an-edit-keeps-the-colour-or-the-geometry-it-does-not-name",
+      "input": {
+        "steps": [
+          {
+            "color": "#123456",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "highlight",
+            "step": "set"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            },
+            "slot": "highlight",
+            "step": "edit"
+          },
+          {
+            "color": "#654321",
+            "slot": "highlight",
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#123456",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            }
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#123456",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#654321",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "writing-one-slot-never-clears-another",
+      "input": {
+        "steps": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            },
+            "slot": "highlight",
+            "step": "set"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "emphasis",
+            "step": "set"
+          },
+          {
+            "color": "#0b7285",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "preview",
+            "step": "set"
+          },
+          {
+            "slot": "emphasis",
+            "step": "clear"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            }
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            }
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#0b7285",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            }
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#0b7285",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-clear-gives-the-slot-back-its-own-colour",
+      "input": {
+        "steps": [
+          {
+            "color": "#e8590c",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "preview",
+            "step": "set"
+          },
+          {
+            "slot": "preview",
+            "step": "clear"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "preview",
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": null
+          },
+          "preview": {
+            "color": "#e8590c",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            }
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": null
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": null
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-set-names-the-colour-anew-or-takes-the-slots-own",
+      "input": {
+        "steps": [
+          {
+            "color": "#7048e8",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "emphasis",
+            "step": "set"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            },
+            "slot": "emphasis",
+            "step": "set"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": {
+            "color": "#7048e8",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            }
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": null
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": {
+              "coordinates": [
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.95,
+                  45.95
+                ]
+              ],
+              "type": "LineString"
+            }
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": null
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-set-of-no-geometry-draws-none",
+      "input": {
+        "steps": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            },
+            "slot": "highlight",
+            "step": "set"
+          },
+          {
+            "geometry": null,
+            "slot": "highlight",
+            "step": "set"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": {
+              "coordinates": [
+                6.86,
+                45.83
+              ],
+              "type": "Point"
+            }
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        },
+        {
+          "emphasis": {
+            "color": "#e9501e",
+            "geometry": null
+          },
+          "highlight": {
+            "color": "#f59f00",
+            "geometry": null
+          },
+          "preview": {
+            "color": "#2b8a3e",
+            "geometry": null
+          }
+        }
+      ]
+    }
+  ]
+}

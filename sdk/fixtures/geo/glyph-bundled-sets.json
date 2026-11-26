@@ -1,0 +1,74 @@
+{
+  "capability": "geo.icons.bundled-sets",
+  "description": "The glyph sets an SDK bundles, each drawn from the contract's glyph table (`sdk/elements/glyphs.json`): the marker set draws every waypoint icon, amenity badge, restricted-stretch kind and point-of-interest glyph, and the control set every control role. `set` names the set, `marker` or `control`, and `glyph` a glyph's name. The expectation is the glyph's markup exactly as the table holds it, byte for byte, or null for a glyph the set does not hold. `constants` states each set's `paint`, `strokeWidth` and `viewBox`: both are stroked 2 units wide in a 24-unit box.",
+  "constants": {
+    "control": {
+      "paint": "stroke",
+      "strokeWidth": 2,
+      "viewBox": 24
+    },
+    "marker": {
+      "paint": "stroke",
+      "strokeWidth": 2,
+      "viewBox": 24
+    }
+  },
+  "cases": [
+    {
+      "name": "a-control-role",
+      "input": {
+        "glyph": "zoom-in",
+        "set": "control"
+      },
+      "expect": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />"
+    },
+    {
+      "name": "a-waypoint-icon",
+      "input": {
+        "glyph": "hut",
+        "set": "marker"
+      },
+      "expect": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />"
+    },
+    {
+      "name": "an-amenity-badge",
+      "input": {
+        "glyph": "amenity-water",
+        "set": "marker"
+      },
+      "expect": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\" />"
+    },
+    {
+      "name": "a-restricted-stretch-kind",
+      "input": {
+        "glyph": "road-access-permit",
+        "set": "marker"
+      },
+      "expect": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\" /><path d=\"M13 5v2\" /><path d=\"M13 17v2\" /><path d=\"M13 11v2\" />"
+    },
+    {
+      "name": "a-point-of-interest-glyph",
+      "input": {
+        "glyph": "cutlery",
+        "set": "marker"
+      },
+      "expect": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" /><path d=\"M7 2v20\" /><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\" />"
+    },
+    {
+      "name": "an-activity-the-marker-set-does-not-hold",
+      "input": {
+        "glyph": "activity-hiking",
+        "set": "marker"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-waypoint-icon-the-control-set-does-not-hold",
+      "input": {
+        "glyph": "hut",
+        "set": "control"
+      },
+      "expect": null
+    }
+  ]
+}

@@ -1,10 +1,21 @@
 {
   "capability": "geo.profile.unit-formatting",
-  "description": "How a measurement is rendered for a reader. Four preferences are independent (length, pace, slope, temperature), and a formatter reads its OWN field: temperature is never derived from length, so an imperial length beside a Celsius scale renders its temperatures in Celsius. A value that rounds to zero at the precision it is printed to is printed with no sign: `-0°` reads as a descent that is not there.",
+  "description": "How a measurement is rendered for a reader. `measure` names what a case formats: a `distance` or an `elevation` in meters, a `slope` in degrees, a `speed` in kilometers per hour, a `temperature` in degrees Celsius, a `duration` in seconds, a `humidity` in percent or a `snowfall`, a depth of snow, in centimeters; `value` is the measurement and `units` the reader's preferences, `language` among them. Four preferences are independent (length, pace, slope, temperature), and a formatter reads its OWN field: temperature is never derived from length, so an imperial length beside a Celsius scale renders its temperatures in Celsius. A number is written in its unit's pattern for the reader's language, `{0}` standing for the number the locale services write: `constants.unitPatterns` holds the patterns of the seven languages `Locales` is keyed by, by ECMA-402 unit id, read by the language's primary subtag, and a language outside the seven writes the English ones. They are CLDR 48's, at the width `constants.unitPatternWidths` names for each unit: short, but narrow for the degree sign and for a duration's hours and minutes. A pace is a clock set in its pattern, its digits Latin in every language. A humidity is written whole in the `percent` pattern, whatever the preferences; a snowfall reads `length`, and is written whole in centimeters in the metric system and to one decimal in inches in the imperial, `constants.centimetersPerInch` to the inch, a trailing zero dropped. `constants.minimumGroupingDigits` is CLDR's minimum grouping digits of each of the seven languages: a language of 2 writes no grouping separator under 10,000. A language outside the seven groups its number by CLDR's minimum grouping digits for that language, and a case stands only where CLDR 44 to 48 state them alike: Polish's are 2, so a Polish 1531 is written whole. A number is rounded half away from zero (`constants.roundingMode`) on its decimal value, the decimal a reader would write it as and never the binary value that holds it, before its digits are written, so 850 m is `0.9 km`. A value that rounds to zero at the precision it is printed to is printed with no sign: `-0°` reads as a descent that is not there.",
   "constants": {
+    "centimetersPerInch": 2.54,
     "kilometersPerMile": 1.609344,
     "metersPerFoot": 0.3048,
     "metersPerMile": 1609.344,
+    "minimumGroupingDigits": {
+      "de": 1,
+      "en": 1,
+      "es": 2,
+      "fr": 1,
+      "it": 2,
+      "ja": 1,
+      "zh": 1
+    },
+    "roundingMode": "half-away-from-zero",
     "unitLengths": [
       "metric",
       "imperial"
@@ -13,6 +24,152 @@
       "per-time",
       "per-distance"
     ],
+    "unitPatternWidths": {
+      "celsius": "short",
+      "centimeter": "short",
+      "degree": "narrow",
+      "fahrenheit": "short",
+      "foot": "short",
+      "hour": "narrow",
+      "inch": "short",
+      "kilometer": "short",
+      "kilometer-per-hour": "short",
+      "meter": "short",
+      "mile": "short",
+      "mile-per-hour": "short",
+      "minute": "narrow",
+      "minute-per-kilometer": "short",
+      "minute-per-mile": "short",
+      "percent": "short"
+    },
+    "unitPatterns": {
+      "de": {
+        "celsius": "{0} °C",
+        "centimeter": "{0} cm",
+        "degree": "{0}°",
+        "fahrenheit": "{0} °F",
+        "foot": "{0} ft",
+        "hour": "{0}h",
+        "inch": "{0} in",
+        "kilometer": "{0} km",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0} m",
+        "mile": "{0} mi",
+        "mile-per-hour": "{0} mi/h",
+        "minute": "{0} Min.",
+        "minute-per-kilometer": "{0} Min./km",
+        "minute-per-mile": "{0} Min./mi",
+        "percent": "{0} %"
+      },
+      "en": {
+        "celsius": "{0}°C",
+        "centimeter": "{0} cm",
+        "degree": "{0}°",
+        "fahrenheit": "{0}°F",
+        "foot": "{0} ft",
+        "hour": "{0}h",
+        "inch": "{0} in",
+        "kilometer": "{0} km",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0} m",
+        "mile": "{0} mi",
+        "mile-per-hour": "{0} mph",
+        "minute": "{0}m",
+        "minute-per-kilometer": "{0} min/km",
+        "minute-per-mile": "{0} min/mi",
+        "percent": "{0}%"
+      },
+      "es": {
+        "celsius": "{0} °C",
+        "centimeter": "{0} cm",
+        "degree": "{0}°",
+        "fahrenheit": "{0} °F",
+        "foot": "{0} ft",
+        "hour": "{0}h",
+        "inch": "{0} in",
+        "kilometer": "{0} km",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0} m",
+        "mile": "{0} mi",
+        "mile-per-hour": "{0} mi/h",
+        "minute": "{0}min",
+        "minute-per-kilometer": "{0} min/km",
+        "minute-per-mile": "{0} min/mi",
+        "percent": "{0} %"
+      },
+      "fr": {
+        "celsius": "{0} °C",
+        "centimeter": "{0} cm",
+        "degree": "{0}°",
+        "fahrenheit": "{0} °F",
+        "foot": "{0} pi",
+        "hour": "{0}h",
+        "inch": "{0} po",
+        "kilometer": "{0} km",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0} m",
+        "mile": "{0} mi",
+        "mile-per-hour": "{0} mi/h",
+        "minute": "{0}min",
+        "minute-per-kilometer": "{0} min/km",
+        "minute-per-mile": "{0} min/mi",
+        "percent": "{0} %"
+      },
+      "it": {
+        "celsius": "{0} °C",
+        "centimeter": "{0} cm",
+        "degree": "{0}°",
+        "fahrenheit": "{0} °F",
+        "foot": "{0} ft",
+        "hour": "{0}h",
+        "inch": "{0} in",
+        "kilometer": "{0} km",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0} m",
+        "mile": "{0} mi",
+        "mile-per-hour": "{0} mi/h",
+        "minute": "{0}min",
+        "minute-per-kilometer": "{0} min/km",
+        "minute-per-mile": "{0} min/mi",
+        "percent": "{0}%"
+      },
+      "ja": {
+        "celsius": "{0}°C",
+        "centimeter": "{0} cm",
+        "degree": "{0}°",
+        "fahrenheit": "{0}°F",
+        "foot": "{0} ft",
+        "hour": "{0}h",
+        "inch": "{0} in",
+        "kilometer": "{0} km",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0} m",
+        "mile": "{0} mi",
+        "mile-per-hour": "{0} mph",
+        "minute": "{0}m",
+        "minute-per-kilometer": "{0} 分/km",
+        "minute-per-mile": "{0} 分/mi",
+        "percent": "{0}%"
+      },
+      "zh": {
+        "celsius": "{0}°C",
+        "centimeter": "{0}厘米",
+        "degree": "{0}°",
+        "fahrenheit": "{0}°F",
+        "foot": "{0}英尺",
+        "hour": "{0}小时",
+        "inch": "{0}英寸",
+        "kilometer": "{0}公里",
+        "kilometer-per-hour": "{0} km/h",
+        "meter": "{0}米",
+        "mile": "{0}英里",
+        "mile-per-hour": "{0} mi/h",
+        "minute": "{0}分钟",
+        "minute-per-kilometer": "{0}分钟/公里",
+        "minute-per-mile": "{0}分钟/英里",
+        "percent": "{0}%"
+      }
+    },
     "unitSlopes": [
       "degrees",
       "percentage"
@@ -26,6 +183,7 @@
     {
       "name": "distance-metric-short",
       "input": {
+        "measure": "distance",
         "units": {
           "language": "en",
           "length": "metric",
@@ -40,6 +198,7 @@
     {
       "name": "distance-metric-long",
       "input": {
+        "measure": "distance",
         "units": {
           "language": "en",
           "length": "metric",
@@ -54,6 +213,7 @@
     {
       "name": "distance-imperial-short",
       "input": {
+        "measure": "distance",
         "units": {
           "language": "en",
           "length": "imperial",
@@ -68,6 +228,7 @@
     {
       "name": "distance-imperial-long",
       "input": {
+        "measure": "distance",
         "units": {
           "language": "en",
           "length": "imperial",
@@ -82,6 +243,7 @@
     {
       "name": "distance-null",
       "input": {
+        "measure": "distance",
         "units": {
           "language": "en",
           "length": "metric",
@@ -96,6 +258,7 @@
     {
       "name": "elevation-metric",
       "input": {
+        "measure": "elevation",
         "units": {
           "language": "en",
           "length": "metric",
@@ -110,6 +273,7 @@
     {
       "name": "elevation-imperial",
       "input": {
+        "measure": "elevation",
         "units": {
           "language": "en",
           "length": "imperial",
@@ -124,6 +288,7 @@
     {
       "name": "slope-percentage",
       "input": {
+        "measure": "slope",
         "units": {
           "language": "en",
           "length": "metric",
@@ -138,6 +303,7 @@
     {
       "name": "slope-percentage-45-is-100",
       "input": {
+        "measure": "slope",
         "units": {
           "language": "en",
           "length": "metric",
@@ -152,6 +318,7 @@
     {
       "name": "slope-percentage-descent",
       "input": {
+        "measure": "slope",
         "units": {
           "language": "en",
           "length": "metric",
@@ -166,6 +333,7 @@
     {
       "name": "slope-degrees",
       "input": {
+        "measure": "slope",
         "units": {
           "language": "en",
           "length": "imperial",
@@ -180,6 +348,7 @@
     {
       "name": "speed-metric-per-time",
       "input": {
+        "measure": "speed",
         "units": {
           "language": "en",
           "length": "metric",
@@ -194,6 +363,7 @@
     {
       "name": "speed-imperial-per-distance",
       "input": {
+        "measure": "speed",
         "units": {
           "language": "en",
           "length": "imperial",
@@ -208,6 +378,7 @@
     {
       "name": "speed-mixed-imperial-length-per-time-form",
       "input": {
+        "measure": "speed",
         "units": {
           "language": "fr",
           "length": "imperial",
@@ -222,6 +393,7 @@
     {
       "name": "temperature-celsius",
       "input": {
+        "measure": "temperature",
         "units": {
           "language": "en",
           "length": "metric",
@@ -236,6 +408,7 @@
     {
       "name": "temperature-fahrenheit",
       "input": {
+        "measure": "temperature",
         "units": {
           "language": "en",
           "length": "imperial",
@@ -250,6 +423,7 @@
     {
       "name": "temperature-mixed-imperial-length-celsius-scale",
       "input": {
+        "measure": "temperature",
         "units": {
           "language": "fr",
           "length": "imperial",
@@ -264,6 +438,7 @@
     {
       "name": "duration",
       "input": {
+        "measure": "duration",
         "units": {
           "language": "en",
           "length": "metric",
@@ -278,6 +453,7 @@
     {
       "name": "duration-rollover",
       "input": {
+        "measure": "duration",
         "units": {
           "language": "en",
           "length": "metric",
@@ -292,6 +468,7 @@
     {
       "name": "duration-under-a-minute",
       "input": {
+        "measure": "duration",
         "units": {
           "language": "en",
           "length": "metric",
@@ -306,6 +483,7 @@
     {
       "name": "duration-zero",
       "input": {
+        "measure": "duration",
         "units": {
           "language": "en",
           "length": "metric",
@@ -320,6 +498,7 @@
     {
       "name": "slope-degrees-that-rounds-to-zero-has-no-sign",
       "input": {
+        "measure": "slope",
         "units": {
           "language": "en",
           "length": "metric",
@@ -334,6 +513,7 @@
     {
       "name": "slope-percentage-that-rounds-to-zero-has-no-sign",
       "input": {
+        "measure": "slope",
         "units": {
           "language": "en",
           "length": "metric",
@@ -348,6 +528,7 @@
     {
       "name": "elevation-that-rounds-to-zero-has-no-sign",
       "input": {
+        "measure": "elevation",
         "units": {
           "language": "en",
           "length": "metric",
@@ -362,6 +543,7 @@
     {
       "name": "speed-that-rounds-to-zero-has-no-sign",
       "input": {
+        "measure": "speed",
         "units": {
           "language": "en",
           "length": "metric",
@@ -376,6 +558,7 @@
     {
       "name": "temperature-that-rounds-to-zero-has-no-sign",
       "input": {
+        "measure": "temperature",
         "units": {
           "language": "en",
           "length": "metric",
@@ -386,6 +569,231 @@
         "value": -0.4
       },
       "expect": "0°C"
+    },
+    {
+      "name": "a-duration-in-german",
+      "input": {
+        "measure": "duration",
+        "units": {
+          "language": "de",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 9320
+      },
+      "expect": "2h 35 Min."
+    },
+    {
+      "name": "an-elevation-in-spanish-under-ten-thousand-is-not-grouped",
+      "input": {
+        "measure": "elevation",
+        "units": {
+          "language": "es",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 1531
+      },
+      "expect": "1531 m"
+    },
+    {
+      "name": "an-elevation-in-italian-from-ten-thousand-is-grouped",
+      "input": {
+        "measure": "elevation",
+        "units": {
+          "language": "it",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 15310
+      },
+      "expect": "15.310 m"
+    },
+    {
+      "name": "a-pace-in-japanese",
+      "input": {
+        "measure": "speed",
+        "units": {
+          "language": "ja",
+          "length": "metric",
+          "pace": "per-distance",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 4.5
+      },
+      "expect": "13:20 分/km"
+    },
+    {
+      "name": "a-distance-in-chinese",
+      "input": {
+        "measure": "distance",
+        "units": {
+          "language": "zh",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 24300
+      },
+      "expect": "24.3公里"
+    },
+    {
+      "name": "a-language-outside-the-table-writes-the-english-patterns",
+      "input": {
+        "measure": "duration",
+        "units": {
+          "language": "pl",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 9320
+      },
+      "expect": "2h 35m"
+    },
+    {
+      "name": "an-elevation-in-polish-under-ten-thousand-is-not-grouped",
+      "input": {
+        "measure": "elevation",
+        "units": {
+          "language": "pl",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "percentage",
+          "temperature": "celsius"
+        },
+        "value": 1531
+      },
+      "expect": "1531 m"
+    },
+    {
+      "name": "humidity-in-english",
+      "input": {
+        "measure": "humidity",
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 54.6
+      },
+      "expect": "55%"
+    },
+    {
+      "name": "humidity-in-french",
+      "input": {
+        "measure": "humidity",
+        "units": {
+          "language": "fr",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 54.6
+      },
+      "expect": "55 %"
+    },
+    {
+      "name": "humidity-that-rounds-to-zero-has-no-sign",
+      "input": {
+        "measure": "humidity",
+        "units": {
+          "language": "de",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": -0.4
+      },
+      "expect": "0 %"
+    },
+    {
+      "name": "snowfall-metric",
+      "input": {
+        "measure": "snowfall",
+        "units": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 35
+      },
+      "expect": "35 cm"
+    },
+    {
+      "name": "snowfall-imperial",
+      "input": {
+        "measure": "snowfall",
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 35
+      },
+      "expect": "13.8 in"
+    },
+    {
+      "name": "snowfall-imperial-in-french",
+      "input": {
+        "measure": "snowfall",
+        "units": {
+          "language": "fr",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 35
+      },
+      "expect": "13,8 po"
+    },
+    {
+      "name": "snowfall-imperial-drops-a-trailing-zero",
+      "input": {
+        "measure": "snowfall",
+        "units": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 25.4
+      },
+      "expect": "10 in"
+    },
+    {
+      "name": "snowfall-in-chinese",
+      "input": {
+        "measure": "snowfall",
+        "units": {
+          "language": "zh",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "value": 35
+      },
+      "expect": "35厘米"
     }
   ]
 }

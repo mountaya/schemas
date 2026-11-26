@@ -1,0 +1,658 @@
+{
+  "capability": "geo.data.itinerary-resource",
+  "description": "What an element handed an itinerary's id shows, played as a script over one element watching. Two clients, `a` and `b`, read itineraries, each read held open until a step answers or fails it, the reads numbered from 0 in the order they are sent. `steps` are played in order: `configure` hands the element its question, the `itinerary` id (null for none), the `source` client and the `surface`, `draft` or `published`; `answer` and `fail` settle the read `request`, an answer being an itinerary whose one segment names the read. `answered`, where a case states it, is what every read is answered with: the one segment states the members `answered.segment` writes and the waypoints are `answered.waypoints`, each written as `geo.profile.characteristics` writes them, and every other member the wire requires is the runner's own. The element is idle with no id, the empty text being none, and resolving, with nothing shown, until the answer to its question lands; it then shows every projection at once (the geometry, the figures, the legs and the waypoints), the figures being the whole summary `geo.profile.characteristics` states, its planned stops and its difficulty range included, and a failure shows none of them. An answer to an id, a surface or a client the element no longer asks about never lands, a failure of one included, and a question whose answer is already held is shown from it. The expectation is `requests`, each read sent with its `itinerary`, `source` and `surface`, and `snapshots`, what the element shows after each step: its `state`, `idle`, `resolving`, `resolved` or `failed`, and `shows`, the read whose answer it shows, or null. Where a case states `answered`, each snapshot states `characteristics` as well: the summary the element shows, as `geo.profile.characteristics` writes it, or null where it shows none.",
+  "cases": [
+    {
+      "name": "idle-with-no-id-asks-nothing",
+      "input": {
+        "steps": [
+          {
+            "itinerary": null,
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "idle"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolving-with-nothing-shown-until-the-answer-lands",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-to-an-id-no-longer-asked-never-lands",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 1,
+            "state": "resolved"
+          },
+          {
+            "shows": 1,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failure-of-a-read-no-longer-asked-shows-nothing",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 1,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-to-a-surface-no-longer-asked-never-lands",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "published"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "published"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 1,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-from-a-client-no-longer-asked-never-lands",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "b",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "b",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 1,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failure-shows-no-projection",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "fail"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": null,
+            "state": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-new-id-resolves-with-nothing-of-the-one-before",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 1,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dropping-the-id-returns-to-idle",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": null,
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          },
+          {
+            "shows": null,
+            "state": "idle"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-question-whose-answer-is-held-is-shown-from-it",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-b",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-empty-text-is-no-id",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "shows": null,
+            "state": "idle"
+          },
+          {
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "shows": 0,
+            "state": "resolved"
+          },
+          {
+            "shows": null,
+            "state": "idle"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-resolved-element-shows-the-whole-summary",
+      "input": {
+        "answered": {
+          "segment": {
+            "altitude_max": 1480,
+            "altitude_min": 1035,
+            "ascent": 495,
+            "descent": 278,
+            "distance": 7117,
+            "duration": 9000,
+            "gradient_max": 14,
+            "gradient_min": -9,
+            "trail_difficulty_info": [
+              {
+                "from_index": 0,
+                "to_index": 4,
+                "value": "hiking"
+              },
+              {
+                "from_index": 4,
+                "to_index": 9,
+                "value": "mountain-hiking"
+              }
+            ]
+          },
+          "waypoints": [
+            {
+              "timing": {
+                "stop_duration": 900
+              }
+            },
+            {
+              "timing": null
+            },
+            {
+              "timing": {
+                "stop_duration": 300
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "step": "configure",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-a",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "snapshots": [
+          {
+            "characteristics": null,
+            "shows": null,
+            "state": "resolving"
+          },
+          {
+            "characteristics": {
+              "altitudeMax": 1480,
+              "altitudeMin": 1035,
+              "ascent": 495,
+              "descent": 278,
+              "distance": 7117,
+              "duration": 9000,
+              "durationPartial": false,
+              "slopeMax": 14,
+              "slopeMin": -9,
+              "stopDuration": 1200,
+              "trailDifficultyMax": "mountain-hiking",
+              "trailDifficultyMin": "hiking"
+            },
+            "shows": 0,
+            "state": "resolved"
+          }
+        ]
+      }
+    }
+  ]
+}

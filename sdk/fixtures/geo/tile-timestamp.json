@@ -1,0 +1,1428 @@
+{
+  "capability": "geo.layers.tile-timestamp",
+  "description": "The tile addresses a map asks again for an instant: those of the selected classic overlay where the catalogue says the server resolves its time, so that the tiles show that instant. `catalogue` is the layers catalogue, its overlay categories under `overlays`, each with its `slug` and its `children`, each overlay its `slug`, its `capabilities`, `server.timestamp` and `client.timestamp` as the catalogue states them, and its `sources`, each its `id` and its `tiles`, the tile address templates; every member the rule does not read is the runner's to fill. `overlay` is the slug of the classic overlay a layers selection holds, or null, and `instant` an RFC 3339 instant. `constants.parameter` is the query parameter a server reads the instant from. The overlay is looked up among the catalogue's classic categories alone, every category but the one keyed `enrichment`, the first carrying the slug; none is answered where none carries it, where none is selected, where its `capabilities.server.timestamp` is false, a time the client resolves on data it holds included, and where `instant` names no moment, which an SDK whose instant type cannot hold one refuses by its type (SPEC.md §10). Otherwise each of its sources is answered, in its order, with each of its addresses carrying the instant, in UTC to the millisecond as `2026-03-14T09:26:53.900Z` writes it, its colons percent-encoded as `%3A`, as the parameter. The address is edited as text, never parsed and written again: the fragment from the first `#` and the query from the first `?` before it are set apart, the query split at each `&`, and a pair is the parameter where its name, the text before its first `=` or the whole pair, decodes to `timestamp` once `+` is read as a space and each percent escape as the UTF-8 byte it names, a name that does not decode naming another parameter. The parameter takes the place of the first such pair, or is appended after every other pair, and every other such pair and every empty pair is dropped; the path, its `{z}`, `{x}` and `{y}` braces, the fragment and every other pair are kept byte for byte, so a signature over them still verifies. An address with no scheme, letters, digits, `+`, `-` or `.` led by a letter and followed by `:`, is kept as it is. The expectation lists each source answered, its `source`, its `id`, and its `tiles`, in order.",
+  "constants": {
+    "parameter": "timestamp"
+  },
+  "cases": [
+    {
+      "name": "the-selected-overlay-the-server-stamps-asks-each-source-for-the-instant",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    },
+                    {
+                      "id": "snow-depth-labels",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth-labels/{z}/{x}/{y}.pbf?key=pk_test",
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth-labels-b/{z}/{x}/{y}.pbf?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        },
+        {
+          "source": "snow-depth-labels",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth-labels/{z}/{x}/{y}.pbf?key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z",
+            "https://tiles.mountaya.com/v1/overlays/snow-depth-labels-b/{z}/{x}/{y}.pbf?key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an-overlay-the-server-does-not-stamp-asks-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "slopes"
+      },
+      "expect": []
+    },
+    {
+      "name": "no-overlay-selected-asks-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": null
+      },
+      "expect": []
+    },
+    {
+      "name": "an-overlay-the-catalogue-does-not-hold-asks-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "avalanche"
+      },
+      "expect": []
+    },
+    {
+      "name": "an-enrichment-named-as-the-overlay-asks-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "radar",
+                  "sources": [
+                    {
+                      "id": "radar",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/radar/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "radar"
+      },
+      "expect": []
+    },
+    {
+      "name": "an-existing-timestamp-is-replaced-where-it-stands",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A26%3A53.900Z&key=pk_test"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-repeated-timestamp-and-every-empty-pair-are-dropped",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?&timestamp=a&&key=pk_test&timestamp=b&"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A26%3A53.900Z&key=pk_test"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-name-written-with-percent-escapes-is-the-parameter",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?t%69mestamp=a&key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A26%3A53.900Z&key=pk_test"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-pair-with-no-value-named-timestamp-is-the-parameter",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp&key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A26%3A53.900Z&key=pk_test"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-name-in-other-letters-is-another-parameter",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?Timestamp=a&key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?Timestamp=a&key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-name-whose-escape-does-not-decode-is-another-parameter",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?%zz=1&key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?%zz=1&key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "every-other-part-is-kept-as-written",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?sig=a%2Fb%7Bc%7D&key=pk_test#layer"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?sig=a%2Fb%7Bc%7D&key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z#layer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an-address-with-no-query-gains-one",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}.pbf"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}.pbf?timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an-address-with-no-scheme-is-kept-as-it-is",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test",
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:26:53.900Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test",
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-whole-second-is-written-to-the-millisecond",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T09:00:00Z",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test&timestamp=2026-03-14T09%3A00%3A00.000Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an-instant-with-an-offset-is-written-in-utc",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "2026-03-14T10:26:53.9+01:00",
+        "overlay": "snow-depth"
+      },
+      "expect": [
+        {
+          "source": "snow-depth",
+          "tiles": [
+            "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test&timestamp=2026-03-14T09%3A26%3A53.900Z"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an-instant-that-names-no-moment-asks-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "slopes",
+                  "sources": [
+                    {
+                      "id": "slopes",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/slopes/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": false
+                    },
+                    "server": {
+                      "timestamp": true
+                    }
+                  },
+                  "slug": "snow-depth",
+                  "sources": [
+                    {
+                      "id": "snow-depth",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/snow-depth/{z}/{x}/{y}?key=pk_test"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "capabilities": {
+                    "client": {
+                      "timestamp": true
+                    },
+                    "server": {
+                      "timestamp": false
+                    }
+                  },
+                  "slug": "hillshade",
+                  "sources": [
+                    {
+                      "id": "dem",
+                      "tiles": [
+                        "https://tiles.mountaya.com/v1/overlays/hillshade/{z}/{x}/{y}"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "slug": "enrichment"
+            }
+          ]
+        },
+        "instant": "tomorrow",
+        "overlay": "snow-depth"
+      },
+      "expect": []
+    }
+  ]
+}

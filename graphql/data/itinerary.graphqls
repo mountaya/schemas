@@ -4,17 +4,16 @@ extend type Query {
 
   What is served depends on who owns it. An itinerary of your key's own
   organization, public or private, is served as its current draft under a
-  session token naming a member. Under a session token naming nobody, such as
-  the one an Embedded Studio's read-only viewer runs on, it is served as it was
-  last published, exactly as a bare publishable key is served it on the Map
-  Studio API, and one never published, taken down, or whose organization's
-  agreement does not include Map Publishing answers NOT_FOUND; the token
-  Mountaya's MCP server holds for its own requests is the one exception, and
-  is served the draft. Another organization's public itinerary ('anyone with
-  the link') is served as it was last published, and one that organization
-  has never published answers
-  NOT_FOUND, as does one whose organization's agreement does not include Map
-  Publishing;
+  session token naming a member. Under a session token minted without
+  `user_id`, such as the one an Embedded Studio's read-only viewer runs on, it
+  is served as it was last published, exactly as a bare publishable key is
+  served it on the Map Studio API, and one never published, taken down, or
+  whose organization's agreement does not include Map Publishing answers
+  NOT_FOUND; the token Mountaya's MCP server holds for its own requests is the
+  one exception, and is served the draft. Another organization's public
+  itinerary ('anyone with the link') is served as it was last published, and
+  one that organization has never published answers NOT_FOUND, as does one
+  whose organization's agreement does not include Map Publishing;
   another organization's private itinerary is never served. A
   personal itinerary, made from an individual account and owned by no
   organization, is readable only when it is public, and then exactly like

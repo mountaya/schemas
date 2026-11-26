@@ -1,0 +1,244 @@
+{
+  "capability": "geo.format.altitude-range",
+  "description": "How an altitude band is written for a reader: in the language's own range pattern, never two figures joined by a separator of an SDK's choosing, so the separator, the digits and the grouping are the language's and the unit is stated once. `constants.rangePatterns` holds CLDR 48's patterns for the seven languages `Locales` is keyed by, as ICU 78 writes them: `range` for two bounds and `approximately` for one figure, `{0}` and `{1}` standing for the bounds, each written as `geo.profile.unit-formatting` writes a whole number, and the band set in that language's elevation unit pattern; a language outside the seven writes the English ones. `min` and `max` are the band's lowest and highest altitude in meters, either null, and `units` the reader's `language` and `length` system, which the band is stated in, meters or feet, each bound whole. Two bounds that round to one figure read as that figure, approximately, in the language's approximately pattern: `~` before the figure in English and `\u2243`, U+2243, in French. A first bound below zero sets the separator apart with a space, U+0020, on either side. Either bound missing, or no finite number, gives nothing. The capability is optional: an SDK that does not implement it reports it unsupported. The expectation is the text, or an empty string for nothing.",
+  "constants": {
+    "rangePatterns": {
+      "de": {
+        "approximately": "\u2248{0}",
+        "range": "{0}\u2013{1}"
+      },
+      "en": {
+        "approximately": "~{0}",
+        "range": "{0}\u2013{1}"
+      },
+      "es": {
+        "approximately": "~{0}",
+        "range": "{0}-{1}"
+      },
+      "fr": {
+        "approximately": "\u2243{0}",
+        "range": "{0}\u2013{1}"
+      },
+      "it": {
+        "approximately": "~{0}",
+        "range": "{0}-{1}"
+      },
+      "ja": {
+        "approximately": "\u7d04{0}",
+        "range": "{0}\uff5e{1}"
+      },
+      "zh": {
+        "approximately": "~{0}",
+        "range": "{0}-{1}"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "english-meters",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": "1,035\u20131,850 m"
+    },
+    {
+      "name": "english-feet",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "en",
+          "length": "imperial"
+        }
+      },
+      "expect": "3,396\u20136,070 ft"
+    },
+    {
+      "name": "french-meters",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "fr",
+          "length": "metric"
+        }
+      },
+      "expect": "1 035\u20131 850 m"
+    },
+    {
+      "name": "english-bounds-read-whole",
+      "input": {
+        "max": 1850.4,
+        "min": 1034.6,
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": "1,035\u20131,850 m"
+    },
+    {
+      "name": "english-bounds-that-round-to-one-figure-read-approximately",
+      "input": {
+        "max": 1000.4,
+        "min": 999.6,
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": "~1,000 m"
+    },
+    {
+      "name": "french-bounds-that-round-to-one-figure-read-approximately",
+      "input": {
+        "max": 1000.4,
+        "min": 999.6,
+        "units": {
+          "language": "fr",
+          "length": "metric"
+        }
+      },
+      "expect": "\u22431 000 m"
+    },
+    {
+      "name": "a-missing-floor-gives-nothing",
+      "input": {
+        "max": 1850,
+        "min": null,
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": ""
+    },
+    {
+      "name": "a-missing-ceiling-gives-nothing",
+      "input": {
+        "max": null,
+        "min": 1035,
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": ""
+    },
+    {
+      "name": "a-bound-that-is-no-number-gives-nothing",
+      "input": {
+        "max": {
+          "$number": "NaN"
+        },
+        "min": 1035,
+        "units": {
+          "language": "fr",
+          "length": "metric"
+        }
+      },
+      "expect": ""
+    },
+    {
+      "name": "german-meters",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "de",
+          "length": "metric"
+        }
+      },
+      "expect": "1.035\u20131.850 m"
+    },
+    {
+      "name": "german-bounds-that-round-to-one-figure-read-approximately",
+      "input": {
+        "max": 1000.4,
+        "min": 999.6,
+        "units": {
+          "language": "de",
+          "length": "metric"
+        }
+      },
+      "expect": "\u22481.000 m"
+    },
+    {
+      "name": "spanish-meters",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "es",
+          "length": "metric"
+        }
+      },
+      "expect": "1035-1850 m"
+    },
+    {
+      "name": "italian-feet",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "it",
+          "length": "imperial"
+        }
+      },
+      "expect": "3396-6070 ft"
+    },
+    {
+      "name": "japanese-meters",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "ja",
+          "length": "metric"
+        }
+      },
+      "expect": "1,035\uff5e1,850 m"
+    },
+    {
+      "name": "japanese-bounds-that-round-to-one-figure-read-approximately",
+      "input": {
+        "max": 1000.4,
+        "min": 999.6,
+        "units": {
+          "language": "ja",
+          "length": "metric"
+        }
+      },
+      "expect": "\u7d041,000 m"
+    },
+    {
+      "name": "chinese-meters",
+      "input": {
+        "max": 1850,
+        "min": 1035,
+        "units": {
+          "language": "zh",
+          "length": "metric"
+        }
+      },
+      "expect": "1,035-1,850\u7c73"
+    },
+    {
+      "name": "a-first-bound-below-zero-sets-the-separator-apart",
+      "input": {
+        "max": 120,
+        "min": -430,
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": "-430 \u2013 120 m"
+    }
+  ]
+}

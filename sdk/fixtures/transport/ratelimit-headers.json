@@ -1,6 +1,6 @@
 {
   "capability": "transport.ratelimit.parse",
-  "description": "The rate-limit state an answer describes, read from its `RateLimit-Policy` and `RateLimit` fields as the IETF's RateLimit header fields for HTTP state them. The Data API and the Tile API send both on every answer the limits weighed, a success, a 429 and a refusal made after the limits, and on none made before them, a publicly cacheable tile excepted; the Map Studio API sends neither. `headers` are the answer's headers, and `ask` says where the state is read: `response`, the state the client's `onResponse` hook is handed for a 200, and `error`, the state the error carries for an answer of `status`. Each field is a Structured Field List whose members are String items, each naming a policy: `minute`, a limit per minute, and `month`, the monthly allowance, unless an agreement leaves it unlimited, both of the organization's own clients and, on the Tile API, of its hosted embed; `address`, the bound on one calling address; `member` and `studio-embedded`, the bounds a session token minted for `studio-embedded` is held to, its member's and its organization's; and `share`, the bound every share link of one organization shares. A client reads a name it does not know the same way as these, since the names are the API's to add. In `RateLimit-Policy` a member's `q` is its quota and `w` its window in seconds; in `RateLimit` a member's `r` is what is left of it and `t` the seconds until its window resets. The expected value is `policies`, one per member of `RateLimit-Policy` in the order it lists them, each with its `name`, `quota` and `windowSeconds`, and the `remaining` and `resetSeconds` of the `RateLimit` member of the same name, null where a figure is not stated; or null where the answer states no policy, or none the rules below leave. A member that is not a String, or whose `q` is not a whole number of zero or more, is left out, and so is a `RateLimit` member naming no policy the other field lists, since its quota is unknown; a parameter the client does not know is ignored; and a field that does not parse as a Structured Field List is ignored whole, as RFC 9651 has a recipient do. The state is reported and never counted against: a client delays no request on what it says.",
+  "description": "The rate-limit state an answer describes, read from its `RateLimit-Policy` and `RateLimit` fields as the IETF's RateLimit header fields for HTTP state them. The Data API and the Tile API send both on every answer the limits weighed, a success, a 429 and a refusal made after the limits, and on none made before them, a publicly cacheable tile excepted; the Map Studio API sends neither. `headers` are the answer's headers, and `ask` says where the state is read: `response`, the state the client's `onResponse` hook is handed for a 200, and `error`, the state the error carries for an answer of `status`. Each field is a Structured Field List whose members are String items, each naming a policy: `minute`, a limit per minute, and `month`, the monthly allowance, unless an agreement leaves it unlimited, both of the organization's own clients and, on the Tile API, of its hosted embed; `address`, the bound on one client IP address; `member` and `studio-embedded`, the bounds a session token minted for `studio-embedded` is held to, its member's and its organization's; and `share`, the bound every share link of one organization shares. A client reads a name it does not know the same way as these, since the names are the API's to add. In `RateLimit-Policy` a member's `q` is its quota and `w` its window in seconds; in `RateLimit` a member's `r` is what is left of it and `t` the seconds until its window resets. The expected value is `policies`, one per member of `RateLimit-Policy` in the order it lists them, each with its `name`, `quota` and `windowSeconds`, and the `remaining` and `resetSeconds` of the `RateLimit` member of the same name, null where a figure is not stated; or null where the answer states no policy, or none the rules below leave. A member that is not a String, or whose `q` is not a whole number of zero or more, is left out, and so is a `RateLimit` member naming no policy the other field lists, since its quota is unknown; a parameter the client does not know is ignored; and a field that does not parse as a Structured Field List is ignored whole, as RFC 9651 has a recipient do. The state is reported and never counted against: a client delays no request on what it says. A policy named twice is kept twice, each reading the first `RateLimit` member of its name, and a figure that is no whole number of zero or more, a fraction or one below zero, is one not stated.",
   "cases": [
     {
       "name": "the-per-minute-limit",
@@ -276,6 +276,118 @@
             "quota": 60,
             "remaining": 0,
             "resetSeconds": 17,
+            "windowSeconds": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-policy-named-twice-is-kept-twice",
+      "input": {
+        "ask": "response",
+        "headers": {
+          "RateLimit": "\"minute\";r=59;t=42",
+          "RateLimit-Policy": "\"minute\";q=60;w=60, \"minute\";q=600;w=600"
+        }
+      },
+      "expect": {
+        "policies": [
+          {
+            "name": "minute",
+            "quota": 60,
+            "remaining": 59,
+            "resetSeconds": 42,
+            "windowSeconds": 60
+          },
+          {
+            "name": "minute",
+            "quota": 600,
+            "remaining": 59,
+            "resetSeconds": 42,
+            "windowSeconds": 600
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-remaining-figure-named-twice-is-read-from-its-first-member",
+      "input": {
+        "ask": "response",
+        "headers": {
+          "RateLimit": "\"minute\";r=59;t=42, \"minute\";r=0;t=17",
+          "RateLimit-Policy": "\"minute\";q=60;w=60"
+        }
+      },
+      "expect": {
+        "policies": [
+          {
+            "name": "minute",
+            "quota": 60,
+            "remaining": 59,
+            "resetSeconds": 42,
+            "windowSeconds": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-window-that-is-a-fraction-is-not-stated",
+      "input": {
+        "ask": "response",
+        "headers": {
+          "RateLimit": "\"minute\";r=59;t=42",
+          "RateLimit-Policy": "\"minute\";q=60;w=1.5"
+        }
+      },
+      "expect": {
+        "policies": [
+          {
+            "name": "minute",
+            "quota": 60,
+            "remaining": 59,
+            "resetSeconds": 42,
+            "windowSeconds": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-window-below-zero-is-not-stated",
+      "input": {
+        "ask": "response",
+        "headers": {
+          "RateLimit": "\"minute\";r=59;t=42",
+          "RateLimit-Policy": "\"minute\";q=60;w=-1"
+        }
+      },
+      "expect": {
+        "policies": [
+          {
+            "name": "minute",
+            "quota": 60,
+            "remaining": 59,
+            "resetSeconds": 42,
+            "windowSeconds": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-remaining-figure-or-a-reset-that-is-no-whole-number-is-not-stated",
+      "input": {
+        "ask": "response",
+        "headers": {
+          "RateLimit": "\"minute\";r=-1;t=1.5",
+          "RateLimit-Policy": "\"minute\";q=60;w=60"
+        }
+      },
+      "expect": {
+        "policies": [
+          {
+            "name": "minute",
+            "quota": 60,
+            "remaining": null,
+            "resetSeconds": null,
             "windowSeconds": 60
           }
         ]

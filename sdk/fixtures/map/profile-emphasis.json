@@ -1,0 +1,740 @@
+{
+  "capability": "map.profile.emphasis",
+  "description": "The leg a reader points at, lit on the map's emphasis slot (`map.geometry.slots`) by the element pointed at. `series` is the itinerary's series as the profile fixtures write one, and `steps` are played in order, each naming its `element`: `point`, the element pointing at a leg whose span runs `from` and `to` in meters, lit in its `color` where the step states one and the map's own otherwise; `leave`, the element pointing at none; and `unmount`, the element going. The stretch lit is the series cut between the leg's two ends (`geo.profile.line-between`), and a leg holding no length of it lights nothing. An element writes the slot with the stretch it points at, and clears the slot where it points at none or goes only where it lit it itself, so an element never clears what another lit. The expectation is `writes`, each in order its `element` and its `write`: `set` with its `geometry` and `color`, null for the map's own, or `clear`; and `slot`, what the slot holds at the end, its `geometry` and `color`, or null.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "the-leg-pointed-at-is-lit-as-the-stretch-between-its-ends",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "element": "table",
+            "from": 250,
+            "step": "point",
+            "to": 750
+          }
+        ]
+      },
+      "expect": {
+        "slot": {
+          "color": null,
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45.00225
+              ],
+              [
+                6,
+                45.0045
+              ],
+              [
+                6,
+                45.00675
+              ]
+            ],
+            "type": "LineString"
+          }
+        },
+        "writes": [
+          {
+            "color": null,
+            "element": "table",
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45.00225
+                ],
+                [
+                  6,
+                  45.0045
+                ],
+                [
+                  6,
+                  45.00675
+                ]
+              ],
+              "type": "LineString"
+            },
+            "write": "set"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-leg-ending-between-samples-is-cut-on-the-curve",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "color": "#e8590c",
+            "element": "table",
+            "from": 100,
+            "step": "point",
+            "to": 600
+          }
+        ]
+      },
+      "expect": {
+        "slot": {
+          "color": "#e8590c",
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45.0009
+              ],
+              [
+                6,
+                45.00225
+              ],
+              [
+                6,
+                45.0045
+              ],
+              [
+                6,
+                45.0054
+              ]
+            ],
+            "type": "LineString"
+          }
+        },
+        "writes": [
+          {
+            "color": "#e8590c",
+            "element": "table",
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45.0009
+                ],
+                [
+                  6,
+                  45.00225
+                ],
+                [
+                  6,
+                  45.0045
+                ],
+                [
+                  6,
+                  45.0054
+                ]
+              ],
+              "type": "LineString"
+            },
+            "write": "set"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pointing-away-clears-what-the-element-lit",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "element": "table",
+            "from": 0,
+            "step": "point",
+            "to": 500
+          },
+          {
+            "element": "table",
+            "step": "leave"
+          }
+        ]
+      },
+      "expect": {
+        "slot": null,
+        "writes": [
+          {
+            "color": null,
+            "element": "table",
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6,
+                  45.00225
+                ],
+                [
+                  6,
+                  45.0045
+                ]
+              ],
+              "type": "LineString"
+            },
+            "write": "set"
+          },
+          {
+            "element": "table",
+            "write": "clear"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nothing-lit-and-nothing-pointed-at-writes-nothing",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "element": "table",
+            "step": "leave"
+          },
+          {
+            "element": "table",
+            "step": "unmount"
+          }
+        ]
+      },
+      "expect": {
+        "slot": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "an-element-never-clears-what-another-lit",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "element": "profile",
+            "from": 0,
+            "step": "point",
+            "to": 500
+          },
+          {
+            "element": "table",
+            "step": "leave"
+          },
+          {
+            "element": "table",
+            "step": "unmount"
+          }
+        ]
+      },
+      "expect": {
+        "slot": {
+          "color": null,
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6,
+                45.00225
+              ],
+              [
+                6,
+                45.0045
+              ]
+            ],
+            "type": "LineString"
+          }
+        },
+        "writes": [
+          {
+            "color": null,
+            "element": "profile",
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6,
+                  45.00225
+                ],
+                [
+                  6,
+                  45.0045
+                ]
+              ],
+              "type": "LineString"
+            },
+            "write": "set"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-leg-of-no-length-lights-nothing-and-clears-what-was-lit",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "element": "table",
+            "from": 0,
+            "step": "point",
+            "to": 500
+          },
+          {
+            "element": "table",
+            "from": 500,
+            "step": "point",
+            "to": 500
+          }
+        ]
+      },
+      "expect": {
+        "slot": null,
+        "writes": [
+          {
+            "color": null,
+            "element": "table",
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6,
+                  45.00225
+                ],
+                [
+                  6,
+                  45.0045
+                ]
+              ],
+              "type": "LineString"
+            },
+            "write": "set"
+          },
+          {
+            "element": "table",
+            "write": "clear"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-element-going-clears-what-it-lit",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "element": "profile",
+            "from": 500,
+            "step": "point",
+            "to": 1000
+          },
+          {
+            "element": "profile",
+            "step": "unmount"
+          }
+        ]
+      },
+      "expect": {
+        "slot": null,
+        "writes": [
+          {
+            "color": null,
+            "element": "profile",
+            "geometry": {
+              "coordinates": [
+                [
+                  6,
+                  45.0045
+                ],
+                [
+                  6,
+                  45.00675
+                ],
+                [
+                  6,
+                  45.009
+                ]
+              ],
+              "type": "LineString"
+            },
+            "write": "set"
+          },
+          {
+            "element": "profile",
+            "write": "clear"
+          }
+        ]
+      }
+    }
+  ]
+}

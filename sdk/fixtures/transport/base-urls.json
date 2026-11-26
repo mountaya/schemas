@@ -1,6 +1,6 @@
 {
   "capability": "transport.base-urls",
-  "description": "The origin a request on each public surface goes to. A client built with no override takes each surface's default. `overrides` are the origins a client is built with, by surface, left out where it is built with none: an override moves its own surface and leaves every other on its default. Each case expects the origin a request on its `surface` goes to: the override where `overrides` names that surface, and the surface's default otherwise. A client built with several overrides sends each surface to its own override and to no other's, which the cases that ask about an overridden surface hold one surface at a time.",
+  "description": "The origin a request on each public surface goes to. A client built with no override takes each surface's default. `overrides` are the origins a client is built with, by surface, left out where it is built with none: an override moves its own surface and leaves every other on its default. Each case expects the origin a request on its `surface` goes to: the override where `overrides` names that surface, and the surface's default otherwise. A client built with several overrides sends each surface to its own override and to no other's, which the cases that ask about an overridden surface hold one surface at a time. An override with no scheme, a path a page reads against its own origin or a host alone, names no place where there is no page, as there is none for a native application or a server: a client built with one there refuses it as it is built, with `ConfigurationError`, and the expectation is then `refused`, the refusal's class. A runner builds its client with no page.",
   "cases": [
     {
       "name": "data",
@@ -121,6 +121,30 @@
         }
       },
       "expect": "https://tiles.example.test"
+    },
+    {
+      "name": "a-tile-address-with-no-scheme-is-refused-where-there-is-no-page",
+      "input": {
+        "overrides": {
+          "tiles": "/tiles"
+        },
+        "surface": "tiles"
+      },
+      "expect": {
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-tile-host-with-no-scheme-is-refused",
+      "input": {
+        "overrides": {
+          "tiles": "tiles.example.test"
+        },
+        "surface": "tiles"
+      },
+      "expect": {
+        "refused": "ConfigurationError"
+      }
     }
   ]
 }

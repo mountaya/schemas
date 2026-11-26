@@ -8,7 +8,8 @@
 // The direction of derivation is the same one `registry.yaml` protects. This script reads
 // `sdk/reports/<sdk>.json`, written by each SDK's own conformance suite against the fixtures in
 // this repository, and never reads an SDK's source. A column fills in because a suite ran, not
-// because a tree exists.
+// because a tree exists. The "Published names" tables are the registry's `published` columns,
+// each name marked where its SDK's report did not verify that its API declares it.
 //
 // `--check` fails instead of writing, which is what `npm run check:sdk` runs: a report that
 // moved and a table that did not is exactly the drift this file exists to catch.
@@ -16,25 +17,17 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "js-yaml";
+import { SCOPED, SDK_COLUMNS } from "./lib/sdk-columns.mjs";
 
 const SDK = join(import.meta.dirname, "..", "sdk");
 const PARITY = join(SDK, "PARITY.md");
 const REPORTS = join(SDK, "reports");
 
-/**
- * The columns, in the order the table prints them.
- *
- * Held here rather than derived from the reports directory because the table names every SDK
- * the contract is written for, whether or not it has reported, and a column of dots is the
- * statement "no conformance report on file" rather than a missing column. A new SDK is a line
- * here and a report file; neither alone is enough.
- */
-const COLUMNS = [
-  { file: "typescript.json", title: "TypeScript" },
-  { file: "dart.json", title: "Dart" },
-  { file: "swift.json", title: "Swift" },
-  { file: "kotlin.json", title: "Kotlin" },
-];
+// The columns are `SDK_COLUMNS`, in the order the table prints them. They are not derived from
+// the reports directory because the table names every SDK the contract is written for, whether
+// or not it has reported, and a column of dots is the statement "no conformance report on file"
+// rather than a missing column. A new SDK is a line there and a report file; neither alone is
+// enough.
 
 /** The registry's layers, as section headings, in the registry's own order. */
 const LAYERS = [
@@ -45,6 +38,14 @@ const LAYERS = [
 ];
 
 const SYMBOLS = { absent: "·", fail: "🚧", pass: "✅", scoped: "➖" };
+
+/**
+ * The headings the generated region starts at and stops before, each matched as a whole line, so
+ * that a heading of the tables, `### Transport` under "Published names" among them, is never
+ * read as one of the prose's.
+ */
+const FIRST_TABLE = /^## Transport$/m;
+const PROSE_AFTER = /^## Reading a 🚧$/mu;
 
 const registry = load(readFileSync(join(SDK, "registry.yaml"), "utf8"));
 
@@ -58,7 +59,7 @@ const stale = [];
  * run against another version reports on capabilities this registry may not carry, and would
  * otherwise fill a column with ticks nobody earned.
  */
-const reportFor = ({ file }) => {
+const reportFor = ({ report: file }) => {
   const path = join(REPORTS, file);
   if (!existsSync(path)) return null;
 
@@ -76,18 +77,41 @@ const reportFor = ({ file }) => {
     return null;
   }
 
-  return body.capabilities;
+  return body;
 };
 
 const cell = (report, id) => {
   if (report === null) return SYMBOLS.absent;
 
-  return SYMBOLS[report[id] ?? "fail"] ?? SYMBOLS.fail;
+  return SYMBOLS[report.capabilities?.[id] ?? "fail"] ?? SYMBOLS.fail;
 };
 
-const reports = COLUMNS.map((column) => reportFor(column));
+/**
+ * One SDK's cell of a published-names row: its column's names, one a line, each marked 🚧 where
+ * its report does not list it as verified; ➖ for a column the registry writes `scoped`; and a dot
+ * where that SDK has no report against this registry, since then nothing has verified a name.
+ */
+const namesCell = (report, { sdk }, { id, published }) => {
+  if (report === null) return SYMBOLS.absent;
+
+  const column = published[sdk];
+  if (column === SCOPED) return SYMBOLS.scoped;
+
+  const verified = Array.isArray(report.published?.[id]) ? report.published[id] : [];
+
+  return (Array.isArray(column) ? column : [])
+    .map((name) => `${verified.includes(name) ? "" : `${SYMBOLS.fail} `}\`${name}\``)
+    .join("<br>");
+};
+
+const reports = SDK_COLUMNS.map((column) => reportFor(column));
 
 for (const note of stale) console.error(`generate-parity: ${note}`);
+
+const header = (title) => [
+  `| ${title} | ${SDK_COLUMNS.map(({ title: sdk }) => sdk).join(" | ")} |`,
+  `| --- | ${SDK_COLUMNS.map(() => "---").join(" | ")} |`,
+];
 
 const tables = LAYERS.map(({ heading, layer }) => {
   const rows = registry.capabilities
@@ -97,15 +121,37 @@ const tables = LAYERS.map(({ heading, layer }) => {
         `| \`${id}\` | ${reports.map((report) => cell(report, id)).join(" | ")} |`,
     );
 
-  return [
-    `## ${heading}`,
-    "",
-    `| Capability | ${COLUMNS.map(({ title }) => title).join(" | ")} |`,
-    `| --- | ${COLUMNS.map(() => "---").join(" | ")} |`,
-    ...rows,
-    "",
-  ].join("\n");
+  return [`## ${heading}`, "", ...header("Capability"), ...rows, ""].join("\n");
 }).join("\n");
+
+// One table per layer that publishes names, the studio being TypeScript's alone and naming none.
+const publishedNames = [
+  "## Published names",
+  "",
+  LAYERS.map(({ heading, layer }) => {
+    const rows = registry.capabilities
+      .filter(
+        (capability) =>
+          capability.layer === layer &&
+          capability.published !== null &&
+          typeof capability.published === "object" &&
+          !Array.isArray(capability.published),
+      )
+      .map((capability) => {
+        const cells = SDK_COLUMNS.map((column, index) =>
+          namesCell(reports[index], column, capability),
+        );
+
+        return `| \`${capability.id}\` | ${cells.join(" | ")} |`;
+      });
+
+    return rows.length === 0
+      ? null
+      : [`### ${heading}`, "", ...header("Capability"), ...rows, ""].join("\n");
+  })
+    .filter((table) => table !== null)
+    .join("\n"),
+].join("\n");
 
 const existing = readFileSync(PARITY, "utf8");
 
@@ -114,11 +160,21 @@ const existing = readFileSync(PARITY, "utf8");
  *
  * Splitting on the first section heading and on the one that follows the last table keeps the
  * argument for the table (what a 🚧 means, why the TypeScript column is a claim about the
- * contract rather than its definition) where a human wrote it.
+ * contract rather than its definition) where a human wrote it. A heading that is missing stops
+ * the script rather than splitting the document somewhere else.
  */
-const opening = existing.slice(0, existing.indexOf("## Transport"));
-const closing = existing.slice(existing.indexOf("## Reading a"));
-const next = `${opening}${tables}\n${closing}`;
+const start = existing.search(FIRST_TABLE);
+const end = existing.search(PROSE_AFTER);
+if (start === -1 || end === -1 || end < start) {
+  console.error(
+    "generate-parity: PARITY.md needs the heading lines `## Transport`, where its tables start, " +
+      "and `## Reading a 🚧` after them, where its prose resumes.",
+  );
+  process.exit(1);
+}
+const opening = existing.slice(0, start);
+const closing = existing.slice(end);
+const next = `${opening}${tables}\n${publishedNames}\n${closing}`;
 
 if (process.argv.includes("--check")) {
   if (next !== existing) {
@@ -131,7 +187,7 @@ if (process.argv.includes("--check")) {
   const counted = reports.filter((report) => report !== null).length;
 
   console.log(
-    `generate-parity: ${registry.capabilities.length} capabilities across ${COLUMNS.length} SDKs, ${counted} reporting.`,
+    `generate-parity: ${registry.capabilities.length} capabilities across ${SDK_COLUMNS.length} SDKs, ${counted} reporting.`,
   );
 } else {
   writeFileSync(PARITY, next);
@@ -141,7 +197,7 @@ if (process.argv.includes("--check")) {
 // A reports directory holding a file no column names is an SDK reporting into a table that
 // never shows it, so it fails here rather than going unread.
 const orphans = existsSync(REPORTS)
-  ? readdirSync(REPORTS).filter((file) => !COLUMNS.some((column) => column.file === file))
+  ? readdirSync(REPORTS).filter((file) => !SDK_COLUMNS.some((column) => column.report === file))
   : [];
 
 if (orphans.length > 0) {

@@ -1,0 +1,335 @@
+{
+  "capability": "map.overlays.composition",
+  "description": "How a map composes overlays, played as a script over a layers manifest. `overlays` names the manifest's overlays by kind: the `classic` ones, of which a map draws one at a time, and the `enrichment` ones, which stack. `steps` are played in order: `overlay` draws the classic overlay `slug`, null clearing it; `add` adds the enrichment `slug`; and `remove` removes the enrichment `slug`. A classic overlay takes the place of the one drawn, and an enrichment stacks under its own slug in the order first added, so one added again keeps its place; each slug is looked up in the manifest under its kind. A slug the manifest holds only under the other kind is refused as `kind-mismatch`, and one it does not hold as `not-found`, with what is drawn left as it was, and removing an enrichment that is not drawn changes nothing. The expectation has one entry per step: `overlay`, the classic overlay drawn, or null; `enrichments`, the enrichments drawn, in order; and `refused`, the step's refusal, or null.",
+  "cases": [
+    {
+      "name": "a-classic-overlay-takes-the-place-of-the-one-drawn",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "slope",
+            "step": "overlay"
+          },
+          {
+            "slug": "aspect",
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "overlay": "slope",
+          "refused": null
+        },
+        {
+          "enrichments": [],
+          "overlay": "aspect",
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "enrichments-stack-in-the-order-first-added",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "contours",
+            "step": "add"
+          },
+          {
+            "slug": "hillshade",
+            "step": "add"
+          },
+          {
+            "slug": "contours",
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [
+            "contours"
+          ],
+          "overlay": null,
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "contours",
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "contours",
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "removing-an-enrichment-leaves-the-others",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "contours",
+            "step": "add"
+          },
+          {
+            "slug": "hillshade",
+            "step": "add"
+          },
+          {
+            "slug": "contours",
+            "step": "remove"
+          },
+          {
+            "slug": "contours",
+            "step": "remove"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [
+            "contours"
+          ],
+          "overlay": null,
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "contours",
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "a-classic-overlay-and-enrichments-compose",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "slope",
+            "step": "overlay"
+          },
+          {
+            "slug": "hillshade",
+            "step": "add"
+          },
+          {
+            "slug": null,
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "overlay": "slope",
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": "slope",
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "a-classic-slug-added-as-an-enrichment-is-refused",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "slope",
+            "step": "overlay"
+          },
+          {
+            "slug": "aspect",
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "overlay": "slope",
+          "refused": null
+        },
+        {
+          "enrichments": [],
+          "overlay": "slope",
+          "refused": "kind-mismatch"
+        }
+      ]
+    },
+    {
+      "name": "an-enrichment-slug-drawn-as-the-overlay-is-refused",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "hillshade",
+            "step": "add"
+          },
+          {
+            "slug": "contours",
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": null
+        },
+        {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": null,
+          "refused": "kind-mismatch"
+        }
+      ]
+    },
+    {
+      "name": "a-slug-the-manifest-does-not-hold-is-refused",
+      "input": {
+        "overlays": {
+          "classic": [
+            "slope",
+            "aspect"
+          ],
+          "enrichment": [
+            "hillshade",
+            "contours"
+          ]
+        },
+        "steps": [
+          {
+            "slug": "aspect",
+            "step": "overlay"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "overlay": "aspect",
+          "refused": null
+        },
+        {
+          "enrichments": [],
+          "overlay": "aspect",
+          "refused": "not-found"
+        },
+        {
+          "enrichments": [],
+          "overlay": "aspect",
+          "refused": "not-found"
+        }
+      ]
+    }
+  ]
+}

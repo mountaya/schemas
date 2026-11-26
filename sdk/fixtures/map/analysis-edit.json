@@ -1,0 +1,520 @@
+{
+  "capability": "map.analysis.edit",
+  "description": "How an edit of a drawn Data API result asks again, played as a script over a client that answers every query at once: isochrones with a band per value of the query's `range`, each band's value that value, and suggestions with three candidates. `steps` are played in order: `add` draws a result of the `kind` under the name `name`, from `input`, which it asks the client for, or from `result`, handed over as it is; `edit` edits the result added under `name` through the edit of the `kind` the step names, with `patch`, the members of `unstated` written as undefined, and the draw `options`, a name nothing was added under being an id nothing is drawn under. An edit merges the members its patch states onto the input the result was drawn from and asks again, a member written as undefined keeping the one held; a patch that states no member redraws the result held under the options merged onto the held ones (a suggestion's `chosen` among them) and asks nothing. An edit of an id that holds nothing is refused as `not-found`, of an id holding another kind as `kind-mismatch`, and a patch that states a member for a result drawn without an input as `no-input`, with the result left as it was. The expectation is `queries`, each query the client was asked, with its `kind` and `input`; `refused`, each step's refusal or null; and `drawn`, what each result draws once every step is played, by its name: the value of each isochrone band, or whether each suggested candidate is the one chosen.",
+  "cases": [
+    {
+      "name": "an-edit-merges-the-members-it-states-and-asks-again",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                1800,
+                2700
+              ]
+            },
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "reach": [
+            1800,
+            2700
+          ]
+        },
+        "queries": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800,
+                2700
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ],
+        "refused": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "a-member-written-as-undefined-keeps-the-one-held",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                600
+              ]
+            },
+            "step": "edit",
+            "unstated": [
+              "rangeType",
+              "locations"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "reach": [
+            600
+          ]
+        },
+        "queries": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                600
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ],
+        "refused": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "a-patch-that-states-no-member-redraws-and-asks-nothing",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "candidates": 3,
+              "distance": 10000,
+              "start": [
+                6.86,
+                45.83
+              ]
+            },
+            "kind": "suggestions",
+            "name": "ideas",
+            "step": "add"
+          },
+          {
+            "kind": "suggestions",
+            "name": "ideas",
+            "options": {
+              "chosen": 1
+            },
+            "patch": {},
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "ideas": [
+            false,
+            true,
+            false
+          ]
+        },
+        "queries": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "candidates": 3,
+              "distance": 10000,
+              "start": [
+                6.86,
+                45.83
+              ]
+            },
+            "kind": "suggestions"
+          }
+        ],
+        "refused": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "a-re-run-keeps-the-options-a-restyle-left",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "candidates": 3,
+              "distance": 10000,
+              "start": [
+                6.86,
+                45.83
+              ]
+            },
+            "kind": "suggestions",
+            "name": "ideas",
+            "step": "add"
+          },
+          {
+            "kind": "suggestions",
+            "name": "ideas",
+            "options": {
+              "chosen": 2
+            },
+            "patch": {},
+            "step": "edit"
+          },
+          {
+            "kind": "suggestions",
+            "name": "ideas",
+            "patch": {
+              "distance": 15000
+            },
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "ideas": [
+            false,
+            false,
+            true
+          ]
+        },
+        "queries": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "candidates": 3,
+              "distance": 10000,
+              "start": [
+                6.86,
+                45.83
+              ]
+            },
+            "kind": "suggestions"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "candidates": 3,
+              "distance": 15000,
+              "start": [
+                6.86,
+                45.83
+              ]
+            },
+            "kind": "suggestions"
+          }
+        ],
+        "refused": [
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "a-patch-for-a-result-drawn-without-an-input-is-refused",
+      "input": {
+        "steps": [
+          {
+            "kind": "isochrones",
+            "name": "held",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "name": "held",
+            "patch": {
+              "range": [
+                1800
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "kind": "isochrones",
+            "name": "held",
+            "patch": {},
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "held": [
+            900
+          ]
+        },
+        "queries": [],
+        "refused": [
+          null,
+          "no-input",
+          null
+        ]
+      }
+    },
+    {
+      "name": "a-patch-for-an-id-holding-another-kind-is-refused",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "kind": "directions",
+            "name": "reach",
+            "patch": {
+              "waypoints": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.9,
+                  45.9
+                ]
+              ]
+            },
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "reach": [
+            900
+          ]
+        },
+        "queries": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ],
+        "refused": [
+          null,
+          "kind-mismatch"
+        ]
+      }
+    },
+    {
+      "name": "an-edit-of-an-id-holding-nothing-is-refused",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "name": "never-added",
+            "patch": {
+              "range": [
+                1800
+              ]
+            },
+            "step": "edit"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "reach": [
+            900
+          ]
+        },
+        "queries": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ],
+        "refused": [
+          null,
+          "not-found"
+        ]
+      }
+    }
+  ]
+}

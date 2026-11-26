@@ -1,0 +1,90 @@
+{
+  "capability": "map.icons.missing-image",
+  "description": "Which images a map draws when its style names one it does not hold. `id` is the image id the style names; `constants` names the glyphs the map's installed set holds (`heldGlyphs`) and the prefixes a marker sprite's id starts with. The expectation is the marker sprite the map draws, its `glyph` and its `color`, `#` and the id's six hex digits as the id writes them, or null for an image left missing. An id names a marker sprite where it is one of the prefixes followed by a glyph name, a hyphen and six hex digits in either letter case, the name being everything before the last hyphen that six hex digits follow, so a name of several words is read whole, and the set draws that glyph. Any other id is left missing: one under no prefix, one whose tail is no name, hyphen and six hex digits, and one naming a glyph the set cannot draw.",
+  "constants": {
+    "heldGlyphs": [
+      "camping",
+      "flag-start",
+      "hut",
+      "road-access-permit"
+    ],
+    "prefixes": [
+      "section-icon-",
+      "poi-icon-"
+    ]
+  },
+  "cases": [
+    {
+      "name": "a-waypoint-sprite-id-in-capitals",
+      "input": {
+        "id": "section-icon-flag-start-E03131"
+      },
+      "expect": {
+        "color": "#E03131",
+        "glyph": "flag-start"
+      }
+    },
+    {
+      "name": "a-glyph-name-of-several-words-is-read-whole",
+      "input": {
+        "id": "section-icon-road-access-permit-9c36b5"
+      },
+      "expect": {
+        "color": "#9c36b5",
+        "glyph": "road-access-permit"
+      }
+    },
+    {
+      "name": "a-point-of-interest-sprite-id",
+      "input": {
+        "id": "poi-icon-camping-0b7285"
+      },
+      "expect": {
+        "color": "#0b7285",
+        "glyph": "camping"
+      }
+    },
+    {
+      "name": "a-colour-with-no-hyphen-before-it-is-no-sprite-id",
+      "input": {
+        "id": "section-icon-hut1c7ed6"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-colour-and-no-glyph-name-is-no-sprite-id",
+      "input": {
+        "id": "section-icon--1c7ed6"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-tail-that-is-no-colour-is-no-sprite-id",
+      "input": {
+        "id": "poi-icon-camping-nothex"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-colour-of-three-digits-is-no-sprite-id",
+      "input": {
+        "id": "section-icon-hut-fff"
+      },
+      "expect": null
+    },
+    {
+      "name": "an-id-under-no-prefix-is-left-missing",
+      "input": {
+        "id": "some-basemap-sprite"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-glyph-the-set-cannot-draw-is-left-missing",
+      "input": {
+        "id": "section-icon-mountain-1c7ed6"
+      },
+      "expect": null
+    }
+  ]
+}

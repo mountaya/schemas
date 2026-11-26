@@ -12,7 +12,8 @@ get:
     credential fields it requires. The catalog is the same for every caller (no
     per-organization data) and is safe to cache. It asks no member role, so a
     session token is answered alike whoever it names, or, minted for `api`, with
-    no user at all; one minted for `studio-embedded` naming nobody is a `401`.
+    no user at all; one minted for `studio-embedded` without `user_id` is a
+    `401`.
 
     It is the vocabulary `postOrganizationAiProviderConfig` and
     `patchOrganizationAiProviderConfig` check a configuration against: the
@@ -21,9 +22,10 @@ get:
 
     Like every read made with a session token naming a user, it is limited to
     1200 a minute per user the token names and then to 6000 a minute per
-    organization, and one made with a session token naming nobody is held as the
-    key alone is, to 600 a minute per calling address and then 6000 per
-    organization; past either, the answer is a `429` carrying `Retry-After`.
+    organization, and one made with a session token minted without `user_id` is
+    held as the key alone is, to 600 a minute per client IP address and then
+    6000 per organization; past either, the answer is a `429` carrying
+    `Retry-After`.
 
     Requires a publishable key with the `management` scope AND a session token.
     A publishable key without a session token is not accepted here: a key
@@ -74,7 +76,7 @@ get:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -84,9 +86,9 @@ get:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -96,10 +98,10 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

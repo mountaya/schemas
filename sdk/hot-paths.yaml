@@ -1,0 +1,186 @@
+# Every hot path an SDK budgets, the SDKs that budget it, and what each budget holds.
+#
+# A hot path is work that runs per pointer frame, per camera frame or per dispatch: a pipeline a
+# store bump runs again, a hit-test a pointer move pays for, a redraw an event causes. Its failure
+# is the one no correctness test sees. The output stays right and only the count of work grows,
+# one reasonable change at a time, so each SDK listed for an entry keeps a BUDGET test of it beside
+# its subject. The test drives the path through a realistic burst (sixty drag frames, a pan, a run
+# of dispatches), counts the work, and asserts the count against a budget constant declared beside
+# that subject, named as its language names a constant, next to a control that the work still
+# happened, since a count of zero passes over a path the test never reached. Its title starts
+# `hot-path budget <id>:`, which is how a gate finds it, or, in a language whose test names are
+# identifiers that cannot hold that title, as a JVM method's name cannot hold `:`, `hotPathBudget`
+# followed by the id in UpperCamelCase, `hotPathBudgetRouteMeasure` for `route-measure`
+# (sdk/SPEC.md §10).
+#
+# The numbers live in each SDK, beside its test, and never here. A React render, a Flutter rebuild,
+# a SwiftUI body and a Compose recomposition are different units of work, so one number held to
+# all four would hold none of them. What is shared is the sentence saying what the budget holds,
+# which every SDK listed for the entry holds the same way.
+#
+# A budget guards only while its test exists, and nothing else notices when it stops existing, so
+# an SDK listed for an entry fails its own gate without a live budget test of it: one that runs,
+# and asserts its count against its constant. Two gates read this file:
+#
+#   - `scripts/check-sdk-hot-paths.mjs` in this repository, run by `npm run check:sdk`, holds
+#     each entry to its shape.
+#   - each SDK repository's gate fails on an entry it is listed for that has no live budget test.
+#
+# Fields:
+#
+#   id     kebab-case and unique: the name a budget test's title carries.
+#   sdks   the SDKs that budget it, drawn from typescript, dart, swift and kotlin.
+#   holds  the sentence saying what the budget holds, in words every SDK listed reads alike.
+
+paths:
+  # ── every SDK ───────────────────────────────────────────────────────────────
+  - id: route-measure
+    sdks: [typescript, dart, swift, kotlin]
+    holds: >-
+      A navigation reading fix after fix along the route it follows measures the route's line
+      once, when the first position is read along it, never once per fix, since a measurement is
+      a haversine per vertex of the whole route.
+
+  - id: hover-hit-test
+    sdks: [typescript, dart, swift, kotlin]
+    holds: >-
+      A pointer moving over a map costs one hit-test per frame, at the position it ended the frame
+      on and over every layer whose features a hover is told, never one per pointer move and never
+      one per hovered layer, since a hit-test is a query of the renderer and a pointer moves many
+      times a frame.
+
+  - id: profile-cursor
+    sdks: [typescript, dart, swift, kotlin]
+    holds: >-
+      Scrubbing the elevation profile redraws the cursor and what reads it, never the curve's path
+      or a part the cursor does not move, since the curve is a function of the itinerary and the
+      window alone.
+
+  - id: scrub-root
+    sdks: [typescript, dart, swift, kotlin]
+    holds: >-
+      A scrub over the elevation profile redraws the parts the cursor moves and never the
+      profile's root: the cursor is held where the dot, the readout, the stat strip and the map
+      pin each read it, never in the root, since a redraw of the root redraws the whole element for
+      every pointer position.
+
+  - id: panel-rows
+    sdks: [typescript, dart, swift, kotlin]
+    holds: >-
+      A redraw of the POI panel or of the layers panel that changes no row redraws no row: each
+      row is a part of its own, handed equal values and stable handlers, since a panel redraws for
+      a zoom note, a sibling's press and its host's own redraw.
+
+  - id: zoom-threshold
+    sdks: [typescript, dart, swift, kotlin]
+    holds: >-
+      A panel comparing the live zoom with a threshold redraws when the comparison flips, never
+      once per zoom frame and never once per settle of a camera driven frame by frame.
+
+  # ── the native SDKs ─────────────────────────────────────────────────────────
+  - id: source-pushes
+    sdks: [dart, swift, kotlin]
+    holds: >-
+      A change to what a map holds sends the renderer again only the GeoJSON sources it changed,
+      and a scrub frame the cursor's source alone, never every source the map draws, since the
+      renderer parses and tiles again every source it is sent.
+
+  - id: pin-images
+    sdks: [dart, swift, kotlin]
+    holds: >-
+      A marker pin's image is drawn once per look, the pin its colour and glyph describe on the
+      accent it is drawn on where it names no colour, and shown for every marker of that look,
+      never drawn once per marker or once per change, since each drawing rasterizes the disc, the
+      ring and the glyph anew.
+
+  - id: replay-measure
+    sdks: [dart, swift, kotlin]
+    holds: >-
+      A replay walking a route tick after tick measures the route's line once, when it is handed
+      the route, and finds each tick's position by a search over those measured distances, never
+      by measuring the line again per tick, since a measurement is a haversine per vertex of the
+      whole route.
+
+  - id: channel-queries
+    sdks: [dart]
+    holds: >-
+      A pointer or a hover over the live map costs one renderer query per frame on a miss, and one
+      plus one per queried layer on a hit, never one per layer of the style, since each query
+      crosses Flutter's message channel to the native map and waits for its answer.
+
+  # ── TypeScript ──────────────────────────────────────────────────────────────
+  - id: dirty-tick
+    sdks: [typescript]
+    holds: >-
+      A segment drag in the studio bumps editDirtyTick once per throttled live-segment write and
+      once when the gesture settles, never once per pointer frame, since every bump re-runs the
+      elevation profile's whole pipeline.
+
+  - id: minute-turn
+    sdks: [typescript]
+    holds: >-
+      Panning the studio map rewrites the zone time filter and the hillshade illumination when
+      their values change, never once per camera frame, since each zone filter write reloads the
+      zone source.
+
+  - id: dispatch-renders
+    sdks: [typescript]
+    holds: >-
+      A studio dispatch re-renders its caller when the answer it is waiting on changes, never
+      twice per dispatch for an in-flight count held in React state.
+
+  - id: lock-holders
+    sdks: [typescript]
+    holds: >-
+      A store notification costs a list of lock holders one read of the collaboration slice, never
+      one per entity of the chain, since every notification of the store reaches every mounted
+      list.
+
+  - id: named-dispatch-renders
+    sdks: [typescript]
+    holds: >-
+      A studio dispatch by name re-renders its caller when the answer it is waiting on changes,
+      never twice per dispatch for an in-flight count held in React state, since every row, list
+      and action hook of the headless entry is built on it.
+
+  - id: streaming-parse
+    sdks: [typescript]
+    holds: >-
+      A streaming reply parses each block a blank line has closed once, from the delta that closed
+      it, never the whole reply per token, since a whole parse per delta is quadratic in the
+      reply's length.
+
+  - id: resting-hover
+    sdks: [typescript]
+    holds: >-
+      A pointer resting on a marker that stands on its leg dispatches studio.itinerary.hover.set
+      once for the marker, never once per hit-test: the map's hover seam reports again on every
+      frame, and two subscriptions sharing the slot would each report their own feature.
+
+  - id: scrub-wrapper
+    sdks: [typescript]
+    holds: >-
+      A scrub over the studio's elevation profile renders the header readout and the analysis
+      bars, never the profile's wrapper: the hovered point is held outside the wrapper's state and
+      read by the two surfaces that draw it, since a render of the wrapper re-runs its body and
+      every layout shell it mounts for each pointer position.
+
+  - id: host-rebuild
+    sdks: [typescript]
+    holds: >-
+      A render of the host that restates equal handlers, recognizers and seams keeps its bus and
+      its tool context and dispatches no activation, never a rebuild per render, since each
+      activation refits the camera and re-renders every reader of the studio context.
+
+  - id: viewer-lazy-dialogs
+    sdks: [typescript]
+    holds: >-
+      The viewer reaches the export dialog and the context menu through import() alone, never
+      through a static import, since a viewer is an iframe on another page and a visitor who never
+      exports pays for neither.
+
+  - id: token-identity
+    sdks: [typescript]
+    holds: >-
+      useStudioTokens answers one object per token set, never one per call, since a memoized
+      element handed it as style renders with its parent otherwise.

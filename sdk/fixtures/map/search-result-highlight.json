@@ -1,0 +1,999 @@
+{
+  "capability": "map.search.result-highlight",
+  "description": "What a map draws for the result a reader picked from a search, one at a time. `payload` is the picked result as `geo.search.pick` marks it: a `place` at its `point`, a `poi` with its `category` at its `point`, or a `way` with its `anchor`, and the `bounds` of its extent and the `coordinates` of its line where it states them. `accent` is the accent the map is drawn under, and `hasPointGlyph` whether the map's glyph set draws `constants.placeGlyph`. The expectation is what is drawn, as MapLibre's style specification writes it: `sources`, the one source the highlight draws from, `constants.sourceId`, a collection of its features; `layers`, in the order they stack, each id the source's followed by its role; and `rank`, the band every layer is placed at, `constants.rank`, the chrome band above every content band. A place is a pin, the marker sprite (`map.icons.marker-sprite`) of `constants.placeGlyph` in the accent, or of `constants.placeFallbackGlyph` where the set holds no point, named as `poi-icon-` followed by the glyph, a hyphen and the colour's six lowercase hexadecimal digits, at `constants.pin.iconSize` and drawn whatever it overlaps. A point of interest is the pin of its category's own glyph in its category's own colour (`geo.layers.poi-style`), its feature carrying its `category`. A point of interest that names no category is pinned as a place is. A way with a line of two positions or more is that line under a halo in the accent and a white casing, with a dot at each of its two ends, the dots reading the collection's points alone; else its extent, a rectangle washed in the accent and outlined dashed, traced with its east edge a turn further east where its west edge lies east of its east edge, so it runs across the antimeridian; else, where the extent has an edge at no finite coordinate, no height, or no width once traced, a place's pin at its anchor. Every width, opacity, blur, radius and dash is in `constants`.",
+  "constants": {
+    "casing": {
+      "color": "#ffffff",
+      "width": 8
+    },
+    "ends": {
+      "radius": 5,
+      "strokeWidth": 2
+    },
+    "extent": {
+      "dash": [
+        2,
+        2
+      ],
+      "fillOpacity": 0.08,
+      "width": 2
+    },
+    "halo": {
+      "blur": 6,
+      "opacity": 0.25,
+      "width": 16
+    },
+    "line": {
+      "width": 5
+    },
+    "pin": {
+      "iconSize": 0.7
+    },
+    "placeFallbackGlyph": "map-pin",
+    "placeGlyph": "point",
+    "rank": 100,
+    "sourceId": "mountaya-search-highlight"
+  },
+  "cases": [
+    {
+      "name": "a-place-is-the-point-of-interest-pin-carrying-a-point-in-the-accent",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.86,
+                      45.83
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-place-takes-the-accent-the-map-is-drawn-under",
+      "input": {
+        "accent": "#e8590c",
+        "hasPointGlyph": true,
+        "payload": {
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-e8590c",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.86,
+                      45.83
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-place-under-a-set-that-holds-no-point-carries-the-map-pin",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": false,
+        "payload": {
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-map-pin-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.86,
+                      45.83
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-point-of-interest-is-its-category-s-own-pin-in-its-category-s-colour",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "category": "PEAK",
+          "kind": "poi",
+          "point": [
+            6.8652,
+            45.8326
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-poi",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-mountain-5d4037",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.8652,
+                      45.8326
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {
+                    "category": "PEAK"
+                  },
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-way-with-a-line-is-its-line-with-its-two-ends",
+      "input": {
+        "accent": "#e8590c",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            6.85,
+            45.82
+          ],
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.85
+          ],
+          "coordinates": [
+            [
+              6.8,
+              45.8
+            ],
+            [
+              6.85,
+              45.82
+            ],
+            [
+              6.9,
+              45.85
+            ]
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-halo",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-blur": 6,
+              "line-color": "#e8590c",
+              "line-opacity": 0.25,
+              "line-width": 16
+            },
+            "source": "mountaya-search-highlight",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-search-highlight-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#ffffff",
+              "line-width": 8
+            },
+            "source": "mountaya-search-highlight",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-search-highlight-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#e8590c",
+              "line-width": 5
+            },
+            "source": "mountaya-search-highlight",
+            "type": "line"
+          },
+          {
+            "filter": [
+              "==",
+              [
+                "geometry-type"
+              ],
+              "Point"
+            ],
+            "id": "mountaya-search-highlight-endpoints",
+            "paint": {
+              "circle-color": "#e8590c",
+              "circle-radius": 5,
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 2
+            },
+            "source": "mountaya-search-highlight",
+            "type": "circle"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        6.8,
+                        45.8
+                      ],
+                      [
+                        6.85,
+                        45.82
+                      ],
+                      [
+                        6.9,
+                        45.85
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                },
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.8,
+                      45.8
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                },
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.9,
+                      45.85
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-way-with-a-line-of-one-position-is-its-extent-dashed",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "coordinates": [
+            [
+              6.5,
+              45.5
+            ]
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-bounds-fill",
+            "paint": {
+              "fill-color": "#1c7ed6",
+              "fill-opacity": 0.08
+            },
+            "source": "mountaya-search-highlight",
+            "type": "fill"
+          },
+          {
+            "id": "mountaya-search-highlight-bounds",
+            "paint": {
+              "line-color": "#1c7ed6",
+              "line-dasharray": [
+                2,
+                2
+              ],
+              "line-width": 2
+            },
+            "source": "mountaya-search-highlight",
+            "type": "line"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6,
+                          45
+                        ],
+                        [
+                          7,
+                          45
+                        ],
+                        [
+                          7,
+                          46
+                        ],
+                        [
+                          6,
+                          46
+                        ],
+                        [
+                          6,
+                          45
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-way-with-no-line-is-its-extent-washed-and-outlined-dashed",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "bounds": [
+            6,
+            45,
+            7,
+            46
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-bounds-fill",
+            "paint": {
+              "fill-color": "#1c7ed6",
+              "fill-opacity": 0.08
+            },
+            "source": "mountaya-search-highlight",
+            "type": "fill"
+          },
+          {
+            "id": "mountaya-search-highlight-bounds",
+            "paint": {
+              "line-color": "#1c7ed6",
+              "line-dasharray": [
+                2,
+                2
+              ],
+              "line-width": 2
+            },
+            "source": "mountaya-search-highlight",
+            "type": "line"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6,
+                          45
+                        ],
+                        [
+                          7,
+                          45
+                        ],
+                        [
+                          7,
+                          46
+                        ],
+                        [
+                          6,
+                          46
+                        ],
+                        [
+                          6,
+                          45
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-extent-across-the-antimeridian-is-drawn-across-it",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            179.9,
+            -16.5
+          ],
+          "bounds": [
+            179.5,
+            -17,
+            -179.5,
+            -16
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-bounds-fill",
+            "paint": {
+              "fill-color": "#1c7ed6",
+              "fill-opacity": 0.08
+            },
+            "source": "mountaya-search-highlight",
+            "type": "fill"
+          },
+          {
+            "id": "mountaya-search-highlight-bounds",
+            "paint": {
+              "line-color": "#1c7ed6",
+              "line-dasharray": [
+                2,
+                2
+              ],
+              "line-width": 2
+            },
+            "source": "mountaya-search-highlight",
+            "type": "line"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          179.5,
+                          -17
+                        ],
+                        [
+                          180.5,
+                          -17
+                        ],
+                        [
+                          180.5,
+                          -16
+                        ],
+                        [
+                          179.5,
+                          -16
+                        ],
+                        [
+                          179.5,
+                          -17
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-extent-of-no-width-gives-way-to-a-pin-at-the-anchor",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "bounds": [
+            6,
+            45,
+            6,
+            46
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.5,
+                      45.5
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-extent-whose-south-edge-is-north-of-its-north-edge-gives-way-to-a-pin",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "bounds": [
+            6,
+            46,
+            7,
+            45
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.5,
+                      45.5
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-extent-with-an-edge-at-no-number-gives-way-to-a-pin",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "bounds": [
+            {
+              "$number": "NaN"
+            },
+            45,
+            7,
+            46
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.5,
+                      45.5
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-extent-whose-two-meridians-are-one-gives-way-to-a-pin",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "anchor": [
+            180,
+            45.5
+          ],
+          "bounds": [
+            180,
+            45,
+            -180,
+            46
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      180,
+                      45.5
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-way-with-neither-a-line-nor-an-extent-is-a-pin-at-its-anchor",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": false,
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-map-pin-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.5,
+                      45.5
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-point-of-interest-of-no-category-is-pinned-as-a-place",
+      "input": {
+        "accent": "#1c7ed6",
+        "hasPointGlyph": true,
+        "payload": {
+          "kind": "poi",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-search-highlight-place",
+            "layout": {
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+              "icon-image": "poi-icon-point-1c7ed6",
+              "icon-size": 0.7
+            },
+            "source": "mountaya-search-highlight",
+            "type": "symbol"
+          }
+        ],
+        "rank": 100,
+        "sources": {
+          "mountaya-search-highlight": {
+            "data": {
+              "features": [
+                {
+                  "geometry": {
+                    "coordinates": [
+                      6.86,
+                      45.83
+                    ],
+                    "type": "Point"
+                  },
+                  "properties": {},
+                  "type": "Feature"
+                }
+              ],
+              "type": "FeatureCollection"
+            },
+            "type": "geojson"
+          }
+        }
+      }
+    }
+  ]
+}

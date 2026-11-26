@@ -1,6 +1,6 @@
 {
   "capability": "geo.geodesy.haversine",
-  "description": "Great-circle distance between two WGS84 positions, in meters, on a sphere of EARTH_RADIUS_METERS. Every distance in the family is this function or a sum of it.",
+  "description": "Great-circle distance between two WGS84 positions, in meters, on a sphere of EARTH_RADIUS_METERS. Every distance in the family is this function or a sum of it. A position that names no place, short of a longitude or a latitude or with either not finite, measures no number: the expectation is NaN, and nothing is thrown.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -79,6 +79,39 @@
         ]
       },
       "expect": 20015086.79602057
+    },
+    {
+      "name": "an-end-short-of-a-latitude-measures-no-number",
+      "input": {
+        "a": [
+          6.8652
+        ],
+        "b": [
+          6.9271,
+          45.9682
+        ]
+      },
+      "expect": {
+        "$number": "NaN"
+      }
+    },
+    {
+      "name": "an-end-at-an-infinity-measures-no-number",
+      "input": {
+        "a": [
+          6.8652,
+          45.9237
+        ],
+        "b": [
+          {
+            "$number": "Infinity"
+          },
+          45.9682
+        ]
+      },
+      "expect": {
+        "$number": "NaN"
+      }
     }
   ]
 }

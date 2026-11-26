@@ -1,0 +1,388 @@
+{
+  "capability": "map.organization.read",
+  "description": "How a map reads its organization, played as a script. `steps` are played in order: `map` makes a map whose client holds the publishable `key`, or null for a client holding none, as one holding only a share token, a secret key or a browser's cookies does, the maps numbered from 0 in the order they are made; `load` asks the `map` for its organization, as its watermark does when it is first drawn; `answer` settles the read `read`, the reads numbered from 0 in the order they are sent, with an organization, `whiteLabel` among it; `fail` settles it with a failure; `timeout` is the read reaching the transport's own time budget (§2), which fails it as any failure does, so no load waits past one call's budget; and `close` closes the `map`. A map reads its organization through `postOrganizationLookup`, its client's publishable key in the body and no credential sent. The read is made once per key and shared by every map whose client holds that key, a map made later included, for as long as the process lives: a read in flight is waited on rather than sent again, and an answer is kept. A read that fails is kept by nobody, so every load waiting on it fails and the next load reads again. A map whose client holds no publishable key reads nothing, and its load answers `no-key`. A closed map reads nothing more: its load answers the organization it held, a load still waiting when it closes is refused as `closed`, and so is one made where it held none. The expectation is `reads`, the body each read sent, in order; `loads`, what each load got, in the order the loads were made, the read whose organization it was, `failed`, `no-key`, `closed`, or null for one still waiting; and `held`, by map, the read whose organization it holds once every step is played, or null.",
+  "cases": [
+    {
+      "name": "one-read-per-key-is-shared-by-every-map",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "map": 1,
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "whiteLabel": false
+          },
+          {
+            "map": 1,
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          0,
+          0
+        ],
+        "loads": [
+          0,
+          0,
+          0
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "two-keys-are-read-apart",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "key": "pk_b",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "map": 1,
+            "step": "load"
+          },
+          {
+            "read": 1,
+            "step": "answer",
+            "whiteLabel": true
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "whiteLabel": false
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          0,
+          1
+        ],
+        "loads": [
+          0,
+          1
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          },
+          {
+            "publishable_key": "pk_b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-held-serves-a-map-made-later",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "whiteLabel": false
+          },
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 1,
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          0,
+          0
+        ],
+        "loads": [
+          0,
+          0
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-read-that-fails-is-kept-by-nobody",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "fail"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "read": 1,
+            "step": "answer",
+            "whiteLabel": false
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          1
+        ],
+        "loads": [
+          "failed",
+          1
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          },
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-map-whose-client-holds-no-publishable-key-reads-nothing",
+      "input": {
+        "steps": [
+          {
+            "key": null,
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 1,
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          null,
+          null
+        ],
+        "loads": [
+          "no-key",
+          null
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-closed-map-answers-what-it-held",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "whiteLabel": false
+          },
+          {
+            "map": 0,
+            "step": "close"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          0
+        ],
+        "loads": [
+          0,
+          0
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-closed-map-holding-nothing-refuses",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "close"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          null
+        ],
+        "loads": [
+          "closed"
+        ],
+        "reads": []
+      }
+    },
+    {
+      "name": "a-load-waiting-when-its-map-closes-is-refused",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "map": 1,
+            "step": "load"
+          },
+          {
+            "map": 0,
+            "step": "close"
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "whiteLabel": false
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          null,
+          0
+        ],
+        "loads": [
+          "closed",
+          0
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-read-past-the-transports-budget-fails-and-the-next-load-reads-again",
+      "input": {
+        "steps": [
+          {
+            "key": "pk_a",
+            "step": "map"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "timeout"
+          },
+          {
+            "map": 0,
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": [
+          null
+        ],
+        "loads": [
+          "failed",
+          null
+        ],
+        "reads": [
+          {
+            "publishable_key": "pk_a"
+          },
+          {
+            "publishable_key": "pk_a"
+          }
+        ]
+      }
+    }
+  ]
+}

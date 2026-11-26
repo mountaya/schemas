@@ -1,6 +1,42 @@
 {
   "capability": "geo.icons.glyph-parse",
-  "description": "The shapes a renderer builds from an icon's markup, in document order, with nothing of the markup executed or fetched. `markup` is a glyph's inner SVG markup as an icon provider answers it; the expectation is the list of shapes, each its lowercase `tag` and the `attributes` it keeps, keyed lowercase. A shape is read at the top level, inside a group and inside an `svg` wrapper. It keeps the attributes on the allowed list, quoted either way, and a `fill` only where it names no colour of its own, `currentColor` or `none` in any letter case, kept as written with the white space at its ends trimmed. A group's `transform` is folded onto each shape it holds, outermost first and before the shape's own. Everything else is dropped: an attribute off the list (an event handler, a style, a namespaced name), and an element that is neither a shape nor a group with all it holds, up to the tag that closes it, since SVG draws nothing inside a `defs`, a `clipPath` or a `mask`. A shape is no container, so what it holds is dropped too. An element the markup never closes holds nothing and is dropped alone, so a group it never closes hands its transform to no shape. A comment and a CDATA section hold no shape and read as the white space between two names. A tag the markup never ends is no tag, and a closing group tag ends the group it is paired with wherever it is written. It never refuses: markup that holds no shape answers an empty list.",
+  "description": "The shapes a renderer builds from an icon's markup, in document order, with nothing of the markup executed or fetched. `markup` is a glyph's inner SVG markup as an icon provider answers it; the expectation is the list of shapes, each its lowercase `tag` and the `attributes` it keeps, keyed lowercase. `constants` lists every shape the parse reads (`tags`) and every attribute a shape may keep (`attributes`). A shape is read at the top level, inside a group and inside an `svg` wrapper. It keeps the attributes on the list, quoted either way and with white space around the `=` or none, and an attribute written twice keeps the later of its values the list allows. A `fill` or a `stroke` is kept only where it names no colour of its own, `currentColor` or `none` in any letter case, a `stroke-linecap` or a `stroke-linejoin` only as one of the keywords SVG names it with, in any letter case, and a `stroke-miterlimit` only as a plain number of at least 1, each kept as written with the white space at its ends trimmed. A `stroke-width` is never kept: the width is the set's. A group's `transform` is folded onto each shape it holds, outermost first and before the shape's own. Everything else is dropped: an attribute off the list (an event handler, a style, a namespaced name), and an element that is neither a shape nor a group with all it holds, up to the tag that closes it, since SVG draws nothing inside a `defs`, a `clipPath` or a `mask`. A tag whose name carries a namespace prefix reads as the prefix alone, so `svg:path` is an `svg` wrapper and no shape. A shape is no container, so what it holds is dropped too. An element the markup never closes holds nothing and is dropped alone, so a group it never closes hands its transform to no shape. A comment and a CDATA section hold no shape and read as the white space between two names. A tag the markup never ends is no tag, and a closing group tag ends the group it is paired with wherever it is written. It never refuses: markup that holds no shape answers an empty list.",
+  "constants": {
+    "attributes": [
+      "clip-rule",
+      "cx",
+      "cy",
+      "d",
+      "fill",
+      "fill-rule",
+      "height",
+      "points",
+      "r",
+      "rx",
+      "ry",
+      "stroke",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "stroke-miterlimit",
+      "transform",
+      "width",
+      "x",
+      "x1",
+      "x2",
+      "y",
+      "y1",
+      "y2"
+    ],
+    "tags": [
+      "circle",
+      "ellipse",
+      "line",
+      "path",
+      "polygon",
+      "polyline",
+      "rect"
+    ]
+  },
   "cases": [
     {
       "name": "reads-a-self-closing-path",
@@ -653,6 +689,200 @@
           "tag": "path"
         }
       ]
+    },
+    {
+      "name": "keeps-a-shape-s-own-cap-join-and-miter-limit-and-drops-its-width-and-colour",
+      "input": {
+        "markup": "<path d=\"M3 3h12\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" stroke-miterlimit=\"10\" stroke-width=\"4\" stroke=\"#e9501e\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M3 3h12",
+            "stroke-linecap": "square",
+            "stroke-linejoin": "miter",
+            "stroke-miterlimit": "10"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-stroke-in-the-current-colour-or-none-in-any-case",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" stroke=\"CurrentColor\"/><circle r=\"1\" fill=\"currentColor\" stroke=\" NONE \"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1",
+            "stroke": "CurrentColor"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "r": "1",
+            "fill": "currentColor",
+            "stroke": "NONE"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-stroke-in-a-colour-or-a-paint-server-is-dropped",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" stroke=\"#e9501e\"/><path d=\"M1 1h1\" stroke=\"url(#paint)\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M1 1h1"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-cap-and-a-join-kept-only-as-svg-names-them",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" stroke-linecap=\"Square\" stroke-linejoin=\"bevel\"/><path d=\"M1 1h1\" stroke-linecap=\"flat\" stroke-linejoin=\"sharp\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1",
+            "stroke-linecap": "Square",
+            "stroke-linejoin": "bevel"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M1 1h1"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-miter-limit-kept-only-as-a-plain-number-of-at-least-1",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" stroke-miterlimit=\"1\"/><path d=\"M1 1h1\" stroke-miterlimit=\"0.5\"/><path d=\"M2 2h1\" stroke-miterlimit=\"10px\"/><path d=\"M3 3h1\" stroke-miterlimit=\" 4.5 \"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1",
+            "stroke-miterlimit": "1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M1 1h1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M2 2h1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M3 3h1",
+            "stroke-miterlimit": "4.5"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-miter-limit-written-with-a-sign-or-an-exponent-is-no-plain-number",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" stroke-miterlimit=\"+10\"/><path d=\"M1 1h1\" stroke-miterlimit=\"1e1\"/><path d=\"M2 2h1\" stroke-miterlimit=\"4.\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M1 1h1"
+          },
+          "tag": "path"
+        },
+        {
+          "attributes": {
+            "d": "M2 2h1",
+            "stroke-miterlimit": "4."
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "a-stroke-width-is-never-kept-since-the-width-is-the-set-s",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" stroke=\"currentColor\" stroke-width=\"4\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M0 0h1",
+            "stroke": "currentColor"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "an-attribute-written-twice-keeps-the-later-value",
+      "input": {
+        "markup": "<path d=\"M0 0h1\" d=\"M5 5h1\"/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "d": "M5 5h1"
+          },
+          "tag": "path"
+        }
+      ]
+    },
+    {
+      "name": "white-space-around-the-equals-sign",
+      "input": {
+        "markup": "<circle cx\t=\n\"1\" r =\t'2'/>"
+      },
+      "expect": [
+        {
+          "attributes": {
+            "cx": "1",
+            "r": "2"
+          },
+          "tag": "circle"
+        }
+      ]
+    },
+    {
+      "name": "a-tag-name-with-a-namespace-prefix-reads-as-the-prefix",
+      "input": {
+        "markup": "<svg:path d=\"M0 0h1\"/>"
+      },
+      "expect": []
     }
   ]
 }

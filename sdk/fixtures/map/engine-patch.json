@@ -1,6 +1,6 @@
 {
   "capability": "map.engine.patch",
-  "description": "What a map holds once a patch is merged onto it. An edit takes a partial and keeps whatever the partial does not name, and a member the patch states as undefined names nothing: it is what a caller forwards when it may not have a value, and it leaves the held member as it is. `held` is what the map holds, `patch` the members the patch states, and `unstated` the members the patch carries as undefined, which JSON cannot write. Every other value is kept as written, null, false, 0 and the empty string included, since each is a value a member's type may give a meaning of its own. The expectation is what the map holds after the merge.",
+  "description": "What a map holds once a patch is merged onto it. An edit takes a partial and keeps whatever the partial does not name, and a member the patch states as undefined names nothing: it is what a caller forwards when it may not have a value, and it leaves the held member as it is. `held` is what the map holds, `patch` the members the patch states, and `unstated` the members the patch carries as undefined, which JSON cannot write. Every other value is kept as written, null, false, 0 and the empty string included, since each is a value a member's type may give a meaning of its own. `drawn` is false where the patch names a layer the map does not draw, and a case that states no `drawn` patches the layer that holds `held`. A patch of a layer the map does not draw is refused as `not-found`, the map left as it was, and the expectation is then `refused`, the refusal's kind; otherwise it is what the map holds after the merge. A map compares what it holds as JSON values compare, a number as a number, so a patch that states a held number in another spelling, `4.0` for `4` or `8e-1` for `0.8`, changes nothing, while the same digits written as text, `\"4\"`, are another value. A fixture's reader may keep no difference between two spellings of one number, so `spelled` states members of the patch, each as the JSON text that writes its value: a runner reads each with the JSON reader the map's own values are read with, which hands the map the number as written where that reader keeps a number's text, and patches with them beside the members of `patch`. A case that states `spelled` expects `holds`, what the map holds after the merge, and `changed`, whether that differs from what the map held before, as the map compares them.",
   "cases": [
     {
       "name": "a-stated-member-replaces-the-held-one",
@@ -112,6 +112,130 @@
         "opacity": 0.8,
         "visible": true,
         "zIndex": 2
+      }
+    },
+    {
+      "name": "a-patch-of-a-layer-the-map-does-not-draw-is-refused",
+      "input": {
+        "drawn": false,
+        "held": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true
+        },
+        "patch": {
+          "color": "#228be6"
+        }
+      },
+      "expect": {
+        "refused": "not-found"
+      }
+    },
+    {
+      "name": "a-number-restated-in-another-spelling-changes-nothing",
+      "input": {
+        "held": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        },
+        "patch": {},
+        "spelled": {
+          "width": "4.0"
+        }
+      },
+      "expect": {
+        "changed": false,
+        "holds": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        }
+      }
+    },
+    {
+      "name": "a-fraction-restated-in-another-spelling-changes-nothing",
+      "input": {
+        "held": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        },
+        "patch": {},
+        "spelled": {
+          "opacity": "8e-1"
+        }
+      },
+      "expect": {
+        "changed": false,
+        "holds": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        }
+      }
+    },
+    {
+      "name": "a-number-restated-as-text-changes-what-the-map-holds",
+      "input": {
+        "held": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        },
+        "patch": {},
+        "spelled": {
+          "width": "\"4\""
+        }
+      },
+      "expect": {
+        "changed": true,
+        "holds": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": "4"
+        }
+      }
+    },
+    {
+      "name": "a-patch-restating-one-member-and-changing-another-changes-what-the-map-holds",
+      "input": {
+        "held": {
+          "color": "#e64980",
+          "label": "Hut",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        },
+        "patch": {
+          "label": "Refuge"
+        },
+        "spelled": {
+          "width": "4.0"
+        }
+      },
+      "expect": {
+        "changed": true,
+        "holds": {
+          "color": "#e64980",
+          "label": "Refuge",
+          "opacity": 0.8,
+          "visible": true,
+          "width": 4
+        }
       }
     }
   ]

@@ -1,0 +1,1377 @@
+{
+  "capability": "geo.profile.segment-rows",
+  "description": "An itinerary's legs as its table rows. A series is written as the profile fixtures write one: `points`, each sample's `distance` in meters from the start of the itinerary, its `elevation` in meters, its place in the series as `index` and its position as `lngLat`; `totalDistance`, the itinerary's length; `minElevation` and `maxElevation`, its stated extent, null where it holds no elevation; and `hasElevation`, whether it holds a sample. The series is the chain's own, its legs' lines laid end to end. `segments` are the legs in chain order, as `geo.data.itinerary-segments` reads them: each its `id`, `name`, `geojson`, its `color` and `memberIds` where it has them, and `metrics`, the figures stated for it, any of `sectionDistance`, `sectionAscent`, `sectionDescent`, `distance`, `ascent`, `descent`, `altitudeMin`, `altitudeMax`, `duration` and `difficulty`. Each leg spans the length of its own lines on the distance axis, from where the leg before it ended, held to the series' length, and a leg with no geometry spans nothing. Its section figures are the stated ones over those read off the one cumulative scan of the whole series between its two ends (`geo.profile.range-totals`), and a leg spanning nothing derives none. Where two legs meet at one distance and two altitudes, the series holds both samples there, the earlier leg's first, and the scan reads the earlier leg's at that distance, so the jump is climb or loss on the leg after it and the rows still sum to the itinerary's figures. The running `distance`, `ascent` and `descent` add each row's section to the row before's, null until a figure adds to them, and a stated cumulative replaces the running total and carries into the rows after it. The altitude band is the stated one over the derived; the duration and the difficulty are the stated ones. The expectation is the rows, each its `key` and `id`, its `index`, `name`, `color` and `memberIds` where it has them, `from` and `to` in meters, and its `metrics`, each figure null where it has none.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "each-leg-spans-its-own-geometry-and-states-what-the-scan-reads",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6,
+                  45.005,
+                  1100
+                ],
+                [
+                  6,
+                  45.01,
+                  1250
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "name": "Valley"
+          },
+          {
+            "color": "#e8590c",
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.01,
+                  1250
+                ],
+                [
+                  6,
+                  45.015,
+                  1400
+                ],
+                [
+                  6,
+                  45.02,
+                  1320
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s2",
+            "name": "Col"
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.02,
+                  1320
+                ],
+                [
+                  6,
+                  45.025,
+                  1180
+                ],
+                [
+                  6,
+                  45.03,
+                  1100
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s3",
+            "name": "Descent"
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1400,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1667.9238996684444,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.015
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 6,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2779.8731661138104,
+              "elevation": 1180,
+              "index": 7,
+              "lngLat": [
+                6,
+                45.025
+              ]
+            },
+            {
+              "distance": 3335.847799336889,
+              "elevation": 1100,
+              "index": 8,
+              "lngLat": [
+                6,
+                45.03
+              ]
+            }
+          ],
+          "totalDistance": 3335.847799336889
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1000,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 1111.9492664453662,
+            "duration": null,
+            "sectionAscent": 250,
+            "sectionDescent": 0,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "color": "#e8590c",
+          "from": 1111.9492664453662,
+          "id": "s2",
+          "index": 1,
+          "key": "s2",
+          "metrics": {
+            "altitudeMax": 1400,
+            "altitudeMin": 1250,
+            "ascent": 400,
+            "descent": 80,
+            "difficulty": null,
+            "distance": 2223.8985328915223,
+            "duration": null,
+            "sectionAscent": 150,
+            "sectionDescent": 80,
+            "sectionDistance": 1111.9492664461561
+          },
+          "name": "Col",
+          "to": 2223.8985328915223
+        },
+        {
+          "from": 2223.8985328915223,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1320,
+            "altitudeMin": 1100,
+            "ascent": 400,
+            "descent": 300,
+            "difficulty": null,
+            "distance": 3335.847799336889,
+            "duration": null,
+            "sectionAscent": 0,
+            "sectionDescent": 220,
+            "sectionDistance": 1111.9492664453664
+          },
+          "name": "Descent",
+          "to": 3335.847799336889
+        }
+      ]
+    },
+    {
+      "name": "stated-sections-run-into-the-totals-while-the-spans-stay-derived",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6,
+                  45.005,
+                  1100
+                ],
+                [
+                  6,
+                  45.01,
+                  1250
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "metrics": {
+              "sectionDistance": 1000
+            },
+            "name": "Valley"
+          },
+          {
+            "color": "#e8590c",
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.01,
+                  1250
+                ],
+                [
+                  6,
+                  45.015,
+                  1400
+                ],
+                [
+                  6,
+                  45.02,
+                  1320
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s2",
+            "metrics": {
+              "sectionDistance": 2000
+            },
+            "name": "Col"
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.02,
+                  1320
+                ],
+                [
+                  6,
+                  45.025,
+                  1180
+                ],
+                [
+                  6,
+                  45.03,
+                  1100
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s3",
+            "metrics": {
+              "sectionDistance": 3000
+            },
+            "name": "Descent"
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1400,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1667.9238996684444,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.015
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 6,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2779.8731661138104,
+              "elevation": 1180,
+              "index": 7,
+              "lngLat": [
+                6,
+                45.025
+              ]
+            },
+            {
+              "distance": 3335.847799336889,
+              "elevation": 1100,
+              "index": 8,
+              "lngLat": [
+                6,
+                45.03
+              ]
+            }
+          ],
+          "totalDistance": 3335.847799336889
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1000,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 1000,
+            "duration": null,
+            "sectionAscent": 250,
+            "sectionDescent": 0,
+            "sectionDistance": 1000
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "color": "#e8590c",
+          "from": 1111.9492664453662,
+          "id": "s2",
+          "index": 1,
+          "key": "s2",
+          "metrics": {
+            "altitudeMax": 1400,
+            "altitudeMin": 1250,
+            "ascent": 400,
+            "descent": 80,
+            "difficulty": null,
+            "distance": 3000,
+            "duration": null,
+            "sectionAscent": 150,
+            "sectionDescent": 80,
+            "sectionDistance": 2000
+          },
+          "name": "Col",
+          "to": 2223.8985328915223
+        },
+        {
+          "from": 2223.8985328915223,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1320,
+            "altitudeMin": 1100,
+            "ascent": 400,
+            "descent": 300,
+            "difficulty": null,
+            "distance": 6000,
+            "duration": null,
+            "sectionAscent": 0,
+            "sectionDescent": 220,
+            "sectionDistance": 3000
+          },
+          "name": "Descent",
+          "to": 3335.847799336889
+        }
+      ]
+    },
+    {
+      "name": "a-stated-cumulative-resets-the-running-totals",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6,
+                  45.005,
+                  1100
+                ],
+                [
+                  6,
+                  45.01,
+                  1250
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "name": "Valley"
+          },
+          {
+            "color": "#e8590c",
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.01,
+                  1250
+                ],
+                [
+                  6,
+                  45.015,
+                  1400
+                ],
+                [
+                  6,
+                  45.02,
+                  1320
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s2",
+            "metrics": {
+              "distance": 5000
+            },
+            "name": "Col"
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.02,
+                  1320
+                ],
+                [
+                  6,
+                  45.025,
+                  1180
+                ],
+                [
+                  6,
+                  45.03,
+                  1100
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s3",
+            "name": "Descent"
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1400,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1667.9238996684444,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.015
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 6,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2779.8731661138104,
+              "elevation": 1180,
+              "index": 7,
+              "lngLat": [
+                6,
+                45.025
+              ]
+            },
+            {
+              "distance": 3335.847799336889,
+              "elevation": 1100,
+              "index": 8,
+              "lngLat": [
+                6,
+                45.03
+              ]
+            }
+          ],
+          "totalDistance": 3335.847799336889
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1000,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 1111.9492664453662,
+            "duration": null,
+            "sectionAscent": 250,
+            "sectionDescent": 0,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "color": "#e8590c",
+          "from": 1111.9492664453662,
+          "id": "s2",
+          "index": 1,
+          "key": "s2",
+          "metrics": {
+            "altitudeMax": 1400,
+            "altitudeMin": 1250,
+            "ascent": 400,
+            "descent": 80,
+            "difficulty": null,
+            "distance": 5000,
+            "duration": null,
+            "sectionAscent": 150,
+            "sectionDescent": 80,
+            "sectionDistance": 1111.9492664461561
+          },
+          "name": "Col",
+          "to": 2223.8985328915223
+        },
+        {
+          "from": 2223.8985328915223,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1320,
+            "altitudeMin": 1100,
+            "ascent": 400,
+            "descent": 300,
+            "difficulty": null,
+            "distance": 6111.949266445366,
+            "duration": null,
+            "sectionAscent": 0,
+            "sectionDescent": 220,
+            "sectionDistance": 1111.9492664453664
+          },
+          "name": "Descent",
+          "to": 3335.847799336889
+        }
+      ]
+    },
+    {
+      "name": "a-jump-where-two-legs-meet-is-climbed-on-the-leg-after-it",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6,
+                  45.005,
+                  1100
+                ],
+                [
+                  6,
+                  45.01,
+                  1250
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "name": "Valley"
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.01,
+                  1450
+                ],
+                [
+                  6,
+                  45.015,
+                  1400
+                ],
+                [
+                  6,
+                  45.02,
+                  1320
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s2",
+            "name": "Ridge"
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1450,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1450,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1667.9238996684444,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.015
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            }
+          ],
+          "totalDistance": 2223.8985328915223
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1000,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 1111.9492664453662,
+            "duration": null,
+            "sectionAscent": 250,
+            "sectionDescent": 0,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "s2",
+          "index": 1,
+          "key": "s2",
+          "metrics": {
+            "altitudeMax": 1450,
+            "altitudeMin": 1320,
+            "ascent": 450,
+            "descent": 130,
+            "difficulty": null,
+            "distance": 2223.8985328915223,
+            "duration": null,
+            "sectionAscent": 200,
+            "sectionDescent": 130,
+            "sectionDistance": 1111.9492664461561
+          },
+          "name": "Ridge",
+          "to": 2223.8985328915223
+        }
+      ]
+    },
+    {
+      "name": "a-leg-with-no-geometry-keeps-its-stated-figures-and-spans-nothing",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6,
+                  45.005,
+                  1100
+                ],
+                [
+                  6,
+                  45.01,
+                  1250
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "name": "Valley"
+          },
+          {
+            "id": "transfer",
+            "metrics": {
+              "duration": 3600,
+              "sectionDistance": 4200
+            },
+            "name": "Transfer"
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.02,
+                  1250
+                ],
+                [
+                  6,
+                  45.025,
+                  1180
+                ],
+                [
+                  6,
+                  45.03,
+                  1100
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s3",
+            "name": "Descent"
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1250,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 1667.9238996676543,
+              "elevation": 1180,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.025
+              ]
+            },
+            {
+              "distance": 2223.8985328907324,
+              "elevation": 1100,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.03
+              ]
+            }
+          ],
+          "totalDistance": 2223.8985328907324
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1000,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 1111.9492664453662,
+            "duration": null,
+            "sectionAscent": 250,
+            "sectionDescent": 0,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "transfer",
+          "index": 1,
+          "key": "transfer",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 5311.949266445366,
+            "duration": 3600,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 4200
+          },
+          "name": "Transfer",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1100,
+            "ascent": 250,
+            "descent": 150,
+            "difficulty": null,
+            "distance": 6423.898532890733,
+            "duration": null,
+            "sectionAscent": 0,
+            "sectionDescent": 150,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Descent",
+          "to": 2223.8985328907324
+        }
+      ]
+    },
+    {
+      "name": "a-collapsed-group-is-one-row-naming-its-members",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45,
+                  1000
+                ],
+                [
+                  6,
+                  45.005,
+                  1100
+                ],
+                [
+                  6,
+                  45.01,
+                  1250
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "name": "Valley"
+          },
+          {
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6,
+                      45.01,
+                      1250
+                    ],
+                    [
+                      6,
+                      45.015,
+                      1400
+                    ],
+                    [
+                      6,
+                      45.02,
+                      1320
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6,
+                      45.02,
+                      1320
+                    ],
+                    [
+                      6,
+                      45.025,
+                      1180
+                    ],
+                    [
+                      6,
+                      45.03,
+                      1100
+                    ]
+                  ],
+                  "type": "LineString"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "name": "Over the col"
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1400,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1250,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1667.9238996684444,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.015
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1320,
+              "index": 6,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            },
+            {
+              "distance": 2779.8731661138104,
+              "elevation": 1180,
+              "index": 7,
+              "lngLat": [
+                6,
+                45.025
+              ]
+            },
+            {
+              "distance": 3335.847799336889,
+              "elevation": 1100,
+              "index": 8,
+              "lngLat": [
+                6,
+                45.03
+              ]
+            }
+          ],
+          "totalDistance": 3335.847799336889
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": 1250,
+            "altitudeMin": 1000,
+            "ascent": 250,
+            "descent": 0,
+            "difficulty": null,
+            "distance": 1111.9492664453662,
+            "duration": null,
+            "sectionAscent": 250,
+            "sectionDescent": 0,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "group:g1",
+          "index": 1,
+          "key": "group:g1",
+          "memberIds": [
+            "s2",
+            "s3"
+          ],
+          "metrics": {
+            "altitudeMax": 1400,
+            "altitudeMin": 1100,
+            "ascent": 400,
+            "descent": 300,
+            "difficulty": null,
+            "distance": 3335.847799336889,
+            "duration": null,
+            "sectionAscent": 150,
+            "sectionDescent": 300,
+            "sectionDistance": 2223.8985328915223
+          },
+          "name": "Over the col",
+          "to": 3335.847799336889
+        }
+      ]
+    },
+    {
+      "name": "an-itinerary-with-no-elevation-states-its-lengths-alone",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6,
+                  45.005
+                ],
+                [
+                  6,
+                  45.01
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s1",
+            "name": "Valley"
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45.01
+                ],
+                [
+                  6,
+                  45.015
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "s2",
+            "name": "Col"
+          }
+        ],
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 1667.9238996684444
+        }
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": 1111.9492664453662,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Valley",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "s2",
+          "index": 1,
+          "key": "s2",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": 1667.9238996684444,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 555.9746332230782
+          },
+          "name": "Col",
+          "to": 1667.9238996684444
+        }
+      ]
+    }
+  ]
+}

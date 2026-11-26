@@ -1,0 +1,1034 @@
+{
+  "capability": "geo.search.section-order",
+  "description": "Each case builds one search and plays `steps` against it, in order, on a virtual clock that starts at 0 and moves only on a `wait`. The search is built with `targets`, the branches it asks, every branch where absent; `query`, the query it starts with, already settled, none where absent; `pause`, its typing pause in milliseconds, the default where absent; `limit` and `language`, the cap and the language a round asks with, none where absent; `camera`, the camera it reads, `{center, zoom}`, or null for one with nothing to read yet, and no camera at all where absent; `scoped`, whether a round is confined to the visible area, false where absent, as a search engine starts; and `open`, whether its list is being looked at, false where absent. Its request is a double that records every request and holds it open until a step settles it, requests numbered from 0 in the order they are sent, a round sending its requests in the order of its branches. The steps are `type`, the reader typing `query` into the box; `wait`, `ms` milliseconds passing; `answer`, the request `request` answering with one result per name of `names`, each titled by its name, for the branch it asks; `fail`, the request failing; `report`, the request answering with the API reporting its branch failed; `configure`, the round asked from here with the `language`, `limit`, `targets` or `units` the step states, `units` the reader's unit preferences, and every member it does not state as it was; `scope`, the round confined to the visible area or not, as `scoped` says; `open`, the list opened or closed; `retry`, the reader asking for the round again; and `move`, the camera coming to rest at `camera`, which the search is told. Each step is played to rest: every answer it lets land has landed, and every timer due has run. The expectation is `requests`, every request sent, in order, written `{kind, input}`, its input holding the members it sends, `targets` holding the one branch it enables; `cancelled`, the requests abandoned while still open; and `snapshots`, what the list shows once the search is built and after each step: `asked`, the requests sent so far; `query`, the query the rows answer; `searching`, whether a round is in flight; `settled`, whether a round has settled with none in flight; `fallback`, whether the round says it fell back from the visible area to everywhere; and `sections`, in the order they render, each its `id`, its `state`, `loading`, `settled` or `error`, and its `rows`, by title. The list shows the search's own snapshot where it names the query in the box, trimmed, and otherwise the skeleton of the round that query is owed (`geo.search.typing-pause`). A search asks one request per branch, each enabling its branch alone under the round's cap, and renders its sections in the order `constants.sectionOrder` lists them, or in the order a caller lists its branches, whatever order the answers land in, a branch listed twice asked once, in the place it is first listed. A result list offers its filters in the order `constants.filters` lists them (`geo.search.filters`).",
+  "constants": {
+    "filters": [
+      "all",
+      "itineraries",
+      "places",
+      "zones"
+    ],
+    "sectionOrder": [
+      "itineraries",
+      "places",
+      "ways",
+      "pois",
+      "zones",
+      "collections"
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-sections-render-in-one-order-whatever-order-the-answers-land-in",
+      "input": {
+        "query": "mont",
+        "steps": [
+          {
+            "names": [
+              "Mont Blanc classics"
+            ],
+            "request": 5,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Refuge du Mont"
+            ],
+            "request": 3,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Mont Blanc"
+            ],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Couloir du Mont"
+            ],
+            "request": 4,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Tour du Mont Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Chemin du Mont"
+            ],
+            "request": 2,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "ways": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "pois": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "collections": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "pois",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "collections",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "pois",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Tour du Mont Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "mont",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Tour du Mont Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [
+                  "Chemin du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-caller-s-branches-render-in-the-order-it-lists-them",
+      "input": {
+        "query": "mont",
+        "steps": [
+          {
+            "names": [
+              "Mont Blanc"
+            ],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Couloir du Mont"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "zones",
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": false,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-branch-listed-twice-is-asked-once-in-the-place-it-is-first-listed",
+      "input": {
+        "query": "mont",
+        "steps": [
+          {
+            "names": [
+              "Mont Blanc"
+            ],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Couloir du Mont"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "zones",
+          "places",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": false,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "each-request-asks-its-branch-alone-under-the-round-s-cap",
+      "input": {
+        "limit": 5,
+        "query": "mont",
+        "steps": [
+          {
+            "names": [
+              "Refuge du Mont"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Tour du Mont Blanc"
+            ],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "pois",
+          "itineraries"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "limit": 5,
+              "query": "mont",
+              "targets": {
+                "pois": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "limit": 5,
+              "query": "mont",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "mont",
+            "searching": false,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Tour du Mont Blanc"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-search-of-one-branch-asks-one-request",
+      "input": {
+        "query": "mont",
+        "steps": [
+          {
+            "names": [
+              "Mont Blanc classics"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "collections"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "collections": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "collections",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "mont",
+            "searching": false,
+            "sections": [
+              {
+                "id": "collections",
+                "rows": [
+                  "Mont Blanc classics"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-ways-render-after-the-places-and-before-the-points-of-interest",
+      "input": {
+        "query": "mont",
+        "steps": [
+          {
+            "names": [
+              "Refuge du Mont"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Chemin du Mont"
+            ],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Mont Blanc"
+            ],
+            "request": 2,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "pois",
+          "ways",
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "pois": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "ways": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "mont",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 3,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 3,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 3,
+            "fallback": false,
+            "query": "mont",
+            "searching": true,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [
+                  "Chemin du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 3,
+            "fallback": false,
+            "query": "mont",
+            "searching": false,
+            "sections": [
+              {
+                "id": "pois",
+                "rows": [
+                  "Refuge du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "ways",
+                "rows": [
+                  "Chemin du Mont"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "places",
+                "rows": [
+                  "Mont Blanc"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    }
+  ]
+}

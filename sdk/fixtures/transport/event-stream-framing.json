@@ -1,6 +1,6 @@
 {
   "capability": "transport.events.framing",
-  "description": "How the bytes of a `text/event-stream` body become records, by the Server-Sent Events rules rather than by what the API happens to write. `chunks` are the reads of one body in order, each a string or a list of byte values, and the body closes after the last one. `records` are the records that carried data, in stream order: `data` is the record's `data:` lines joined with a line feed, and `id` and `event` are the record's own fields, each the empty string where the record names none. `lastEventId` is the position a reconnect sends as `Last-Event-ID` once the body has closed, and null where the stream named none: it carries over a record that names no `id:`, and a record that carries an `id:` and no `data:` moves it without being a record of its own.",
+  "description": "How the bytes of a `text/event-stream` body become records, by the Server-Sent Events rules rather than by what the API happens to write. `chunks` are the reads of one body in order, each a string or a list of byte values, and the body closes after the last one. `records` are the records that carried data, in stream order: `data` is the record's `data:` lines joined with a line feed, and `id` and `event` are the record's own fields, each the empty string where the record names none. `lastEventId` is the position a reconnect sends as `Last-Event-ID` once the body has closed, and null where the stream named none: it carries over a record that names no `id:`, and a record that carries an `id:` and no `data:` moves it without being a record of its own. An `id:` whose value holds U+0000 is ignored, as the Server-Sent Events rules have it: its record names no id of its own, and the position stays where it was.",
   "cases": [
     {
       "name": "lf",
@@ -283,6 +283,29 @@
             "data": "[DONE]",
             "event": "message",
             "id": "3-0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-id-holding-a-null-character-is-ignored",
+      "input": {
+        "chunks": [
+          "id: 1-0\ndata: a\n\nid: 2-\u00000\ndata: b\n\n"
+        ]
+      },
+      "expect": {
+        "lastEventId": "1-0",
+        "records": [
+          {
+            "data": "a",
+            "event": "",
+            "id": "1-0"
+          },
+          {
+            "data": "b",
+            "event": "",
+            "id": ""
           }
         ]
       }

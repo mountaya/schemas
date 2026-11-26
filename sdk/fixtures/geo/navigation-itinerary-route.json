@@ -1,0 +1,5302 @@
+{
+  "capability": "geo.navigation.itinerary-route",
+  "description": "An itinerary's segments joined into the one route a traveller follows over all of them. `segments` are the itinerary's segments as REST answers them, each carrying the members the rule reads: `position`, its place in the chain; `geojson`, its geometry; `steps`, its steps as REST writes them, null where it has none; and `duration`, its own estimate in seconds, null where it states none. `waypoints` are the itinerary's waypoints as REST answers them, each carrying `position`, `name`, null for a point that has none, and `geojson`, its location, a Point or null. `id` and `mode` are there so a typed runner can build the wire's segment and waypoint, and nothing here reads them. The segments are taken in chain order, a stable order by `position`, two at one position keeping the order they are listed in, and so are the waypoints. A segment's line is its LineString: the geometry itself where it is one, else the first LineString its GeometryCollection holds, the MultiPoint beside it left out. A segment whose geometry holds no LineString, or a LineString of no vertex, holds no line and is passed over, its duration with it. Each segment that holds a line is followed as `geo.navigation.stepless-route` follows a route: by its own steps, read as `geo.navigation.steps` reads REST's against its line, where they tile it, and otherwise as a departure over its line, carrying its own duration and the line's great-circle length, then an arrival on its last vertex. The last step of every segment that holds a line but the last of them, where it is a `goal`, is said as a `waypoint`, since the traveller arrives only where the route ends: the step keeps its range and its figures, and its `name` is that of the waypoint standing where the segment's line ends, the nearest waypoint whose Point lies within `constants.proximityMeters` of that vertex, measured as `geo.geodesy.haversine` measures, of two as near the first in chain order, among the waypoints whose `name` is a string other than the empty one and `-`, and null where none stands within reach. The lines are laid end to end, every vertex as written. A line that starts on the very longitude and latitude the line before it ends on drops that first vertex, so the joint is one vertex, the earlier line's, its elevation included; a line that starts anywhere else keeps it, and the leg across the gap is its first step's, which reaches back to the vertex the line before it ends on. Every step is moved on by the index its line starts at in the joined line. A segment's first step that is a `depart` naming no way, right after a `waypoint`, tells the traveller nothing the waypoint did not, since a step carries no heading: it is folded into the waypoint, which runs on to where the departure ends, its `distance` and its `duration` the two summed, the duration null where either is. A departure that names a way is kept, since it names the way to take from the waypoint. The joined steps tile the joined line. The expectation is the route: `line`, `steps` in the vocabulary `geo.navigation.steps` answers, `waypoint` among its maneuvers, and `duration`, the segments' durations summed in chain order, null where a segment holding a line states none. An itinerary none of whose segments holds a line is no route, and the expectation is null.",
+  "constants": {
+    "proximityMeters": 60
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "an-arrival-before-another-segment-is-said-as-a-waypoint-and-the-last-stays-an-arrival",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-departure-naming-a-way-after-a-waypoint-is-kept",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-departure-naming-no-way-after-a-waypoint-is-folded-into-it",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "-",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 1815,
+            "duration": 1305,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "segments-are-joined-in-chain-order-whatever-order-they-are-listed-in",
+      "input": {
+        "segments": [
+          {
+            "duration": 1750,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.9052,
+                      45.9437
+                    ],
+                    [
+                      6.9152,
+                      45.9487
+                    ],
+                    [
+                      6.9271,
+                      45.9682
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.9052,
+                      45.9437
+                    ],
+                    [
+                      6.9271,
+                      45.9682
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c62",
+            "mode": "directions",
+            "position": 2,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 600,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route Blanche",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 2320,
+                "duration": 1150,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route du Plan",
+                "to_index": 2,
+                "type": "slight-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.9052,
+                45.9437
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c02",
+            "mode": "poi",
+            "name": "Chalet du Lac",
+            "position": 1
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 4350,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ],
+          [
+            6.9152,
+            45.9487
+          ],
+          [
+            6.9271,
+            45.9682
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "waypoint",
+            "name": "Chalet du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "depart",
+            "name": "Route Blanche",
+            "toIndex": 5
+          },
+          {
+            "distance": 2320,
+            "duration": 1150,
+            "exitNumber": null,
+            "fromIndex": 5,
+            "maneuver": "slight-left",
+            "name": "Route du Plan",
+            "toIndex": 6
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 6,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 6
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-waypoint-is-named-by-the-itinerary-waypoint-within-reach-of-where-its-segment-ends",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9342
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c03",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-waypoint-beyond-reach-names-nothing",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9343
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c04",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "of-two-waypoints-within-reach-the-nearer-names-the-joint",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9341
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c05",
+            "mode": "poi",
+            "name": "Croix de Bellachat",
+            "position": 0
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9338
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c06",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 1
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "of-two-waypoints-as-near-the-first-in-chain-order-names-the-joint",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c07",
+            "mode": "poi",
+            "name": "Source de Bellachat",
+            "position": 1
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c08",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-waypoint-with-no-name-or-no-location-names-nothing",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c09",
+            "mode": "point",
+            "name": null,
+            "position": 0
+          },
+          {
+            "geojson": null,
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c0a",
+            "mode": "poi",
+            "name": "Lac de Bellachat",
+            "position": 1
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9341
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c0b",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 2
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-segment-without-steps-is-followed-as-a-departure-and-an-arrival",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1300,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8852,
+                  45.9337
+                ],
+                [
+                  6.8952,
+                  45.9387
+                ],
+                [
+                  6.9052,
+                  45.9437
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c63",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2590,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 1904.8045006678253,
+            "duration": 1300,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-segment-whose-steps-do-not-tile-its-line-departs-and-arrives-alone",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 1904.8045006678253,
+            "duration": 1310,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-line-that-starts-away-from-the-one-before-it-reaches-back-across-the-gap",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8902,
+                      45.9362
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8902,
+                      45.9362
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8902,
+            45.9362
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 5
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 5,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 5
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-segment-of-no-length-keeps-its-steps-on-the-joint",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 0,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8852,
+                  45.9337
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c64",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 2,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-segment-holding-no-line-is-passed-over-with-its-duration",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": null,
+            "geojson": null,
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c65",
+            "mode": "directions",
+            "position": 1,
+            "steps": null
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.8952,
+                      45.9387
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 2,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-duration-is-none-where-a-segment-with-a-line-states-none",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8852,
+                  45.9337
+                ],
+                [
+                  6.8952,
+                  45.9387
+                ],
+                [
+                  6.9052,
+                  45.9437
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c66",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "duration": null,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 1904.8045006678253,
+            "duration": null,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-joint-keeps-the-earlier-lines-vertex-and-its-elevation",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237,
+                      1035
+                    ],
+                    [
+                      6.8752,
+                      45.9287,
+                      1040
+                    ],
+                    [
+                      6.8852,
+                      45.9337,
+                      1052
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 1310,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337,
+                      1049
+                    ],
+                    [
+                      6.8952,
+                      45.9387,
+                      1063
+                    ],
+                    [
+                      6.9052,
+                      45.9437,
+                      1071
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8852,
+                      45.9337
+                    ],
+                    [
+                      6.9052,
+                      45.9437
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c61",
+            "mode": "directions",
+            "position": 1,
+            "steps": [
+              {
+                "distance": 910,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Chemin du Lac",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 915,
+                "duration": 655,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Route Blanche",
+                "to_index": 2,
+                "type": "turn-right"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": {
+        "duration": 2600,
+        "line": [
+          [
+            6.8652,
+            45.9237,
+            1035
+          ],
+          [
+            6.8752,
+            45.9287,
+            1040
+          ],
+          [
+            6.8852,
+            45.9337,
+            1052
+          ],
+          [
+            6.8952,
+            45.9387,
+            1063
+          ],
+          [
+            6.9052,
+            45.9437,
+            1071
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": "Refuge de Bellachat",
+            "toIndex": 2
+          },
+          {
+            "distance": 910,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "depart",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 915,
+            "duration": 655,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Route Blanche",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "two-segments-at-one-position-are-joined-in-the-order-they-are-listed",
+      "input": {
+        "segments": [
+          {
+            "duration": 1290,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8752,
+                      45.9287
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    [
+                      6.8652,
+                      45.9237
+                    ],
+                    [
+                      6.8852,
+                      45.9337
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c60",
+            "mode": "directions",
+            "position": 0,
+            "steps": [
+              {
+                "distance": 900,
+                "duration": 640,
+                "exit_number": null,
+                "from_index": 0,
+                "name": "Route des Chavants",
+                "to_index": 1,
+                "type": "depart"
+              },
+              {
+                "distance": 905,
+                "duration": 650,
+                "exit_number": null,
+                "from_index": 1,
+                "name": "Chemin du Lac",
+                "to_index": 2,
+                "type": "turn-left"
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exit_number": null,
+                "from_index": 2,
+                "name": "-",
+                "to_index": 2,
+                "type": "goal"
+              }
+            ]
+          },
+          {
+            "duration": 700,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8852,
+                  45.9337
+                ],
+                [
+                  6.8952,
+                  45.9387
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c67",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          },
+          {
+            "duration": 690,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8952,
+                  45.9387
+                ],
+                [
+                  6.9052,
+                  45.9437
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c68",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "duration": 2680,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            6.8852,
+            45.9337
+          ],
+          [
+            6.8952,
+            45.9387
+          ],
+          [
+            6.9052,
+            45.9437
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 640,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 905,
+            "duration": 650,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 2
+          },
+          {
+            "distance": 952.4305579778711,
+            "duration": 700,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 3
+          },
+          {
+            "distance": 952.3739426899543,
+            "duration": 690,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "thirty-four-segments-two-at-each-position-are-joined-in-the-order-they-are-listed",
+      "input": {
+        "segments": [
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.92
+                ],
+                [
+                  6.861000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c70",
+            "mode": "linestring",
+            "position": 0,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.861000000000001,
+                  45.92
+                ],
+                [
+                  6.862,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c71",
+            "mode": "linestring",
+            "position": 0,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.862,
+                  45.92
+                ],
+                [
+                  6.863,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c72",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.863,
+                  45.92
+                ],
+                [
+                  6.864,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c73",
+            "mode": "linestring",
+            "position": 1,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.864,
+                  45.92
+                ],
+                [
+                  6.865,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c74",
+            "mode": "linestring",
+            "position": 2,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.865,
+                  45.92
+                ],
+                [
+                  6.8660000000000005,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c75",
+            "mode": "linestring",
+            "position": 2,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8660000000000005,
+                  45.92
+                ],
+                [
+                  6.867,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c76",
+            "mode": "linestring",
+            "position": 3,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.867,
+                  45.92
+                ],
+                [
+                  6.868,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c77",
+            "mode": "linestring",
+            "position": 3,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.868,
+                  45.92
+                ],
+                [
+                  6.869000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c78",
+            "mode": "linestring",
+            "position": 4,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.869000000000001,
+                  45.92
+                ],
+                [
+                  6.87,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c79",
+            "mode": "linestring",
+            "position": 4,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.87,
+                  45.92
+                ],
+                [
+                  6.871,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c7a",
+            "mode": "linestring",
+            "position": 5,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.871,
+                  45.92
+                ],
+                [
+                  6.872,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c7b",
+            "mode": "linestring",
+            "position": 5,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.872,
+                  45.92
+                ],
+                [
+                  6.873,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c7c",
+            "mode": "linestring",
+            "position": 6,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.873,
+                  45.92
+                ],
+                [
+                  6.8740000000000006,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c7d",
+            "mode": "linestring",
+            "position": 6,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8740000000000006,
+                  45.92
+                ],
+                [
+                  6.875,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c7e",
+            "mode": "linestring",
+            "position": 7,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.875,
+                  45.92
+                ],
+                [
+                  6.876,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c7f",
+            "mode": "linestring",
+            "position": 7,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.876,
+                  45.92
+                ],
+                [
+                  6.877000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c80",
+            "mode": "linestring",
+            "position": 8,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.877000000000001,
+                  45.92
+                ],
+                [
+                  6.878,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c81",
+            "mode": "linestring",
+            "position": 8,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.878,
+                  45.92
+                ],
+                [
+                  6.8790000000000004,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c82",
+            "mode": "linestring",
+            "position": 9,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8790000000000004,
+                  45.92
+                ],
+                [
+                  6.88,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c83",
+            "mode": "linestring",
+            "position": 9,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.88,
+                  45.92
+                ],
+                [
+                  6.881,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c84",
+            "mode": "linestring",
+            "position": 10,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.881,
+                  45.92
+                ],
+                [
+                  6.882000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c85",
+            "mode": "linestring",
+            "position": 10,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.882000000000001,
+                  45.92
+                ],
+                [
+                  6.883,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c86",
+            "mode": "linestring",
+            "position": 11,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.883,
+                  45.92
+                ],
+                [
+                  6.884,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c87",
+            "mode": "linestring",
+            "position": 11,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.884,
+                  45.92
+                ],
+                [
+                  6.885000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c88",
+            "mode": "linestring",
+            "position": 12,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.885000000000001,
+                  45.92
+                ],
+                [
+                  6.886,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c89",
+            "mode": "linestring",
+            "position": 12,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.886,
+                  45.92
+                ],
+                [
+                  6.8870000000000005,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c8a",
+            "mode": "linestring",
+            "position": 13,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8870000000000005,
+                  45.92
+                ],
+                [
+                  6.888,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c8b",
+            "mode": "linestring",
+            "position": 13,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.888,
+                  45.92
+                ],
+                [
+                  6.889,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c8c",
+            "mode": "linestring",
+            "position": 14,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.889,
+                  45.92
+                ],
+                [
+                  6.890000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c8d",
+            "mode": "linestring",
+            "position": 14,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.890000000000001,
+                  45.92
+                ],
+                [
+                  6.891,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c8e",
+            "mode": "linestring",
+            "position": 15,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.891,
+                  45.92
+                ],
+                [
+                  6.892,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c8f",
+            "mode": "linestring",
+            "position": 15,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.892,
+                  45.92
+                ],
+                [
+                  6.893000000000001,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c90",
+            "mode": "linestring",
+            "position": 16,
+            "steps": null
+          },
+          {
+            "duration": 60,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.893000000000001,
+                  45.92
+                ],
+                [
+                  6.894,
+                  45.92
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c91",
+            "mode": "linestring",
+            "position": 16,
+            "steps": null
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "duration": 2040,
+        "line": [
+          [
+            6.86,
+            45.92
+          ],
+          [
+            6.861000000000001,
+            45.92
+          ],
+          [
+            6.862,
+            45.92
+          ],
+          [
+            6.863,
+            45.92
+          ],
+          [
+            6.864,
+            45.92
+          ],
+          [
+            6.865,
+            45.92
+          ],
+          [
+            6.8660000000000005,
+            45.92
+          ],
+          [
+            6.867,
+            45.92
+          ],
+          [
+            6.868,
+            45.92
+          ],
+          [
+            6.869000000000001,
+            45.92
+          ],
+          [
+            6.87,
+            45.92
+          ],
+          [
+            6.871,
+            45.92
+          ],
+          [
+            6.872,
+            45.92
+          ],
+          [
+            6.873,
+            45.92
+          ],
+          [
+            6.8740000000000006,
+            45.92
+          ],
+          [
+            6.875,
+            45.92
+          ],
+          [
+            6.876,
+            45.92
+          ],
+          [
+            6.877000000000001,
+            45.92
+          ],
+          [
+            6.878,
+            45.92
+          ],
+          [
+            6.8790000000000004,
+            45.92
+          ],
+          [
+            6.88,
+            45.92
+          ],
+          [
+            6.881,
+            45.92
+          ],
+          [
+            6.882000000000001,
+            45.92
+          ],
+          [
+            6.883,
+            45.92
+          ],
+          [
+            6.884,
+            45.92
+          ],
+          [
+            6.885000000000001,
+            45.92
+          ],
+          [
+            6.886,
+            45.92
+          ],
+          [
+            6.8870000000000005,
+            45.92
+          ],
+          [
+            6.888,
+            45.92
+          ],
+          [
+            6.889,
+            45.92
+          ],
+          [
+            6.890000000000001,
+            45.92
+          ],
+          [
+            6.891,
+            45.92
+          ],
+          [
+            6.892,
+            45.92
+          ],
+          [
+            6.893000000000001,
+            45.92
+          ],
+          [
+            6.894,
+            45.92
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": null,
+            "toIndex": 1
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 2
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 3
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 4
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 5
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 5,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 6
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 6,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 7
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 7,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 8
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 8,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 9
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 9,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 10
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 10,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 11
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 11,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 12
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 12,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 13
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 13,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 14
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 14,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 15
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 15,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 16
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 16,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 17
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 17,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 18
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 18,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 19
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 19,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 20
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 20,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 21
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 21,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 22
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 22,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 23
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 23,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 24
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 24,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 25
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 25,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 26
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 26,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 27
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 27,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 28
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 28,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 29
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 29,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 30
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 30,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 31
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 31,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 32
+          },
+          {
+            "distance": 77.35409404716248,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 32,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 33
+          },
+          {
+            "distance": 77.35409404709377,
+            "duration": 60,
+            "exitNumber": null,
+            "fromIndex": 33,
+            "maneuver": "waypoint",
+            "name": null,
+            "toIndex": 34
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 34,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 34
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-itinerary-holding-no-line-is-no-route",
+      "input": {
+        "segments": [
+          {
+            "duration": null,
+            "geojson": null,
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c69",
+            "mode": "directions",
+            "position": 0,
+            "steps": null
+          },
+          {
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  6.8652,
+                  45.9237
+                ],
+                [
+                  6.8852,
+                  45.9337
+                ]
+              ],
+              "type": "MultiPoint"
+            },
+            "id": "6f1c2a4e-0b7d-4d5e-9a63-1e2f3a4b5c6a",
+            "mode": "directions",
+            "position": 1,
+            "steps": null
+          }
+        ],
+        "waypoints": [
+          {
+            "geojson": {
+              "coordinates": [
+                6.8852,
+                45.9337
+              ],
+              "type": "Point"
+            },
+            "id": "9a2b7c1d-3e4f-4a5b-8c6d-7e8f9a0b1c01",
+            "mode": "poi",
+            "name": "Refuge de Bellachat",
+            "position": 0
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-itinerary-of-no-segment-is-no-route",
+      "input": {
+        "segments": [],
+        "waypoints": []
+      },
+      "expect": null
+    }
+  ]
+}

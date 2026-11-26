@@ -1,6 +1,6 @@
 {
   "capability": "geo.style.label-language",
-  "description": "The language a map labels in, read from one language tag. The tag is read by its primary subtag, the run before the first hyphen or underscore, compared whole and without regard to case against the languages the contract's Locales schema is keyed by. A tag naming none of them, a tag that states no language (und, the wildcard), an empty tag and no tag at all label in the fallback. An underscore separates subtags as a hyphen does, which is how the API reads the Accept-Language header it answers in. Each case's input is one tag, or null for no tag, and its expectation is the language.",
+  "description": "The language a map labels in, read from one language tag. The tag is read by its primary subtag, the run before the first hyphen or underscore, compared whole and without regard to case against the languages the contract's Locales schema is keyed by. A tag ending in its separator reads the run before it, a space separates no subtag, and case is folded in the ASCII capitals alone, so a letter outside ASCII, a dotted capital I or a fullwidth letter, matches no language. A tag naming none of them, a tag that states no language (und, the wildcard), an empty tag and no tag at all label in the fallback. An underscore separates subtags as a hyphen does, which is how the API reads the Accept-Language header it answers in. Each case's input is one tag, or null for no tag, and its expectation is the language.",
   "constants": {
     "fallback": "en",
     "languages": [
@@ -102,6 +102,34 @@
       "name": "no-tag",
       "input": {
         "tag": null
+      },
+      "expect": "en"
+    },
+    {
+      "name": "a-tag-ending-in-a-hyphen-reads-its-language",
+      "input": {
+        "tag": "fr-"
+      },
+      "expect": "fr"
+    },
+    {
+      "name": "a-space-separates-no-subtag",
+      "input": {
+        "tag": "fr CA"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "a-capital-outside-ascii-is-not-folded",
+      "input": {
+        "tag": "İt"
+      },
+      "expect": "en"
+    },
+    {
+      "name": "a-fullwidth-tag-names-no-language",
+      "input": {
+        "tag": "ＦＲ"
       },
       "expect": "en"
     }

@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.pace-clock",
-  "description": "A pace in decimal minutes, as the m:ss clock a reader reads it in and the m.ss number a clock-separated numeric input carries. `format` rounds the pace to whole seconds before it splits it, so a remainder never reads 60, never caps the minutes, and answers the empty string for a pace that is no positive number or that rounds to no second. `parse` reads `m:ss` with two-digit seconds under 60, or a bare positive number of minutes with a dot or a comma decimal, after trimming white space, and answers null for anything else or for no time at all. `toClockNumber` encodes the rounded seconds as hundredths, minutes plus seconds over 100, null where `format` states nothing. `fromClockNumber` decodes it, its hundredths read as seconds that carry into the minutes past 59, null for a number that is no positive number. Each case's name opens with the operation it asks for.",
+  "description": "A pace in decimal minutes, as the m:ss clock a reader reads it in and the m.ss number a clock-separated numeric input carries. `format` rounds the pace to whole seconds before it splits it, so a remainder never reads 60, never caps the minutes, and answers the empty string for a pace that is no positive number or that rounds to no second. `parse` reads `m:ss` with two-digit seconds under 60, or a bare positive number of minutes with a dot or a comma decimal, after trimming white space, and answers null for anything else or for no time at all. `toClockNumber` encodes the rounded seconds as hundredths, minutes plus seconds over 100, null where `format` states nothing. `fromClockNumber` decodes it, its hundredths read as seconds that carry into the minutes past 59, null for a number that is no positive number. Each case names the operation it asks for as `operation`: `format`, `parse`, `toClockNumber` or `fromClockNumber`.",
   "tolerance": {
     "kind": "absolute",
     "value": 1e-9
@@ -9,48 +9,55 @@
     {
       "name": "format-a-pace",
       "input": {
-        "minutes": 13.333333333333334
+        "minutes": 13.333333333333334,
+        "operation": "format"
       },
       "expect": "13:20"
     },
     {
       "name": "format-rounds-the-whole-seconds-before-it-splits",
       "input": {
-        "minutes": 13.999
+        "minutes": 13.999,
+        "operation": "format"
       },
       "expect": "14:00"
     },
     {
       "name": "format-minutes-past-the-hour",
       "input": {
-        "minutes": 60
+        "minutes": 60,
+        "operation": "format"
       },
       "expect": "60:00"
     },
     {
       "name": "format-under-half-a-second",
       "input": {
-        "minutes": 0.005
+        "minutes": 0.005,
+        "operation": "format"
       },
       "expect": ""
     },
     {
       "name": "format-no-pace",
       "input": {
-        "minutes": 0
+        "minutes": 0,
+        "operation": "format"
       },
       "expect": ""
     },
     {
       "name": "format-a-negative",
       "input": {
-        "minutes": -4
+        "minutes": -4,
+        "operation": "format"
       },
       "expect": ""
     },
     {
       "name": "parse-a-clock",
       "input": {
+        "operation": "parse",
         "text": "13:20"
       },
       "expect": 13.333333333333334
@@ -58,6 +65,7 @@
     {
       "name": "parse-one-digit-minutes",
       "input": {
+        "operation": "parse",
         "text": "4:05"
       },
       "expect": 4.083333333333333
@@ -65,6 +73,7 @@
     {
       "name": "parse-bare-minutes",
       "input": {
+        "operation": "parse",
         "text": "13"
       },
       "expect": 13
@@ -72,6 +81,7 @@
     {
       "name": "parse-a-comma-decimal",
       "input": {
+        "operation": "parse",
         "text": "6,5"
       },
       "expect": 6.5
@@ -79,6 +89,7 @@
     {
       "name": "parse-one-digit-seconds-is-ambiguous",
       "input": {
+        "operation": "parse",
         "text": "13:5"
       },
       "expect": null
@@ -86,6 +97,7 @@
     {
       "name": "parse-sixty-seconds",
       "input": {
+        "operation": "parse",
         "text": "13:60"
       },
       "expect": null
@@ -93,6 +105,7 @@
     {
       "name": "parse-three-fields",
       "input": {
+        "operation": "parse",
         "text": "1:02:03"
       },
       "expect": null
@@ -100,6 +113,7 @@
     {
       "name": "parse-a-zero-clock",
       "input": {
+        "operation": "parse",
         "text": "0:00"
       },
       "expect": null
@@ -107,6 +121,7 @@
     {
       "name": "parse-text",
       "input": {
+        "operation": "parse",
         "text": "fast"
       },
       "expect": null
@@ -114,6 +129,7 @@
     {
       "name": "parse-surrounding-white-space",
       "input": {
+        "operation": "parse",
         "text": "  7:45 "
       },
       "expect": 7.75
@@ -121,27 +137,31 @@
     {
       "name": "to-clock-number-a-pace",
       "input": {
-        "minutes": 13.333333333333334
+        "minutes": 13.333333333333334,
+        "operation": "toClockNumber"
       },
       "expect": 13.2
     },
     {
       "name": "to-clock-number-carries-a-rounded-minute",
       "input": {
-        "minutes": 13.999
+        "minutes": 13.999,
+        "operation": "toClockNumber"
       },
       "expect": 14
     },
     {
       "name": "to-clock-number-no-pace",
       "input": {
-        "minutes": 0
+        "minutes": 0,
+        "operation": "toClockNumber"
       },
       "expect": null
     },
     {
       "name": "from-clock-number-a-clock",
       "input": {
+        "operation": "fromClockNumber",
         "value": 13.2
       },
       "expect": 13.333333333333334
@@ -149,6 +169,7 @@
     {
       "name": "from-clock-number-sixty-seconds-carry",
       "input": {
+        "operation": "fromClockNumber",
         "value": 13.6
       },
       "expect": 14
@@ -156,6 +177,7 @@
     {
       "name": "from-clock-number-no-pace",
       "input": {
+        "operation": "fromClockNumber",
         "value": 0
       },
       "expect": null

@@ -1,0 +1,251 @@
+{
+  "capability": "geo.profile.amenity-stacks",
+  "description": "The services stacked above each pinned place on a profile. `places` are the pinned places in the order drawn, each its `key` and the services it offers, `amenities`, in the order it states them. `max` is how many badges a stack shows before it counts the rest, `constants.defaultMax` where absent: rounded down, and none shown below zero or for a maximum that is no number. A place offering no service takes no stack. The expectation is the stacks in order, each its place's `key`; `shown`, the first services up to the maximum; `counted`, how many follow them; and `named`, every service the place offers in its order, the one label the stack is read by.",
+  "constants": {
+    "defaultMax": 4
+  },
+  "cases": [
+    {
+      "name": "six-services-show-four-and-count-two",
+      "input": {
+        "places": [
+          {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets",
+              "first-aid",
+              "showers",
+              "wifi"
+            ],
+            "key": "col#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 2,
+          "key": "col#0",
+          "named": [
+            "water",
+            "hot-meal",
+            "toilets",
+            "first-aid",
+            "showers",
+            "wifi"
+          ],
+          "shown": [
+            "water",
+            "hot-meal",
+            "toilets",
+            "first-aid"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-place-offering-three-shows-them-all",
+      "input": {
+        "places": [
+          {
+            "amenities": [
+              "water",
+              "food",
+              "toilets"
+            ],
+            "key": "hut#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 0,
+          "key": "hut#0",
+          "named": [
+            "water",
+            "food",
+            "toilets"
+          ],
+          "shown": [
+            "water",
+            "food",
+            "toilets"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-maximum-below-zero-shows-none",
+      "input": {
+        "max": -1,
+        "places": [
+          {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets",
+              "first-aid",
+              "showers",
+              "wifi"
+            ],
+            "key": "col#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 6,
+          "key": "col#0",
+          "named": [
+            "water",
+            "hot-meal",
+            "toilets",
+            "first-aid",
+            "showers",
+            "wifi"
+          ],
+          "shown": []
+        }
+      ]
+    },
+    {
+      "name": "a-fractional-maximum-is-rounded-down",
+      "input": {
+        "max": 2.7,
+        "places": [
+          {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets",
+              "first-aid",
+              "showers",
+              "wifi"
+            ],
+            "key": "col#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 4,
+          "key": "col#0",
+          "named": [
+            "water",
+            "hot-meal",
+            "toilets",
+            "first-aid",
+            "showers",
+            "wifi"
+          ],
+          "shown": [
+            "water",
+            "hot-meal"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-maximum-of-zero-counts-every-service",
+      "input": {
+        "max": 0,
+        "places": [
+          {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets",
+              "first-aid",
+              "showers",
+              "wifi"
+            ],
+            "key": "col#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 6,
+          "key": "col#0",
+          "named": [
+            "water",
+            "hot-meal",
+            "toilets",
+            "first-aid",
+            "showers",
+            "wifi"
+          ],
+          "shown": []
+        }
+      ]
+    },
+    {
+      "name": "a-maximum-that-is-no-number-shows-none",
+      "input": {
+        "max": {
+          "$number": "NaN"
+        },
+        "places": [
+          {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets",
+              "first-aid",
+              "showers",
+              "wifi"
+            ],
+            "key": "col#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 6,
+          "key": "col#0",
+          "named": [
+            "water",
+            "hot-meal",
+            "toilets",
+            "first-aid",
+            "showers",
+            "wifi"
+          ],
+          "shown": []
+        }
+      ]
+    },
+    {
+      "name": "a-place-offering-no-service-takes-no-stack",
+      "input": {
+        "places": [
+          {
+            "key": "start#0"
+          },
+          {
+            "amenities": [],
+            "key": "gate#0"
+          },
+          {
+            "amenities": [
+              "water"
+            ],
+            "key": "spring#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "counted": 0,
+          "key": "spring#0",
+          "named": [
+            "water"
+          ],
+          "shown": [
+            "water"
+          ]
+        }
+      ]
+    }
+  ]
+}

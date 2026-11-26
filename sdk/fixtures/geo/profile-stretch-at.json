@@ -1,0 +1,247 @@
+{
+  "capability": "geo.profile.stretch-at",
+  "description": "The stretch a distance along an itinerary reads, the one a hover card names and colours and a profile's cursor lights on a map. `stretches` are the stretches, each its `from` and `to` in meters from the start of the itinerary and its `name`, read in distance order as a profile's curve paints them (`geo.profile.curve-stops`): a stretch of no length left out, and where two overlap the earlier keeping the shared ground. `distance` is in meters from the start of the itinerary. The stretch read is the one that starts at or before the distance and ends after it, so at a boundary two stretches share the later one reads; where none starts there, the one that ends exactly at the distance keeps it, its own last meter before a gap and the last meter of the itinerary, and anywhere else none does. The expectation is the stretch's `name`, or null for none.",
+  "cases": [
+    {
+      "name": "a-distance-inside-a-stretch-reads-it",
+      "input": {
+        "distance": 250,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": "Path"
+    },
+    {
+      "name": "the-start-of-a-stretch-reads-it",
+      "input": {
+        "distance": 800,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": "Trail"
+    },
+    {
+      "name": "a-gap-between-two-stretches-reads-none",
+      "input": {
+        "distance": 600,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "the-last-meter-of-a-stretch-before-a-gap-keeps-it",
+      "input": {
+        "distance": 500,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": "Path"
+    },
+    {
+      "name": "the-last-meter-of-the-last-stretch-keeps-it",
+      "input": {
+        "distance": 1200,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": "Trail"
+    },
+    {
+      "name": "a-boundary-two-stretches-share-reads-the-later",
+      "input": {
+        "distance": 500,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "name": "Trail",
+            "to": 1000
+          }
+        ]
+      },
+      "expect": "Trail"
+    },
+    {
+      "name": "a-distance-before-the-first-stretch-reads-none",
+      "input": {
+        "distance": -10,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-distance-past-the-last-stretch-reads-none",
+      "input": {
+        "distance": 1300,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 800,
+            "name": "Trail",
+            "to": 1200
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "the-earlier-of-two-overlapping-stretches-holds-the-shared-ground",
+      "input": {
+        "distance": 500,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 600
+          },
+          {
+            "from": 400,
+            "name": "Trail",
+            "to": 1000
+          }
+        ]
+      },
+      "expect": "Path"
+    },
+    {
+      "name": "the-later-of-two-overlapping-stretches-holds-past-the-earlier",
+      "input": {
+        "distance": 600,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 600
+          },
+          {
+            "from": 400,
+            "name": "Trail",
+            "to": 1000
+          }
+        ]
+      },
+      "expect": "Trail"
+    },
+    {
+      "name": "stretches-are-read-in-distance-order-whatever-the-order-given",
+      "input": {
+        "distance": 500,
+        "stretches": [
+          {
+            "from": 500,
+            "name": "Trail",
+            "to": 1000
+          },
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          }
+        ]
+      },
+      "expect": "Trail"
+    },
+    {
+      "name": "a-stretch-of-no-length-reads-nothing",
+      "input": {
+        "distance": 500,
+        "stretches": [
+          {
+            "from": 0,
+            "name": "Path",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "name": "Gate",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "name": "Trail",
+            "to": 1000
+          }
+        ]
+      },
+      "expect": "Trail"
+    },
+    {
+      "name": "no-stretch-reads-none",
+      "input": {
+        "distance": 500,
+        "stretches": []
+      },
+      "expect": null
+    }
+  ]
+}

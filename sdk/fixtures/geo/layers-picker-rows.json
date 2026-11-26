@@ -1,0 +1,4206 @@
+{
+  "capability": "geo.layers.picker-rows",
+  "description": "What a layers picker lists, as a model, in the sections and the order of the map studio's layers panel. `catalogue` is the layers catalogue, or null while it is still to be read: its `terrains` and its overlay categories, `overlays`, each category with its `children`, every entry by its `slug` and the names its `locales` hold, keyed by language. `selection` is what a layers selection holds: its `terrain`, its classic `overlay` and its `enrichments`. `language` is the reader's, `locked` lists the entries out of the viewer's reach, and `press` is the slug of a row pressed, or null. `picked`, where a case states it, is the classic category the reader last picked in the picker's category switch, and no pick is held where a case states none; `time`, where a case states it, says whether the host offers the time, which a case stating none does not. `constants.enrichmentCategory` is the slug of the category whose overlays stack, every other category being classic, and `constants.poisOverlay` the slug of the points-of-interest overlay, which the points-of-interest picker drives (`geo.layers.poi-rows`) and this one never lists. The picker lists up to four sections, in this order. First the terrains, headed by the word `layers.terrain`, as picture cards in one choice, `terrain`, a section standing while the catalogue is still to be read, with no row. Then the enrichments, headed by `layers.enrichment`, as switches, `enrichment`: the overlays of every enrichment category, in the catalogue's order, the points-of-interest overlay left out, the section standing only where it lists a row. Then the classic overlays, headed by `layers.overlays`, as picture cards in one choice across every classic category, `overlay`, shown one category at a time: `categories` lists each classic category holding an overlay, in the catalogue's order, each its `slug` and its `name`, and the picker draws a switch between them where it lists two or more; `category` is the one the picker opens on, the reader's pick where it names a listed category, else the first listed category holding the selected overlay, else the first listed; and `rows` are that category's overlays. The section stands only where it lists a category. Last the time, headed by `layers.time`, `time`, with no row, where the host offers it, its slider laid out by `geo.layers.time-slider`. A section states the catalogue category it lists as `category`, the enrichment category's slug for the enrichments and none for the terrains and the time. A row is its `slug`; its `label`, the entry's name in the reader's language, else in English, else its slug; `checked`, whether the selection holds it; and its `mark`, `lock` for a locked entry, in place of any tick, `tick` for an entry the selection holds, and null otherwise. A category is named as a row is labelled. A press on a locked row reports the entry, `{ locked }`, and selects nothing; a press on another asks for its choice's command with its slug, `{ command, slug }`. The expectation is `sections`, each its `heading`, `{ word }`, its `choice`, its `category`, the overlays' its `categories` too, and its `rows`; and `pressed`, what the press asks for, or null.",
+  "constants": {
+    "enrichmentCategory": "enrichment",
+    "poisOverlay": "pois"
+  },
+  "cases": [
+    {
+      "name": "the-catalogue-in-its-order-with-the-selection-ticked",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [
+          "snow-depth"
+        ],
+        "press": null,
+        "selection": {
+          "enrichments": [
+            "pois"
+          ],
+          "overlay": "slopes",
+          "terrain": "satellite"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Topographic",
+                "mark": null,
+                "slug": "topo"
+              },
+              {
+                "checked": true,
+                "label": "Satellite",
+                "mark": "tick",
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Slope",
+                "mark": "tick",
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": "lock",
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "every-classic-category-under-its-own-name-in-one-choice",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d’avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "avalanche",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Avalanche risk",
+                "mark": "tick",
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "names-in-the-readers-language-else-english-else-the-slug",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {},
+                  "slug": "aspect"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "fr-CA",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": null,
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographique",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Ombrage",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Pente",
+                "mark": null,
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "aspect",
+                "mark": null,
+                "slug": "aspect"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-locked-entry-shows-its-lock-in-place-of-its-tick",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [
+          "satellite",
+          "hillshade"
+        ],
+        "press": null,
+        "selection": {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": null,
+          "terrain": "satellite"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Topographic",
+                "mark": null,
+                "slug": "topo"
+              },
+              {
+                "checked": true,
+                "label": "Satellite",
+                "mark": "lock",
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Hillshade",
+                "mark": "lock",
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Slope",
+                "mark": null,
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-a-locked-entry-reports-it-and-selects-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [
+          "snow-depth"
+        ],
+        "press": "snow-depth",
+        "selection": {
+          "enrichments": [
+            "pois"
+          ],
+          "overlay": "slopes",
+          "terrain": "satellite"
+        }
+      },
+      "expect": {
+        "pressed": {
+          "locked": "snow-depth"
+        },
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Topographic",
+                "mark": null,
+                "slug": "topo"
+              },
+              {
+                "checked": true,
+                "label": "Satellite",
+                "mark": "tick",
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Slope",
+                "mark": "tick",
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": "lock",
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-a-classic-overlay-asks-the-overlay-choice",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": "snow-depth",
+        "selection": {
+          "enrichments": [
+            "pois"
+          ],
+          "overlay": "slopes",
+          "terrain": "satellite"
+        }
+      },
+      "expect": {
+        "pressed": {
+          "command": "overlay",
+          "slug": "snow-depth"
+        },
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Topographic",
+                "mark": null,
+                "slug": "topo"
+              },
+              {
+                "checked": true,
+                "label": "Satellite",
+                "mark": "tick",
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Slope",
+                "mark": "tick",
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-an-enrichment-asks-its-toggle",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": "hillshade",
+        "selection": {
+          "enrichments": [
+            "pois"
+          ],
+          "overlay": "slopes",
+          "terrain": "satellite"
+        }
+      },
+      "expect": {
+        "pressed": {
+          "command": "enrichment",
+          "slug": "hillshade"
+        },
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Topographic",
+                "mark": null,
+                "slug": "topo"
+              },
+              {
+                "checked": true,
+                "label": "Satellite",
+                "mark": "tick",
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Slope",
+                "mark": "tick",
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-a-terrain-asks-the-terrain-choice",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": "topo",
+        "selection": {
+          "enrichments": [
+            "pois"
+          ],
+          "overlay": "slopes",
+          "terrain": "satellite"
+        }
+      },
+      "expect": {
+        "pressed": {
+          "command": "terrain",
+          "slug": "topo"
+        },
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Topographic",
+                "mark": null,
+                "slug": "topo"
+              },
+              {
+                "checked": true,
+                "label": "Satellite",
+                "mark": "tick",
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Slope",
+                "mark": "tick",
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-points-of-interest-are-no-switch-whatever-the-selection-holds",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Contour lines"
+                    },
+                    "fr": {
+                      "name": "Courbes de niveau"
+                    }
+                  },
+                  "slug": "contours"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [
+            "pois",
+            "contours"
+          ],
+          "overlay": null,
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              },
+              {
+                "checked": true,
+                "label": "Contour lines",
+                "mark": "tick",
+                "slug": "contours"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Slope",
+                "mark": null,
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-enrichment-category-of-the-points-of-interest-alone-lists-no-section",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [
+            "pois"
+          ],
+          "overlay": null,
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Slope",
+                "mark": null,
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-overlays-open-on-the-readers-own-pick",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "picked": "hazards",
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "slopes",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Avalanche risk",
+                "mark": null,
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-overlays-open-on-the-category-holding-the-selected-overlay",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Wind"
+                    },
+                    "fr": {
+                      "name": "Vent"
+                    }
+                  },
+                  "slug": "wind"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Weather"
+                },
+                "fr": {
+                  "name": "Météo"
+                }
+              },
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "wind",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              },
+              {
+                "name": "Weather",
+                "slug": "weather"
+              }
+            ],
+            "category": "weather",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Wind",
+                "mark": "tick",
+                "slug": "wind"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-overlays-open-on-the-first-category-with-no-pick-and-no-overlay",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": null,
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              },
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Avalanche risk",
+                "mark": null,
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pick-naming-no-category-on-offer-opens-on-the-selected-overlays",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "picked": "weather",
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "avalanche",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Avalanche risk",
+                "mark": "tick",
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pick-naming-the-enrichment-category-is-no-classic-pick",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "picked": "enrichment",
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "avalanche",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Avalanche risk",
+                "mark": "tick",
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-selected-overlay-no-category-holds-opens-on-the-first",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "radar",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Slope",
+                "mark": null,
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-category-holding-no-overlay-is-not-offered",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": null,
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Avalanche risk",
+                "mark": null,
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-catalogue-of-no-classic-category-lists-no-overlays",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": null,
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-categories-are-named-in-the-readers-language",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Wind"
+                    },
+                    "fr": {
+                      "name": "Vent"
+                    }
+                  },
+                  "slug": "wind"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Weather"
+                }
+              },
+              "slug": "weather"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Rain"
+                    },
+                    "fr": {
+                      "name": "Pluie"
+                    }
+                  },
+                  "slug": "rain"
+                }
+              ],
+              "locales": {},
+              "slug": "rain-radar"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "fr",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": "rain",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographique",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Ombrage",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Dangers",
+                "slug": "hazards"
+              },
+              {
+                "name": "Weather",
+                "slug": "weather"
+              },
+              {
+                "name": "rain-radar",
+                "slug": "rain-radar"
+              }
+            ],
+            "category": "rain-radar",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Pluie",
+                "mark": "tick",
+                "slug": "rain"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-time-stands-last-where-the-host-offers-it",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [
+            "hillshade"
+          ],
+          "overlay": "slopes",
+          "terrain": "topo"
+        },
+        "time": true
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Hillshade",
+                "mark": "tick",
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              }
+            ],
+            "category": "conditions",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Slope",
+                "mark": "tick",
+                "slug": "slopes"
+              },
+              {
+                "checked": false,
+                "label": "Snow depth",
+                "mark": null,
+                "slug": "snow-depth"
+              }
+            ]
+          },
+          {
+            "category": null,
+            "choice": "time",
+            "heading": {
+              "word": "layers.time"
+            },
+            "rows": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-catalogue-still-to-be-read-lists-the-terrains-with-no-card",
+      "input": {
+        "catalogue": null,
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": null,
+          "terrain": null
+        }
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-time-stands-while-the-catalogue-is-still-to-be-read",
+      "input": {
+        "catalogue": null,
+        "language": "en",
+        "locked": [],
+        "press": null,
+        "selection": {
+          "enrichments": [],
+          "overlay": null,
+          "terrain": null
+        },
+        "time": true
+      },
+      "expect": {
+        "pressed": null,
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": []
+          },
+          {
+            "category": null,
+            "choice": "time",
+            "heading": {
+              "word": "layers.time"
+            },
+            "rows": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-an-overlay-of-the-open-category-asks-the-overlay-choice",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [],
+        "picked": "hazards",
+        "press": "avalanche",
+        "selection": {
+          "enrichments": [],
+          "overlay": "slopes",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": {
+          "command": "overlay",
+          "slug": "avalanche"
+        },
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Avalanche risk",
+                "mark": null,
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-a-locked-overlay-of-the-open-category-reports-it",
+      "input": {
+        "catalogue": {
+          "overlays": [
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Slope"
+                    },
+                    "fr": {
+                      "name": "Pente"
+                    }
+                  },
+                  "slug": "slopes"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Snow depth"
+                    },
+                    "fr": {
+                      "name": "Hauteur de neige"
+                    }
+                  },
+                  "slug": "snow-depth"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Conditions"
+                },
+                "fr": {
+                  "name": "Conditions"
+                }
+              },
+              "slug": "conditions"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Avalanche risk"
+                    },
+                    "fr": {
+                      "name": "Risque d'avalanche"
+                    }
+                  },
+                  "slug": "avalanche"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Hazards"
+                },
+                "fr": {
+                  "name": "Dangers"
+                }
+              },
+              "slug": "hazards"
+            },
+            {
+              "children": [
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Hillshade"
+                    },
+                    "fr": {
+                      "name": "Ombrage"
+                    }
+                  },
+                  "slug": "hillshade"
+                },
+                {
+                  "locales": {
+                    "en": {
+                      "name": "Points of interest"
+                    },
+                    "fr": {
+                      "name": "Points d’intérêt"
+                    }
+                  },
+                  "slug": "pois"
+                }
+              ],
+              "locales": {
+                "en": {
+                  "name": "Enrichment"
+                },
+                "fr": {
+                  "name": "Enrichissement"
+                }
+              },
+              "slug": "enrichment"
+            }
+          ],
+          "terrains": [
+            {
+              "locales": {
+                "en": {
+                  "name": "Topographic"
+                },
+                "fr": {
+                  "name": "Topographique"
+                }
+              },
+              "slug": "topo"
+            },
+            {
+              "locales": {
+                "en": {
+                  "name": "Satellite"
+                }
+              },
+              "slug": "satellite"
+            }
+          ]
+        },
+        "language": "en",
+        "locked": [
+          "avalanche"
+        ],
+        "picked": "hazards",
+        "press": "avalanche",
+        "selection": {
+          "enrichments": [],
+          "overlay": "slopes",
+          "terrain": "topo"
+        }
+      },
+      "expect": {
+        "pressed": {
+          "locked": "avalanche"
+        },
+        "sections": [
+          {
+            "category": null,
+            "choice": "terrain",
+            "heading": {
+              "word": "layers.terrain"
+            },
+            "rows": [
+              {
+                "checked": true,
+                "label": "Topographic",
+                "mark": "tick",
+                "slug": "topo"
+              },
+              {
+                "checked": false,
+                "label": "Satellite",
+                "mark": null,
+                "slug": "satellite"
+              }
+            ]
+          },
+          {
+            "category": "enrichment",
+            "choice": "enrichment",
+            "heading": {
+              "word": "layers.enrichment"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Hillshade",
+                "mark": null,
+                "slug": "hillshade"
+              }
+            ]
+          },
+          {
+            "categories": [
+              {
+                "name": "Conditions",
+                "slug": "conditions"
+              },
+              {
+                "name": "Hazards",
+                "slug": "hazards"
+              }
+            ],
+            "category": "hazards",
+            "choice": "overlay",
+            "heading": {
+              "word": "layers.overlays"
+            },
+            "rows": [
+              {
+                "checked": false,
+                "label": "Avalanche risk",
+                "mark": "lock",
+                "slug": "avalanche"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

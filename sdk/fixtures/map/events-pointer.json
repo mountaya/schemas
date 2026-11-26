@@ -1,0 +1,834 @@
+{
+  "capability": "map.events.pointer",
+  "description": "What a map tells of a click, and of a right-click or a long press. Each case plays `steps` in order against a map that placed the layers `placed`, each `{ id, rank }`, which a point query reads as `map.query.layers` states. A `click` or a `contextmenu` (a right-click, or a long press on a touch screen) states the `lngLat` the renderer read under the pointer, `[longitude, latitude]` on whichever copy of the world the camera shows, the `point` it read in pixels, the features `under` it, topmost first, as `map.query.feature-shape` states a found feature, and `taken` where an edit in progress took the gesture. A gesture is told with its position, its longitude brought within [-180, 180] only where it lies past that range, and with its point as the renderer read it: a click as `click`, and a right-click or a long press as `contextmenu`. A click that lands on features the map placed is told again, as `featureclick`, with every such feature topmost first as a point query answers it; a click on none of them is told as `click` alone. A gesture an edit took is told to nobody. The expectation is every event told, in order: `{ event, lngLat, point }`, or `{ event, features, lngLat }` for a `featureclick`.",
+  "cases": [
+    {
+      "name": "a-click-past-the-antimeridian-is-told-within-range",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              190,
+              45
+            ],
+            "point": [
+              1,
+              2
+            ],
+            "step": "click",
+            "under": []
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            -170,
+            45
+          ],
+          "point": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-click-within-range-keeps-the-digits-it-is-read-with",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.8652,
+              45.8326
+            ],
+            "point": [
+              412,
+              288
+            ],
+            "step": "click",
+            "under": []
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            6.8652,
+            45.8326
+          ],
+          "point": [
+            412,
+            288
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-click-on-the-antimeridian-stays-on-it",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              180,
+              -16.5
+            ],
+            "point": [
+              400,
+              300
+            ],
+            "step": "click",
+            "under": []
+          },
+          {
+            "lngLat": [
+              -180,
+              -16.5
+            ],
+            "point": [
+              400,
+              300
+            ],
+            "step": "click",
+            "under": []
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            180,
+            -16.5
+          ],
+          "point": [
+            400,
+            300
+          ]
+        },
+        {
+          "event": "click",
+          "lngLat": [
+            -180,
+            -16.5
+          ],
+          "point": [
+            400,
+            300
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-click-past-the-range-westward-is-told-within-it",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              -540.5,
+              10
+            ],
+            "point": [
+              3,
+              4
+            ],
+            "step": "click",
+            "under": []
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            179.5,
+            10
+          ],
+          "point": [
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-click-on-a-feature-the-map-drew-is-told-again",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "click",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            6.89,
+            45.86
+          ],
+          "point": [
+            300,
+            200
+          ]
+        },
+        {
+          "event": "featureclick",
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.89,
+            45.86
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the-features-a-click-lands-on-are-told-topmost-first",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.874,
+              45.851
+            ],
+            "point": [
+              310,
+              190
+            ],
+            "step": "click",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    6.874,
+                    45.851
+                  ],
+                  "type": "Point"
+                },
+                "id": 3,
+                "layer": "itinerary-point",
+                "properties": {
+                  "waypoint_id": "hut"
+                },
+                "sourceLayer": "itinerary_points"
+              },
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              },
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      [
+                        6.8,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.9
+                      ],
+                      [
+                        6.8,
+                        45.8
+                      ]
+                    ]
+                  ],
+                  "type": "Polygon"
+                },
+                "id": 11,
+                "layer": "zone-fill",
+                "properties": {
+                  "zone_id": "z-1"
+                },
+                "sourceLayer": "fills"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            6.874,
+            45.851
+          ],
+          "point": [
+            310,
+            190
+          ]
+        },
+        {
+          "event": "featureclick",
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  6.874,
+                  45.851
+                ],
+                "type": "Point"
+              },
+              "id": 3,
+              "layer": "itinerary-point",
+              "properties": {
+                "waypoint_id": "hut"
+              },
+              "sourceLayer": "itinerary_points",
+              "type": "Feature"
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    [
+                      6.8,
+                      45.8
+                    ],
+                    [
+                      6.9,
+                      45.8
+                    ],
+                    [
+                      6.9,
+                      45.9
+                    ],
+                    [
+                      6.8,
+                      45.8
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              },
+              "id": 11,
+              "layer": "zone-fill",
+              "properties": {
+                "zone_id": "z-1"
+              },
+              "sourceLayer": "fills",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.874,
+            45.851
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-click-on-the-base-map-alone-is-told-once",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.86,
+              45.845
+            ],
+            "point": [
+              250,
+              240
+            ],
+            "step": "click",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.85,
+                      45.84
+                    ],
+                    [
+                      6.87,
+                      45.85
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 99,
+                "layer": "road-primary",
+                "properties": {
+                  "class": "primary"
+                },
+                "sourceLayer": "transportation"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "click",
+          "lngLat": [
+            6.86,
+            45.845
+          ],
+          "point": [
+            250,
+            240
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-right-click-or-a-long-press-is-told-as-contextmenu",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              -190,
+              45
+            ],
+            "point": [
+              5,
+              6
+            ],
+            "step": "contextmenu",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "contextmenu",
+          "lngLat": [
+            170,
+            45
+          ],
+          "point": [
+            5,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-gesture-an-edit-took-is-told-to-nobody",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "click",
+            "taken": true,
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          },
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "contextmenu",
+            "taken": true,
+            "under": []
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "gestures-are-told-in-the-order-they-come",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.9,
+              45.9
+            ],
+            "point": [
+              10,
+              20
+            ],
+            "step": "contextmenu",
+            "under": []
+          },
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "click",
+            "taken": true,
+            "under": []
+          },
+          {
+            "lngLat": [
+              6.874,
+              45.851
+            ],
+            "point": [
+              310,
+              190
+            ],
+            "step": "click",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    6.874,
+                    45.851
+                  ],
+                  "type": "Point"
+                },
+                "id": 3,
+                "layer": "itinerary-point",
+                "properties": {
+                  "waypoint_id": "hut"
+                },
+                "sourceLayer": "itinerary_points"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "event": "contextmenu",
+          "lngLat": [
+            6.9,
+            45.9
+          ],
+          "point": [
+            10,
+            20
+          ]
+        },
+        {
+          "event": "click",
+          "lngLat": [
+            6.874,
+            45.851
+          ],
+          "point": [
+            310,
+            190
+          ]
+        },
+        {
+          "event": "featureclick",
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  6.874,
+                  45.851
+                ],
+                "type": "Point"
+              },
+              "id": 3,
+              "layer": "itinerary-point",
+              "properties": {
+                "waypoint_id": "hut"
+              },
+              "sourceLayer": "itinerary_points",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.874,
+            45.851
+          ]
+        }
+      ]
+    }
+  ]
+}

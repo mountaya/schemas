@@ -1,0 +1,816 @@
+{
+  "capability": "map.profile.table-rows",
+  "description": "What an itinerary's two tables write to the map and light, as a reader points at their rows and the map's own cursor at its legs. `series` is the itinerary's series as the profile fixtures write one. `segments` are the segment table's rows, each its `id`, the meters `from` and `to` its leg runs, and, for a collapsed group, the `memberIds` of the legs it stands for; `waypoints` are the waypoint table's rows, each its `key` and the meter `at` which the itinerary passes its place. `steps` are played in order: `point`, the reader pointing at the row `row` of the table `table`, `segments` or `waypoints`; `leave`, the reader pointing at no row of `table`; `hover`, the map's own cursor over the leg `segment`, or over none where it is null; and `highlight`, the app naming the segment row `row` to light, which it goes on naming. A segment row pointed at pins the segment table's cursor marker (`map.profile.cursor-marker`) at the sample of the series nearest the end of its leg, the earlier of two as near, and lights its leg on the map's emphasis slot (`map.profile.emphasis`), the series cut between the leg's two ends (`geo.profile.line-between`); a waypoint row pointed at pins the waypoint table's cursor marker at the sample nearest the place's pass, and lights no leg. A segment row is lit where the reader points at it, and where it stands for the leg the map's cursor is over, a collapsed group's row standing for each of its members; once the app names a row, that row is lit in place of the one the map's cursor would light, whatever leg the cursor is over. A waypoint row is lit where the reader points at it. The expectation has one entry per step, what stands once it is played: `markers`, the cursor markers the tables pin, each its `id` and `lngLat`; `emphasis`, the coordinates of the stretch the emphasis slot holds, or null; and `lit`, the ids of the segment rows lit and the keys of the waypoint rows lit, each in the table's order.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "a-segment-row-pins-the-sample-nearest-its-legs-end-and-lights-its-leg",
+      "input": {
+        "segments": [
+          {
+            "from": 0,
+            "id": "valley",
+            "to": 400
+          },
+          {
+            "from": 400,
+            "id": "col",
+            "to": 1000
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "row": "valley",
+            "step": "point",
+            "table": "segments"
+          },
+          {
+            "row": "col",
+            "step": "point",
+            "table": "segments"
+          },
+          {
+            "step": "leave",
+            "table": "segments"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": [
+            [
+              6,
+              45
+            ],
+            [
+              6,
+              45.00225
+            ],
+            [
+              6,
+              45.0036
+            ]
+          ],
+          "lit": {
+            "segments": [
+              "valley"
+            ],
+            "waypoints": []
+          },
+          "markers": [
+            {
+              "id": "mtya-segment-table-cursor",
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ]
+        },
+        {
+          "emphasis": [
+            [
+              6,
+              45.0036
+            ],
+            [
+              6,
+              45.0045
+            ],
+            [
+              6,
+              45.00675
+            ],
+            [
+              6,
+              45.009
+            ]
+          ],
+          "lit": {
+            "segments": [
+              "col"
+            ],
+            "waypoints": []
+          },
+          "markers": [
+            {
+              "id": "mtya-segment-table-cursor",
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ]
+        },
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [],
+            "waypoints": []
+          },
+          "markers": []
+        }
+      ]
+    },
+    {
+      "name": "a-waypoint-row-pins-the-sample-nearest-its-pass-and-lights-no-leg",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "row": "hut#0",
+            "step": "point",
+            "table": "waypoints"
+          },
+          {
+            "step": "leave",
+            "table": "waypoints"
+          }
+        ],
+        "waypoints": [
+          {
+            "at": 0,
+            "key": "start#0"
+          },
+          {
+            "at": 700,
+            "key": "hut#0"
+          },
+          {
+            "at": 1000,
+            "key": "refuge#0"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [],
+            "waypoints": [
+              "hut#0"
+            ]
+          },
+          "markers": [
+            {
+              "id": "mtya-waypoint-table-cursor",
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            }
+          ]
+        },
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [],
+            "waypoints": []
+          },
+          "markers": []
+        }
+      ]
+    },
+    {
+      "name": "a-leg-ending-halfway-between-two-samples-pins-the-earlier",
+      "input": {
+        "segments": [
+          {
+            "from": 0,
+            "id": "approach",
+            "to": 625
+          },
+          {
+            "from": 625,
+            "id": "summit",
+            "to": 1000
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "row": "approach",
+            "step": "point",
+            "table": "segments"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": [
+            [
+              6,
+              45
+            ],
+            [
+              6,
+              45.00225
+            ],
+            [
+              6,
+              45.0045
+            ],
+            [
+              6,
+              45.005625
+            ]
+          ],
+          "lit": {
+            "segments": [
+              "approach"
+            ],
+            "waypoints": []
+          },
+          "markers": [
+            {
+              "id": "mtya-segment-table-cursor",
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-leg-hovered-on-the-map-lights-its-row-and-pins-nothing",
+      "input": {
+        "segments": [
+          {
+            "from": 0,
+            "id": "valley",
+            "to": 400
+          },
+          {
+            "from": 400,
+            "id": "col",
+            "to": 1000
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "segment": "col",
+            "step": "hover"
+          },
+          {
+            "row": "valley",
+            "step": "point",
+            "table": "segments"
+          },
+          {
+            "segment": null,
+            "step": "hover"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [
+              "col"
+            ],
+            "waypoints": []
+          },
+          "markers": []
+        },
+        {
+          "emphasis": [
+            [
+              6,
+              45
+            ],
+            [
+              6,
+              45.00225
+            ],
+            [
+              6,
+              45.0036
+            ]
+          ],
+          "lit": {
+            "segments": [
+              "valley",
+              "col"
+            ],
+            "waypoints": []
+          },
+          "markers": [
+            {
+              "id": "mtya-segment-table-cursor",
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ]
+        },
+        {
+          "emphasis": [
+            [
+              6,
+              45
+            ],
+            [
+              6,
+              45.00225
+            ],
+            [
+              6,
+              45.0036
+            ]
+          ],
+          "lit": {
+            "segments": [
+              "valley"
+            ],
+            "waypoints": []
+          },
+          "markers": [
+            {
+              "id": "mtya-segment-table-cursor",
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-leg-of-a-collapsed-group-hovered-on-the-map-lights-the-groups-row",
+      "input": {
+        "segments": [
+          {
+            "from": 0,
+            "id": "valley",
+            "to": 400
+          },
+          {
+            "from": 400,
+            "id": "group:climb",
+            "memberIds": [
+              "lower-climb",
+              "upper-climb"
+            ],
+            "to": 1000
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "segment": "upper-climb",
+            "step": "hover"
+          },
+          {
+            "segment": "valley",
+            "step": "hover"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [
+              "group:climb"
+            ],
+            "waypoints": []
+          },
+          "markers": []
+        },
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [
+              "valley"
+            ],
+            "waypoints": []
+          },
+          "markers": []
+        }
+      ]
+    },
+    {
+      "name": "a-row-the-app-names-is-lit-whatever-leg-the-map-hovers",
+      "input": {
+        "segments": [
+          {
+            "from": 0,
+            "id": "valley",
+            "to": 400
+          },
+          {
+            "from": 400,
+            "id": "col",
+            "to": 1000
+          }
+        ],
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 250,
+              "elevation": 1050,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00225
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1100,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 750,
+              "elevation": 1080,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00675
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1060,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            }
+          ],
+          "totalDistance": 1000
+        },
+        "steps": [
+          {
+            "segment": "valley",
+            "step": "hover"
+          },
+          {
+            "row": "col",
+            "step": "highlight"
+          },
+          {
+            "row": "valley",
+            "step": "point",
+            "table": "segments"
+          },
+          {
+            "step": "leave",
+            "table": "segments"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [
+              "valley"
+            ],
+            "waypoints": []
+          },
+          "markers": []
+        },
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [
+              "col"
+            ],
+            "waypoints": []
+          },
+          "markers": []
+        },
+        {
+          "emphasis": [
+            [
+              6,
+              45
+            ],
+            [
+              6,
+              45.00225
+            ],
+            [
+              6,
+              45.0036
+            ]
+          ],
+          "lit": {
+            "segments": [
+              "valley",
+              "col"
+            ],
+            "waypoints": []
+          },
+          "markers": [
+            {
+              "id": "mtya-segment-table-cursor",
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ]
+        },
+        {
+          "emphasis": null,
+          "lit": {
+            "segments": [
+              "col"
+            ],
+            "waypoints": []
+          },
+          "markers": []
+        }
+      ]
+    }
+  ]
+}

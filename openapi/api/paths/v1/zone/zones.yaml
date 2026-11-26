@@ -22,12 +22,12 @@ get:
     down, is absent, and so is every zone while the organization's agreement
     does not include Map Publishing. The same key with a session token naming
     a member lists its private ones and its unpublished ones as well, and
-    serves the draft of each; a session token naming nobody, whatever surface
-    it was minted for, lists and serves what the key alone does. A caller that
-    finds its own zones missing is almost always sending the key without a
-    session naming a member. A share token does not open this listing: the
-    zones a collection link reaches are listed with `getCollectionZones`. See
-    the read tiers in the API description.
+    serves the draft of each; a session token minted without `user_id`,
+    whatever surface it was minted for, lists and serves what the key alone
+    does. A caller that finds its own zones missing is almost always sending
+    the key without a session naming a member. A share token does not open
+    this listing: the zones a collection link reaches are listed with
+    `getCollectionZones`. See the read tiers in the API description.
 
     `level`, `mode` and `active_at` narrow the listing to the zones a map
     draws: of one severity, drawn with one tool, or in force at one instant.
@@ -36,18 +36,19 @@ get:
     one sent. They read each zone as it is served, so under a key alone a zone
     is matched on its last published snapshot. `status` and `is_private` read
     each zone as it is served too, so under a key alone, and under a session
-    token naming nobody, `status=draft` and `is_private=true` list nothing.
+    token minted without `user_id`, `status=draft` and `is_private=true` list
+    nothing.
 
     The page is cut after authorization, so it never holds a zone the caller
     may not see. The listing ends at the page whose
     `extensions.metadata.pagination.next_cursor` is `null`.
 
     Reads are limited per minute. A publishable key sent without a session
-    token, or with one naming nobody, is held to 600 per calling address and
-    then 6000 per organization, and a key with a session token naming a user to
-    1200 per user the token names and then 6000 per organization, counted apart
-    from the reads made under the key alone. Past any of them the read is a
-    `429` carrying `Retry-After`.
+    token, or with one minted without `user_id`, is held to 600 per client IP
+    address and then 6000 per organization, and a key with a session token
+    naming a user to 1200 per user the token names and then 6000 per
+    organization, counted apart from the reads made under the key alone. Past
+    any of them the read is a `429` carrying `Retry-After`.
 
     Requires a publishable key with the `publishing` scope, or the
     `studio-embedded` scope that includes it.
@@ -95,7 +96,7 @@ get:
       Lists only the zones in this publication state: `published` those with
       a live publication, `draft` those with none. Omitted, both are listed. A
       key alone is served published zones only, and so is a key with a session
-      token naming nobody, so `draft` lists nothing under either.
+      token minted without `user_id`, so `draft` lists nothing under either.
     example: published
     schema:
       type: string
@@ -156,6 +157,13 @@ get:
       - created_at
       - name
       - -name
+      x-enum-varnames:
+      - GetZonesSortUpdatedAtDescending
+      - GetZonesSortUpdatedAt
+      - GetZonesSortCreatedAtDescending
+      - GetZonesSortCreatedAt
+      - GetZonesSortName
+      - GetZonesSortNameDescending
       default: -updated_at
   - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
   responses:
@@ -169,7 +177,7 @@ get:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -192,9 +200,9 @@ get:
               - data
               - extensions
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -213,7 +221,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -225,7 +233,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: `organization_id` names
@@ -237,13 +245,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 post:
   operationId: postZone
   x-idempotent: false
@@ -400,7 +408,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
             - type: object
               properties:
                 data:
@@ -408,9 +416,9 @@ post:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -430,7 +438,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -446,7 +454,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: `organization_id` names
@@ -458,7 +466,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
         Another zone in the organization already carries the name, or another
@@ -488,7 +496,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
             - type: object
               properties:
                 extensions:
@@ -508,11 +516,11 @@ post:
                   required:
                   - metadata
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '503':
       description: |-
         The check of the outline sent could not finish in time on Mountaya's
@@ -525,6 +533,6 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/503.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

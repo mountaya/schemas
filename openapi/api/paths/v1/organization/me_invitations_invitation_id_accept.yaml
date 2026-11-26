@@ -83,7 +83,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -91,9 +91,9 @@ post:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -109,7 +109,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -122,7 +122,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         No invitation with that identifier is waiting for the user the session
@@ -136,12 +136,12 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

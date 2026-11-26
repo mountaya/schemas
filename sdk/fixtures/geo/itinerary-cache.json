@@ -1,0 +1,1531 @@
+{
+  "capability": "geo.data.itinerary-cache",
+  "description": "How the answers about itineraries are shared among elements, played as a script. Two clients, `a` and `b`, read itineraries, each read held open until a step answers or fails it, the reads numbered from 0 in the order they are sent, and an answer is an itinerary whose one segment names the read. `steps` are played in order: `watch` has the element named `element` watch the `itinerary` read through the `source` client on the `surface`, `draft` or `published`, until the case ends; `read` has an element ask the same once and go; `answer` and `fail` settle the read `request`; and `invalidate` drops what the `source` client's answers hold of the `itinerary`, on both surfaces, or every answer of the client where `itinerary` is null. Answers are shared by client, itinerary and surface: an element asking a question already asked joins its read or its answer and sends nothing. The answers most recently read are kept, `constants.capacity` of them per client, the one read least recently dropped past it; a failure is dropped at once, so the next question asks again; and an invalidation asks again for every element watching what it dropped, a failed one included, in the order each began to watch, each showing what it showed until the new answer lands, and asks nothing of an element that is idle or has gone. A read in flight counts toward the bound; once dropped it still lands for the elements waiting on it, is not kept, and its failure drops nothing that replaced it. The expectation is `requests`, each read sent with its `itinerary`, `source` and `surface`, and `shows`, for each element watching once every step is played, its `state` and the read whose answer it `shows`, as `geo.data.itinerary-resource` reads them.",
+  "constants": {
+    "capacity": 16
+  },
+  "cases": [
+    {
+      "name": "elements-over-one-itinerary-share-one-answer",
+      "input": {
+        "steps": [
+          {
+            "element": "chart",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "element": "table",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "chart": {
+            "shows": 0,
+            "state": "resolved"
+          },
+          "table": {
+            "shows": 0,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-element-asking-while-a-read-is-out-joins-it",
+      "input": {
+        "steps": [
+          {
+            "element": "chart",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "table",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "chart": {
+            "shows": 0,
+            "state": "resolved"
+          },
+          "table": {
+            "shows": 0,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "answers-are-kept-apart-by-client-and-by-surface",
+      "input": {
+        "steps": [
+          {
+            "element": "draft",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "other-client",
+            "itinerary": "itin-1",
+            "source": "b",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "published",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "published"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "b",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "published"
+          }
+        ],
+        "shows": {
+          "draft": {
+            "shows": 0,
+            "state": "resolved"
+          },
+          "other-client": {
+            "shows": 1,
+            "state": "resolved"
+          },
+          "published": {
+            "shows": 2,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "the-answers-read-most-recently-are-kept-to-the-bound",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-2",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-3",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 3,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-4",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 4,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-5",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 5,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-6",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 6,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-7",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 7,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-8",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 8,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-9",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 9,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-10",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 10,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-11",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 11,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-12",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 12,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-13",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 13,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-14",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 14,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-15",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 15,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-16",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 16,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-3",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-4",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-5",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-6",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-7",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-8",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-9",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-10",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-11",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-12",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-13",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-14",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-15",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-16",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {}
+      }
+    },
+    {
+      "name": "a-failure-is-dropped-so-the-next-question-asks-again",
+      "input": {
+        "steps": [
+          {
+            "element": "chart",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "element": "table",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "chart": {
+            "shows": null,
+            "state": "failed"
+          },
+          "table": {
+            "shows": 1,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-invalidation-asks-again-on-both-surfaces-for-every-element-watching",
+      "input": {
+        "steps": [
+          {
+            "element": "draft",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "published",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "published"
+          },
+          {
+            "element": "other",
+            "itinerary": "itin-2",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "invalidate"
+          },
+          {
+            "request": 3,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "published"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "published"
+          }
+        ],
+        "shows": {
+          "draft": {
+            "shows": 3,
+            "state": "resolved"
+          },
+          "other": {
+            "shows": 2,
+            "state": "resolved"
+          },
+          "published": {
+            "shows": 1,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-invalidation-of-a-client-drops-every-answer-of-it-and-no-other",
+      "input": {
+        "steps": [
+          {
+            "element": "one",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "two",
+            "itinerary": "itin-2",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "elsewhere",
+            "itinerary": "itin-1",
+            "source": "b",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "itinerary": null,
+            "source": "a",
+            "step": "invalidate"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "b",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "elsewhere": {
+            "shows": 2,
+            "state": "resolved"
+          },
+          "one": {
+            "shows": 0,
+            "state": "resolved"
+          },
+          "two": {
+            "shows": 1,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-element-asking-after-an-invalidation-asks-again",
+      "input": {
+        "steps": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "invalidate"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {}
+      }
+    },
+    {
+      "name": "a-failed-element-is-asked-again-on-an-invalidation",
+      "input": {
+        "steps": [
+          {
+            "element": "chart",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "invalidate"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "chart": {
+            "shows": null,
+            "state": "failed"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-invalidation-asks-again-in-the-order-each-element-began-to-watch",
+      "input": {
+        "steps": [
+          {
+            "element": "first",
+            "itinerary": "itin-2",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "element": "second",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "published"
+          },
+          {
+            "element": "third",
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "itinerary": null,
+            "source": "a",
+            "step": "invalidate"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "published"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "published"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "first": {
+            "shows": 0,
+            "state": "resolved"
+          },
+          "second": {
+            "shows": 1,
+            "state": "resolved"
+          },
+          "third": {
+            "shows": 2,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "an-invalidation-asks-nothing-of-an-idle-element-or-one-gone",
+      "input": {
+        "steps": [
+          {
+            "element": "idle",
+            "itinerary": null,
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "fail"
+          },
+          {
+            "itinerary": null,
+            "source": "a",
+            "step": "invalidate"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "itin-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "itin-2",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "idle": {
+            "shows": null,
+            "state": "idle"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-read-in-flight-counts-toward-the-bound-and-once-dropped-still-lands-unkept",
+      "input": {
+        "steps": [
+          {
+            "element": "early",
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-2",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-3",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 3,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-4",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 4,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-5",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 5,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-6",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 6,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-7",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 7,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-8",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 8,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-9",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 9,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-10",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 10,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-11",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 11,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-12",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 12,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-13",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 13,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-14",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 14,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-15",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 15,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-16",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 16,
+            "step": "answer"
+          },
+          {
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-3",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-4",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-5",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-6",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-7",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-8",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-9",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-10",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-11",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-12",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-13",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-14",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-15",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-16",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "early": {
+            "shows": 0,
+            "state": "resolved"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-dropped-read-that-fails-drops-nothing-that-replaced-it",
+      "input": {
+        "steps": [
+          {
+            "element": "early",
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-2",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-3",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 3,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-4",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 4,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-5",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 5,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-6",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 6,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-7",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 7,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-8",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 8,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-9",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 9,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-10",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 10,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-11",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 11,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-12",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 12,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-13",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 13,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-14",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 14,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-15",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 15,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-16",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          },
+          {
+            "request": 16,
+            "step": "answer"
+          },
+          {
+            "element": "late",
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "watch",
+            "surface": "draft"
+          },
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "request": 17,
+            "step": "answer"
+          },
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "step": "read",
+            "surface": "draft"
+          }
+        ]
+      },
+      "expect": {
+        "requests": [
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-1",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-2",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-3",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-4",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-5",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-6",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-7",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-8",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-9",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-10",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-11",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-12",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-13",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-14",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-15",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-16",
+            "source": "a",
+            "surface": "draft"
+          },
+          {
+            "itinerary": "i-0",
+            "source": "a",
+            "surface": "draft"
+          }
+        ],
+        "shows": {
+          "early": {
+            "shows": null,
+            "state": "failed"
+          },
+          "late": {
+            "shows": 17,
+            "state": "resolved"
+          }
+        }
+      }
+    }
+  ]
+}

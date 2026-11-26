@@ -1,0 +1,877 @@
+{
+  "capability": "geo.search.describe",
+  "description": "The second line under a search result's title. `kind` is the result's kind, `place`, `poi` or `way`, and `entity` the result as the Data API answers it. `wording` is how the line is worded for the reader, English titles of the wire values and metric figures in Latin digits where absent: `words`, the reader's word for a wire value by its kind (`placeCategory`, `poiCategory`, `highway`, `sacScale`, `surface`) and its value, a value with no word reading as its English title, underscores read as spaces and the first letter capitalized, and a surface worded as the whole token, `gravel surface` where it has no word; and `units`, the reader's unit preferences, which state a figure in the reader's system and digits (`geo.profile.unit-formatting`). The expectation is the line: its tokens joined by `constants.separator`, leading with what the result is, worded for the reader, then one distinguishing figure, a point of interest's elevation from `constants.elevationFloorMeters` else its distance from the search's origin (`geo.search.rows`), and a way's grade on the SAC scale other than `hiking` else its surface, then its town or region, the town where it states both, and its country with its flag, the flag made of the two letters of its code. A token that repeats the title, without regard to case, is left out, so a result titled by what it is leads with its figure; an address whose label is another than its title reads as that label and its country; a country reads as what it is alone; and a place with no region states its country once.",
+  "constants": {
+    "elevationFloorMeters": 100,
+    "separator": " · "
+  },
+  "cases": [
+    {
+      "name": "a-place-states-what-it-is-then-its-region-and-its-country-with-its-flag",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "country": "FR",
+          "countryName": "France",
+          "label": "",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "Haute-Savoie"
+        },
+        "kind": "place"
+      },
+      "expect": "Populated place · Haute-Savoie · France 🇫🇷"
+    },
+    {
+      "name": "a-place-with-no-region-states-its-country-once",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "country": "FR",
+          "countryName": "France",
+          "label": "",
+          "layer": "CITY",
+          "name": "Lyon",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "kind": "place"
+      },
+      "expect": "Populated place · France 🇫🇷"
+    },
+    {
+      "name": "an-address-reads-as-its-own-label",
+      "input": {
+        "entity": {
+          "category": "ADDRESS",
+          "country": "FR",
+          "countryName": "France",
+          "label": "12 Rue du Lac, Annecy",
+          "layer": "CITY",
+          "name": "12 Rue du Lac",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "kind": "place"
+      },
+      "expect": "12 Rue du Lac, Annecy · France 🇫🇷"
+    },
+    {
+      "name": "an-address-titled-by-its-label-states-what-it-is",
+      "input": {
+        "entity": {
+          "category": "ADDRESS",
+          "country": "FR",
+          "countryName": "France",
+          "label": "12 Rue du Lac, Annecy",
+          "layer": "CITY",
+          "name": "",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "kind": "place"
+      },
+      "expect": "Address · France 🇫🇷"
+    },
+    {
+      "name": "a-country-reads-as-what-it-is-alone",
+      "input": {
+        "entity": {
+          "category": "COUNTRY",
+          "country": "FR",
+          "countryName": "France",
+          "label": "",
+          "layer": "CITY",
+          "name": "France",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "Europe"
+        },
+        "kind": "place"
+      },
+      "expect": "Country"
+    },
+    {
+      "name": "a-region-that-repeats-the-title-is-left-out",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "label": "",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "annecy"
+        },
+        "kind": "place"
+      },
+      "expect": "Populated place"
+    },
+    {
+      "name": "a-country-code-that-is-no-two-letters-states-no-flag",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "country": "FRA",
+          "countryName": "France",
+          "label": "",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "Haute-Savoie"
+        },
+        "kind": "place"
+      },
+      "expect": "Populated place · Haute-Savoie · France"
+    },
+    {
+      "name": "a-country-with-no-name-states-its-flag-alone",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "country": "CH",
+          "label": "",
+          "layer": "CITY",
+          "name": "Zermatt",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "Valais"
+        },
+        "kind": "place"
+      },
+      "expect": "Populated place · Valais · 🇨🇭"
+    },
+    {
+      "name": "an-unnamed-place-titled-by-what-it-is-leaves-that-out",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "country": "CH",
+          "countryName": "Suisse",
+          "label": "",
+          "layer": "CITY",
+          "name": "",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "Valais"
+        },
+        "kind": "place"
+      },
+      "expect": "Valais · Suisse 🇨🇭"
+    },
+    {
+      "name": "a-point-of-interest-states-its-elevation-from-100-m",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "city": "Saint-Gervais-les-Bains",
+          "country": "FR",
+          "countryName": "France",
+          "distanceMeters": 1200,
+          "elevation": 3835,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Hut · 3835 m · Saint-Gervais-les-Bains · France 🇫🇷"
+    },
+    {
+      "name": "an-elevation-of-100-m-is-stated",
+      "input": {
+        "entity": {
+          "category": "CAFE",
+          "distanceMeters": 350,
+          "elevation": 100,
+          "name": "Café du Col",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Cafe · 100 m"
+    },
+    {
+      "name": "an-elevation-under-100-m-gives-way-to-the-distance",
+      "input": {
+        "entity": {
+          "category": "CAFE",
+          "distanceMeters": 350,
+          "elevation": 99,
+          "name": "Café du Col",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Cafe · 350 m"
+    },
+    {
+      "name": "a-distance-from-a-kilometre-reads-in-kilometres-to-one-decimal-rounded-half-away-from-zero",
+      "input": {
+        "entity": {
+          "category": "PARKING",
+          "distanceMeters": 1150,
+          "name": "P1",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Parking · 1.2 km"
+    },
+    {
+      "name": "a-town-stands-before-a-region",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "city": "Zinal",
+          "country": "CH",
+          "countryName": "Suisse",
+          "elevation": 2825,
+          "name": "Cabane de Moiry",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "region": "Valais",
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Hut · 2825 m · Zinal · Suisse 🇨🇭"
+    },
+    {
+      "name": "a-region-stands-in-for-a-town",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "country": "CH",
+          "countryName": "Suisse",
+          "elevation": 2825,
+          "name": "Cabane de Moiry",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "region": "Valais",
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Hut · 2825 m · Valais · Suisse 🇨🇭"
+    },
+    {
+      "name": "an-unnamed-point-of-interest-titled-by-what-it-is-leaves-that-out",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "distanceMeters": 200,
+          "name": "",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "200 m"
+    },
+    {
+      "name": "a-point-of-interest-named-as-what-it-is-states-nothing-else",
+      "input": {
+        "entity": {
+          "category": "RESTAURANT",
+          "name": "Restaurant",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": ""
+    },
+    {
+      "name": "a-town-that-repeats-the-title-is-left-out",
+      "input": {
+        "entity": {
+          "category": "PARKING",
+          "city": "chamonix",
+          "distanceMeters": 300,
+          "name": "Chamonix",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi"
+      },
+      "expect": "Parking · 300 m"
+    },
+    {
+      "name": "a-way-states-what-it-is-then-its-grade",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "highway": "path",
+          "name": "Sentier des Crêtes",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ],
+          "sacScale": "alpine_hiking"
+        },
+        "kind": "way"
+      },
+      "expect": "Path · Alpine hiking"
+    },
+    {
+      "name": "a-grade-stands-before-a-surface",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "highway": "path",
+          "name": "Sentier des Crêtes",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ],
+          "sacScale": "demanding_mountain_hiking",
+          "surface": "rock"
+        },
+        "kind": "way"
+      },
+      "expect": "Path · Demanding mountain hiking"
+    },
+    {
+      "name": "the-hiking-grade-gives-way-to-the-surface",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "highway": "track",
+          "name": "Piste forestière",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ],
+          "sacScale": "hiking",
+          "surface": "gravel"
+        },
+        "kind": "way"
+      },
+      "expect": "Track · gravel surface"
+    },
+    {
+      "name": "a-way-states-its-town-and-its-country-with-its-flag",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "city": "Chamonix",
+          "country": "FR",
+          "countryName": "France",
+          "highway": "footway",
+          "name": "Promenade du Fori",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ]
+        },
+        "kind": "way"
+      },
+      "expect": "Footway · Chamonix · France 🇫🇷"
+    },
+    {
+      "name": "an-unnamed-way-titled-by-what-it-is-leaves-that-out",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "city": "Chamonix",
+          "highway": "footway",
+          "name": "",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ],
+          "surface": "gravel"
+        },
+        "kind": "way"
+      },
+      "expect": "gravel surface · Chamonix"
+    },
+    {
+      "name": "each-word-is-the-reader-s-own",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "elevation": 3835,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "wording": {
+          "words": {
+            "highway": {
+              "path": "Sentier"
+            },
+            "placeCategory": {
+              "POPULATED_PLACE": "Localité"
+            },
+            "poiCategory": {
+              "HUT": "Refuge"
+            },
+            "sacScale": {
+              "alpine_hiking": "Randonnée alpine"
+            },
+            "surface": {
+              "gravel": "Revêtement en gravier"
+            }
+          }
+        }
+      },
+      "expect": "Refuge · 3835 m"
+    },
+    {
+      "name": "a-place-is-worded-for-the-reader",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "country": "FR",
+          "countryName": "France",
+          "label": "",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.13,
+            45.9
+          ],
+          "region": "Haute-Savoie"
+        },
+        "kind": "place",
+        "wording": {
+          "words": {
+            "highway": {
+              "path": "Sentier"
+            },
+            "placeCategory": {
+              "POPULATED_PLACE": "Localité"
+            },
+            "poiCategory": {
+              "HUT": "Refuge"
+            },
+            "sacScale": {
+              "alpine_hiking": "Randonnée alpine"
+            },
+            "surface": {
+              "gravel": "Revêtement en gravier"
+            }
+          }
+        }
+      },
+      "expect": "Localité · Haute-Savoie · France 🇫🇷"
+    },
+    {
+      "name": "a-surface-is-worded-whole",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "highway": "path",
+          "name": "Sentier des Crêtes",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ],
+          "surface": "gravel"
+        },
+        "kind": "way",
+        "wording": {
+          "words": {
+            "highway": {
+              "path": "Sentier"
+            },
+            "placeCategory": {
+              "POPULATED_PLACE": "Localité"
+            },
+            "poiCategory": {
+              "HUT": "Refuge"
+            },
+            "sacScale": {
+              "alpine_hiking": "Randonnée alpine"
+            },
+            "surface": {
+              "gravel": "Revêtement en gravier"
+            }
+          }
+        }
+      },
+      "expect": "Sentier · Revêtement en gravier"
+    },
+    {
+      "name": "a-grade-is-worded-for-the-reader",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "highway": "path",
+          "name": "Sentier des Crêtes",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.9,
+            45.9
+          ],
+          "sacScale": "alpine_hiking"
+        },
+        "kind": "way",
+        "wording": {
+          "words": {
+            "highway": {
+              "path": "Sentier"
+            },
+            "placeCategory": {
+              "POPULATED_PLACE": "Localité"
+            },
+            "poiCategory": {
+              "HUT": "Refuge"
+            },
+            "sacScale": {
+              "alpine_hiking": "Randonnée alpine"
+            },
+            "surface": {
+              "gravel": "Revêtement en gravier"
+            }
+          }
+        }
+      },
+      "expect": "Sentier · Randonnée alpine"
+    },
+    {
+      "name": "a-value-with-no-word-reads-as-its-english-title",
+      "input": {
+        "entity": {
+          "category": "CAFE",
+          "name": "Café du Col",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "wording": {
+          "words": {
+            "highway": {
+              "path": "Sentier"
+            },
+            "placeCategory": {
+              "POPULATED_PLACE": "Localité"
+            },
+            "poiCategory": {
+              "HUT": "Refuge"
+            },
+            "sacScale": {
+              "alpine_hiking": "Randonnée alpine"
+            },
+            "surface": {
+              "gravel": "Revêtement en gravier"
+            }
+          }
+        }
+      },
+      "expect": "Cafe"
+    },
+    {
+      "name": "a-distance-is-stated-in-the-reader-s-units",
+      "input": {
+        "entity": {
+          "category": "PARKING",
+          "distanceMeters": 4200,
+          "name": "P1",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "wording": {
+          "units": {
+            "language": "en",
+            "length": "imperial"
+          }
+        }
+      },
+      "expect": "Parking · 2.6 mi"
+    },
+    {
+      "name": "a-short-distance-in-feet-reads-to-the-nearest-ten",
+      "input": {
+        "entity": {
+          "category": "PARKING",
+          "distanceMeters": 137,
+          "name": "P1",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "wording": {
+          "units": {
+            "language": "en",
+            "length": "imperial"
+          }
+        }
+      },
+      "expect": "Parking · 450 ft"
+    },
+    {
+      "name": "an-elevation-is-stated-in-the-reader-s-units",
+      "input": {
+        "entity": {
+          "category": "HUT",
+          "elevation": 2483,
+          "name": "Refuge du Goûter",
+          "osm": {
+            "id": "1",
+            "key": "place",
+            "type": "NODE",
+            "value": "city"
+          },
+          "point": [
+            6.85,
+            45.85
+          ],
+          "tags": []
+        },
+        "kind": "poi",
+        "wording": {
+          "units": {
+            "language": "en",
+            "length": "imperial"
+          }
+        }
+      },
+      "expect": "Hut · 8,146 ft"
+    }
+  ]
+}

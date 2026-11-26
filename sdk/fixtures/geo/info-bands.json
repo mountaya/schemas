@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.info-bands",
-  "description": "A segment's analysis entries, each an inclusive vertex index range and a value, placed on the itinerary's distance axis in kilometers. Each segment's lines are laid end to end and walked as the elevation series walks them: distance accumulates within a line, the jump to the next line or the next segment costs none, and a vertex that names no place keeps its index and stands at the distance of the last vertex that did. An index resolves to the distance at that vertex, an index past the line to its last vertex. A band of no length is dropped, a band that carries its predecessor's value and starts where it ends or before is merged into it, and every segment advances the axis by the length of its lines whether or not it yields a band. Each case's input lists the segments, each with its geometry and its entries; the expectation lists the bands as startKm, endKm and value.",
+  "description": "A segment's analysis entries, each an inclusive vertex index range and a value, placed on the itinerary's distance axis in kilometers. Each segment's lines are laid end to end and walked as the elevation series walks them: distance accumulates within a line, the jump to the next line or the next segment costs none, and a vertex that names no place keeps its index and stands at the distance of the last vertex that did. An index resolves to the distance at that vertex, an index past the line to its last vertex and one under zero to its first. A band of no length is dropped, a band that carries its predecessor's value and starts where it ends or before is merged into it, and every segment advances the axis by the length of its lines whether or not it yields a band, a segment of fewer than two vertices yielding none. A value is a word, such as a surface, or a number, such as a slope in degrees, and two values are one as every value the geo layer derives is compared: a number is the same number, so two slopes at no number are one value and merge, and a slope of 0 and one of -0 are two. A negative zero is written `-0.0`, which every JSON reader keeps the sign of. Each case's input lists the segments, each with its geometry and its entries; the expectation lists the bands as startKm, endKm and value.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -400,6 +400,256 @@
           "endKm": 1.5490325341704756,
           "startKm": 0,
           "value": "gravel"
+        }
+      ]
+    },
+    {
+      "name": "two-slopes-at-no-number-are-one-value-and-merge",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.85
+                ],
+                [
+                  6.87,
+                  45.85
+                ],
+                [
+                  6.88,
+                  45.85
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": {
+                  "$number": "NaN"
+                }
+              },
+              {
+                "from_index": 1,
+                "to_index": 2,
+                "value": {
+                  "$number": "NaN"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "endKm": 1.5490325372071048,
+          "startKm": 0,
+          "value": {
+            "$number": "NaN"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-slope-of-0-and-one-of-minus-0-are-two-values",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.85
+                ],
+                [
+                  6.87,
+                  45.85
+                ],
+                [
+                  6.88,
+                  45.85
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": 0
+              },
+              {
+                "from_index": 1,
+                "to_index": 2,
+                "value": -0.0
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "endKm": 0.7745162686035524,
+          "startKm": 0,
+          "value": 0
+        },
+        {
+          "endKm": 1.5490325372071048,
+          "startKm": 0.7745162686035524,
+          "value": -0.0
+        }
+      ]
+    },
+    {
+      "name": "an-index-under-zero-reads-the-first-vertex",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.85
+                ],
+                [
+                  6.87,
+                  45.85
+                ],
+                [
+                  6.88,
+                  45.85
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": []
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.88,
+                  45.85
+                ],
+                [
+                  6.89,
+                  45.85
+                ],
+                [
+                  6.9,
+                  45.86
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": [
+              {
+                "from_index": -2,
+                "to_index": 1,
+                "value": "ground"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "endKm": 2.323548805810657,
+          "startKm": 1.5490325372071048,
+          "value": "ground"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-of-one-vertex-yields-no-band",
+      "input": {
+        "segments": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.85
+                ],
+                [
+                  6.87,
+                  45.85
+                ],
+                [
+                  6.88,
+                  45.85
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": [
+              {
+                "from_index": 0,
+                "to_index": 1,
+                "value": "asphalt"
+              }
+            ]
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.95,
+                  45.9
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": [
+              {
+                "from_index": 0,
+                "to_index": 2,
+                "value": "gravel"
+              }
+            ]
+          },
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  6.88,
+                  45.85
+                ],
+                [
+                  6.89,
+                  45.85
+                ],
+                [
+                  6.9,
+                  45.86
+                ]
+              ],
+              "type": "LineString"
+            },
+            "info": [
+              {
+                "from_index": 0,
+                "to_index": 2,
+                "value": "ground"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "endKm": 0.7745162686035524,
+          "startKm": 0,
+          "value": "asphalt"
+        },
+        {
+          "endKm": 3.678612923815808,
+          "startKm": 1.5490325372071048,
+          "value": "ground"
         }
       ]
     }

@@ -1,0 +1,282 @@
+{
+  "capability": "geo.profile.row-match",
+  "description": "Which row of a segment table a reader is pointing at. `rows` are the table's rows in order, each its `id`, the `memberIds` of the segments it stands for where it is a collapsed group, and its span, `from` and `to` in meters. A case states `id`, a segment a map names, or null for none, or `distance`, where a profile's cursor stands. A row answers to a segment that is its own or one of the members it stands for, the first such row in order. The row under a cursor is the one whose span holds the cursor's distance as `geo.profile.stretch-at` reads a stretch: the later of two rows at the meter they share, the last row at the itinerary's end, and never a row of no length. The expectation is the row's `id`, or null for none.",
+  "cases": [
+    {
+      "name": "a-segment-answers-to-its-own-row",
+      "input": {
+        "id": "s1",
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": "s1"
+    },
+    {
+      "name": "a-member-answers-to-its-groups-row",
+      "input": {
+        "id": "s3",
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": "group:g1"
+    },
+    {
+      "name": "a-group-answers-to-its-own-id",
+      "input": {
+        "id": "group:g1",
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": "group:g1"
+    },
+    {
+      "name": "a-segment-no-row-stands-for-answers-none",
+      "input": {
+        "id": "s9",
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "no-segment-answers-none",
+      "input": {
+        "id": null,
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-cursor-inside-a-row",
+      "input": {
+        "distance": 800,
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": "group:g1"
+    },
+    {
+      "name": "a-cursor-at-the-meter-two-rows-share-reads-the-later",
+      "input": {
+        "distance": 500,
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": "group:g1"
+    },
+    {
+      "name": "a-cursor-at-the-end-of-the-itinerary-reads-the-last-row",
+      "input": {
+        "distance": 1800,
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": "s4"
+    },
+    {
+      "name": "a-row-of-no-length-is-never-under-a-cursor",
+      "input": {
+        "distance": 500,
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "transfer",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "s2",
+            "to": 900
+          }
+        ]
+      },
+      "expect": "s2"
+    },
+    {
+      "name": "a-cursor-past-the-end-reads-none",
+      "input": {
+        "distance": 1900,
+        "rows": [
+          {
+            "from": 0,
+            "id": "s1",
+            "to": 500
+          },
+          {
+            "from": 500,
+            "id": "group:g1",
+            "memberIds": [
+              "s2",
+              "s3"
+            ],
+            "to": 1200
+          },
+          {
+            "from": 1200,
+            "id": "s4",
+            "to": 1800
+          }
+        ]
+      },
+      "expect": null
+    }
+  ]
+}

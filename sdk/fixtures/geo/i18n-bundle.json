@@ -1,6 +1,6 @@
 {
   "capability": "geo.i18n.bundle-resolution",
-  "description": "How a bundle of words resolves for a language. Three layers fold, innermost first: the base translation for the language, one the host handed over among `translations` ahead of one the bundle carries, and English where neither stands; the bundle's partial layer for that language; the consumer's override. An override is keyed by section, applying to whichever language is selected, or keyed by language, applying only to that language; one that names a language and a section together is refused, and the expectation is then the word refused. A word is a leaf and replaces; two sections merge; a word written as null is a word left out. The input's language is absent where none is named, and the expectation is the resolved words.",
+  "description": "How a bundle of words resolves for a language. Three layers fold, innermost first: the base translation for the language, one the host handed over among `translations` ahead of one the bundle carries, and English where neither stands; the bundle's partial layer for that language; the consumer's override. An override is keyed by section, applying to whichever language is selected, or keyed by language, applying only to that language; one that names a language and a section together is refused, and the expectation is then the word refused. A word is a leaf and replaces; two sections merge; a word written as null is a word left out. A word and a key are matched as written, code point for code point: `è` written as one code point and as `e` followed by a combining grave accent, which Unicode calls canonically equivalent, are two words, so an override restating a word in the other spelling changes it. A language whose words are no object is a language left out, and a key `__proto__`, `constructor` or `prototype` is left out at any depth. The input's language is absent where none is named, and the expectation is the resolved words.",
   "cases": [
     {
       "expect": {
@@ -362,6 +362,42 @@
       "name": "a-null-word-is-a-word-left-out"
     },
     {
+      "name": "a-word-restated-in-another-spelling-is-another-word",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "controls": {
+            "zoomOut": "Zoom arrie\u0300re"
+          }
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrie\u0300re"
+        },
+        "title": "Carte"
+      }
+    },
+    {
       "expect": "refused",
       "input": {
         "bundle": {
@@ -534,6 +570,86 @@
           "zoomOut": "Verkleinern"
         },
         "title": "Landkarte"
+      }
+    },
+    {
+      "name": "a-language-whose-words-are-no-object-is-left-out",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "de": {
+            "title": "Karte"
+          },
+          "fr": "Plan"
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Zoom avant",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Carte"
+      }
+    },
+    {
+      "name": "a-key-naming-a-prototype-member-is-left-out",
+      "input": {
+        "bundle": {
+          "base": {
+            "en": {
+              "controls": {
+                "zoomIn": "Zoom in",
+                "zoomOut": "Zoom out"
+              },
+              "title": "Map"
+            },
+            "fr": {
+              "controls": {
+                "zoomIn": "Zoom avant",
+                "zoomOut": "Zoom arrière"
+              },
+              "title": "Carte"
+            }
+          }
+        },
+        "language": "fr",
+        "overrides": {
+          "fr": {
+            "__proto__": {
+              "title": "Plan"
+            },
+            "constructor": "Chart",
+            "controls": {
+              "prototype": "Zoom",
+              "zoomIn": "Plus près"
+            }
+          }
+        }
+      },
+      "expect": {
+        "controls": {
+          "zoomIn": "Plus près",
+          "zoomOut": "Zoom arrière"
+        },
+        "title": "Carte"
       }
     }
   ]

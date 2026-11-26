@@ -1,0 +1,276 @@
+{
+  "capability": "geo.profile.plot-scale",
+  "description": "Where a profile draws a distance and an elevation, in the square of `constants.viewBox` units it is drawn in, which is also a percentage of the box it is stretched into. `distance` is in meters from the start of the itinerary and `totalDistance` is the itinerary's length; `window`, where a case states one, is the stretch the chart is drawn over, its two ends in either order, and the whole itinerary where absent. The window's start is drawn at 0 and its end at the width of the square, and a distance outside the window is held to the frame; a window or an itinerary of no length draws every distance at 0. `elevation` is in meters and `domain` the elevation range the chart is drawn against: the domain's ceiling is drawn at `constants.topInset` from the top and its floor at `constants.baseline`, upside down as a screen counts, an elevation outside the domain held to the frame, and a domain with no span draws every elevation half way between the two. The expectation is the drawn `x` and `y`.",
+  "constants": {
+    "baseline": 96,
+    "bottomInset": 4,
+    "topInset": 6,
+    "viewBox": 100
+  },
+  "tolerance": {
+    "kind": "absolute",
+    "value": 0.001
+  },
+  "cases": [
+    {
+      "name": "half-way-along-at-the-middle-of-the-domain",
+      "input": {
+        "distance": 500,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1500,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 50,
+        "y": 51
+      }
+    },
+    {
+      "name": "a-quarter-along-at-three-quarters-up",
+      "input": {
+        "distance": 250,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1750,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 25,
+        "y": 28.5
+      }
+    },
+    {
+      "name": "the-start-stands-on-the-floor",
+      "input": {
+        "distance": 0,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1000,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 0,
+        "y": 96
+      }
+    },
+    {
+      "name": "the-end-stands-under-the-top-inset",
+      "input": {
+        "distance": 1000,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 2000,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 100,
+        "y": 6
+      }
+    },
+    {
+      "name": "a-third-of-the-way-along",
+      "input": {
+        "distance": 1000,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1200,
+        "totalDistance": 3000
+      },
+      "expect": {
+        "x": 33.333,
+        "y": 78
+      }
+    },
+    {
+      "name": "a-window-runs-from-0-at-its-start-to-100-at-its-end",
+      "input": {
+        "distance": 450,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1100,
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": 700
+        }
+      },
+      "expect": {
+        "x": 50,
+        "y": 87
+      }
+    },
+    {
+      "name": "a-window-given-backwards-is-read-in-order",
+      "input": {
+        "distance": 325,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1100,
+        "totalDistance": 1000,
+        "window": {
+          "from": 700,
+          "to": 200
+        }
+      },
+      "expect": {
+        "x": 25,
+        "y": 87
+      }
+    },
+    {
+      "name": "a-distance-before-the-window-is-held-to-the-frame",
+      "input": {
+        "distance": 100,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1500,
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": 700
+        }
+      },
+      "expect": {
+        "x": 0,
+        "y": 51
+      }
+    },
+    {
+      "name": "a-distance-past-the-window-is-held-to-the-frame",
+      "input": {
+        "distance": 900,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1500,
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": 700
+        }
+      },
+      "expect": {
+        "x": 100,
+        "y": 51
+      }
+    },
+    {
+      "name": "an-elevation-above-the-domain-is-held-to-the-top-inset",
+      "input": {
+        "distance": 500,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 2500,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 50,
+        "y": 6
+      }
+    },
+    {
+      "name": "an-elevation-below-the-domain-is-held-to-the-floor",
+      "input": {
+        "distance": 500,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 500,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 50,
+        "y": 96
+      }
+    },
+    {
+      "name": "a-domain-with-no-span-draws-at-the-middle",
+      "input": {
+        "distance": 500,
+        "domain": {
+          "max": 1200,
+          "min": 1200
+        },
+        "elevation": 1200,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 50,
+        "y": 51
+      }
+    },
+    {
+      "name": "a-domain-with-no-span-draws-any-elevation-at-the-middle",
+      "input": {
+        "distance": 500,
+        "domain": {
+          "max": 1200,
+          "min": 1200
+        },
+        "elevation": 1350,
+        "totalDistance": 1000
+      },
+      "expect": {
+        "x": 50,
+        "y": 51
+      }
+    },
+    {
+      "name": "an-itinerary-of-no-length-draws-at-the-origin",
+      "input": {
+        "distance": 0,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1500,
+        "totalDistance": 0
+      },
+      "expect": {
+        "x": 0,
+        "y": 51
+      }
+    },
+    {
+      "name": "a-window-of-no-span-draws-at-the-origin",
+      "input": {
+        "distance": 300,
+        "domain": {
+          "max": 2000,
+          "min": 1000
+        },
+        "elevation": 1500,
+        "totalDistance": 1000,
+        "window": {
+          "from": 300,
+          "to": 300
+        }
+      },
+      "expect": {
+        "x": 0,
+        "y": 51
+      }
+    }
+  ]
+}

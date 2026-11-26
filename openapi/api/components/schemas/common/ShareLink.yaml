@@ -35,6 +35,7 @@ properties:
       lowercase hexadecimal characters.
     type: string
     pattern: '^share_[0-9a-f]{32}$'
+    x-secret: true
   created_at:
     description: |-
       When this token was minted: when the link was first made, or last

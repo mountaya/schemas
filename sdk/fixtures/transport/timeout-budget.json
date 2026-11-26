@@ -1,6 +1,6 @@
 {
   "capability": "transport.timeout.budget",
-  "description": "Which time budget an attempt takes. `serverBudgetMs` is the operation's own budget, the most the API spends on it before it answers 504: what a REST operation declares as `x-timeout-ms`, and the 30000 the Data API states for every operation of its own, left out where there is none, as for an event stream. `clientTimeoutMs` is the budget the client is configured with, the default under `defaults` where the case leaves it out, and `callTimeoutMs` the budget the call itself names, left out where it names none. The expected value is the attempt's budget in milliseconds, measured as the time from sending an attempt that is never answered to the `ConnectionError` it settles as. The call's own budget is the attempt's where it names one, so a caller can wait less or more than the API would. Otherwise it is the larger of the client's and the declared budget plus `constants.marginMs`: the margin lets the API's own refusal arrive before the client gives up on it, so a write the API is still running is not abandoned and repeated beside itself, and a client that waits longer than that keeps its own.",
+  "description": "Which time budget an attempt takes. `serverBudgetMs` is the operation's own budget, the most the API spends on it before it answers 504: what a REST operation declares as `x-timeout-ms`, and the 30000 the Data API states for every operation of its own, left out where there is none, as for an event stream. `clientTimeoutMs` is the budget the client is configured with, the default under `defaults` where the case leaves it out, and `callTimeoutMs` the budget the call itself names, left out where it names none. The expected value is the attempt's budget in milliseconds, measured as the time from sending an attempt that is never answered to the `ConnectionError` it settles as. The call's own budget is the attempt's where it names one, so a caller can wait less or more than the API would. Otherwise it is the larger of the client's and the declared budget plus `constants.marginMs`: the margin lets the API's own refusal arrive before the client gives up on it, so a write the API is still running is not abandoned and repeated beside itself, and a client that waits longer than that keeps its own. A budget of zero or less, the client's or the call's, fits no attempt, and is refused with a `ConfigurationError` where it is given, when the client is built or when the call is made, before any request: the expected value is then `{ \"refused\": \"ConfigurationError\" }` in place of a number.",
   "defaults": {
     "clientTimeoutMs": 30000
   },
@@ -74,6 +74,43 @@
         "clientTimeoutMs": 10000
       },
       "expect": 5000
+    },
+    {
+      "name": "a-client-budget-of-zero-is-refused",
+      "input": {
+        "clientTimeoutMs": 0
+      },
+      "expect": {
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-client-budget-below-zero-is-refused",
+      "input": {
+        "clientTimeoutMs": -1
+      },
+      "expect": {
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-call-budget-of-zero-is-refused",
+      "input": {
+        "callTimeoutMs": 0
+      },
+      "expect": {
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "a-call-budget-below-zero-is-refused",
+      "input": {
+        "callTimeoutMs": -1,
+        "serverBudgetMs": 30000
+      },
+      "expect": {
+        "refused": "ConfigurationError"
+      }
     }
   ]
 }

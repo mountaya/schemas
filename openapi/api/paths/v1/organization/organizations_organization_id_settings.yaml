@@ -14,12 +14,12 @@ get:
     visitor can never exceed. Read it against the same object the PATCH beside
     it replaces: this is the whole of what that operation writes, and nothing
     else.
-    - A session token minted for `api` without a user is asked for no member
-      role on this read; one minted for `studio-embedded` without a user is the
-      `401` a key alone gets. One that names a user is answered only while that
-      user is a member of the organization, in any role, and is a 403 otherwise.
-      Changing the settings takes the owner or admin role, which is why the
-      PATCH needs a session token naming a user and this read does not.
+    - A session token minted for `api` without `user_id` is asked for no member
+      role on this read; one minted for `studio-embedded` without `user_id` is
+      the `401` a key alone gets. One that names a user is answered only while
+      that user is a member of the organization, in any role, and is a 403
+      otherwise. Changing the settings takes the owner or admin role, which is
+      why the PATCH needs a session token naming a user and this read does not.
     - The settings carry an `etag` of their own, versioned apart from the
       organization's: a settings change moves it and leaves the
       organization's alone, and a rename moves the organization's and leaves
@@ -27,9 +27,10 @@ get:
 
     Like every read made with a session token naming a user, it is limited to
     1200 a minute per user the token names and then to 6000 a minute per
-    organization, and one made with a session token naming nobody is held as the
-    key alone is, to 600 a minute per calling address and then 6000 per
-    organization; past either, the answer is a `429` carrying `Retry-After`.
+    organization, and one made with a session token minted without `user_id` is
+    held as the key alone is, to 600 a minute per client IP address and then
+    6000 per organization; past either, the answer is a `429` carrying
+    `Retry-After`.
 
     Requires a publishable key with the `management` scope AND a session token.
     A publishable key without a session token is not accepted here: a key
@@ -39,9 +40,9 @@ get:
   - lang: curl
     label: Read the embed settings
     source: |
-      # Any member role reads them, and an api session minted without a user needs none.
-      # Changing them takes the owner or admin role, which is why the PATCH needs a
-      # session token naming a user and this read does not.
+      # Any member role reads them, and an api session minted without `user_id`
+      # needs none. Changing them takes the owner or admin role, which is why the
+      # PATCH needs a session token naming a user and this read does not.
       curl -s https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/settings \
         -H "X-API-Key: pk_..." \
         -H "X-Session-Token: sess_..." | jq '.data'
@@ -81,7 +82,7 @@ get:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -89,9 +90,9 @@ get:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -99,16 +100,16 @@ get:
         other than the key's own, whether or not it exists, or the session token
         names a user without a role in the organization, as a user who has left
         it, or whose invitation is still pending, is. Any role passes. A session
-        token minted for `api` without a user is asked for no role: it IS the
+        token minted for `api` without `user_id` is asked for no role: it IS the
         organization's own backend's credential, minted server-side from its
         secret key, so it authorizes the read without a member behind it. One
-        minted for `studio-embedded` without a user is the `401` a key alone
+        minted for `studio-embedded` without `user_id` is the `401` a key alone
         gets. The blanket refusal in this document's introduction, an `Origin`
         or `Referer` the organization does not allow, answers here as well.
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: the path names an
@@ -119,13 +120,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 patch:
   operationId: patchOrganizationSettings
   x-idempotent: true
@@ -149,19 +150,23 @@ patch:
     - Three safety rules are set by Mountaya, and a request sends them as they
       stand: `safety_rules.with_overlays` and
       `safety_rules.with_overlays_control` on every organization, and
-      `safety_rules.domains` on an organization covered by an agreement. A
-      `safety_rules` group that changes any of them is a `403` whose entry
-      names that field, and nothing is changed. `with_overlays` is compared as a
-      set, so the order of its slugs changes nothing, and `domains` is
-      compared once each entry is normalized the way it is stored. A
-      self-serve organization's administrators set its `domains` themselves.
-    - `safety_rules.domains` holds as many entries as the organization's
-      agreement allows, 1 unless it says otherwise: a request that would leave
-      more, and more than the list holds now, is refused at `allowed-domains`,
-      a `429` coded `LIMIT_REACHED` with no `Retry-After`, and nothing is
-      changed. Remove one first, or agree a higher limit. A list holding more
-      than a lowered limit is kept: its entries may be edited or removed, and
-      none added until it holds fewer than the limit.
+      the sites of `safety_rules.domains` on an organization covered by an
+      agreement. A `safety_rules` group that changes any of them is a `403`
+      whose entry names that field, and nothing is changed. `with_overlays` is
+      compared as a set, so the order of its slugs changes nothing, and the
+      sites of `domains` are compared as a set once each entry is normalized
+      the way it is stored, its loopback entries (`localhost`, a name under
+      `.localhost`, `127.0.0.0/8`, `[::1]`) left out: an administrator adds and
+      removes those on any organization. A self-serve organization's
+      administrators set its `domains` whole.
+    - `safety_rules.domains` holds as many counted entries as the
+      organization's agreement allows, 1 unless it says otherwise, a loopback
+      entry never counting: a request that would leave more, and more than the
+      list counts now, is refused at `allowed-domains`, a `429` coded
+      `LIMIT_REACHED` with no `Retry-After`, and nothing is changed. Remove one
+      first, or agree a higher limit. A list counting more than a lowered limit
+      is kept: its entries may be edited or removed, and no counted entry
+      added until it counts fewer than the limit.
     - The organization's limits, the per-minute rate limits and monthly
       allowances among them, are not settings and are not here: they are the
       organization's agreement's, and a caller that exhausts one is refused by
@@ -169,7 +174,7 @@ patch:
 
     Requires a publishable key with the `management` scope AND a session token
     naming a user, a member with the owner or admin role, whom the request acts
-    as. A session token naming no user is refused with **401**, and a
+    as. A session token minted without `user_id` is refused with **401**, and a
     publishable key without a session token is not accepted here: a key written
     to be shipped in a browser cannot be sufficient on its own to read or change
     an organization's account.
@@ -179,9 +184,10 @@ patch:
     source: |
       # Groups are replaced wholesale, not merged: send safety_rules complete. Omitted
       # GROUPS are preserved; a sent group missing a FIELD is a 400. Mountaya sets
-      # with_overlays and with_overlays_control, and the domains of an organization
-      # covered by an agreement, and a group that changes one is a 403, so read the
-      # group and send it back with the one rule changed.
+      # with_overlays and with_overlays_control, and the sites among the domains of an
+      # organization covered by an agreement (its localhost entries stay yours), and a
+      # group that changes one is a 403, so read the group and send it back with the
+      # one rule changed.
       URL=https://api.mountaya.com/v1/organizations/d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b/settings
       curl -s "$URL" \
         -H "X-API-Key: pk_..." \
@@ -254,7 +260,7 @@ patch:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -262,9 +268,9 @@ patch:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -276,15 +282,16 @@ patch:
         difference from `getOrganizationSettings`, which any member reads. A
         body that changes a safety rule Mountaya sets is refused here too, with
         an entry whose `path` names that field: `safety_rules.with_overlays` and
-        `safety_rules.with_overlays_control` on any organization, and
-        `safety_rules.domains` on an organization covered by an agreement.
-        Nothing is changed, and sending the value in force clears it. The
+        `safety_rules.with_overlays_control` on any organization, and a site
+        of `safety_rules.domains` on an organization covered by an agreement,
+        whose loopback entries its administrators still change. Nothing is
+        changed, and sending the value in force clears it. The
         blanket refusal in this document's introduction, an `Origin` or
         `Referer` the organization does not allow, answers here as well.
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: the path names an
@@ -295,16 +302,16 @@ patch:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
     '412':
       $ref: ../../../index.yaml#/components/responses/PreconditionFailed
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

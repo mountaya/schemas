@@ -54,6 +54,7 @@ import {
   validate,
   valueFromASTUntyped,
 } from "graphql";
+import { CORE_SCHEMAS } from "./lib/sdk-units.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -71,7 +72,10 @@ const TARGET = join("sdk", "model.json");
 //
 // Added since, which moves no version: `tasks` on an operation that writes, and `webhooks` on
 // a surface that sends any, one entry per public event type naming its envelope, its object
-// and the fields its `previous_attributes` can carry.
+// and the fields its `previous_attributes` can carry; `secret` on a property whose value a
+// printer never prints, from its `x-secret`; `credentials` and `success.responses` on a
+// Data API operation, read off the SDL's introduction; and `unit` on every operation, template,
+// webhook and component of an OpenAPI surface, the unit of a client it belongs to.
 const MODEL_VERSION = 2;
 
 const BANNER =
@@ -109,7 +113,8 @@ const SCHEMA_KEYWORDS = new Set([
   "$ref", "additionalProperties", "allOf", "const", "default", "deprecated", "description",
   "discriminator", "enum", "format", "items", "nullable", "oneOf", "properties",
   "propertyNames", "readOnly", "required", "type", "writeOnly", "x-enum-descriptions",
-  "x-enum-varnames", "x-pkey-scope-includes", "x-pkey-scope-needs", ...CONSTRAINTS, ...DOCS,
+  "x-enum-varnames", "x-pkey-scope-includes", "x-pkey-scope-needs", "x-secret", ...CONSTRAINTS,
+  ...DOCS,
 ]);
 
 const SCALAR_KINDS = new Set(["string", "integer", "number", "boolean"]);
@@ -121,7 +126,10 @@ const OPERATION_KEYS = new Set([
   "x-pending-invitee", "x-pkey-scope", "x-sdk-ignore", "x-sdk-namespace", "x-task", "x-timeout-ms",
 ]);
 const PARAMETER_KEYS = new Set(["description", "example", "in", "name", "required", "schema"]);
-const MEDIA_KEYS = new Set(["example", "examples", "schema"]);
+const MEDIA_KEYS = new Set(["encoding", "example", "examples", "schema"]);
+// What an encoding entry may state of a form's part: the media type it carries. The rest of what
+// OpenAPI lets one say (a part's headers, a style) no SDK reads, so it is refused until one does.
+const ENCODING_KEYS = new Set(["contentType"]);
 const RESPONSE_KEYS = new Set(["content", "description", "headers"]);
 const HEADER_KEYS = new Set(["deprecated", "description", "example", "required", "schema"]);
 const BODY_KEYS = new Set(["content", "description", "required"]);
@@ -199,9 +207,19 @@ const { ENVELOPE_SCHEMAS } = require("./redocly/describe-envelope.cjs");
 const ENVELOPES = new Set(ENVELOPE_SCHEMAS);
 const SUCCESS_ENVELOPES = new Set(["OkResponse", "CreatedResponse", "AcceptedResponse"]);
 
+// The two units a client ships as (`sdk/SPEC.md`, "The three layers, in every language"). The
+// admin unit holds every operation of the `admin` group, every webhook event and every component
+// only those reach; the core holds everything else, the components `CORE_SCHEMAS` keeps
+// included. Which is which is settled here, once, so no printer splits a client its own way.
+const CORE = "core";
+const ADMIN = "admin";
+const ADMIN_GROUP = "admin";
+
 // --- a REST surface ----------------------------------------------------------
 
-const restSurface = (surface, document) => {
+// `kept` names the components the core keeps whatever reaches them: `CORE_SCHEMAS` on the Map
+// Studio bundle, and none on the Tile API's, which holds no operation of the admin unit.
+const restSurface = (surface, document, kept = new Map()) => {
   const components = document.components?.schemas ?? {};
   const synthesized = new Map();
 
@@ -248,11 +266,13 @@ const restSurface = (surface, document) => {
       return { kind: "ref", name: refName(node.$ref, "schemas", where) };
     }
 
-    // Both belong to a component, where a union and an enum have a name a caller writes.
+    // A discriminated union belongs to a component, where it has a name a caller writes. An inline
+    // closed set may name its members, as a listing's `sort` does, and only there; read below.
     check(node.discriminator === undefined, `${where}: a discriminated union that is not a component`);
-    check(node["x-enum-varnames"] === undefined, `${where}: an inline enum naming its members, which only a component does`);
+    check(node["x-enum-varnames"] === undefined || Array.isArray(node.enum), `${where}: member names on something that is not an enum`);
     check(node["x-pkey-scope-includes"] === undefined, `${where}: a scope inclusion on something that is not an enum component`);
     check(node["x-pkey-scope-needs"] === undefined, `${where}: a scope requirement on something that is not an enum component`);
+    check(node["x-secret"] === undefined, `${where}: x-secret on something that is not a property, where only a property holds a value a printer never prints`);
 
     // Nullability, under all three encodings, reduced to one flag on the type it qualifies.
     let nullable = node.nullable === true;
@@ -300,8 +320,21 @@ const restSurface = (surface, document) => {
       const scalar = { kind: declared, ...(node.format !== undefined && { format: node.format }) };
       if (node.const !== undefined) return withNull({ ...scalar, const: node.const }, nullable);
       // A closed set of one value is a constant, and reads as one in every language.
-      if (node.enum.length === 1) return withNull({ ...scalar, const: node.enum[0] }, nullable);
-      return withNull({ ...scalar, name: nameAt(at, where), enum: [...node.enum] }, nullable);
+      if (node.enum.length === 1) {
+        check(node["x-enum-varnames"] === undefined, `${where}: member names on a constant, which names no member`);
+        return withNull({ ...scalar, const: node.enum[0] }, nullable);
+      }
+      // The names its members are printed under, positional as the bundle writes them, so an
+      // inline set a caller writes, a listing's `sort`, is printed under words as a component is.
+      const names = node["x-enum-varnames"];
+      check(
+        names === undefined || (Array.isArray(names) && names.length === node.enum.length && names.every((name) => typeof name === "string")),
+        `${where}: enum and x-enum-varnames are positional and are not the same length`,
+      );
+      return withNull(
+        { ...scalar, name: nameAt(at, where), enum: [...node.enum], ...(names !== undefined && { enumNames: [...names] }) },
+        nullable,
+      );
     }
 
     if (SCALAR_KINDS.has(declared)) {
@@ -376,16 +409,24 @@ const restSurface = (surface, document) => {
     for (const name of required) {
       check(declared[name] !== undefined, `${where}: requires "${name}", which it does not declare`);
     }
-    return Object.entries(declared).map(([name, property]) => ({
-      name,
-      required: required.includes(name),
-      type: typeOf(property, [...at, name], `${where}.${name}`),
-      ...(property.default !== undefined && { default: property.default }),
-      ...(property.readOnly === true && { readOnly: true }),
-      ...(property.writeOnly === true && { writeOnly: true }),
-      ...(property.deprecated === true && { deprecated: true }),
-      ...(property.description !== undefined && { description: property.description }),
-    }));
+    return Object.entries(declared).map(([name, property]) => {
+      // A credential's value, which a printer never prints: the session token `postSession`
+      // answers is one. It is read here, on the property, and refused anywhere else.
+      const { "x-secret": secret, ...schema } = property;
+      check(secret === undefined || secret === true, `${where}.${name}: x-secret is ${JSON.stringify(secret)}, where it is written \`true\` or not at all`);
+      check(secret === undefined || schema.type === "string", `${where}.${name}: x-secret on a property that is not a string, where every credential is one`);
+      return {
+        name,
+        required: required.includes(name),
+        type: typeOf(schema, [...at, name], `${where}.${name}`),
+        ...(secret === true && { secret: true }),
+        ...(property.default !== undefined && { default: property.default }),
+        ...(property.readOnly === true && { readOnly: true }),
+        ...(property.writeOnly === true && { writeOnly: true }),
+        ...(property.deprecated === true && { deprecated: true }),
+        ...(property.description !== undefined && { description: property.description }),
+      };
+    });
   };
 
   // --- components ---
@@ -728,7 +769,22 @@ const restSurface = (surface, document) => {
           media.schema.$ref !== undefined || mediaType === FORM_MEDIA,
           `${where} body ${mediaType}: an inline schema that is not a form`,
         );
-        return { mediaType, type: typeOf(media.schema, [`${owner}MultipartBody`], `${where} body ${mediaType}`) };
+        const type = typeOf(media.schema, [`${owner}MultipartBody`], `${where} body ${mediaType}`);
+        // The media type each part a form names carries where its caller names none, by the
+        // part's property, in code-unit order since the bundle orders an encoding by nothing.
+        const encoding = Object.entries(media.encoding ?? {})
+          .map(([property, entry]) => {
+            check(mediaType === FORM_MEDIA, `${where} body ${mediaType}: an encoding on a body that is not a form`);
+            assertKeys(entry, ENCODING_KEYS, `${where} body ${mediaType} encoding ${property}`, "an encoding");
+            check(
+              type.kind === "object" && type.properties.some((member) => member.name === property),
+              `${where} body ${mediaType}: an encoding for ${property}, which the form does not declare`,
+            );
+            check(typeof entry.contentType === "string", `${where} body ${mediaType} encoding ${property}: no contentType`);
+            return { property, contentType: entry.contentType };
+          })
+          .sort((a, b) => (a.property < b.property ? -1 : a.property > b.property ? 1 : 0));
+        return { mediaType, type, ...(encoding.length > 0 && { encoding }) };
       }),
     };
   };
@@ -931,6 +987,9 @@ const restSurface = (surface, document) => {
         method: method.toUpperCase(),
         path: route,
         ...(namespace !== undefined && { namespace }),
+        // The unit is the namespace's group: an operation of the `admin` group is the admin
+        // unit's, and every other one, a route with no namespace included, the core's.
+        unit: namespace?.split(".")[0] === ADMIN_GROUP ? ADMIN : CORE,
         scope: operation["x-pkey-scope"],
         idempotent: operation["x-idempotent"],
         ...(timeoutMs !== undefined && { timeoutMs }),
@@ -984,6 +1043,8 @@ const restSurface = (surface, document) => {
     );
     webhooks.push({
       type,
+      // Receiving an event is the admin unit's, as the operations that manage its endpoints are.
+      unit: ADMIN,
       envelope: refName(envelope.$ref, "schemas", where),
       object: refName(object, "schemas", where),
       ...(previous.length > 0 && { previousAttributes: previous }),
@@ -1000,6 +1061,35 @@ const restSurface = (surface, document) => {
   // three states. Derived by walking from every request and every response, so no
   // generator decides it from a naming convention.
   const usage = new Map(schemas.map((schema) => [schema.name, new Set()]));
+
+  // What a GeoJSON component reaches. The model states one by name only, so what it contains is
+  // read from the component itself.
+  const geometryParts = (name) => {
+    const within = (node) =>
+      node === null || typeof node !== "object"
+        ? []
+        : Object.entries(node).flatMap(([key, value]) => (key === "$ref" ? [value] : within(value)));
+    return within(components[name])
+      .filter((ref) => ref.startsWith("#/components/schemas/"))
+      .map((ref) => ({ kind: "ref", name: refName(ref, "schemas", name) }));
+  };
+
+  // Every type an operation sends or receives, with the direction it travels in, and what a
+  // webhook delivers: the envelope every payload is and the object its `data.object` holds.
+  // Usage and units both walk from these, so a position one of them reads the other reads too.
+  const carriedBy = (operation) => [
+    ...[...operation.pathParameters, ...operation.queryParameters, ...operation.headerParameters]
+      .map((parameter) => [parameter.type, "request"]),
+    ...(operation.requestBody?.content ?? []).map((media) => [media.type, "request"]),
+    [operation.success.data?.type, "response"],
+    [operation.success.metadata?.type, "response"],
+    [operation.success.event, "response"],
+    ...(operation.success.documents ?? []).map((document) => [document.type, "response"]),
+    ...operation.success.responses.flatMap(({ headers }) => headers.map((header) => [header.type, "response"])),
+    ...operation.errors.map((error) => [error.metadata?.type, "response"]),
+  ];
+  const deliveredBy = (webhook) => [{ kind: "ref", name: webhook.envelope }, { kind: "ref", name: webhook.object }];
+
   const reach = (type, direction) => {
     if (type === undefined) return;
     if (type.kind === "ref") {
@@ -1016,14 +1106,7 @@ const restSurface = (surface, document) => {
       } else if (target.kind === "alias") {
         reach(target.type, direction);
       } else if (target.kind === "geojson") {
-        // Stated by name only, so what it contains is read from the component itself.
-        const within = (node) =>
-          node === null || typeof node !== "object"
-            ? []
-            : Object.entries(node).flatMap(([key, value]) => (key === "$ref" ? [value] : within(value)));
-        for (const ref of within(components[type.name])) {
-          if (ref.startsWith("#/components/schemas/")) reach({ kind: "ref", name: refName(ref, "schemas", type.name) }, direction);
-        }
+        for (const part of geometryParts(type.name)) reach(part, direction);
       }
       return;
     }
@@ -1036,28 +1119,72 @@ const restSurface = (surface, document) => {
   };
 
   for (const operation of [...operations, ...templates]) {
-    for (const parameter of [...operation.pathParameters, ...operation.queryParameters, ...operation.headerParameters]) {
-      reach(parameter.type, "request");
-    }
-    for (const media of operation.requestBody?.content ?? []) reach(media.type, "request");
-    reach(operation.success.data?.type, "response");
-    reach(operation.success.metadata?.type, "response");
-    reach(operation.success.event, "response");
-    for (const document of operation.success.documents ?? []) reach(document.type, "response");
-    for (const { headers } of operation.success.responses) {
-      for (const header of headers) reach(header.type, "response");
-    }
-    for (const error of operation.errors) reach(error.metadata?.type, "response");
+    for (const [type, direction] of carriedBy(operation)) reach(type, direction);
   }
   // What a webhook carries is received too, by the endpoint the event is delivered to.
   for (const webhook of webhooks) {
-    reach({ kind: "ref", name: webhook.envelope }, "response");
-    reach({ kind: "ref", name: webhook.object }, "response");
+    for (const type of deliveredBy(webhook)) reach(type, "response");
   }
   // Every envelope is something received, whichever operation answers with it.
   for (const schema of schemas.filter((candidate) => candidate.role === "envelope")) {
     reach({ kind: "ref", name: schema.name }, "response");
   }
+
+  // --- unit: which of a client's two units each component belongs to ---
+  //
+  // A component is the admin unit's where an operation of the admin unit or a webhook event
+  // reaches it and nothing the core holds does. The core holds its operations and templates, the
+  // components every SDK declares by hand (the envelope and the GeoJSON geometries), the ones
+  // `kept` names, and everything each of those reaches, so no component of the core reaches one
+  // of the admin unit: a core built without the admin unit names no type only that unit declares.
+  // Every component is reached from one side or the other, since usage above walks from the same
+  // roots and refuses a component nothing reaches. This walk also follows the parents an object
+  // `extends`, which usage need not, since their properties are flattened into it: a printer may
+  // still declare a parent as a type of its own.
+  for (const name of kept.keys()) {
+    check(built.has(name), `scripts/lib/sdk-units.mjs keeps ${name} in the core, and openapi/${surface}.yaml declares no such component`);
+  }
+  const reachedFrom = (roots) => {
+    const reached = new Set();
+    const visit = (type) => {
+      if (type === undefined) return;
+      if (type.kind === "ref") {
+        if (reached.has(type.name)) return;
+        reached.add(type.name);
+        const target = built.get(type.name);
+        for (const parent of target.extends ?? []) visit({ kind: "ref", name: parent });
+        if (target.kind === "object") {
+          for (const property of target.properties) visit(property.type);
+          visit(target.additional);
+        } else if (target.kind === "union") {
+          for (const member of target.members) visit({ kind: "ref", name: member.type });
+        } else if (target.kind === "alias") {
+          visit(target.type);
+        } else if (target.kind === "geojson") {
+          for (const part of geometryParts(type.name)) visit(part);
+        }
+        return;
+      }
+      visit(type.items);
+      visit(type.values);
+      visit(type.keys);
+      visit(type.additional);
+      for (const property of type.properties ?? []) visit(property.type);
+      for (const member of type.kind === "union" ? type.members : []) visit(member);
+    };
+    for (const root of roots) visit(root);
+    return reached;
+  };
+  const carriedIn = (unit) =>
+    [...operations, ...templates]
+      .filter((operation) => operation.unit === unit)
+      .flatMap((operation) => carriedBy(operation).map(([type]) => type));
+  const declaredByHand = schemas.filter((schema) => schema.role === "envelope" || schema.kind === "geojson");
+  const inCore = reachedFrom([
+    ...carriedIn(CORE),
+    ...[...declaredByHand.map(({ name }) => name), ...kept.keys()].map((name) => ({ kind: "ref", name })),
+  ]);
+  const inAdmin = reachedFrom([...carriedIn(ADMIN), ...webhooks.flatMap(deliveredBy)]);
 
   const ordered = schemas.map((schema) => {
     const directions = usage.get(schema.name);
@@ -1068,6 +1195,7 @@ const restSurface = (surface, document) => {
       kind,
       ...(role !== undefined && { role }),
       usage: ["request", "response"].filter((direction) => directions.has(direction)),
+      unit: inAdmin.has(name) && !inCore.has(name) ? ADMIN : CORE,
       ...(description !== undefined && { description }),
       ...rest,
     };
@@ -1108,6 +1236,35 @@ const dataSurface = () => {
     timeoutMs === undefined || (timeoutMs >= TIMEOUT_RANGE.min && timeoutMs <= TIMEOUT_RANGE.max),
     `graphql/data: the time budget is ${timeoutMs} ms, where every operation states a whole number of milliseconds from ${TIMEOUT_RANGE.min} to ${TIMEOUT_RANGE.max}`,
   );
+
+  // And so are the credentials every operation takes, which a REST operation declares through
+  // its `security` and its `x-acting-user`, and GraphQL has no place for: every request carries a
+  // publishable key and a session token, so each operation requires a session and takes no share
+  // token and no secret key. No operation acts as a user: a token minted without `user_id` is
+  // served what the key alone is, which is what `none` says on REST, and an invitee is served as
+  // nobody is.
+  const introduction = (query.description ?? "").replace(/\s+/g, " ");
+  check(
+    /Authentication: every request carries a publishable key \(pk_\) and a session token\./.test(introduction),
+    "graphql/data: the Query type's description no longer states the credentials as \"Authentication: every request carries a publishable key (pk_) and a session token.\"",
+  );
+  const credentials = {
+    actingUser: "none",
+    acceptsShareToken: false,
+    requiresSession: true,
+    requiresSecretKey: false,
+    takesNoCredential: false,
+    pendingInvitee: false,
+  };
+  // And the status a success is answered with: a request refused before any field runs is
+  // answered with the status its code names, and one that runs is answered 200, its fields'
+  // errors in the body beside the data, as GraphQL over HTTP answers it. The SDL declares no
+  // header on it.
+  check(
+    /A request refused before any field runs is answered with the HTTP status its code names/.test(introduction),
+    "graphql/data: the Query type's description no longer states that a request refused before any field runs is answered with the HTTP status its code names",
+  );
+  const success = { responses: [{ status: 200, headers: [] }] };
 
   const typeRef = (type) => {
     if (isNonNullType(type)) {
@@ -1240,6 +1397,8 @@ const dataSurface = () => {
         resultType: field.type.ofType.name,
         scopes,
         timeoutMs,
+        credentials,
+        success,
         ...deprecated(field),
         selection: selection ?? [],
         document,
@@ -1273,7 +1432,7 @@ const build = () => {
     "//": BANNER,
     modelVersion: MODEL_VERSION,
     contract,
-    rest: restSurface("api", read("api")),
+    rest: restSurface("api", read("api"), CORE_SCHEMAS),
     tiles: restSurface("tiles", read("tiles")),
     data: dataSurface(),
   };
@@ -1341,7 +1500,12 @@ const main = () => {
   writeFileSync(TARGET, rebuilt);
   const model = JSON.parse(rebuilt);
   const count = (surface) => `${model[surface].operations.length} operations`;
+  const inAdmin = (entries = []) => entries.filter((entry) => entry.unit === ADMIN).length;
   console.log(`${TARGET}  rest ${count("rest")}, tiles ${count("tiles")}, data ${count("data")}`);
+  console.log(
+    `  the admin unit: ${inAdmin(model.rest.operations)} operations, ${inAdmin(model.rest.webhooks)} webhook events ` +
+      `and ${inAdmin(model.rest.schemas)} of ${model.rest.schemas.length} components`,
+  );
 };
 
 try {

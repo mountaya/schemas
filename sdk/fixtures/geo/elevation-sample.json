@@ -1,0 +1,1109 @@
+{
+  "capability": "geo.terrain.elevation-sample",
+  "description": "The terrain at a point read off the elevation tiles, as a map's readout reads it. `position` is the point, `[longitude, latitude]`; `source` is the elevation source, its `encoding` as `geo.terrain.elevation-decode` reads it, its `tileSize`, the edge of a tile in pixels, and its `zoom`, the deepest the source serves, its TileJSON's `maxzoom`; and `tiles` are the tiles at hand, each its `z`, `x` and `y` and its `pixels`, rows from the north down, each row's pixels from the west, each `[R, G, B]`. A fixture's tiles are a few pixels wide, so every SDK decodes them without an image codec; the source serves 512. The terrain is read at five places: the point, and `constants.neighbourDegrees` to its north, south, east and west. Each is placed on the tile grid at `zoom` by Web Mercator, its world pixel `x` = (longitude + 180) / 360 × 2^zoom × tileSize and `y` = (1 - ln(tan(π/4 + latitude / 2)) / π) / 2 × 2^zoom × tileSize, and its height is the bilinear mix of the four pixel centres around it, a pixel's centre standing half a pixel past its corner: with `u` = x - 0.5 and `v` = y - 0.5, the pixels in columns floor(u) and floor(u) + 1 of rows floor(v) and floor(v) + 1, each row mixed as a + (b - a) × (u - floor(u)) from its western pixel `a` to its eastern `b`, then the northern row and the southern mixed the same way by v - floor(v), a form that answers a pixel's own height exactly where the pixels agree. A pixel's column is taken by whole turns of the world, so the antimeridian is crossed, and a pixel past the world's top or bottom edge, as a point past Web Mercator's latitude needs, reads nothing. The slope and the aspect are `geo.terrain.slope-aspect` over the four neighbours' heights, at the point's latitude and a spacing of `constants.neighbourDegrees`. The expectation is `reads`, the tiles the five places need, each its `z`, `x` and `y`, ordered by `x` then `y`, and `terrain`, the point's `elevation` in meters, its `slope` in degrees and its `aspect` as a bearing, null on flat ground; or null where a tile it needs is not at hand or a place reads nothing.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-06
+  },
+  "constants": {
+    "metersPerDegreeMeanSphere": 111194.92664455873,
+    "neighbourDegrees": 0.0001
+  },
+  "cases": [
+    {
+      "name": "a-point-and-its-neighbours-in-one-tile",
+      "input": {
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ],
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": {
+          "aspect": 236.30993246566624,
+          "elevation": 1807.2747773613082,
+          "slope": 1.944064548348133
+        }
+      }
+    },
+    {
+      "name": "a-point-near-a-tiles-edge-reads-the-tile-beside-it",
+      "input": {
+        "position": [
+          6.8665924072265625,
+          45.9237
+        ],
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ],
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  205,
+                  104
+                ],
+                [
+                  1,
+                  205,
+                  134
+                ],
+                [
+                  1,
+                  205,
+                  164
+                ],
+                [
+                  1,
+                  205,
+                  194
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  84
+                ],
+                [
+                  1,
+                  205,
+                  114
+                ],
+                [
+                  1,
+                  205,
+                  144
+                ],
+                [
+                  1,
+                  205,
+                  174
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  64
+                ],
+                [
+                  1,
+                  205,
+                  94
+                ],
+                [
+                  1,
+                  205,
+                  124
+                ],
+                [
+                  1,
+                  205,
+                  154
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ],
+                [
+                  1,
+                  205,
+                  104
+                ],
+                [
+                  1,
+                  205,
+                  134
+                ]
+              ]
+            ],
+            "x": 34018,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 34018,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": {
+          "aspect": 236.30993247095086,
+          "elevation": 1810.3165373613883,
+          "slope": 1.9440645486168893
+        }
+      }
+    },
+    {
+      "name": "a-tile-it-needs-and-was-not-handed-reads-no-terrain",
+      "input": {
+        "position": [
+          6.8665924072265625,
+          45.9237
+        ],
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ],
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 34018,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": null
+      }
+    },
+    {
+      "name": "terrarium-tiles",
+      "input": {
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "source": {
+          "encoding": "terrarium",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  132,
+                  176,
+                  0
+                ],
+                [
+                  132,
+                  178,
+                  0
+                ],
+                [
+                  132,
+                  180,
+                  0
+                ],
+                [
+                  132,
+                  182,
+                  0
+                ]
+              ],
+              [
+                [
+                  132,
+                  177,
+                  0
+                ],
+                [
+                  132,
+                  179,
+                  0
+                ],
+                [
+                  132,
+                  181,
+                  0
+                ],
+                [
+                  132,
+                  183,
+                  0
+                ]
+              ],
+              [
+                [
+                  132,
+                  178,
+                  0
+                ],
+                [
+                  132,
+                  180,
+                  0
+                ],
+                [
+                  132,
+                  182,
+                  0
+                ],
+                [
+                  132,
+                  184,
+                  0
+                ]
+              ],
+              [
+                [
+                  132,
+                  179,
+                  0
+                ],
+                [
+                  132,
+                  181,
+                  0
+                ],
+                [
+                  132,
+                  183,
+                  0
+                ],
+                [
+                  132,
+                  185,
+                  0
+                ]
+              ]
+            ],
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": {
+          "aspect": 296.56505118431807,
+          "elevation": 1205.4138913192728,
+          "slope": 1.2059424317494527
+        }
+      }
+    },
+    {
+      "name": "flat-ground-faces-nowhere",
+      "input": {
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ]
+              ]
+            ],
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": {
+          "aspect": null,
+          "elevation": 1500.0,
+          "slope": 0.0
+        }
+      }
+    },
+    {
+      "name": "a-source-naming-no-encoding-reads-mapbox",
+      "input": {
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "source": {
+          "encoding": null,
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  169,
+                  200
+                ],
+                [
+                  1,
+                  169,
+                  200
+                ],
+                [
+                  1,
+                  169,
+                  200
+                ],
+                [
+                  1,
+                  169,
+                  200
+                ]
+              ],
+              [
+                [
+                  1,
+                  169,
+                  160
+                ],
+                [
+                  1,
+                  169,
+                  160
+                ],
+                [
+                  1,
+                  169,
+                  160
+                ],
+                [
+                  1,
+                  169,
+                  160
+                ]
+              ],
+              [
+                [
+                  1,
+                  169,
+                  120
+                ],
+                [
+                  1,
+                  169,
+                  120
+                ],
+                [
+                  1,
+                  169,
+                  120
+                ],
+                [
+                  1,
+                  169,
+                  120
+                ]
+              ],
+              [
+                [
+                  1,
+                  169,
+                  80
+                ],
+                [
+                  1,
+                  169,
+                  80
+                ],
+                [
+                  1,
+                  169,
+                  80
+                ],
+                [
+                  1,
+                  169,
+                  80
+                ]
+              ]
+            ],
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": {
+          "aspect": 180.0,
+          "elevation": 899.0330747227417,
+          "slope": 2.156555048470779
+        }
+      }
+    },
+    {
+      "name": "the-antimeridian-is-crossed-by-whole-turns",
+      "input": {
+        "position": [
+          179.99999,
+          45.9237
+        ],
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": [
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  36
+                ],
+                [
+                  1,
+                  193,
+                  36
+                ],
+                [
+                  1,
+                  193,
+                  36
+                ],
+                [
+                  1,
+                  193,
+                  36
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  16
+                ],
+                [
+                  1,
+                  193,
+                  16
+                ],
+                [
+                  1,
+                  193,
+                  16
+                ],
+                [
+                  1,
+                  193,
+                  16
+                ]
+              ],
+              [
+                [
+                  1,
+                  192,
+                  252
+                ],
+                [
+                  1,
+                  192,
+                  252
+                ],
+                [
+                  1,
+                  192,
+                  252
+                ],
+                [
+                  1,
+                  192,
+                  252
+                ]
+              ]
+            ],
+            "x": 0,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "pixels": [
+              [
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ],
+                [
+                  1,
+                  193,
+                  56
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  36
+                ],
+                [
+                  1,
+                  193,
+                  36
+                ],
+                [
+                  1,
+                  193,
+                  36
+                ],
+                [
+                  1,
+                  193,
+                  36
+                ]
+              ],
+              [
+                [
+                  1,
+                  193,
+                  16
+                ],
+                [
+                  1,
+                  193,
+                  16
+                ],
+                [
+                  1,
+                  193,
+                  16
+                ],
+                [
+                  1,
+                  193,
+                  16
+                ]
+              ],
+              [
+                [
+                  1,
+                  192,
+                  252
+                ],
+                [
+                  1,
+                  192,
+                  252
+                ],
+                [
+                  1,
+                  192,
+                  252
+                ],
+                [
+                  1,
+                  192,
+                  252
+                ]
+              ]
+            ],
+            "x": 65535,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      },
+      "expect": {
+        "reads": [
+          {
+            "x": 0,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 65535,
+            "y": 23335,
+            "z": 16
+          }
+        ],
+        "terrain": {
+          "aspect": 180.0,
+          "elevation": 1499.5165373613709,
+          "slope": 1.0786595566574149
+        }
+      }
+    },
+    {
+      "name": "a-point-past-web-mercators-latitude-reads-nothing",
+      "input": {
+        "position": [
+          6.8652,
+          85.06
+        ],
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "tiles": []
+      },
+      "expect": {
+        "reads": [],
+        "terrain": null
+      }
+    }
+  ]
+}

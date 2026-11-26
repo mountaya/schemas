@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.slope-ramp",
-  "description": "The colour a slope in degrees paints on a curve. Ascent and descent read two ramps; zero reads the first ascent stop. Colours are lowercase hex.",
+  "description": "The colour a slope in degrees paints on a curve. Ascent and descent read two ramps; zero reads the first ascent stop. Between two stops each channel is the straight mix of theirs, rounded to the nearest whole number, a half away from zero. Colours are lowercase hex.",
   "constants": {
     "ascentRampStops": [
       {
@@ -182,6 +182,16 @@
       "expect": {
         "color": "#b71c1c",
         "steepness": "45+"
+      }
+    },
+    {
+      "name": "a-channel-halfway-between-two-levels-rounds-away-from-zero",
+      "input": {
+        "degrees": 2.5
+      },
+      "expect": {
+        "color": "#b3d353",
+        "steepness": null
       }
     }
   ]

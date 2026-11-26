@@ -1,6 +1,6 @@
 {
   "capability": "transport.session.observable",
-  "description": "The session engine is read as a store: a subscribe that returns its own unsubscribe, and a read of the current value, which is the contract this tree means by observable and names no framework. `tokens` are the tokens the application's mint hands back, one per mint, in order. `read` asks for the value before anybody subscribes. `observe` subscribes, and reports the token read before and after the first mint lands and whether the subscriber was told. `stable` reports whether two reads with no change between them return the same value, and whether a read after a change returns another. `unsubscribe` subscribes two readers, unsubscribes the first once the first token has landed, and asks for a second mint: the first reader is told nothing more, and the second is told as before.",
+  "description": "The session engine is read as a store: a subscribe that returns its own unsubscribe, and a read of the current value, which is the contract this tree means by observable and names no framework. `tokens` are the tokens the application's mint hands back, one per mint, in order. `read` asks for the value before anybody subscribes. `observe` subscribes, and reports the token read before and after the first mint lands and whether the subscriber was told. `stable` reports whether two reads with no change between them return the same value, and whether a read after a change returns another. `unsubscribe` subscribes two readers, unsubscribes the first once the first token has landed, and asks for a second mint: the first reader is told nothing more, and the second is told as before. `late` subscribes a first reader, lets the first token land, then subscribes a second reader, and reports the first value the second reads through its subscription, `firstRead`, which is the snapshot it subscribed at, then asks for a second mint and reports the value it reads once that one has landed, `lastRead`. `behind` subscribes a reader that reads the first token as it lands, `readBeforeFallingBehind`, then reads nothing while the second and the third land, and reports the value it reads next, `readAfterFallingBehind`: a reader that falls behind is handed the newest value, never one it missed. Each is a read, so a subscription that is told a change more than once, or that coalesces the changes a reader has not read, reads the same.",
   "cases": [
     {
       "name": "a-read-before-any-mint",
@@ -55,6 +55,35 @@
         "notifiedAfterUnsubscribe": false,
         "notifiedWhileSubscribed": true,
         "remainingSubscriberNotified": true
+      }
+    },
+    {
+      "name": "a-subscriber-reads-the-snapshot-it-subscribed-at-then-each-change",
+      "input": {
+        "ask": "late",
+        "tokens": [
+          "sess_first",
+          "sess_second"
+        ]
+      },
+      "expect": {
+        "firstRead": "sess_first",
+        "lastRead": "sess_second"
+      }
+    },
+    {
+      "name": "a-reader-that-falls-behind-reads-the-newest",
+      "input": {
+        "ask": "behind",
+        "tokens": [
+          "sess_first",
+          "sess_second",
+          "sess_third"
+        ]
+      },
+      "expect": {
+        "readAfterFallingBehind": "sess_third",
+        "readBeforeFallingBehind": "sess_first"
       }
     }
   ]

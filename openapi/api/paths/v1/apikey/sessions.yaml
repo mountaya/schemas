@@ -25,10 +25,10 @@ post:
     for a publishable key that reaches the `studio-embedded` scope, and a key
     that does not is a `403`, and only for an organization that holds
     Embedded Studio, one that does not being the `402` a `studio-embedded`
-    operation answers. It names a member for the editor, or nobody for a
-    viewer, which acts as nobody and, like every token naming nobody, reads
-    what the publishable key alone does. A viewer that must show drafts takes
-    a token naming the member who looks. A token
+    operation answers. It names a member for the editor, or is minted without
+    `user_id` for a viewer, which acts as nobody and, like every token minted
+    without `user_id`, reads what the publishable key alone does. A viewer
+    that must show drafts takes a token naming the member who looks. A token
     already minted stays valid for its whole life whatever the organization
     holds, but what it reaches on the Data API and the Tile API while the
     organization does not hold Embedded Studio is recorded and counted as
@@ -44,10 +44,10 @@ post:
     - A token naming a user is what acting as a user requires. Every operation
       whose `x-acting-user` is `required`, which is every `studio-embedded`
       operation, every `management` write and every operation under `/v1/me`,
-      refuses a token naming no user with a `401`, and acts as the user the
-      token names, answered only while that user holds the role it asks. A
-      user whose invitation is still pending holds no role, and reaches only
-      the operations under `/v1/me` marked `x-pending-invitee`.
+      refuses with a `401` a token minted without `user_id`, and acts as the
+      user the token names, answered only while that user holds the role it
+      asks. A user whose invitation is still pending holds no role, and
+      reaches only the operations under `/v1/me` marked `x-pending-invitee`.
     - The session acts as that member with at most an admin's say over the
       organization's members. Any admin can create the secret key that mints a
       session, and the session can name any member, so the owner's own acts,
@@ -55,15 +55,16 @@ post:
       leaving and handing the organization on, are refused under any session
       with a `403`, a session naming the owner included: the owner makes them
       signed in to Mountaya's web application.
-    - A token naming no user reads what the publishable key alone does,
-      whatever surface it was minted for: the last published snapshot and
-      never a draft, and public-only listings, and a backend that must read
-      drafts mints for a member. It reaches no operation that acts as a user.
-      Minted for `api` against a key that carries `management`, it reaches
-      every `management` read with no member role asked, so such a token stays
-      on your own backend; a token you hand to an anonymous visitor is minted
-      for a key without `management`. Minted for `studio-embedded`, the
-      `management` reads answer it the `401` a key alone gets.
+    - A token minted without `user_id` reads what the publishable key alone
+      does, whatever surface it was minted for: the last published snapshot
+      and never a draft, and public-only listings, and a backend that must
+      read drafts mints for a member. It reaches no operation that acts as a
+      user. Minted for `api` against a key that carries `management`, it
+      reaches every `management` read with no member role asked, so such a
+      token stays on your own backend; a token you hand to an anonymous
+      visitor is minted for a key without `management`. Minted for
+      `studio-embedded`, the `management` reads answer it the `401` a key
+      alone gets.
     - On a `management` read, a token naming a user is answered only while
       that user holds the role the read asks of a member of the organization,
       and is otherwise the `403` a member without that role gets.
@@ -83,7 +84,7 @@ post:
 
     Five limits hold this operation, and each is answered `429` with
     `Retry-After`, the seconds left in the minute:
-    - Each calling address, an IPv6 address counted by its `/64` prefix, may
+    - Each client IP address, an IPv6 address counted by its `/64` prefix, may
       fail 60 times a minute. Only a request that fails counts toward it, so a
       backend minting tokens for many users from one address is never held to
       it while its requests succeed. A request Mountaya's MCP server forwards
@@ -196,7 +197,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -204,9 +205,9 @@ post:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`: `surface` is `studio-embedded` and the
@@ -227,25 +228,26 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the
         publishable key named in the body is not one this secret key's
         organization issued, `surface` is `studio-embedded` and that key does
         not reach the `studio-embedded` scope, `surface` is `mcp`, which is
-        minted for Mountaya's MCP server alone, or `user_id` names nobody who
-        is a member of that organization or whose verified email address has a
-        pending invitation to it. A `user_id` naming nobody and one naming
-        somebody outside the organization answer alike, so this cannot be used
-        to learn which user ids exist. Nothing is minted. A refusal for `user_id` counts toward the
-        limit of that secret key and that `user_id`, one for `surface` toward
-        the limit of that secret key and that surface, and one for the
-        publishable key toward the secret key's own.
+        minted for Mountaya's MCP server alone, or `user_id` matches no member
+        of that organization and no user whose verified email address has a
+        pending invitation to it. A `user_id` that matches no user and one
+        naming somebody outside the organization answer alike, so this cannot
+        be used to learn which user ids exist. Nothing is minted. A refusal
+        for `user_id` counts toward the limit of that secret key and that
+        `user_id`, one for `surface` toward the limit of that secret key and
+        that surface, and one for the publishable key toward the secret key's
+        own.
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         The publishable key named in the body does not exist, or is revoked. A
@@ -255,12 +257,12 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

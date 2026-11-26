@@ -1,6 +1,6 @@
 {
   "capability": "transport.webhooks.verify-signature",
-  "description": "Verifying a webhook delivery's `Mountaya-Signature` header, then reading the event its body holds. Each case gives the endpoint's `secret` the receiver holds, the receiver's clock as `now` in Unix seconds, the `header` as the request carries it (null where it carries none), the `body` exactly as it arrived, and a `toleranceSeconds` where the receiver states one, 300 otherwise. The signature is the lowercase hexadecimal HMAC-SHA256 of `<t>.<body>`, keyed by the secret's UTF-8 bytes, `whsk_` included. The header is read first, then the signature, then the time: a header missing or empty is `missing-header`; a header with no `t` or more than one, a `t` that is not whole seconds in digits alone, or no `v1` is `malformed-header`, and a key other than `t` and `v1` is passed over; no `v1` equal to the signature, compared in constant time, is `signature`; and a `t` further from `now` than the tolerance, either way, is `timestamp`, a distance equal to it accepted. A delivery that verifies expects `valid` and the event's `id` and `type`; one that is refused names the class and the reason. The cases `valid`, `rotation-new-secret`, `rotation-previous-secret`, `tampered-body` and `outside-tolerance` are those of `openapi/api/webhooks/signature-vectors.json`, under the names it gives them.",
+  "description": "Verifying a webhook delivery's `Mountaya-Signature` header, then reading the event its body holds. Each case gives the endpoint's `secret` the receiver holds, the receiver's clock as `now` in Unix seconds, the `header` as the request carries it (null where it carries none), the `body` exactly as it arrived, and a `toleranceSeconds` where the receiver states one, 300 otherwise. The signature is the lowercase hexadecimal HMAC-SHA256 of `<t>.<body>`, keyed by the secret's UTF-8 bytes, `whsk_` included. The header is read first, then the signature, then the time: a header missing or empty is `missing-header`; a header with no `t` or more than one, a `t` that is not whole seconds in digits alone, or no `v1` is `malformed-header`, and a key other than `t` and `v1` is passed over; no `v1` equal to the signature, compared in constant time, is `signature`; and a `t` further from `now` than the tolerance, either way, is `timestamp`, a distance equal to it accepted. A delivery that verifies expects `valid` and the event's `id` and `type`; one that is refused names the class and the reason. A delivery that verifies and whose body is no envelope a receiver can read, text that is not even JSON, is refused with a `ConfigurationError` carrying the decoder's failure, which names no reason: no answer and no status stands behind it. The cases `valid`, `rotation-new-secret`, `rotation-previous-secret`, `tampered-body` and `outside-tolerance` are those of `openapi/api/webhooks/signature-vectors.json`, under the names it gives them. The header is split on every comma, and the first `=` of each element parts its key from its value, so `v1=a=b` is the signature `a=b`; an element holding no `=`, an empty one included, makes the header `malformed-header`. What ECMAScript's `trim` removes is trimmed from either end of each key and each value, and a key is compared exactly, so `V1` is a key passed over. A `v1` with no value is a signature that matches nothing, and a `t` past 9007199254740991, the largest whole number a double holds exactly, is `malformed-header`. A `toleranceSeconds` below zero is refused with a `ConfigurationError`, after the secret and before the header is read. An event whose `type` the build does not know is read as one it does not know, holding its envelope, and `event` then carries `known: false`.",
   "cases": [
     {
       "name": "valid",
@@ -285,6 +285,208 @@
         "valid": false,
         "error": "WebhookSignatureError",
         "reason": "malformed-header"
+      }
+    },
+    {
+      "name": "a-delivery-that-verifies-and-holds-no-envelope",
+      "description": "The signature matches a body that is not JSON, so not even the envelope reads: a `ConfigurationError`, and no event.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=cbea016ab452c77bf0d57085a67138fd22bf8b1f1e224e659a3ddb76fb608122",
+        "body": "not an event"
+      },
+      "expect": {
+        "valid": false,
+        "error": "ConfigurationError",
+        "reason": null
+      }
+    },
+    {
+      "name": "a-padded-element-is-read-without-its-white-space",
+      "description": "The header's keys and values written with white space around them, spaces and a tab, which is trimmed as ECMAScript's `trim` trims it: the `t` signed is the one trimmed.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t = 1763111564 ,\tv1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": true,
+        "event": {
+          "id": "019a8eed-e1ad-7753-b049-b0e20d79577a",
+          "type": "organization.member.updated"
+        }
+      }
+    },
+    {
+      "name": "the-largest-t-a-double-holds-exactly-is-read",
+      "description": "A `t` of 9007199254740991, the largest whole number a double holds exactly, is read, and its signature verifies: the delivery is refused for its time alone.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=9007199254740991,v1=50112ba38c45161faa6076d29eaf40d09ec42368e194f9387456854164afbd0e",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "timestamp"
+      }
+    },
+    {
+      "name": "a-t-past-the-largest-whole-number-a-double-holds-exactly-is-malformed",
+      "description": "A `t` of 9007199254740992, one past the largest whole number a double holds exactly, is no `t` the header can state, whatever its signature.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=9007199254740992,v1=2da961921cc3c0d4d98f8c3bcb322d2c87073b4929aa4a8e8d1b65c35a6f21c7",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "malformed-header"
+      }
+    },
+    {
+      "name": "an-empty-v1-is-a-signature-that-matches-nothing",
+      "description": "A `v1` with no value is a signature, one that matches nothing.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "signature"
+      }
+    },
+    {
+      "name": "an-empty-element-is-malformed",
+      "description": "Two commas in a row leave an empty element, which holds no `=`.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,,v1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "malformed-header"
+      }
+    },
+    {
+      "name": "a-trailing-comma-is-malformed",
+      "description": "A comma after the last element leaves an empty one, which holds no `=`.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d,",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "malformed-header"
+      }
+    },
+    {
+      "name": "an-element-holding-no-equals-sign-is-malformed",
+      "description": "An element that holds no `=` is no `key=value` pair, whatever key it would name.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d,v2",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "malformed-header"
+      }
+    },
+    {
+      "name": "the-first-equals-sign-parts-a-key-from-its-value",
+      "description": "`v1=a=b` is the key `v1` and the signature `a=b`, which matches nothing: the second `=` does not make the header malformed.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=a=b",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "signature"
+      }
+    },
+    {
+      "name": "a-key-in-another-letter-case-is-passed-over",
+      "description": "A key is compared exactly: `V1` is a key the receiver does not read, so the header carries no `v1`.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,V1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": false,
+        "error": "WebhookSignatureError",
+        "reason": "malformed-header"
+      }
+    },
+    {
+      "name": "an-event-of-a-type-the-build-does-not-know-is-read-as-unknown",
+      "description": "A delivery that verifies, whose `type` names no event the contract declares, one a later tag would add: it is read as an event of a type the build does not know, holding its envelope, and `event` carries `known: false`.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=9670944a95e6a03c7ef66e960691b74e5af053974822935e4a56e715a488308e",
+        "body": "{\"id\":\"019a8f02-5c1e-7f3a-9b42-6d0e8a1c2f47\",\"object\":\"webhook_event\",\"type\":\"organization.member.archived\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}"
+      },
+      "expect": {
+        "valid": true,
+        "event": {
+          "id": "019a8f02-5c1e-7f3a-9b42-6d0e8a1c2f47",
+          "type": "organization.member.archived",
+          "known": false
+        }
+      }
+    },
+    {
+      "name": "a-tolerance-below-zero-is-refused",
+      "description": "A receiver that states a tolerance of -1 seconds states no number of seconds from 0: a `ConfigurationError`, whatever the delivery.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": "t=1763111564,v1=ad18de77c0892dba398f210f0f3205666e41c17025feaf8d42ae5998d8545f5d",
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}",
+        "toleranceSeconds": -1
+      },
+      "expect": {
+        "valid": false,
+        "error": "ConfigurationError",
+        "reason": null
+      }
+    },
+    {
+      "name": "a-tolerance-below-zero-is-refused-before-the-header-is-read",
+      "description": "The tolerance is read after the secret and before the header, so a request that carries no header is refused for its tolerance.",
+      "input": {
+        "secret": "whsk_8f3c2a71b845d0e4c7a6b3f180d92e5a17c4e9b0d36f2a58e1c7b4093d6a2f15",
+        "now": 1763111569,
+        "header": null,
+        "body": "{\"id\":\"019a8eed-e1ad-7753-b049-b0e20d79577a\",\"object\":\"webhook_event\",\"type\":\"organization.member.updated\",\"api_version\":\"0.8.0\",\"created_at\":\"2026-11-14T09:12:44Z\",\"organization_id\":\"d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b\",\"task\":\"organization.member.update\",\"related_object\":{\"type\":\"organization.member\",\"id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\"},\"data\":{\"object\":{\"object\":\"organization.member\",\"user_id\":\"7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1\",\"role\":\"contributor\",\"joined_at\":\"2026-03-11T14:02:09Z\"},\"previous_attributes\":{\"role\":\"viewer\"}},\"request\":{\"id\":\"2c5ed6d8b8f7c706e9a0d5c5144ed90b\"},\"actor\":{\"type\":\"user\",\"user_id\":\"1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18\",\"key_id\":\"3b1f9c02-6d4e-4a87-b5c1-70e2af3d8916\"}}",
+        "toleranceSeconds": -1
+      },
+      "expect": {
+        "valid": false,
+        "error": "ConfigurationError",
+        "reason": null
       }
     }
   ]

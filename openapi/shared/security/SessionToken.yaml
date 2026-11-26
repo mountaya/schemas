@@ -28,11 +28,11 @@ description: |-
   Mountaya's MCP server holds, is a `401` there, as an MCP server's token is
   everywhere on these two surfaces. A token minted for `studio-embedded` is
   accepted wherever a session token is, the `publishing` reads included, but
-  for one naming nobody on a `management` read, which is the `401` a key alone
-  gets there, and what it reaches on the Tile API and the Data API is recorded as
-  `studio-embedded` usage, never counted toward the organization's per-minute
-  limits, its monthly allowances or its invoice and held instead to the
-  bounds each API states for it. That holds while the organization holds
+  for one minted without `user_id` on a `management` read, which is the `401` a
+  key alone gets there, and what it reaches on the Tile API and the Data API is
+  recorded as `studio-embedded` usage, never counted toward the organization's
+  per-minute limits, its monthly allowances or its invoice and held instead to
+  the bounds each API states for it. That holds while the organization holds
   Embedded Studio: while it does not, what such a token reaches there is
   recorded and counted as `api`. A token minted for `api` carries your own
   clients' requests, which are counted.
@@ -43,18 +43,18 @@ description: |-
   own organization's drafts and lists that organization's private resources too.
   A token naming a user whose invitation is still pending, or a member removed
   since the token was minted, reads as the key alone does, exactly as a token
-  naming nobody does, and membership is checked again on every request, so a
-  removal takes effect on the next one. Another organization's public resource
-  is served as it was last published either way, and one it has never published
-  answers `404` on both surfaces, its own tiles and tile specification included;
-  a tile that draws many, a collection's, simply draws nothing of it. Adding a
-  session is therefore not a formality on a request that already works, it is
-  how a client asks for its own drafts. The introduction to this document gives
-  the tiers in full.
+  minted without `user_id` does, and membership is checked again on every
+  request, so a removal takes effect on the next one. Another organization's
+  public resource is served as it was last published either way, and one it has
+  never published answers `404` on both surfaces, its own tiles and tile
+  specification included; a tile that draws many, a collection's, simply draws
+  nothing of it. Adding a session is therefore not a formality on a request that
+  already works, it is how a client asks for its own drafts. The introduction to
+  this document gives the tiers in full.
 
-  **A token naming nobody reads as the key alone**, whatever surface it was
-  minted for. It is what an Embedded Studio's read-only viewer runs on for a
-  visitor nobody signed in, and what a backend mints to satisfy
+  **A token minted without `user_id` reads as the key alone**, whatever surface
+  it was minted for. It is what an Embedded Studio's read-only viewer runs on
+  for a visitor nobody signed in, and what a backend mints to satisfy
   `require_session_token` for one, so it is what an anonymous browser holds, and
   it is served exactly what the publishable key alone is: the last published
   snapshot and never a draft, public-only listings, tiles cut from published
@@ -71,8 +71,8 @@ description: |-
   token minted for `studio-embedded`. The organization's
   `require_session_token` safety rule decides the rest, the `publishing` reads of
   the Map Studio API and every request of the Tile API: with it on, a bare
-  publishable key is a `401` there too, and a token naming nobody satisfies
-  the rule and reads what the key alone does.
+  publishable key is a `401` there too, and a token minted without `user_id`
+  satisfies the rule and reads what the key alone does.
 
   **It names the user a request acts as.** `postSession` mints a token naming a
   user when it is given `user_id`, a member of the key's organization or a user
@@ -80,21 +80,22 @@ description: |-
   names the user: the token decides. Each operation of the Map Studio API
   declares `x-acting-user`. Where it is `required`, which is every
   `studio-embedded` operation, every `management` write and every operation
-  under `/v1/me`, a token naming no user is a `401`, and the operation acts as
-  the user the token names, answered only while that user holds the role it
-  asks. Where it is `optional`, which is every `management` read, a token minted
-  without a user is answered with no member role asked at all, so one minted for
-  a key carrying `management` stays on your own backend (a token handed to a
-  page is minted for a key without `management`), unless it was minted for
-  `studio-embedded`, which is answered there as a key alone is, a `401`; and a
-  token naming a user is answered only while that user holds the role the read
-  asks, and is otherwise the `403` a member without that role gets. Where it is
-  `none`, a token naming a member of the key's organization reads its
-  drafts and private resources, and every other token, one naming nobody, a user
-  whose invitation is still pending or a member removed since it was minted,
-  reads what the key alone does: published content only. A user who has left the
-  organization holds no role, and neither does one whose invitation is still
-  pending, who reaches only the invitation operations under `/v1/me`.
+  under `/v1/me`, a token minted without `user_id` is a `401`, and the operation
+  acts as the user the token names, answered only while that user holds the role
+  it asks. Where it is `optional`, which is every `management` read, a token
+  minted without `user_id` is answered with no member role asked at all, so one
+  minted for a key carrying `management` stays on your own backend (a token
+  handed to a page is minted for a key without `management`), unless it was
+  minted for `studio-embedded`, which is answered there as a key alone is, a
+  `401`; and a token naming a user is answered only while that user holds the
+  role the read asks, and is otherwise the `403` a member without that role
+  gets. Where it is `none`, a token naming a member of the key's organization
+  reads its drafts and private resources, and every other token, one minted
+  without `user_id`, a user whose invitation is still pending or a member
+  removed since it was minted, reads what the key alone does: published content
+  only. A user who has left the organization holds no role, and neither does one
+  whose invitation is still pending, who reaches only the invitation operations
+  under `/v1/me`.
 
   The value is opaque to a client and must not be parsed. Beyond its `sess_`
   prefix, its structure is not part of this contract and may change without a

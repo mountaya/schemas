@@ -1,0 +1,589 @@
+{
+  "capability": "map.marker.lifecycle",
+  "description": "Which markers a map pins, played as a script. `steps` are played in order: `add` pins `marker`, with its `id`, its position `lngLat` and its `color`, `glyph` and `label` where it states them; `edit` changes the marker pinned under `id` by `patch`, the members of `unstated` written as undefined; and `remove` takes the marker pinned under `id` off. A marker added under an id in use replaces the one pinned there, and one added under a new id is pinned on top of the others. An edit keeps each member its patch does not state, a member written as undefined included, and the marker's place among the others, and is refused as `not-found` for an id nothing is pinned under; a removal of such an id changes nothing. A position is a longitude and a latitude, and an altitude after them, which the marker ignores; one whose first two numbers are not finite, whose latitude lies outside -90 to 90, or which holds more than three numbers is refused as `position-refused`, with whatever is pinned left as it was. The expectation has one entry per step: `markers`, the markers pinned in the order they stack, bottom first, each with its `id`, its `lngLat` and its `color`, `glyph` and `label` or null; and `refused`, the step's refusal or null.",
+  "cases": [
+    {
+      "name": "an-add-under-an-id-in-use-replaces-the-marker-pinned-there",
+      "input": {
+        "steps": [
+          {
+            "marker": {
+              "id": "m1",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "marker": {
+              "color": "#123456",
+              "id": "m1",
+              "lngLat": [
+                6.9,
+                45.9
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "m1",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": "#123456",
+              "glyph": null,
+              "id": "m1",
+              "label": null,
+              "lngLat": [
+                6.9,
+                45.9
+              ]
+            }
+          ],
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "an-edit-keeps-each-member-its-patch-does-not-state",
+      "input": {
+        "steps": [
+          {
+            "marker": {
+              "color": "#123456",
+              "glyph": "hut",
+              "id": "m1",
+              "label": "Refuge",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "m1",
+            "patch": {
+              "color": "#654321"
+            },
+            "step": "edit"
+          },
+          {
+            "id": "m1",
+            "patch": {
+              "label": "Refuge du Goûter"
+            },
+            "step": "edit",
+            "unstated": [
+              "glyph",
+              "color"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "markers": [
+            {
+              "color": "#123456",
+              "glyph": "hut",
+              "id": "m1",
+              "label": "Refuge",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": "#654321",
+              "glyph": "hut",
+              "id": "m1",
+              "label": "Refuge",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": "#654321",
+              "glyph": "hut",
+              "id": "m1",
+              "label": "Refuge du Goûter",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "an-edit-keeps-the-markers-place-and-an-add-pins-on-top",
+      "input": {
+        "steps": [
+          {
+            "marker": {
+              "id": "a",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "marker": {
+              "id": "b",
+              "lngLat": [
+                6.9,
+                45.9
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "a",
+            "patch": {
+              "color": "#e8590c"
+            },
+            "step": "edit"
+          },
+          {
+            "marker": {
+              "id": "c",
+              "lngLat": [
+                6.95,
+                45.95
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            {
+              "color": null,
+              "glyph": null,
+              "id": "b",
+              "label": null,
+              "lngLat": [
+                6.9,
+                45.9
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": "#e8590c",
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            {
+              "color": null,
+              "glyph": null,
+              "id": "b",
+              "label": null,
+              "lngLat": [
+                6.9,
+                45.9
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": "#e8590c",
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            {
+              "color": null,
+              "glyph": null,
+              "id": "b",
+              "label": null,
+              "lngLat": [
+                6.9,
+                45.9
+              ]
+            },
+            {
+              "color": null,
+              "glyph": null,
+              "id": "c",
+              "label": null,
+              "lngLat": [
+                6.95,
+                45.95
+              ]
+            }
+          ],
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "an-edit-of-an-id-nothing-is-pinned-under-is-refused-and-a-removal-changes-nothing",
+      "input": {
+        "steps": [
+          {
+            "marker": {
+              "id": "a",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "z",
+            "patch": {
+              "color": "#000000"
+            },
+            "step": "edit"
+          },
+          {
+            "id": "z",
+            "step": "remove"
+          },
+          {
+            "id": "a",
+            "step": "remove"
+          },
+          {
+            "id": "a",
+            "step": "remove"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": "not-found"
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "a",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [],
+          "refused": null
+        },
+        {
+          "markers": [],
+          "refused": null
+        }
+      ]
+    },
+    {
+      "name": "a-position-out-of-range-is-refused-and-the-pinned-marker-stays",
+      "input": {
+        "steps": [
+          {
+            "marker": {
+              "id": "m1",
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "marker": {
+              "id": "m1",
+              "lngLat": [
+                0,
+                100
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "m1",
+            "patch": {
+              "lngLat": [
+                6.86,
+                {
+                  "$number": "NaN"
+                }
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "marker": {
+              "id": "m2",
+              "lngLat": [
+                {
+                  "$number": "Infinity"
+                },
+                45
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "m1",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "m1",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": "position-refused"
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "m1",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": "position-refused"
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "m1",
+              "label": null,
+              "lngLat": [
+                6.86,
+                45.83
+              ]
+            }
+          ],
+          "refused": "position-refused"
+        }
+      ]
+    },
+    {
+      "name": "an-altitude-after-the-position-is-ignored",
+      "input": {
+        "steps": [
+          {
+            "marker": {
+              "id": "summit",
+              "lngLat": [
+                6.8652,
+                45.8326,
+                4806
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "summit",
+            "patch": {
+              "lngLat": [
+                6.87,
+                45.83,
+                3842
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "marker": {
+              "id": "other",
+              "lngLat": [
+                6.86,
+                45.83,
+                1035,
+                0
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "summit",
+              "label": null,
+              "lngLat": [
+                6.8652,
+                45.8326
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "summit",
+              "label": null,
+              "lngLat": [
+                6.87,
+                45.83
+              ]
+            }
+          ],
+          "refused": null
+        },
+        {
+          "markers": [
+            {
+              "color": null,
+              "glyph": null,
+              "id": "summit",
+              "label": null,
+              "lngLat": [
+                6.87,
+                45.83
+              ]
+            }
+          ],
+          "refused": "position-refused"
+        }
+      ]
+    }
+  ]
+}

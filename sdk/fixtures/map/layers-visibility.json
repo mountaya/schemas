@@ -1,0 +1,348 @@
+{
+  "capability": "map.layers.visibility",
+  "description": "A layer's visibility, played as a script. `steps` are played in order: `draw` draws the content named `content`, holding the layers `layers` as one specification lists them, and a content drawn again is drawn again whole; `clear` clears the content named `content`; `hide` and `show` are the caller's word on the layer `layer`; and `switch` brings in another base map, onto which the map draws again everything it holds. The caller's word is kept by the layer's id: before the layer is drawn, so it is born hidden; through a redraw of the content holding it; and across a base-map switch, until the content holding the layer is cleared, which forgets it. The expectation has one entry per step, naming each layer of `watched`: `shown`, whether the map answers the layer as shown, which is the caller's word, and `drawn`, how the renderer draws it, `none` or `visible`, or null where the style holds no such layer.",
+  "cases": [
+    {
+      "name": "a-layer-hidden-before-it-is-drawn-is-born-hidden",
+      "input": {
+        "steps": [
+          {
+            "layer": "cached-food",
+            "step": "hide"
+          },
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food",
+              "cached-parking"
+            ],
+            "step": "draw"
+          }
+        ],
+        "watched": [
+          "cached-food",
+          "cached-parking"
+        ]
+      },
+      "expect": [
+        {
+          "cached-food": {
+            "drawn": null,
+            "shown": false
+          },
+          "cached-parking": {
+            "drawn": null,
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          },
+          "cached-parking": {
+            "drawn": "visible",
+            "shown": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-redraw-of-the-content-holding-it-keeps-the-word",
+      "input": {
+        "steps": [
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food"
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "cached-food",
+            "step": "hide"
+          },
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food"
+            ],
+            "step": "draw"
+          }
+        ],
+        "watched": [
+          "cached-food"
+        ]
+      },
+      "expect": [
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-base-map-switch-keeps-the-word",
+      "input": {
+        "steps": [
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food",
+              "cached-parking"
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "cached-food",
+            "step": "hide"
+          },
+          {
+            "step": "switch"
+          }
+        ],
+        "watched": [
+          "cached-food",
+          "cached-parking"
+        ]
+      },
+      "expect": [
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          },
+          "cached-parking": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          },
+          "cached-parking": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          },
+          "cached-parking": {
+            "drawn": "visible",
+            "shown": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-clear-of-the-content-holding-it-forgets-the-word",
+      "input": {
+        "steps": [
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food"
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "cached-food",
+            "step": "hide"
+          },
+          {
+            "content": "pois",
+            "step": "clear"
+          },
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food"
+            ],
+            "step": "draw"
+          }
+        ],
+        "watched": [
+          "cached-food"
+        ]
+      },
+      "expect": [
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": null,
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "showing-a-hidden-layer-draws-it-again",
+      "input": {
+        "steps": [
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food"
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "cached-food",
+            "step": "hide"
+          },
+          {
+            "layer": "cached-food",
+            "step": "show"
+          }
+        ],
+        "watched": [
+          "cached-food"
+        ]
+      },
+      "expect": [
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-clear-of-other-content-keeps-the-word",
+      "input": {
+        "steps": [
+          {
+            "content": "pois",
+            "layers": [
+              "cached-food"
+            ],
+            "step": "draw"
+          },
+          {
+            "content": "relief",
+            "layers": [
+              "relief-shade"
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "cached-food",
+            "step": "hide"
+          },
+          {
+            "content": "relief",
+            "step": "clear"
+          },
+          {
+            "step": "switch"
+          }
+        ],
+        "watched": [
+          "cached-food",
+          "relief-shade"
+        ]
+      },
+      "expect": [
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          },
+          "relief-shade": {
+            "drawn": null,
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "visible",
+            "shown": true
+          },
+          "relief-shade": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          },
+          "relief-shade": {
+            "drawn": "visible",
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          },
+          "relief-shade": {
+            "drawn": null,
+            "shown": true
+          }
+        },
+        {
+          "cached-food": {
+            "drawn": "none",
+            "shown": false
+          },
+          "relief-shade": {
+            "drawn": null,
+            "shown": true
+          }
+        }
+      ]
+    }
+  ]
+}

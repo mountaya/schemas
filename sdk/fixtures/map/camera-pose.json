@@ -1,0 +1,286 @@
+{
+  "capability": "map.camera.pose",
+  "description": "What a camera move hands the renderer, and what it refuses before anything moves. `move` is the move asked for, `jump` (at once), `fly` (a curved flight) or `ease` (a straight ease); `pose` holds the members the call states, `center` as `[longitude, latitude]`, `zoom`, `bearing` and `pitch`; and `unstated` names the members the call carries as undefined, which JSON cannot write. A member the pose states is handed on as written, and one it leaves out, or carries as undefined, is not handed at all, so the camera keeps its own: the expectation's `pose` holds exactly the members handed. A centre written past the antimeridian is handed on as written, since a renderer reads a longitude a turn away as the same meridian. The move is refused before anything moves, and `pose` is then null, where the centre is not two finite numbers with a latitude from -90 to 90, as `position-refused`, or where a zoom, a bearing or a pitch is not a finite number, as `number-refused`; `refused` is null for a move that is taken. How the renderer moves there, and how it holds the pose within its zoom window and the latitudes it draws, is its own.",
+  "cases": [
+    {
+      "name": "a-jump-takes-the-members-its-pose-states",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "zoom": 12
+        }
+      },
+      "expect": {
+        "pose": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "zoom": 12
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-member-carried-as-undefined-is-not-handed",
+      "input": {
+        "move": "ease",
+        "pose": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0
+        },
+        "unstated": [
+          "bearing",
+          "zoom"
+        ]
+      },
+      "expect": {
+        "pose": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-centre-past-the-antimeridian-is-handed-as-written",
+      "input": {
+        "move": "ease",
+        "pose": {
+          "center": [
+            197.5,
+            0
+          ],
+          "pitch": 0
+        }
+      },
+      "expect": {
+        "pose": {
+          "center": [
+            197.5,
+            0
+          ],
+          "pitch": 0
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-fly-hands-every-member-it-states",
+      "input": {
+        "move": "fly",
+        "pose": {
+          "bearing": -30,
+          "center": [
+            -179.9,
+            -16.5
+          ],
+          "pitch": 60,
+          "zoom": 9.5
+        }
+      },
+      "expect": {
+        "pose": {
+          "bearing": -30,
+          "center": [
+            -179.9,
+            -16.5
+          ],
+          "pitch": 60,
+          "zoom": 9.5
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-zero-is-a-value-handed-on",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "bearing": 0,
+          "pitch": 0,
+          "zoom": 0
+        }
+      },
+      "expect": {
+        "pose": {
+          "bearing": 0,
+          "pitch": 0,
+          "zoom": 0
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-pose-stating-nothing-hands-nothing",
+      "input": {
+        "move": "ease",
+        "pose": {}
+      },
+      "expect": {
+        "pose": {},
+        "refused": null
+      }
+    },
+    {
+      "name": "a-latitude-on-a-pole-is-taken",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "center": [
+            0,
+            90
+          ]
+        }
+      },
+      "expect": {
+        "pose": {
+          "center": [
+            0,
+            90
+          ]
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-latitude-past-a-pole-is-refused",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "center": [
+            6,
+            90.0001
+          ]
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-centre-carrying-an-altitude-is-refused",
+      "input": {
+        "move": "fly",
+        "pose": {
+          "center": [
+            6.86,
+            45.83,
+            1035
+          ]
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-centre-holding-no-number-is-refused",
+      "input": {
+        "move": "ease",
+        "pose": {
+          "center": [
+            {
+              "$number": "NaN"
+            },
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-centre-written-as-an-object-is-refused",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "center": {
+            "lat": 45.83,
+            "lng": 6.86
+          }
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-zoom-that-is-no-number-is-refused",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "zoom": {
+            "$number": "NaN"
+          }
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "an-endless-bearing-is-refused",
+      "input": {
+        "move": "fly",
+        "pose": {
+          "bearing": {
+            "$number": "Infinity"
+          }
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "a-pitch-written-as-text-is-refused",
+      "input": {
+        "move": "ease",
+        "pose": {
+          "pitch": "45"
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "a-refused-member-moves-the-members-beside-it-neither",
+      "input": {
+        "move": "jump",
+        "pose": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "zoom": {
+            "$number": "-Infinity"
+          }
+        }
+      },
+      "expect": {
+        "pose": null,
+        "refused": "number-refused"
+      }
+    }
+  ]
+}

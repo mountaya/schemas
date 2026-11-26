@@ -95,7 +95,7 @@ const SESSION_REQUIRED_SCOPES = new Map([
 // and nobody else, so it requires one whatever its method; every other operation
 // of MEMBER_SCOPE acts as that user; a `management` write acts as the administrator
 // making it, and a `management` read asks a named user for their role and a token
-// naming nobody for none; every other operation acts as nobody.
+// minted without `user_id` for none; every other operation acts as nobody.
 const expectedActingUser = (scope, method, route) => {
   if (route.startsWith("/v1/me/")) return "required";
   if (scope === MEMBER_SCOPE) return "required";
@@ -379,8 +379,8 @@ for (const [surface, document] of Object.entries(documents)) {
       // --- 4b. x-acting-user follows the scope -------------------------------
       // Asked in both directions through one function, so an operation that acts as
       // a member under ANONYMOUS_SCOPE, or an anonymous read under MEMBER_SCOPE,
-      // fails here, as does a `management` write that would accept a token naming
-      // nobody.
+      // fails here, as does a `management` write that would accept a token minted
+      // without `user_id`.
       const acting = operation["x-acting-user"];
       const expected = expectedActingUser(scope, method, route);
       check(

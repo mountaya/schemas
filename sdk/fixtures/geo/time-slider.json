@@ -1,0 +1,405 @@
+{
+  "capability": "geo.layers.time-slider",
+  "description": "What a time slider draws and commits over the track `geo.layers.time-window` lays out. `nowMs` is the clock's reading in epoch milliseconds, NaN, written `{ \"$number\": \"NaN\" }`, for a clock that reads no instant; `pinned` is the instant the layers selection holds, as an RFC 3339 instant, or null with none pinned; and `release` is the stop a reader lets the thumb go on. `constants.dayStops` is how many stops make a day, and `constants.labelledDays` the days, counted from the stop of the clock's reading, whose ticks carry a word, each its `days` and its `word` of the elements' words. The slider ticks the stop of the clock's reading and every whole day either side of it as far as the track runs, a tick of a labelled day carrying its word and every other none; its track is filled from the stop of the clock's reading to its thumb, so a reader sees at a glance how far ahead or behind the moment shown sits; and its thumb stands at the stop the window places the pinned instant at. A release on the stop of the clock's reading pins nothing, so every surface that reads the time follows the clock again, and a release on any other stop pins the instant it stands for. A track of no instant holds the slider under the word `layers.timeUnavailable`, and a release on it commits nothing. The expectation is `value`, the thumb's stop; `fillFrom`, the stop the fill runs from; `ticks`, each its `value` and its `word`, or null, in the track's order; `held`, the word the slider is held under, or null while it is live; and `released`, what the release commits, `{ pin }` with the instant in epoch milliseconds or null for no pin, or null where it commits nothing.",
+  "constants": {
+    "dayStops": 24,
+    "labelledDays": [
+      {
+        "days": -2,
+        "word": "layers.timeMinus2d"
+      },
+      {
+        "days": 0,
+        "word": "layers.timeNow"
+      },
+      {
+        "days": 2,
+        "word": "layers.timePlus2d"
+      },
+      {
+        "days": 5,
+        "word": "layers.timePlus5d"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a-release-on-a-stop-pins-its-instant",
+      "input": {
+        "nowMs": 1773480413900,
+        "pinned": null,
+        "release": 77
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": null,
+        "released": {
+          "pin": 1773502013900
+        },
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 71
+      }
+    },
+    {
+      "name": "a-release-on-now-pins-nothing",
+      "input": {
+        "nowMs": 1773480413900,
+        "pinned": "2026-03-15T12:00:00Z",
+        "release": 71
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": null,
+        "released": {
+          "pin": null
+        },
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 98
+      }
+    },
+    {
+      "name": "the-thumb-stands-at-the-pinned-instants-stop",
+      "input": {
+        "nowMs": 1773480413900,
+        "pinned": "2026-03-16T09:26:53.900Z",
+        "release": 119
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": null,
+        "released": {
+          "pin": 1773653213900
+        },
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 119
+      }
+    },
+    {
+      "name": "a-pin-on-the-stop-of-now-stands-at-now-and-a-release-there-pins-nothing",
+      "input": {
+        "nowMs": 1773480413900,
+        "pinned": "2026-03-14T09:26:53.900Z",
+        "release": 71
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": null,
+        "released": {
+          "pin": null
+        },
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 71
+      }
+    },
+    {
+      "name": "a-pin-the-window-has-moved-past-stands-at-the-first-stop",
+      "input": {
+        "nowMs": 1773480413900,
+        "pinned": "2026-03-09T12:00:00Z",
+        "release": 0
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": null,
+        "released": {
+          "pin": 1773224813900
+        },
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 0
+      }
+    },
+    {
+      "name": "a-release-on-the-last-stop-pins-the-last-instant",
+      "input": {
+        "nowMs": 1773480413900,
+        "pinned": null,
+        "release": 215
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": null,
+        "released": {
+          "pin": 1773998813900
+        },
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 71
+      }
+    },
+    {
+      "name": "a-clock-that-reads-no-instant-holds-the-slider-and-commits-nothing",
+      "input": {
+        "nowMs": {
+          "$number": "NaN"
+        },
+        "pinned": "2026-03-15T12:00:00Z",
+        "release": 80
+      },
+      "expect": {
+        "fillFrom": 71,
+        "held": "layers.timeUnavailable",
+        "released": null,
+        "ticks": [
+          {
+            "value": 23,
+            "word": "layers.timeMinus2d"
+          },
+          {
+            "value": 47,
+            "word": null
+          },
+          {
+            "value": 71,
+            "word": "layers.timeNow"
+          },
+          {
+            "value": 95,
+            "word": null
+          },
+          {
+            "value": 119,
+            "word": "layers.timePlus2d"
+          },
+          {
+            "value": 143,
+            "word": null
+          },
+          {
+            "value": 167,
+            "word": null
+          },
+          {
+            "value": 191,
+            "word": "layers.timePlus5d"
+          },
+          {
+            "value": 215,
+            "word": null
+          }
+        ],
+        "value": 71
+      }
+    }
+  ]
+}

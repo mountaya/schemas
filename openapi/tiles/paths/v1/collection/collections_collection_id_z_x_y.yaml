@@ -14,12 +14,12 @@ get:
     the zones and itineraries tied to the collection that this credential could
     list: under a publishable key alone, the organization's public itineraries
     and zones, each as last published, so a member never published draws
-    nothing, and the same under a key with a session token naming nobody; with
-    a session token naming a member, every member the key's organization owns,
-    as drafts unless `surface=published` asks for the published snapshots;
-    under a collection share token, the itineraries and zones that collection
-    contains, each as last published. Another organization's public collection
-    is reachable, but its tile draws nothing.
+    nothing, and the same under a key with a session token minted without
+    `user_id`; with a session token naming a member, every member the key's
+    organization owns, as drafts unless `surface=published` asks for the
+    published snapshots; under a collection share token, the itineraries and
+    zones that collection contains, each as last published. Another
+    organization's public collection is reachable, but its tile draws nothing.
 
     Collection tiles are returned as vector data. They must be used as a
     `vector` source. The tile carries exactly four source-layers: `fills` for
@@ -191,8 +191,8 @@ get:
   # key-plus-session entry is repeated here: omitting it would tell every
   # generated client that a key alone is always enough, on exactly the operations
   # where a session decides whether the draft or the published snapshot is drawn.
-  # A session naming nobody is in that entry and still draws as the key alone
-  # does.
+  # A session minted without `user_id` is in that entry and still draws as the
+  # key alone does.
   security:
   - ApiKey: []
   - ApiKey: []
@@ -230,9 +230,9 @@ get:
             type: string
             format: binary
     "400":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     "401":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     "402":
       description: |-
         A publishable-key request from an organization whose entitlements do not
@@ -248,7 +248,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     "403":
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -261,7 +261,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     "405":
       description: |-
         The path takes `GET`, `HEAD`, which answers the headers a `GET` would
@@ -276,9 +276,9 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
     "429":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
     "404":
       description: |-
         No collection with that identifier is reachable: either none exists, or
@@ -288,11 +288,11 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     "500":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     "504":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 
 parameters:
 - $ref: ../../../index.yaml#/components/parameters/CollectionIdPath

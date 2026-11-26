@@ -1,10 +1,10 @@
 description: |-
   A new organization. The name is required. The website is optional and does
-  one thing: its host seeds the embed domain allowlist, so a new organization
-  starts restricted to its own site rather than open to every origin. Omit it
-  and the allowlist starts empty, which allows every origin to call the API
-  with the organization's keys, and lets no site but Mountaya's own frame its
-  hosted embed, until it is set: by `patchOrganizationSettings` on a
+  one thing: its host seeds the embed domain allowlist, so a new
+  organization's keys work from its own site from the start. Omit it and the
+  allowlist starts empty: no page but Mountaya's own can call the API with the
+  organization's keys from a browser, and no site but Mountaya's own can frame
+  its hosted embed, until it is set: by `patchOrganizationSettings` on a
   self-serve organization, and by Mountaya, as the agreement states, once an
   agreement covers it.
   `agreement_requested` says which way

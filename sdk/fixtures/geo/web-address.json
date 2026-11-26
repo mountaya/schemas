@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.web-address",
-  "description": "Which address a place records is a web address, and which one a card draws as a link. `accepted` reads the address as written: an absolute `http` or `https` address, the scheme in lower case, two slashes, then a host, with no control character, no percent sign outside the query that two hexadecimal digits do not follow, and no escape in the host that spells an ASCII character. It is what the API takes on a write, so a form shows its field error by it. `linked` reads a stored address past the white space at its ends and is the one answer for every address a card links: a contact's website and booking address, a custom field declared `url`, and a media link. An address that is not linked is stated as text and reaches no `href`.",
+  "description": "Which address a place records is a web address, and which one a card draws as a link. `accepted` reads the address as written: an absolute `http` or `https` address, the scheme in lower case, two slashes, then a host, with no control character, no percent sign outside the query that two hexadecimal digits do not follow, and no escape in the host that spells an ASCII character. The host is read as a WHATWG URL parser reads it: a port over 65,535, a malformed IPv6 literal, a name ending in a number that is no IPv4 address, a forbidden host character and an escape that spells no UTF-8 are refused, and a number ending a name is read in the decimal digits of any script. It is what the API takes on a write, so a form shows its field error by it. `linked` reads a stored address past the white space at its ends, the set ECMAScript's trim removes, and is the one answer for every address a card links: a contact's website and booking address, a custom field declared `url`, and a media link. An address that is not linked is stated as text and reaches no `href`.",
   "cases": [
     {
       "name": "https",
@@ -156,6 +156,41 @@
       "name": "ascii-escape-in-host",
       "input": { "address": "https://refu%67e.example/" },
       "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "port-past-65535",
+      "input": { "address": "https://refuge.example:65536/" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "malformed-address-literal",
+      "input": { "address": "https://[2001:db8::1::2]/" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "name-ending-in-a-number-that-is-no-ipv4-address",
+      "input": { "address": "https://refuge.example.42/" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "forbidden-character-in-host",
+      "input": { "address": "https://refu|ge.example/" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "escape-in-host-that-spells-no-utf-8",
+      "input": { "address": "https://refu%FFge.example/" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "name-ending-in-arabic-indic-digits",
+      "input": { "address": "https://refuge.example.\u0661\u0662/" },
+      "expect": { "accepted": false, "linked": false }
+    },
+    {
+      "name": "white-space-ecmascript-trims-around",
+      "input": { "address": "\u3000https://refuge.example/topo\ufeff" },
+      "expect": { "accepted": false, "linked": true }
     }
   ]
 }

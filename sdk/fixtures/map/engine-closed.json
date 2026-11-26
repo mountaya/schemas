@@ -1,0 +1,226 @@
+{
+  "capability": "map.engine.closed",
+  "description": "What a closed map does. Each case closes a map that, before it closed, drew an itinerary whose line lies under the screen point `[1, 2]`, held its zoom window to `{ max: 12, min: 8 }`, labelled in French, heard a refusal of access to the itinerary's source and listened to every event it tells; then makes `call` with `args`, a call of the map's surface, or has its renderer report `renderer`, a gesture on the canvas. A closed map is inert: a command does nothing, a drawing call draws nothing and reads nothing, a point query answers no feature, a projection answers no number, every getter reads as the map ended, and no event is told, while a read through the map's client still answers. The expectation is `answer`, what the call answers (null where it answers nothing); `changed`, whether the renderer was asked to change anything, its camera, its zoom window or its style; `read`, whether the call read through the map's client; and `told`, the events the map told after it closed.",
+  "cases": [
+    {
+      "name": "a-camera-command-does-nothing",
+      "input": {
+        "args": [
+          {
+            "zoom": 4
+          }
+        ],
+        "call": "jumpTo"
+      },
+      "expect": {
+        "answer": null,
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-control-move-does-nothing",
+      "input": {
+        "args": [],
+        "call": "zoomIn"
+      },
+      "expect": {
+        "answer": null,
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-new-zoom-window-is-applied-nowhere-and-told-to-nobody",
+      "input": {
+        "args": [
+          {
+            "zoom": {
+              "max": 5,
+              "min": 2
+            }
+          }
+        ],
+        "call": "setConstraints"
+      },
+      "expect": {
+        "answer": null,
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-drawing-call-draws-nothing-and-reads-nothing",
+      "input": {
+        "args": [
+          "itin-2"
+        ],
+        "call": "setItinerary"
+      },
+      "expect": {
+        "answer": {
+          "drawn": false
+        },
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-point-query-answers-no-feature",
+      "input": {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "call": "featuresAt"
+      },
+      "expect": {
+        "answer": [],
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-projection-answers-no-number",
+      "input": {
+        "args": [
+          [
+            6.86,
+            45.83
+          ]
+        ],
+        "call": "project"
+      },
+      "expect": {
+        "answer": [
+          {
+            "$number": "NaN"
+          },
+          {
+            "$number": "NaN"
+          }
+        ],
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "an-unprojection-answers-no-number",
+      "input": {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "call": "unproject"
+      },
+      "expect": {
+        "answer": [
+          {
+            "$number": "NaN"
+          },
+          {
+            "$number": "NaN"
+          }
+        ],
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "the-zoom-window-reads-as-the-map-ended",
+      "input": {
+        "args": [],
+        "call": "getZoomLimits"
+      },
+      "expect": {
+        "answer": {
+          "max": 12,
+          "min": 8
+        },
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "the-label-language-reads-as-the-map-ended",
+      "input": {
+        "args": [],
+        "call": "getLanguage"
+      },
+      "expect": {
+        "answer": "fr",
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-standing-refusal-reads-as-the-map-ended",
+      "input": {
+        "args": [],
+        "call": "isAccessRequired"
+      },
+      "expect": {
+        "answer": true,
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-gesture-the-renderer-reports-is-told-to-nobody",
+      "input": {
+        "renderer": "click"
+      },
+      "expect": {
+        "answer": null,
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    },
+    {
+      "name": "a-read-through-the-client-still-answers",
+      "input": {
+        "args": [
+          [
+            6.86,
+            45.83
+          ]
+        ],
+        "call": "elevationAt"
+      },
+      "expect": {
+        "answer": 1834,
+        "changed": false,
+        "read": true,
+        "told": []
+      }
+    },
+    {
+      "name": "closing-again-is-no-error",
+      "input": {
+        "args": [],
+        "call": "destroy"
+      },
+      "expect": {
+        "answer": null,
+        "changed": false,
+        "read": false,
+        "told": []
+      }
+    }
+  ]
+}

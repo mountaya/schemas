@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.totals",
-  "description": "Ascent, descent and the altitude range over an elevation series. A rise or fall under the noise threshold is not counted, which is what stops a GPS jitter becoming a thousand meters of ascent.",
+  "description": "Ascent, descent and the altitude range over an elevation series. A rise or fall under the noise threshold is not counted, which is what stops a GPS jitter becoming a thousand meters of ascent. A rise or fall of exactly the threshold is counted. `gradeMax` is the steepest ascending `gradeWindowMeters` of the series in degrees, each end of a run read on the curve between the samples either side of it, and never under 0, so a series that only descends reads 0; a series shorter than the window is measured end to end.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -8,8 +8,7 @@
   "constants": {
     "elevationNoiseThresholdMeters": 5,
     "gradeWindowMeters": 100,
-    "maxProfilePoints": 500,
-    "minRangeSpanMeters": 100
+    "maxProfilePoints": 500
   },
   "cases": [
     {
@@ -114,6 +113,168 @@
         "elevationMax": null,
         "elevationMin": null,
         "gradeMax": null
+      }
+    },
+    {
+      "name": "a-rise-or-a-fall-of-exactly-the-noise-threshold-is-counted",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1005,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 100.07543398026468,
+              "elevation": 1004,
+              "index": 1,
+              "lngLat": [
+                6.8652,
+                45.9246
+              ]
+            },
+            {
+              "distance": 200.15086796052935,
+              "elevation": 1005,
+              "index": 2,
+              "lngLat": [
+                6.8652,
+                45.9255
+              ]
+            },
+            {
+              "distance": 300.22630194079403,
+              "elevation": 1000,
+              "index": 3,
+              "lngLat": [
+                6.8652,
+                45.9264
+              ]
+            }
+          ],
+          "totalDistance": 300.22630194079403
+        }
+      },
+      "expect": {
+        "ascent": 5,
+        "descent": 5,
+        "distance": 300.22630194079403,
+        "elevationMax": 1005,
+        "elevationMin": 1000,
+        "gradeMax": 2.288885283826964
+      }
+    },
+    {
+      "name": "a-series-that-only-descends-has-a-steepest-grade-of-zero",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1100,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1100,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 100.07543398026468,
+              "elevation": 1060,
+              "index": 1,
+              "lngLat": [
+                6.8652,
+                45.9246
+              ]
+            },
+            {
+              "distance": 200.15086796052935,
+              "elevation": 1000,
+              "index": 2,
+              "lngLat": [
+                6.8652,
+                45.9255
+              ]
+            }
+          ],
+          "totalDistance": 200.15086796052935
+        }
+      },
+      "expect": {
+        "ascent": 0,
+        "descent": 100,
+        "distance": 200.15086796052935,
+        "elevationMax": 1100,
+        "elevationMin": 1000,
+        "gradeMax": 0
+      }
+    },
+    {
+      "name": "a-series-shorter-than-the-window-is-measured-end-to-end",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1010,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6.8652,
+                45.9237
+              ]
+            },
+            {
+              "distance": 40.03017359210587,
+              "elevation": 1000,
+              "index": 1,
+              "lngLat": [
+                6.8652,
+                45.92406
+              ]
+            },
+            {
+              "distance": 45.0339452911191,
+              "elevation": 1010,
+              "index": 2,
+              "lngLat": [
+                6.8652,
+                45.924105
+              ]
+            },
+            {
+              "distance": 80.06034718421174,
+              "elevation": 1010,
+              "index": 3,
+              "lngLat": [
+                6.8652,
+                45.92442
+              ]
+            }
+          ],
+          "totalDistance": 80.06034718421174
+        }
+      },
+      "expect": {
+        "ascent": 10,
+        "descent": 0,
+        "distance": 80.06034718421174,
+        "elevationMax": 1010,
+        "elevationMin": 1000,
+        "gradeMax": 7.1197008523649945
       }
     }
   ]

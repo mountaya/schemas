@@ -1,0 +1,523 @@
+{
+  "capability": "geo.style.itinerary-stroke",
+  "description": "How an itinerary drawn from data is stroked, as its tiles are. `kind` is the layer asked for: `line`, the solid stroke; `dashed`, the provisional one; or `casing`, the halo beneath them. `id` and `source` name the layer; `color` is the stroke's colour, a literal or an expression read from the feature, which a casing does not take; `filter` and `sourceLayer` narrow it where given; and `paint` is a patch of the map's paint (`geo.style.map-paint`), the shipped paint where absent. Every kind is a `line` layer with round caps and joins whose width interpolates linearly on zoom over a flat table of zoom and width pairs: the paint's line table for the line and the provisional stroke, and its casing table, wider at every stop, for the casing. The line paints in its colour; the provisional stroke paints in its colour with the paint's dash at the paint's reduced opacity; and the casing paints in the paint's casing colour and opacity. The paint's tables, its dash and its colours are written as they are held, an empty, odd or unordered table, an empty dash and a colour that does not parse among them. The expectation is the layer, as MapLibre's style specification writes it.",
+  "cases": [
+    {
+      "name": "a-line-strokes-round-at-the-shared-widths",
+      "input": {
+        "color": "#123456",
+        "id": "route-line",
+        "kind": "line",
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-line",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#123456",
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-casing-is-wider-at-every-stop-in-the-casing-colour",
+      "input": {
+        "id": "route-casing",
+        "kind": "casing",
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-casing",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#ffffff",
+          "line-opacity": 0.9,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-provisional-stroke-is-dashed-at-reduced-opacity",
+      "input": {
+        "color": "#868e96",
+        "id": "route-alternative",
+        "kind": "dashed",
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-alternative",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#868e96",
+          "line-dasharray": [
+            2,
+            2
+          ],
+          "line-opacity": 0.6,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-colour-read-from-the-feature",
+      "input": {
+        "color": [
+          "get",
+          "mtyaColor"
+        ],
+        "filter": [
+          "get",
+          "chosen"
+        ],
+        "id": "suggestions-chosen",
+        "kind": "line",
+        "source": "suggestions"
+      },
+      "expect": {
+        "filter": [
+          "get",
+          "chosen"
+        ],
+        "id": "suggestions-chosen",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": [
+            "get",
+            "mtyaColor"
+          ],
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "source": "suggestions",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-stroke-drawn-from-tiles-names-its-source-layer",
+      "input": {
+        "id": "tiles-casing",
+        "kind": "casing",
+        "source": "itinerary",
+        "sourceLayer": "itinerary_lines"
+      },
+      "expect": {
+        "id": "tiles-casing",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#ffffff",
+          "line-opacity": 0.9,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ]
+        },
+        "source": "itinerary",
+        "source-layer": "itinerary_lines",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-patched-paint-is-the-one-stroked",
+      "input": {
+        "color": "#2b8a3e",
+        "id": "draft-line",
+        "kind": "dashed",
+        "paint": {
+          "itinerary": {
+            "dashArray": [
+              1,
+              3
+            ],
+            "lineWidthStops": [
+              7,
+              3,
+              16,
+              6
+            ]
+          }
+        },
+        "source": "draft"
+      },
+      "expect": {
+        "id": "draft-line",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#2b8a3e",
+          "line-dasharray": [
+            1,
+            3
+          ],
+          "line-opacity": 0.6,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            3,
+            16,
+            6
+          ]
+        },
+        "source": "draft",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-patched-casing-colour-is-the-casings",
+      "input": {
+        "id": "draft-casing",
+        "kind": "casing",
+        "paint": {
+          "itinerary": {
+            "casingColor": "#1b1b1b",
+            "casingOpacity": 1
+          }
+        },
+        "source": "draft"
+      },
+      "expect": {
+        "id": "draft-casing",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#1b1b1b",
+          "line-opacity": 1,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ]
+        },
+        "source": "draft",
+        "type": "line"
+      }
+    },
+    {
+      "name": "an-empty-width-table-is-written-as-held",
+      "input": {
+        "color": "#123456",
+        "id": "route-line",
+        "kind": "line",
+        "paint": {
+          "itinerary": {
+            "lineWidthStops": []
+          }
+        },
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-line",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#123456",
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ]
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "an-odd-width-table-is-written-as-held",
+      "input": {
+        "id": "route-casing",
+        "kind": "casing",
+        "paint": {
+          "itinerary": {
+            "casingWidthStops": [
+              7,
+              4,
+              10
+            ]
+          }
+        },
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-casing",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#ffffff",
+          "line-opacity": 0.9,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            4,
+            10
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "an-unordered-width-table-is-written-as-held",
+      "input": {
+        "color": "#123456",
+        "id": "route-line",
+        "kind": "line",
+        "paint": {
+          "itinerary": {
+            "lineWidthStops": [
+              16,
+              5,
+              7,
+              2
+            ]
+          }
+        },
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-line",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#123456",
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            16,
+            5,
+            7,
+            2
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "an-empty-dash-is-written-as-held",
+      "input": {
+        "color": "#868e96",
+        "id": "route-alternative",
+        "kind": "dashed",
+        "paint": {
+          "itinerary": {
+            "dashArray": []
+          }
+        },
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-alternative",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#868e96",
+          "line-dasharray": [],
+          "line-opacity": 0.6,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    },
+    {
+      "name": "a-colour-that-does-not-parse-is-written-as-held",
+      "input": {
+        "id": "route-casing",
+        "kind": "casing",
+        "paint": {
+          "itinerary": {
+            "casingColor": "#zzzzzz"
+          }
+        },
+        "source": "route"
+      },
+      "expect": {
+        "id": "route-casing",
+        "layout": {
+          "line-cap": "round",
+          "line-join": "round"
+        },
+        "paint": {
+          "line-color": "#zzzzzz",
+          "line-opacity": 0.9,
+          "line-width": [
+            "interpolate",
+            [
+              "linear"
+            ],
+            [
+              "zoom"
+            ],
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ]
+        },
+        "source": "route",
+        "type": "line"
+      }
+    }
+  ]
+}

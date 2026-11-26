@@ -1,0 +1,1234 @@
+{
+  "capability": "geo.units.preference-choices",
+  "description": "What a preferences picker offers, and what a press on it asks for, as a model. `preferences` is the set it is made over: the reader's `language`, a language tag, and the `length` system, the `pace` form, the `slope` notation and the `temperature` scale, spelled as the wire spells them. `press` is an option pressed, its `field` and its `value`, or null. The picker offers the length system, the travel-rate form, the slope notation, the temperature scale and the label language, in that order, each option in the order the contract lists it, a unit option labelled by its word of the `preferences` section, `{ word }`, and a language by its own name, `{ name }`. An option is checked where the set holds it, a language as the map reads one, by its primary subtag, so a regional tag checks its language and a tag naming no label language checks English, and a unit the set holds that the contract does not list checks none of that preference's options. A press reports the whole set with its one preference changed, and a press on a language also relabels the map in that language. The expectation is `choices`, each its `field` and its `options`, each option its `value`, `label` and `checked`; `reported`, the set a press reports, or null; and `relabel`, the language the map relabels in, or null.",
+  "cases": [
+    {
+      "name": "five-preferences-each-option-in-the-contracts-order",
+      "input": {
+        "preferences": {
+          "language": "de",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "percentage",
+          "temperature": "fahrenheit"
+        },
+        "press": null
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": null,
+        "reported": null
+      }
+    },
+    {
+      "name": "a-press-on-a-language-reports-the-set-and-relabels-the-map",
+      "input": {
+        "preferences": {
+          "language": "de",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "percentage",
+          "temperature": "fahrenheit"
+        },
+        "press": {
+          "field": "language",
+          "value": "fr"
+        }
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": "fr",
+        "reported": {
+          "language": "fr",
+          "length": "imperial",
+          "pace": "per-distance",
+          "slope": "percentage",
+          "temperature": "fahrenheit"
+        }
+      }
+    },
+    {
+      "name": "a-press-on-a-unit-reports-the-set-with-that-preference-changed",
+      "input": {
+        "preferences": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "press": {
+          "field": "length",
+          "value": "imperial"
+        }
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": null,
+        "reported": {
+          "language": "en",
+          "length": "imperial",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        }
+      }
+    },
+    {
+      "name": "a-held-regional-tag-ticks-its-language",
+      "input": {
+        "preferences": {
+          "language": "fr-CA",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "press": null
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": null,
+        "reported": null
+      }
+    },
+    {
+      "name": "a-held-tag-naming-no-label-language-ticks-english",
+      "input": {
+        "preferences": {
+          "language": "pt-BR",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "press": null
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": null,
+        "reported": null
+      }
+    },
+    {
+      "name": "a-press-on-the-language-a-regional-tag-ticks-reports-the-language",
+      "input": {
+        "preferences": {
+          "language": "fr-CA",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "press": {
+          "field": "language",
+          "value": "fr"
+        }
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": true,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": "fr",
+        "reported": {
+          "language": "fr",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        }
+      }
+    },
+    {
+      "name": "a-press-on-the-option-held-reports-the-set-as-it-stands",
+      "input": {
+        "preferences": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "press": {
+          "field": "temperature",
+          "value": "celsius"
+        }
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": null,
+        "reported": {
+          "language": "en",
+          "length": "metric",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        }
+      }
+    },
+    {
+      "name": "a-held-unit-the-contract-does-not-list-checks-none-of-its-options",
+      "input": {
+        "preferences": {
+          "language": "en",
+          "length": "nautical",
+          "pace": "per-time",
+          "slope": "degrees",
+          "temperature": "celsius"
+        },
+        "press": null
+      },
+      "expect": {
+        "choices": [
+          {
+            "field": "length",
+            "options": [
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.metric"
+                },
+                "value": "metric"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.imperial"
+                },
+                "value": "imperial"
+              }
+            ]
+          },
+          {
+            "field": "pace",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.perTime"
+                },
+                "value": "per-time"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.perDistance"
+                },
+                "value": "per-distance"
+              }
+            ]
+          },
+          {
+            "field": "slope",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.degrees"
+                },
+                "value": "degrees"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.percentage"
+                },
+                "value": "percentage"
+              }
+            ]
+          },
+          {
+            "field": "temperature",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "word": "preferences.celsius"
+                },
+                "value": "celsius"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "word": "preferences.fahrenheit"
+                },
+                "value": "fahrenheit"
+              }
+            ]
+          },
+          {
+            "field": "language",
+            "options": [
+              {
+                "checked": true,
+                "label": {
+                  "name": "English"
+                },
+                "value": "en"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Français"
+                },
+                "value": "fr"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Español"
+                },
+                "value": "es"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Italiano"
+                },
+                "value": "it"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "Deutsch"
+                },
+                "value": "de"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "中文"
+                },
+                "value": "zh"
+              },
+              {
+                "checked": false,
+                "label": {
+                  "name": "日本語"
+                },
+                "value": "ja"
+              }
+            ]
+          }
+        ],
+        "relabel": null,
+        "reported": null
+      }
+    }
+  ]
+}

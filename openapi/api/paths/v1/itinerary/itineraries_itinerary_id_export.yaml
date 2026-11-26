@@ -22,12 +22,11 @@ get:
     getItinerary. A publishable key alone, and a share token, export the last
     PUBLISHED snapshot; the same key with a session token naming a member
     exports its own organization's DRAFT unless it passes
-    `surface=published`, and a session token naming nobody exports the
-    published snapshot as the key alone does.
-    Whenever the published snapshot is what a request is served, an itinerary
-    that has never been published answers 404, and so does one that has been
-    taken down, before any refusal below is reached, exactly as getItinerary
-    answers it. A
+    `surface=published`, and a session token minted without `user_id` exports
+    the published snapshot as the key alone does. Whenever the published
+    snapshot is what a request is served, an itinerary that has never been
+    published answers 404, and so does one that has been taken down, before any
+    refusal below is reached, exactly as getItinerary answers it. A
     `format` or `variant` that is not one of its values is a `400` before that,
     since the request is validated before the itinerary is looked up; a
     `variant` sent with a format it does not apply to is refused only once the
@@ -64,22 +63,23 @@ get:
     refusal, the `404` of a surface not served included.
 
     Reads are limited per minute. A publishable key sent without a session
-    token, or with one naming nobody, is held to 600 per calling address and
-    then 6000 per organization; a key with a session token naming a user to 1200
-    per user the token names and then 6000 per organization, counted apart from
-    the reads made under the key alone; and a share token to 600 per calling
-    address and then 6000 per organization that owns the link. Past any of them
-    the read is a `429` carrying `Retry-After`. A share token not resolved
-    moments earlier is refused the same way when its calling address has had
-    60 unknown share tokens refused within the minute.
+    token, or with one minted without `user_id`, is held to 600 per client IP
+    address and then 6000 per organization; a key with a session token naming a
+    user to 1200 per user the token names and then 6000 per organization,
+    counted apart from the reads made under the key alone; and a share token to
+    600 per client IP address and then 6000 per organization that owns the link.
+    Past any of them the read is a `429` carrying `Retry-After`. A share token
+    not resolved moments earlier is refused the same way when its client IP
+    address has had 60 unknown share tokens refused within the minute.
 
     An export is held to a limit of its own beside them, at the figure the
     signed download URL of the same file is held to: 60 exports a minute per
-    calling address under a publishable key sent without a session token or
-    with one naming nobody, and under a share token, and 60 exports a minute
-    per user under a key with a session token naming a user. It is checked
-    before the read limits, so an export it refuses spends nothing of them,
-    and past it the export is a `429` carrying `Retry-After` as well.
+    client IP address under a publishable key sent without a session token
+    or with one minted without `user_id`, and under a share token, and 60
+    exports a minute per user under a key with a session token naming a
+    user. It is checked before the read limits, so an export it refuses
+    spends nothing of them, and past it the export is a `429` carrying
+    `Retry-After` as well.
 
     A publishable key needs the `publishing` scope, or the `studio-embedded`
     scope that includes it. A share token carries its own authority and needs
@@ -124,8 +124,8 @@ get:
   # key-plus-session entry is repeated here: omitting it would tell every
   # generated client that a key alone is always enough, on exactly the operations
   # where a session decides whether the draft or the published snapshot comes
-  # back. A session naming nobody is in that entry and still reads as the key
-  # alone does.
+  # back. A session minted without `user_id` is in that entry and still reads as
+  # the key alone does.
   #
   # Export is authorized exactly as the detail read and the tile are, so one
   # share token covers the JSON, the tiles and the download alike: it is accepted
@@ -397,9 +397,9 @@ get:
             waypoint,,0,Refuge du Plan de l'Aiguille,bed,6.8694,45.9237,,
             waypoint,,1,'-10 °C bivouac,camping,6.8752,45.9281,,
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -425,7 +425,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -438,7 +438,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Either no itinerary with that identifier is reachable, or the
@@ -457,7 +457,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '413':
       description: |-
         The itinerary holds more than 500,000 positions, every position of its
@@ -470,10 +470,10 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/413.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

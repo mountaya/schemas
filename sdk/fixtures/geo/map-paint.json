@@ -1,0 +1,708 @@
+{
+  "capability": "geo.style.map-paint",
+  "description": "How a map's paint is resolved from a consumer's patch. `constants.paint` is the shipped paint: the itinerary stroke's `casingColor`, `casingOpacity`, `casingWidthStops`, `dashArray`, `dashedOpacity` and `lineWidthStops` (`geo.style.itinerary-stroke`), the `layerRanks` each tile source layer draws at (`geo.layers.order`), and the `segments`' `defaultColor` and `palette` (`geo.style.segment-colors`). `patch` is folded onto it: a list replaces the shipped one whole, two objects merge member by member, any other value replaces the shipped one, and a member written null is left out, the shipped value standing, as is a member keyed `__proto__`, `constructor` or `prototype` at any depth, a rank band among them. The expectation is the resolved paint.",
+  "constants": {
+    "paint": {
+      "itinerary": {
+        "casingColor": "#ffffff",
+        "casingOpacity": 0.9,
+        "casingWidthStops": [
+          7,
+          4,
+          10,
+          4,
+          13,
+          5,
+          16,
+          7
+        ],
+        "dashArray": [
+          2,
+          2
+        ],
+        "dashedOpacity": 0.6,
+        "lineWidthStops": [
+          7,
+          2,
+          10,
+          2,
+          13,
+          3,
+          16,
+          5
+        ]
+      },
+      "layerRanks": {
+        "fills": 40,
+        "itinerary_lines": 50,
+        "itinerary_points": 90,
+        "itinerary_restrictions": 55,
+        "parking": 80,
+        "poi_accommodation": 80,
+        "poi_food": 80,
+        "poi_healthcare": 80,
+        "poi_tourism": 80,
+        "road": 80,
+        "street_furniture": 80
+      },
+      "segments": {
+        "defaultColor": "#868e96",
+        "palette": [
+          "#fa5252",
+          "#e64980",
+          "#be4bdb",
+          "#7950f2",
+          "#4c6ef5",
+          "#228be6",
+          "#15aabf",
+          "#12b886",
+          "#40c057",
+          "#82c91e",
+          "#fab005",
+          "#fd7e14"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "no-patch-is-the-shipped-paint",
+      "input": {
+        "patch": {}
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-list-replaces-the-shipped-one-whole",
+      "input": {
+        "patch": {
+          "itinerary": {
+            "lineWidthStops": [
+              7,
+              3
+            ]
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            3
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-rank-band-added-keeps-every-shipped-band",
+      "input": {
+        "patch": {
+          "layerRanks": {
+            "acme_avalanche": 40
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "acme_avalanche": 40,
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-shipped-band-moved-keeps-the-others",
+      "input": {
+        "patch": {
+          "layerRanks": {
+            "poi_food": 85
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 85,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-casing-colour-changed-leaves-the-rest-as-shipped",
+      "input": {
+        "patch": {
+          "itinerary": {
+            "casingColor": "#1b1b1b"
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#1b1b1b",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-member-written-null-is-left-out",
+      "input": {
+        "patch": {
+          "itinerary": {
+            "casingColor": null,
+            "dashedOpacity": 0.4
+          },
+          "segments": null
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.4,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-palette-replaces-the-shipped-one-whole",
+      "input": {
+        "patch": {
+          "segments": {
+            "palette": [
+              "#0b7285",
+              "#e8590c"
+            ]
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#0b7285",
+            "#e8590c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-patch-at-two-depths-folds-each",
+      "input": {
+        "patch": {
+          "itinerary": {
+            "casingOpacity": 1,
+            "dashArray": [
+              1,
+              3
+            ]
+          },
+          "segments": {
+            "defaultColor": "#495057"
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 1,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            1,
+            3
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#495057",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-band-named-after-a-prototype-member-is-left-out",
+      "input": {
+        "patch": {
+          "layerRanks": {
+            "__proto__": 10,
+            "acme_avalanche": 45,
+            "constructor": 20,
+            "prototype": 30
+          }
+        }
+      },
+      "expect": {
+        "itinerary": {
+          "casingColor": "#ffffff",
+          "casingOpacity": 0.9,
+          "casingWidthStops": [
+            7,
+            4,
+            10,
+            4,
+            13,
+            5,
+            16,
+            7
+          ],
+          "dashArray": [
+            2,
+            2
+          ],
+          "dashedOpacity": 0.6,
+          "lineWidthStops": [
+            7,
+            2,
+            10,
+            2,
+            13,
+            3,
+            16,
+            5
+          ]
+        },
+        "layerRanks": {
+          "acme_avalanche": 45,
+          "fills": 40,
+          "itinerary_lines": 50,
+          "itinerary_points": 90,
+          "itinerary_restrictions": 55,
+          "parking": 80,
+          "poi_accommodation": 80,
+          "poi_food": 80,
+          "poi_healthcare": 80,
+          "poi_tourism": 80,
+          "road": 80,
+          "street_furniture": 80
+        },
+        "segments": {
+          "defaultColor": "#868e96",
+          "palette": [
+            "#fa5252",
+            "#e64980",
+            "#be4bdb",
+            "#7950f2",
+            "#4c6ef5",
+            "#228be6",
+            "#15aabf",
+            "#12b886",
+            "#40c057",
+            "#82c91e",
+            "#fab005",
+            "#fd7e14"
+          ]
+        }
+      }
+    }
+  ]
+}

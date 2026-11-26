@@ -1,0 +1,878 @@
+{
+  "capability": "map.events.feature-hover",
+  "description": "What a map tells as a pointer moves over it. Each case plays `steps` in order against a map that placed the layers `placed`, each `{ id, rank }`. A `move` states where the pointer moved, the `lngLat` and the `point` the renderer read and the features `under` it, topmost first, as `map.query.feature-shape` states a found feature; a `frame` is the next frame the map draws; a `leave` is the pointer leaving the canvas, at the `lngLat` and the `point` it left from. The hover is told at most once a frame, for the position the pointer ended the frame on, with the features of the itinerary line and point bands under it (`constants.bands`), topmost first as a point query answers them, and none of the map's other layers: a zone under the pointer is told as no feature. As the pointer leaves, a hover still waiting on its frame is dropped and the leave is told with no feature. A longitude is brought within [-180, 180] only where it lies past that range. A hover is told only where a pointer can hover over the map without pressing it, a mouse, a trackpad, a stylus or a pointer over a tablet, and never for a finger on a touch screen. The expectation is every hover told, in order, `{ features, lngLat }`.",
+  "constants": {
+    "bands": {
+      "itineraryLine": 50,
+      "itineraryPoint": 90
+    }
+  },
+  "cases": [
+    {
+      "name": "a-move-over-the-line-is-told-at-the-next-frame",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.89,
+            45.86
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-burst-of-moves-in-one-frame-is-told-once-where-it-ended",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.88,
+              45.85
+            ],
+            "point": [
+              290,
+              205
+            ],
+            "step": "move",
+            "under": []
+          },
+          {
+            "lngLat": [
+              6.885,
+              45.855
+            ],
+            "point": [
+              295,
+              202
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      [
+                        6.8,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.9
+                      ],
+                      [
+                        6.8,
+                        45.8
+                      ]
+                    ]
+                  ],
+                  "type": "Polygon"
+                },
+                "id": 11,
+                "layer": "zone-fill",
+                "properties": {
+                  "zone_id": "z-1"
+                },
+                "sourceLayer": "fills"
+              }
+            ]
+          },
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.89,
+            45.86
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-zone-under-the-pointer-is-no-feature-of-the-hover",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.85,
+              45.85
+            ],
+            "point": [
+              200,
+              220
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      [
+                        6.8,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.9
+                      ],
+                      [
+                        6.8,
+                        45.8
+                      ]
+                    ]
+                  ],
+                  "type": "Polygon"
+                },
+                "id": 11,
+                "layer": "zone-fill",
+                "properties": {
+                  "zone_id": "z-1"
+                },
+                "sourceLayer": "fills"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [],
+          "lngLat": [
+            6.85,
+            45.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-waypoint-on-its-line-is-told-topmost-first",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.874,
+              45.851
+            ],
+            "point": [
+              310,
+              190
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    6.874,
+                    45.851
+                  ],
+                  "type": "Point"
+                },
+                "id": 3,
+                "layer": "itinerary-point",
+                "properties": {
+                  "waypoint_id": "hut"
+                },
+                "sourceLayer": "itinerary_points"
+              },
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              },
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      [
+                        6.8,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.8
+                      ],
+                      [
+                        6.9,
+                        45.9
+                      ],
+                      [
+                        6.8,
+                        45.8
+                      ]
+                    ]
+                  ],
+                  "type": "Polygon"
+                },
+                "id": 11,
+                "layer": "zone-fill",
+                "properties": {
+                  "zone_id": "z-1"
+                },
+                "sourceLayer": "fills"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  6.874,
+                  45.851
+                ],
+                "type": "Point"
+              },
+              "id": 3,
+              "layer": "itinerary-point",
+              "properties": {
+                "waypoint_id": "hut"
+              },
+              "sourceLayer": "itinerary_points",
+              "type": "Feature"
+            },
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.874,
+            45.851
+          ]
+        }
+      ]
+    },
+    {
+      "name": "moves-on-two-frames-are-told-twice",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          },
+          {
+            "lngLat": [
+              6.874,
+              45.851
+            ],
+            "point": [
+              310,
+              190
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    6.874,
+                    45.851
+                  ],
+                  "type": "Point"
+                },
+                "id": 3,
+                "layer": "itinerary-point",
+                "properties": {
+                  "waypoint_id": "hut"
+                },
+                "sourceLayer": "itinerary_points"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.89,
+            45.86
+          ]
+        },
+        {
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  6.874,
+                  45.851
+                ],
+                "type": "Point"
+              },
+              "id": 3,
+              "layer": "itinerary-point",
+              "properties": {
+                "waypoint_id": "hut"
+              },
+              "sourceLayer": "itinerary_points",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.874,
+            45.851
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-pointer-past-the-antimeridian-is-told-within-range",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              181,
+              -16.5
+            ],
+            "point": [
+              420,
+              300
+            ],
+            "step": "move",
+            "under": []
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [],
+          "lngLat": [
+            -179,
+            -16.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leaving-the-canvas-is-told-with-no-feature",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          },
+          {
+            "step": "frame"
+          },
+          {
+            "lngLat": [
+              -190,
+              45
+            ],
+            "point": [
+              801,
+              200
+            ],
+            "step": "leave"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [
+            {
+              "geometry": {
+                "coordinates": [
+                  [
+                    6.86,
+                    45.83
+                  ],
+                  [
+                    6.92,
+                    45.88
+                  ]
+                ],
+                "type": "LineString"
+              },
+              "id": 7,
+              "layer": "itinerary-line",
+              "properties": {
+                "segment_id": "climb"
+              },
+              "sourceLayer": "itinerary_lines",
+              "type": "Feature"
+            }
+          ],
+          "lngLat": [
+            6.89,
+            45.86
+          ]
+        },
+        {
+          "features": [],
+          "lngLat": [
+            170,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-hover-waiting-on-its-frame-as-the-pointer-leaves-is-dropped",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "lngLat": [
+              6.89,
+              45.86
+            ],
+            "point": [
+              300,
+              200
+            ],
+            "step": "move",
+            "under": [
+              {
+                "geometry": {
+                  "coordinates": [
+                    [
+                      6.86,
+                      45.83
+                    ],
+                    [
+                      6.92,
+                      45.88
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                "id": 7,
+                "layer": "itinerary-line",
+                "properties": {
+                  "segment_id": "climb"
+                },
+                "sourceLayer": "itinerary_lines"
+              }
+            ]
+          },
+          {
+            "lngLat": [
+              6.99,
+              45.9
+            ],
+            "point": [
+              801,
+              2
+            ],
+            "step": "leave"
+          },
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "features": [],
+          "lngLat": [
+            6.99,
+            45.9
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-frame-with-no-move-tells-nothing",
+      "input": {
+        "placed": [
+          {
+            "id": "zone-fill",
+            "rank": 40
+          },
+          {
+            "id": "itinerary-line",
+            "rank": 50
+          },
+          {
+            "id": "itinerary-point",
+            "rank": 90
+          }
+        ],
+        "steps": [
+          {
+            "step": "frame"
+          }
+        ]
+      },
+      "expect": []
+    }
+  ]
+}

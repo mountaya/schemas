@@ -1,0 +1,151 @@
+{
+  "capability": "geo.icons.glyph-fallback",
+  "description": "What stands where a glyph the installed set cannot draw would be, by where it stands. `surface` names the place: `place`, a waypoint's mark in a pin, a table's waypoint cell or a card's header, with its `glyph`; `badge-cell`, an amenity's badge filling a table cell, `badge-stack`, one standing in a profile's stack of badges, and `badge-labelled`, one beside a label of its own, each with its `amenity`, whose glyph is `amenity-` and the amenity, and the amenity's `name` in the reader's language; and `control`, a control's `glyph`. `held` lists the glyphs the installed set can draw. The expectation is `glyph`, the glyph drawn, or `text`, the text written in its place, or null for nothing. A place the set cannot draw is marked with the fallback pin `constants` names. A badge is written as the amenity's name in a cell, as that name's first letter in capitals in a stack, and as nothing beside a label of its own; the first letter is the first character a reader sees, a letter with every mark written over it or an emoji whole, never the first code unit. A control's glyph is drawn as nothing.",
+  "constants": {
+    "fallbackGlyph": "map-pin"
+  },
+  "cases": [
+    {
+      "name": "a-place-the-set-draws-is-marked-with-its-own-glyph",
+      "input": {
+        "glyph": "hut",
+        "held": [
+          "hut",
+          "map-pin"
+        ],
+        "surface": "place"
+      },
+      "expect": {
+        "glyph": "hut"
+      }
+    },
+    {
+      "name": "a-place-the-set-cannot-draw-is-marked-with-the-fallback-pin",
+      "input": {
+        "glyph": "hut",
+        "held": [
+          "map-pin"
+        ],
+        "surface": "place"
+      },
+      "expect": {
+        "glyph": "map-pin"
+      }
+    },
+    {
+      "name": "a-place-whose-set-holds-neither-its-glyph-nor-the-fallback-pin-is-drawn-as-nothing",
+      "input": {
+        "glyph": "hut",
+        "held": [],
+        "surface": "place"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-badge-the-set-draws-is-its-glyph",
+      "input": {
+        "amenity": "drop-bag",
+        "held": [
+          "amenity-drop-bag"
+        ],
+        "name": "Drop bag",
+        "surface": "badge-stack"
+      },
+      "expect": {
+        "glyph": "amenity-drop-bag"
+      }
+    },
+    {
+      "name": "a-badge-filling-a-table-cell-is-written-as-the-amenity-s-name",
+      "input": {
+        "amenity": "drop-bag",
+        "held": [],
+        "name": "Drop bag",
+        "surface": "badge-cell"
+      },
+      "expect": {
+        "text": "Drop bag"
+      }
+    },
+    {
+      "name": "a-badge-in-a-profile-s-stack-is-the-name-s-first-letter",
+      "input": {
+        "amenity": "drop-bag",
+        "held": [],
+        "name": "Drop bag",
+        "surface": "badge-stack"
+      },
+      "expect": {
+        "text": "D"
+      }
+    },
+    {
+      "name": "the-first-letter-is-written-in-capitals",
+      "input": {
+        "amenity": "water",
+        "held": [],
+        "name": "eau potable",
+        "surface": "badge-stack"
+      },
+      "expect": {
+        "text": "E"
+      }
+    },
+    {
+      "name": "the-first-letter-keeps-the-mark-written-over-it",
+      "input": {
+        "amenity": "rest-area",
+        "held": [],
+        "name": "e\u0301tape",
+        "surface": "badge-stack"
+      },
+      "expect": {
+        "text": "E\u0301"
+      }
+    },
+    {
+      "name": "the-first-letter-is-an-emoji-whole",
+      "input": {
+        "amenity": "water",
+        "held": [],
+        "name": "🚰 Water",
+        "surface": "badge-stack"
+      },
+      "expect": {
+        "text": "🚰"
+      }
+    },
+    {
+      "name": "a-badge-beside-a-label-of-its-own-is-drawn-as-nothing",
+      "input": {
+        "amenity": "drop-bag",
+        "held": [],
+        "name": "Drop bag",
+        "surface": "badge-labelled"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-control-glyph-the-set-draws",
+      "input": {
+        "glyph": "zoom-in",
+        "held": [
+          "zoom-in"
+        ],
+        "surface": "control"
+      },
+      "expect": {
+        "glyph": "zoom-in"
+      }
+    },
+    {
+      "name": "a-control-glyph-the-set-cannot-draw-is-drawn-as-nothing",
+      "input": {
+        "glyph": "zoom-in",
+        "held": [],
+        "surface": "control"
+      },
+      "expect": null
+    }
+  ]
+}

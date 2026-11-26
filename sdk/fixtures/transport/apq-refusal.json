@@ -1,6 +1,6 @@
 {
   "capability": "transport.data.apq-refusal",
-  "description": "What a server's answer to a digest-only request means. `register` is the ordinary case, meaning the server does not hold this document yet and is asking for it. It arrives as a 200 carrying errors, so it has to be recognised BEFORE the rule that a 200 with errors is a failure. `unsupported` is the server declining the protocol, which opts that transport out for its LIFETIME rather than for the call. Both spellings of each are accepted so the seam is not pinned to one server implementation: one form carries the refusal in `message` alone, the other also carries it in `extensions.code`, and a client that reads only one of the two misses half the servers it will meet. The Data API's own server, with the extension turned off, finds no operation in a body with no query in it and answers GRAPHQL_VALIDATION_FAILED with the message `no operation provided` (status 422). That entry reads as `unsupported` only when it carries that code and that message together (`unsupportedEntries`), and only because the document is omitted on this attempt and on no other: the same answer to an attempt that carried its document, the same code with any other message, and a parse failure are ordinary failures. Anything else is an ordinary error and reaches the caller untouched. A refusal is read off any entry of the answer, not the first alone, and an answer that carries both reads as the declined protocol: a server that does not support persisted queries refuses a registration too, so the transport sends the document and stops probing. A case with `ask` set to `next-call` asks what the first request of the next operation on the same transport carries after that answer, `sendsDigest` and `sendsDocument`: a declined protocol is not probed again, and a digest the server asked to have registered is. A case with `digest` set to `rejected` is one whose first operation could not compute its digest, which is another thing than a digest the server asks to have registered: that operation goes out with its document and no digest, `errors` is the answer to it, and the next operation sends the same document, so what it carries says whether the failure was kept.",
+  "description": "What a server's answer to a digest-only request means. `register` is the ordinary case, meaning the server does not hold this document yet and is asking for it. It arrives as a 200 carrying errors, so it has to be recognised BEFORE the rule that a 200 with errors is a failure. `unsupported` is the server declining the protocol, which opts that transport out for its LIFETIME rather than for the call. Both spellings of each are accepted so the seam is not pinned to one server implementation: one form carries the refusal in `message` alone, the other also carries it in `extensions.code`, and a client that reads only one of the two misses half the servers it will meet. The Data API's own server, with the extension turned off, finds no operation in a body with no query in it and answers GRAPHQL_VALIDATION_FAILED with the message `no operation provided` (status 422). That entry reads as `unsupported` only when it carries that code and that message together (`unsupportedEntries`), and only because the document is omitted on this attempt and on no other: the same answer to an attempt that carried its document, the same code with any other message, and a parse failure are ordinary failures. Anything else is an ordinary error and reaches the caller untouched. `status` is the answer's status, 200 where a case states none: the Data API answers the declined protocol with 422, and a refusal is read off the answer's errors before its status makes it a failure, as it is under a 200. A refusal is read off any entry of the answer, not the first alone, and an answer that carries both reads as the declined protocol: a server that does not support persisted queries refuses a registration too, so the transport sends the document and stops probing. A case with `ask` set to `next-call` asks what the first request of the next operation on the same transport carries after that answer, `sendsDigest` and `sendsDocument`: a declined protocol is not probed again, and a digest the server asked to have registered is. A case with `digest` set to `rejected` is one whose first operation could not compute its digest, which is another thing than a digest the server asks to have registered: that operation goes out with its document and no digest, `errors` is the answer to it, and the next operation sends the same document, so what it carries says whether the failure was kept. `registration`, where a case names it, is the errors answering the attempt that sends the document beside its digest, which follows a first answer asking for the document, and the expected value is then what that answer means, read as the first answer's is, off what the client sends after it. On an attempt that sent its document beside its digest a declined protocol is read by its spellings, and a request for the document and the Data API's entry are not, so the call settles with that answer's failure; an attempt that sent no digest reads no refusal at all.",
   "constants": {
     "registerMessages": [
       "PersistedQueryNotFound"
@@ -280,6 +280,139 @@
         "sendsDigest": true,
         "sendsDocument": false
       }
+    },
+    {
+      "name": "the-data-api-with-the-extension-off-answers-422",
+      "input": {
+        "errors": [
+          {
+            "message": "no operation provided",
+            "extensions": {
+              "code": "GRAPHQL_VALIDATION_FAILED"
+            }
+          }
+        ],
+        "status": 422
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "a-declined-protocol-answered-422-is-not-probed-again",
+      "input": {
+        "ask": "next-call",
+        "errors": [
+          {
+            "message": "no operation provided",
+            "extensions": {
+              "code": "GRAPHQL_VALIDATION_FAILED"
+            }
+          }
+        ],
+        "status": 422
+      },
+      "expect": {
+        "sendsDigest": false,
+        "sendsDocument": true
+      }
+    },
+    {
+      "name": "a-declined-protocol-is-read-on-a-registration",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ],
+        "registration": [
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": "unsupported"
+    },
+    {
+      "name": "a-protocol-declined-on-a-registration-is-not-probed-again",
+      "input": {
+        "ask": "next-call",
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ],
+        "registration": [
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": {
+        "sendsDigest": false,
+        "sendsDocument": true
+      }
+    },
+    {
+      "name": "a-request-for-the-document-is-not-read-on-a-registration",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ],
+        "registration": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "the-data-apis-entry-is-not-read-on-a-registration",
+      "input": {
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ],
+        "registration": [
+          {
+            "message": "no operation provided",
+            "extensions": {
+              "code": "GRAPHQL_VALIDATION_FAILED"
+            }
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-declined-protocol-is-not-read-on-an-attempt-that-sent-no-digest",
+      "input": {
+        "ask": "next-call",
+        "digest": "rejected",
+        "errors": [
+          {
+            "message": "PersistedQueryNotSupported"
+          }
+        ]
+      },
+      "expect": {
+        "sendsDigest": true,
+        "sendsDocument": false
+      }
+    },
+    {
+      "name": "a-request-for-the-document-is-not-read-on-an-attempt-that-sent-no-digest",
+      "input": {
+        "digest": "rejected",
+        "errors": [
+          {
+            "message": "PersistedQueryNotFound"
+          }
+        ]
+      },
+      "expect": null
     }
   ]
 }

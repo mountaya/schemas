@@ -1,0 +1,258 @@
+{
+  "capability": "map.camera.control-moves",
+  "description": "Where a map control moves the camera. `camera` is the camera before the move, `{ bearing, center, pitch, zoom }` with `center` as `[longitude, latitude]`; `window` is the zoom window it is held to, `{ max, min }`; and `move` is the control's move. `zoom-in` and `zoom-out` step one zoom level in or out from the zoom the camera stands at, unrounded, and are held within the window, so a step past an end stops at it; `reset-north` turns the bearing and the pitch to 0. Each move keeps every other member of the camera, which a renderer's own verb may not: one whose step rounds the zoom, or whose reset of north keeps the pitch. The expectation is the camera after the move.",
+  "cases": [
+    {
+      "name": "zoom-in-steps-one-level-from-a-fraction",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 12.4
+        },
+        "move": "zoom-in",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 13.4
+      }
+    },
+    {
+      "name": "zoom-in-near-the-ceiling-stops-at-it",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 21.6
+        },
+        "move": "zoom-in",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 22
+      }
+    },
+    {
+      "name": "zoom-in-at-the-ceiling-stays",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 14
+        },
+        "move": "zoom-in",
+        "window": {
+          "max": 14,
+          "min": 8
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 14
+      }
+    },
+    {
+      "name": "zoom-out-steps-one-level-from-a-fraction",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 12.4
+        },
+        "move": "zoom-out",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 11.4
+      }
+    },
+    {
+      "name": "zoom-out-near-the-floor-stops-at-it",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 2.5
+        },
+        "move": "zoom-out",
+        "window": {
+          "max": 22,
+          "min": 2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 2
+      }
+    },
+    {
+      "name": "zoom-out-goes-under-zoom-0-where-the-window-does",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 0.5
+        },
+        "move": "zoom-out",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": -0.5
+      }
+    },
+    {
+      "name": "a-zoom-step-keeps-the-centre-the-bearing-and-the-pitch",
+      "input": {
+        "camera": {
+          "bearing": -20,
+          "center": [
+            -179.9,
+            -16.5
+          ],
+          "pitch": 30,
+          "zoom": 9
+        },
+        "move": "zoom-in",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": -20,
+        "center": [
+          -179.9,
+          -16.5
+        ],
+        "pitch": 30,
+        "zoom": 10
+      }
+    },
+    {
+      "name": "a-reset-turns-the-bearing-and-the-pitch-to-0",
+      "input": {
+        "camera": {
+          "bearing": 37,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 45,
+          "zoom": 13.2
+        },
+        "move": "reset-north",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 13.2
+      }
+    },
+    {
+      "name": "a-reset-keeps-a-camera-already-north-and-level",
+      "input": {
+        "camera": {
+          "bearing": 0,
+          "center": [
+            6.86,
+            45.83
+          ],
+          "pitch": 0,
+          "zoom": 13.2
+        },
+        "move": "reset-north",
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "pitch": 0,
+        "zoom": 13.2
+      }
+    }
+  ]
+}

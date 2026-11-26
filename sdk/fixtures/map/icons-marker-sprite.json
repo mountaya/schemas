@@ -1,0 +1,205 @@
+{
+  "capability": "map.icons.marker-sprite",
+  "description": "What a marker sprite draws: the image a waypoint's or a point of interest's symbol layer names, for a glyph in a colour. `set` is the installed glyph set's `paint`, `strokeWidth` and `viewBox`, `held` the glyphs it holds, `glyph` the glyph the sprite carries and `color` the feature's colour. The expectation is the image's model, or null where the set does not hold the glyph, which makes no sprite. The image is `size` pixels square, in colour, and the style never recolours it. Its `disc` has its `center` and its `radius` in pixels, measured to the middle of its `border`, which is drawn in the border's `color` and `width` in pixels, and is filled with the feature's colour as given (`fill`): a colour that is no colour is kept as given and makes a sprite all the same, the image filling no disc with it and drawing its border and its glyph as for any colour. Its `glyph` is drawn in its `color`, painted as its set paints it (`geo.icons.glyph-paint`), and fitted to the square half the image wide at its centre: the set's view box starts `offset` pixels from the image's left and top edges, and one of its units is `scale` pixels, so a set drawn on any grid fills the same square. `constants` states the sizes and the colours the rule reads.",
+  "constants": {
+    "borderColor": "#ffffff",
+    "borderPx": 3,
+    "discRadiusPx": 21,
+    "glyphBoxPx": 24,
+    "glyphColor": "#ffffff",
+    "spritePx": 48
+  },
+  "cases": [
+    {
+      "name": "a-stroke-set-drawn-on-a-48-unit-grid-at-half-its-size",
+      "input": {
+        "color": "#5f3dc5",
+        "glyph": "tent",
+        "held": [
+          "tent"
+        ],
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 3,
+          "viewBox": 48
+        }
+      },
+      "expect": {
+        "disc": {
+          "border": {
+            "color": "#ffffff",
+            "width": 3
+          },
+          "center": [
+            24,
+            24
+          ],
+          "fill": "#5f3dc5",
+          "radius": 21
+        },
+        "glyph": {
+          "color": "#ffffff",
+          "offset": 12,
+          "scale": 0.5
+        },
+        "size": 48
+      }
+    },
+    {
+      "name": "a-fill-set-drawn-on-a-24-unit-grid-at-its-own-size",
+      "input": {
+        "color": "#0b7285",
+        "glyph": "hut",
+        "held": [
+          "hut"
+        ],
+        "set": {
+          "paint": "fill",
+          "strokeWidth": 2,
+          "viewBox": 24
+        }
+      },
+      "expect": {
+        "disc": {
+          "border": {
+            "color": "#ffffff",
+            "width": 3
+          },
+          "center": [
+            24,
+            24
+          ],
+          "fill": "#0b7285",
+          "radius": 21
+        },
+        "glyph": {
+          "color": "#ffffff",
+          "offset": 12,
+          "scale": 1
+        },
+        "size": 48
+      }
+    },
+    {
+      "name": "a-set-drawn-on-a-16-unit-grid-fills-the-same-square",
+      "input": {
+        "color": "#e03131",
+        "glyph": "flag-start",
+        "held": [
+          "flag-start"
+        ],
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2,
+          "viewBox": 16
+        }
+      },
+      "expect": {
+        "disc": {
+          "border": {
+            "color": "#ffffff",
+            "width": 3
+          },
+          "center": [
+            24,
+            24
+          ],
+          "fill": "#e03131",
+          "radius": 21
+        },
+        "glyph": {
+          "color": "#ffffff",
+          "offset": 12,
+          "scale": 1.5
+        },
+        "size": 48
+      }
+    },
+    {
+      "name": "the-disc-is-filled-with-the-colour-as-given",
+      "input": {
+        "color": "#1C7ED6",
+        "glyph": "hut",
+        "held": [
+          "hut"
+        ],
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2,
+          "viewBox": 24
+        }
+      },
+      "expect": {
+        "disc": {
+          "border": {
+            "color": "#ffffff",
+            "width": 3
+          },
+          "center": [
+            24,
+            24
+          ],
+          "fill": "#1C7ED6",
+          "radius": 21
+        },
+        "glyph": {
+          "color": "#ffffff",
+          "offset": 12,
+          "scale": 1
+        },
+        "size": 48
+      }
+    },
+    {
+      "name": "a-glyph-the-set-cannot-draw-makes-no-sprite",
+      "input": {
+        "color": "#5f3dc5",
+        "glyph": "tent",
+        "held": [
+          "hut"
+        ],
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2,
+          "viewBox": 24
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "a-colour-that-is-no-colour-is-kept-as-given-beside-the-border-and-the-glyph",
+      "input": {
+        "color": "not-a-colour",
+        "glyph": "hut",
+        "held": [
+          "hut"
+        ],
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2,
+          "viewBox": 24
+        }
+      },
+      "expect": {
+        "disc": {
+          "border": {
+            "color": "#ffffff",
+            "width": 3
+          },
+          "center": [
+            24,
+            24
+          ],
+          "fill": "not-a-colour",
+          "radius": 21
+        },
+        "glyph": {
+          "color": "#ffffff",
+          "offset": 12,
+          "scale": 1
+        },
+        "size": 48
+      }
+    }
+  ]
+}

@@ -16,16 +16,23 @@
 //     proven. Every SDK reports conformance against a file that was renamed under it.
 //
 // The second half of the pair lives in each SDK repository and asks the opposite question:
-// whether every registry entry has a conformance test. Neither gate can be written where the
-// other one lives: this repository cannot see an SDK's tests, and an SDK cannot see whether a
-// fixture here is orphaned.
+// whether every registry entry has a conformance test, and whether the SDK's public API declares
+// every name of its own column of an entry's `published`. Neither gate can be written where the
+// other one lives: this repository cannot see an SDK's tests or its API, and an SDK cannot see
+// whether a fixture here is orphaned. This half holds each `published` column to its SDK's form,
+// and holds each conformance report to the column it verified, since a report is the one place
+// this repository can read what an SDK declares. A report also names the model it was run against,
+// `modelDigest`, and one written against the current registry is held to the digest of the files
+// on disk, since its ticks are earned against the surface those files describe and no other.
 //
 // What is NOT checked is the VALUES. A fixture's expected outputs are the contract; this gate
 // has no way to second-guess them and no business trying. What it checks is that the two
 // documents describe the same set of capabilities.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "js-yaml";
+import { isSpelledFor, SCOPED, SDK_COLUMNS, SDKS } from "./lib/sdk-columns.mjs";
+import { modelDigest } from "./lib/sdk-model-digest.mjs";
 
 const problems = [];
 const check = (condition, message) => {
@@ -34,7 +41,11 @@ const check = (condition, message) => {
 
 const SDK = "sdk";
 const FIXTURES = join(SDK, "fixtures");
+const REPORTS = join(SDK, "reports");
 const LAYERS = new Set(["geo", "map", "studio", "transport"]);
+// The layers every SDK carries. The studio is TypeScript's alone (SPEC.md §8), so no other SDK
+// declares a name for one of its entries.
+const PUBLISHED_LAYERS = new Set(["geo", "map", "transport"]);
 const TOLERANCE_KINDS = new Set(["absolute", "angular", "relative"]);
 const NON_FINITE_SPELLINGS = new Set(["-Infinity", "Infinity", "NaN"]);
 
@@ -65,7 +76,116 @@ const NON_FINITE_SPELLINGS = new Set(["-Infinity", "Infinity", "NaN"]);
 // 9: `geo.layers.order` ranks the `itinerary_restrictions` source layer, and
 // `geo.data.segment-groups` expects a collapsed group to carry its members' road access ranges,
 // null where no member states them.
-const REGISTRY_VERSION = 9;
+// 10: `geo.format.locale-services` expects a number and a long date in Nepali (`ne-NP`), strings
+// the locale data of every platform writes alike, in place of Bengali digits and an Egyptian
+// Arabic date, which some platforms' data write otherwise; `transport.events.reconnect` adds the
+// cases of a 429 and a 503 naming their wait, 0 seconds included, of an agent run's opens answered
+// 503 held to two minutes, which progress and a `reconnect` restart, and of an editor stream's own
+// `presence.join`; and `transport.errors.structural` adds a `WebhookSignatureError`.
+// 11: `geo.icons.glyph-parse` keeps a shape's own stroke, cap, join and miter limit and states the
+// lists of shapes and attributes it keeps, with the cases of a name written twice, white space
+// around `=` and a tag with a namespace prefix; `geo.icons.resolution` resolves an activity's
+// marker and a restricted stretch's kind; and `geo.layers.data-geojson` adds the cases of a place,
+// a POI and a matrix location naming no place, a chosen index naming no candidate, a seventh
+// isochrone band, a grid of one solved pair and a metric the drawing does not know.
+// 12: the contract states what the SDKs answered where it was silent. `transport.credentials` sends
+// `Accept-Language: *` where a client names no language, refuses a header outside printable ASCII,
+// as `transport.idempotency.key` and `transport.conditional.if-match` do, and refuses a write under
+// a share token that asks for cookies; `transport.errors.envelope` names each error's next step and
+// `transport.errors.retry-after` rounds an HTTP date up; `transport.events.terminal` says what a
+// reader is handed and `transport.events.reconnect` what counts toward progress and whose join is
+// the reader's own; `transport.errors.structural` reads a value of another type;
+// `transport.response.envelope`, `transport.errors.ladder`, `transport.webhooks.verify-signature`,
+// `transport.session.observable`, `transport.session.refresh`, `transport.errors.idempotency-key`
+// and `transport.data.apq-refusal` add cases. The geo tables declare their constants
+// (`geo.profile.unit-formatting`, whose cases name their `measure`, `geo.format.locale-services`,
+// whose name a `dateLength`, `geo.timezone.viewport`, `geo.layers.order`,
+// `geo.camera.zoom-altitude`, whose cinematic eye height is 260, and `geo.layers.data-geojson`),
+// and `geo.profile.info-bands`, `geo.search.query`, `geo.i18n.bundle-resolution`,
+// `geo.style.label-relabel`, `geo.data.itinerary-waypoints`, `geo.profile.waypoint-card`,
+// `geo.style.theme-tokens`, `geo.i18n.counted-words`, `geo.layers.selection-outcome`,
+// `geo.controls.geolocate-state`, `geo.search.section-order`, `geo.search.live-round`,
+// `geo.search.pick`, `geo.search.typing-pause`, `geo.profile.segment-rows`,
+// `geo.profile.waypoint-rows`, `geo.format.altitude-range`, `geo.profile.waypoint-property-value`,
+// `geo.profile.amenity-filter`, `map.engine.patch`, `map.slots.latest-request`, `map.layers.keys`,
+// `map.layers.manifest`, `map.search.result-highlight`, `map.events.access-refused` and
+// `map.events.access-standing` add cases.
+// 13: the contract states what the SDKs answered where it was silent, and settles where they
+// differed. `transport.dates.reviver` has a field declared a timestamp that holds none fail the
+// decode (`decodes`); `transport.timeout.budget` refuses a budget of zero or less;
+// `transport.session.refresh` waits a failed mint as it waits a spent token (`mints`, `waitsMs`)
+// and keeps the token a failed refresh leaves; `map.style.attribution` compares its credits as a
+// set; and `map.events.access-refused` plays a Tile API at a path of the page's own origin on the
+// origin it names (`pageOrigin`), and adds cases. `geo.navigation.itinerary-route`,
+// `transport.request.form-parts` and `map.profile.table-rows` are new,
+// `geo.navigation.instruction-keys` declares the keys `waypoint` and `waypointPlain`, and
+// `geo.boundaries.select`, `geo.camera.bounds-of`, `geo.camera.fit`, `geo.camera.itinerary-route`,
+// `geo.camera.max-bounds-refusal`, `geo.camera.normalize-bounding-box`, `geo.camera.pixel-padding`,
+// `geo.camera.route-geometry`, `geo.camera.zoom-bounds`, `geo.corridor.distance-to-segment`,
+// `geo.corridor.meters-to-route`, `geo.data.itinerary-cache`, `geo.data.itinerary-resource`,
+// `geo.data.itinerary-waypoints`, `geo.data.road-access-kinds`, `geo.data.road-access-stretches`,
+// `geo.format.altitude-range`, `geo.format.lnglat`, `geo.format.locale-services`,
+// `geo.geodesy.haversine`, `geo.i18n.bundle-resolution`, `geo.i18n.counted-words`,
+// `geo.i18n.localized-name`, `geo.icons.resolution`, `geo.layers.matrix-width`,
+// `geo.layers.poi-category`, `geo.layers.poi-rows`, `geo.layers.selection-outcome`,
+// `geo.navigation.engine-walk`, `geo.navigation.instruction-keys`, `geo.navigation.off-route`,
+// `geo.navigation.progress`, `geo.navigation.prompts`, `geo.navigation.stepless-route`,
+// `geo.navigation.steps`, `geo.profile.amenity-filter`, `geo.profile.characteristics`,
+// `geo.profile.distance-ticks`, `geo.profile.elevation-series`, `geo.profile.info-bands`,
+// `geo.profile.resolve-waypoints`, `geo.profile.slope-ramp`, `geo.profile.totals`,
+// `geo.profile.unit-formatting`, `geo.profile.waypoint-summary`, `geo.profile.web-address`,
+// `geo.search.live-round`, `geo.search.rows`, `geo.style.itinerary-stroke`,
+// `geo.style.label-language`, `geo.style.map-paint`, `geo.style.segment-colors`,
+// `geo.units.preference-choices`, `map.analysis.slots`, `map.basemap.replay`, `map.camera.locate`,
+// `map.edit.snap`, `map.engine.patch`, `map.events.access-standing`, `map.icons.marker-sprite`,
+// `map.query.feature-shape`, `map.query.layers`, `transport.base-urls`,
+// `transport.browser.cookie-mode`, `transport.credentials`, `transport.data.apq-refusal`,
+// `transport.data.selection`, `transport.errors.retry-after`, `transport.events.framing`,
+// `transport.ratelimit.parse`, `transport.response.envelope`, `transport.retry.backoff` and
+// `transport.webhooks.verify-signature` add cases.
+// 14: a layers picker lists the map studio's sections in its order, the terrains as cards, the
+// enrichments as switches without the points of interest, the classic overlays one category at a
+// time and the time where the host offers it, so every case of `geo.layers.picker-rows` moves and
+// one presses the hillshade where it pressed the points of interest; and time moves from the
+// studio to the geo layer. `studio.map.overlay-instant` is removed, its cases moved to
+// `geo.layers.overlay-instant`, and `geo.layers.selection-instant`, `geo.layers.tile-timestamp`,
+// `geo.layers.time-window`, `geo.layers.time-slider`, `geo.layers.time-readout` and
+// `map.overlays.instant` are new; `geo.i18n.counted-words` adds cases.
+// 15: `geo.format.locale-services` writes a time of day, and a date with a time of day, as well as
+// a date: a case names `dateLength`, `timeLength`, short or medium, or both, and ten cases are new,
+// a time on a 24-hour and on a 12-hour clock, in Devanagari digits, on the wall clock of the zone
+// named and at the medium length, a date with a time in four, and nothing in a zone the zone data
+// lacks; its published names are `formatDateTime`, `DateLength` and `TimeLength` in Dart, Swift and
+// Kotlin.
+// 16: the fixtures settle what the SDKs answered alike where a fixture left it open.
+// `transport.browser.secret-key` writes its refusals as every other fixture does, `refused`, the
+// class or null; `transport.data.selection` writes its field tree as arrays, as `sdk/model.json`
+// writes every tree, and names its `operation` and `inputType`; `geo.camera.itinerary-route` writes
+// its segments as REST answers them, `geojson` a bare LineString or a GeometryCollection;
+// `geo.profile.pace-clock` and `geo.longitude.wrap` name each case's `operation` and
+// `geo.camera.route-geometry` its `measure`; `geo.camera.zoom-bounds` spells its Web Mercator limit
+// `webMercatorMaxLatitude` and drops the four constants no case read, as `geo.camera.zoom-altitude`
+// drops `cinematicEyeHeightMeters` and `geo.profile.totals` `minRangeSpanMeters`;
+// `geo.terrain.slope-aspect` writes `metersPerDegreeMeanSphere` with the digits
+// `geo.corridor.meters-to-route` writes; and `geo.layers.order` writes `poiSourceLayers` as an
+// array. No rule answers otherwise.
+// 17: a map matches the hosted embed. `geo.profile.unit-formatting` writes a `humidity` and a
+// `snowfall`, declares the centimeter and inch patterns and `centimetersPerInch`, and publishes
+// `formatHumidity` and `formatSnowfall`; `geo.i18n.counted-words` hands a template its values by
+// name; and `geo.organization.watermark`, `geo.terrain.aspect-cardinal`,
+// `geo.terrain.elevation-decode`, `geo.terrain.elevation-sample`, `geo.readout.rows`,
+// `geo.panels.layout`, `map.organization.read` and `map.readout.open` are new.
+// 18: two capabilities are removed, so a map's controls, units, language and base map are its
+// host's and the SDK's fixed defaults alone, and its watermark is the one thing a map reads from its
+// organization.
+// 19: `transport.errors.envelope` types every code by one open vocabulary and asks every entry
+// through `hasCode`, with three cases, and publishes the type and `hasCode`; the Swift column names
+// `formatAltitudeRange(min:max:units:)` and `scopeOf(_:stating:)`, whose two arguments play
+// different roles.
+// 20: `transport.errors.envelope` expects the `nextStep` of a refused mint to name its limit per
+// client IP address, and `transport.ratelimit.parse` calls `address` the bound on one client IP
+// address.
+const REGISTRY_VERSION = 20;
 
 const registry = load(readFileSync(join(SDK, "registry.yaml"), "utf8"));
 
@@ -85,9 +205,10 @@ const capabilities = Array.isArray(registry?.capabilities) ? registry.capabiliti
 // --- 1. every entry is well formed -----------------------------------------
 //
 // Each field is load-bearing somewhere: `id` keys an SDK's conformance report, `layer` decides
-// which package of that SDK owns it, `api` decides whether a consumer can see it, and `rule` is
-// what a port author reads before writing anything. A missing one is not a formatting problem,
-// it is a capability nobody can act on.
+// which package of that SDK owns it, `api` decides whether a consumer can see it, `rule` is
+// what a port author reads before writing anything, and `published` is the names each SDK
+// declares it under. A missing one is not a formatting problem, it is a capability nobody can
+// act on.
 const ids = new Set();
 for (const [index, entry] of capabilities.entries()) {
   const at = `sdk/registry.yaml: capability #${index + 1}`;
@@ -128,6 +249,72 @@ for (const [index, entry] of capabilities.entries()) {
     `${at} (${entry?.id}): \`fixture\` must name a file under sdk/fixtures/. A capability with ` +
       `no fixture is one the next SDK reimplements from prose, which is what this tree ends.`,
   );
+
+  // `published` is owed exactly where a consumer calls something every SDK carries: a public
+  // entry of the transport, geo or map layer. A fixture proves what a rule answers and never what
+  // it is called, so a public entry without the columns lets each SDK name the rule its own way,
+  // and a column on an internal or a studio entry holds an SDK to a name nothing calls. Each SDK
+  // has a column of its own, written as its API record prints a name, because every difference
+  // between two languages' names (a prefix, an argument label, an error's kind, the renderer's
+  // class) is then decided here, once, rather than by code in each SDK's gate.
+  if (entry?.api === true && PUBLISHED_LAYERS.has(entry?.layer)) {
+    const published = entry?.published;
+    const columns =
+      published !== null && typeof published === "object" && !Array.isArray(published)
+        ? published
+        : undefined;
+    const keys = Object.keys(columns ?? {});
+    const exactlyTheFour =
+      columns !== undefined &&
+      keys.length === SDKS.length &&
+      SDKS.every((sdk) => keys.includes(sdk));
+    check(
+      exactlyTheFour,
+      `${at} (${entry?.id}): \`published\` must map exactly ` +
+        `${SDKS.map((sdk) => `\`${sdk}\``).join(", ")} to that SDK's names for this capability, ` +
+        `or to \`${SCOPED}\` where it scopes it. Without a column every SDK passes the fixture ` +
+        `under a name of its own choosing, and a consumer moving between languages looks for the ` +
+        `rule under a name one of them never published.`,
+    );
+
+    // Each column is `scoped` or that SDK's names, each one its API record can print and listed
+    // once. A name is compared exactly, so two spellings of one name are two names, and a
+    // spelling its record cannot print is one no gate of that SDK will ever find.
+    for (const column of SDK_COLUMNS) {
+      if (columns === undefined || !Object.hasOwn(columns, column.sdk)) continue;
+      const value = columns[column.sdk];
+      if (value === SCOPED) continue;
+      check(
+        Array.isArray(value) && value.length > 0,
+        `${at} (${entry?.id}): \`published.${column.sdk}\` holds ${JSON.stringify(value)}, ` +
+          `where it holds \`${SCOPED}\` or a non-empty list of ${column.title}'s names. A ` +
+          `column naming nothing is a capability ${column.title} publishes under no name, ` +
+          `which is a scope written without the word.`,
+      );
+      const named = new Set();
+      for (const name of Array.isArray(value) ? value : []) {
+        check(
+          isSpelledFor(column, name),
+          `${at} (${entry?.id}): \`published.${column.sdk}\` holds ${JSON.stringify(name)}, ` +
+            `which is not ${column.form}. ${column.title}'s gate compares each name with its API ` +
+            `record exactly, so a name in another form is one it never finds.`,
+        );
+        check(
+          !named.has(name),
+          `${at} (${entry?.id}): \`published.${column.sdk}\` lists \`${name}\` twice.`,
+        );
+        named.add(name);
+      }
+    }
+  } else {
+    check(
+      entry?.published === undefined,
+      `${at} (${entry?.id}): \`published\` belongs only on an \`api: true\` entry of the ` +
+        `transport, geo or map layer. An internal rule has no name a consumer calls, and the ` +
+        `studio is TypeScript's alone, so a name here holds an SDK to a declaration nothing ` +
+        `calls.`,
+    );
+  }
 }
 
 // --- 2. every entry's fixture exists, and says it is that capability --------
@@ -308,6 +495,123 @@ for (const entry of capabilities) {
   );
 }
 
+// --- 5. every report verified its column ------------------------------------
+//
+// An SDK's conformance report lists under `published`, by capability, the names of its column
+// that its own gate found its API record declares. A report is the one place this repository can
+// read what an SDK declares, so the two are held to each other here, in both directions. A name
+// the column lists and the report lacks is one the SDK does not declare. A name the report lists
+// and the column lacks, or a capability the report names that no column of names owes, is a
+// report written against another column, which writing the report again replaces. A `scoped`
+// column is a capability that SDK scopes: its report says `scoped` for it and lists no name.
+// A report keyed on another registry version reads as no report at all, as PARITY.md reads it,
+// and is skipped, as an SDK with no report on file is.
+//
+// A report written against the current registry names, as `modelDigest`, the model and the
+// elements' data its SDK was printed from and its suite ran against (sdk/SPEC.md §11), and it is
+// held to the digest of those files as they stand here. A contract change moves the digest, so a
+// report that does not carry it was run against a surface the contract no longer describes, and
+// the change is not finished until each SDK has printed its client again and written its report.
+const quoted = (names) => names.map((name) => `\`${name}\``).join(", ");
+const digest = modelDigest(".");
+let reportsAtVersion = 0;
+for (const column of SDK_COLUMNS) {
+  const at = `sdk/reports/${column.report}`;
+  const path = join(REPORTS, column.report);
+  if (!existsSync(path)) continue;
+
+  let report;
+  try {
+    report = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    problems.push(`${at}: is not readable JSON, so the column it verified cannot be read.`);
+    continue;
+  }
+  if (report?.registryVersion !== registry?.version) continue;
+  reportsAtVersion += 1;
+
+  if (typeof report.modelDigest !== "string") {
+    problems.push(
+      `${at}: carries no \`modelDigest\`, so nothing says which model ${column.title} was ` +
+        `printed from and run against. Write the report again with ${column.rewrite}.`,
+    );
+  } else {
+    check(
+      report.modelDigest === digest,
+      `${at}: was written against the model whose digest is \`${report.modelDigest}\`, and the ` +
+        `model and the elements' data here digest to \`${digest}\` ` +
+        `(\`node scripts/sdk-model-digest.mjs\`). Print ${column.title}'s client again and write ` +
+        `the report again with ${column.rewrite}.`,
+    );
+  }
+
+  const listed = report.published;
+  if (listed === null || typeof listed !== "object" || Array.isArray(listed)) {
+    problems.push(
+      `${at}: carries no \`published\`, so nothing says which names of the registry's ` +
+        `\`${column.sdk}\` column ${column.title} declares. Write the report again with ` +
+        `${column.rewrite}.`,
+    );
+    continue;
+  }
+
+  // What the registry owes this SDK's report: each entry's column, `scoped` or its names.
+  const owed = new Map();
+  for (const entry of capabilities) {
+    const value = Array.isArray(entry?.published) ? undefined : entry?.published?.[column.sdk];
+    if (value === SCOPED || Array.isArray(value)) owed.set(entry.id, value);
+  }
+
+  for (const [id, value] of owed) {
+    const names = listed[id];
+    if (value === SCOPED) {
+      check(
+        report.capabilities?.[id] === "scoped",
+        `${at}: \`${id}\` is \`${SCOPED}\` in the registry's \`${column.sdk}\` column, and the ` +
+          `report says ${JSON.stringify(report.capabilities?.[id] ?? null)} for it. A column is ` +
+          `\`${SCOPED}\` only where ${column.title} scopes the capability: scope it there, or ` +
+          `list its names in the column.`,
+      );
+      check(
+        names === undefined,
+        `${at}: \`published\` lists names for \`${id}\`, whose \`${column.sdk}\` column is ` +
+          `\`${SCOPED}\`, so the report was written against another column. Write it again with ` +
+          `${column.rewrite}.`,
+      );
+      continue;
+    }
+    if (!Array.isArray(names)) {
+      problems.push(
+        `${at}: \`published\` names nothing for \`${id}\`, whose \`${column.sdk}\` column lists ` +
+          `${quoted(value)}, so the report was written against another column. Write it again ` +
+          `with ${column.rewrite}.`,
+      );
+      continue;
+    }
+    const missing = value.filter((name) => !names.includes(name));
+    const extra = names.filter((name) => !value.includes(name));
+    check(
+      missing.length === 0,
+      `${at}: \`${id}\`: ${column.title} does not declare ${quoted(missing)}, which its column ` +
+        `lists. Declare it, or write in the column the name ${column.title}'s API record prints.`,
+    );
+    check(
+      extra.length === 0,
+      `${at}: \`${id}\`: the report lists ${quoted(extra)}, which the \`${column.sdk}\` column ` +
+        `does not, so it was written against another column. Write it again with ` +
+        `${column.rewrite}.`,
+    );
+  }
+
+  const stray = Object.keys(listed).filter((id) => !owed.has(id));
+  check(
+    stray.length === 0,
+    `${at}: \`published\` names ${quoted(stray)}, for which no \`${column.sdk}\` column of this ` +
+      `registry lists a name, so the report was written against another registry. Write it ` +
+      `again with ${column.rewrite}.`,
+  );
+}
+
 if (problems.length > 0) {
   console.error(`${problems.length} SDK registry problems:\n`);
   for (const problem of problems) console.error(`  ${problem}\n`);
@@ -318,7 +622,20 @@ const byLayer = [...LAYERS]
   .map((layer) => `${capabilities.filter((entry) => entry.layer === layer).length} ${layer}`)
   .join(", ");
 
+const naming = capabilities.filter((entry) => entry.published !== undefined);
+const named = SDK_COLUMNS.map(({ sdk, title }) => {
+  const count = naming.reduce(
+    (sum, entry) => sum + (Array.isArray(entry.published[sdk]) ? entry.published[sdk].length : 0),
+    0,
+  );
+
+  return `${count} ${title}`;
+});
+
 console.log(
   `The registry and the fixtures agree: ${capabilities.length} capabilities (${byLayer}), ` +
-    `${onDisk.length} fixtures, none orphaned.`,
+    `${onDisk.length} fixtures, none orphaned, and ${naming.length} public entries naming ` +
+    `${named.slice(0, -1).join(", ")} and ${named.at(-1)} names, each of the ` +
+    `${reportsAtVersion} reports at registry version ${registry.version} verifying its column ` +
+    `and run against model digest ${digest}.`,
 );

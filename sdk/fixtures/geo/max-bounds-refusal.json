@@ -1,6 +1,6 @@
 {
   "capability": "geo.camera.max-bounds-refusal",
-  "description": "Whether a pan lock is refused before it reaches the renderer, from its edges as [west, south, east, north] in degrees. A lock that encloses no area is refused: one whose west and east edges are a whole number of turns apart, none included, so that they fall on one meridian, and one whose south and north edges are one parallel. An east edge west of the west edge is a lock across the antimeridian, and is not refused for it. The expectation is whether the lock is refused. A lock with an edge at no finite coordinate, at no number or at an infinity, is refused too.",
+  "description": "Whether a pan lock is refused before it reaches the renderer, from its edges as [west, south, east, north] in degrees. A lock that encloses no area is refused: one whose west and east edges are a whole number of turns apart, none included, so that they fall on one meridian, and one whose south and north edges are one parallel. An east edge west of the west edge is a lock across the antimeridian, and is not refused for it. The expectation is whether the lock is refused. A lock with an edge at no finite coordinate, at no number or at an infinity, is refused too. A lock drawn upside down, its south edge north of its north edge, still encloses an area and is not refused.",
   "cases": [
     {
       "name": "a-lock-with-an-area",
@@ -125,6 +125,18 @@
         ]
       },
       "expect": true
+    },
+    {
+      "name": "a-lock-drawn-upside-down-is-not-refused",
+      "input": {
+        "edges": [
+          5,
+          46,
+          7,
+          45
+        ]
+      },
+      "expect": false
     }
   ]
 }

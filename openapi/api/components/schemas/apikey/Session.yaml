@@ -48,6 +48,7 @@ properties:
       surface it was minted for from it, so an Embedded Studio refuses a token
       minted for another surface before it sends anything.
     type: string
+    x-secret: true
 example:
   token: sess_3b81f6a04d27c95e18470fb2e6d3a95c7e02b184fd639a05
   expires_at: 2026-07-04T12:05:00Z

@@ -1,0 +1,99 @@
+{
+  "capability": "geo.panels.layout",
+  "description": "How a panel the controls open is laid out over a map, the layers, points-of-interest and preferences panels alike. `mapWidth` and `mapHeight` are the map's size and `topInset` the distance from the map's top edge to the panel's, each in logical pixels; the inset is each platform's own, since it follows the controls a panel opens beside. A panel is `constants.width` wide, and fills the width its corner leaves on a map no wider than `constants.narrowMapWidth`; its height is capped at the map's height less its top inset, and on that narrow map less `constants.narrowBottomInset` as well, the room the embed keeps under it there, and never below 0, its body scrolling under a title row that stays; and a layer card's picture is `constants.pictureHeight` tall, `constants.pictureHeightNarrow` on that narrow map. The layer cards stand in `constants.layerCardColumns` columns and the preference cards in `constants.preferenceCardColumns`, sharing the panel's width, which at its own width makes a layer card 98 by 77 and a preference card 152 by 57. Every value is `sdk/elements/tokens.json`'s `layout`. The expectation is `width`, or null where the panel fills, `fill`, `maxHeight` and `pictureHeight`.",
+  "constants": {
+    "layerCardColumns": 3,
+    "narrowBottomInset": 16,
+    "narrowMapWidth": 576,
+    "pictureHeight": 52,
+    "pictureHeightNarrow": 40,
+    "preferenceCardColumns": 2,
+    "width": 340
+  },
+  "cases": [
+    {
+      "name": "a-wide-map-lays-the-panel-at-its-width",
+      "input": {
+        "mapHeight": 520,
+        "mapWidth": 1024,
+        "topInset": 92
+      },
+      "expect": {
+        "fill": false,
+        "maxHeight": 428,
+        "pictureHeight": 52,
+        "width": 340
+      }
+    },
+    {
+      "name": "a-map-at-the-narrow-width-fills-it",
+      "input": {
+        "mapHeight": 520,
+        "mapWidth": 576,
+        "topInset": 92
+      },
+      "expect": {
+        "fill": true,
+        "maxHeight": 412,
+        "pictureHeight": 40,
+        "width": null
+      }
+    },
+    {
+      "name": "a-map-one-pixel-wider-does-not",
+      "input": {
+        "mapHeight": 520,
+        "mapWidth": 577,
+        "topInset": 92
+      },
+      "expect": {
+        "fill": false,
+        "maxHeight": 428,
+        "pictureHeight": 52,
+        "width": 340
+      }
+    },
+    {
+      "name": "a-phone-fills-the-width-and-caps-the-height",
+      "input": {
+        "mapHeight": 844,
+        "mapWidth": 390,
+        "topInset": 16
+      },
+      "expect": {
+        "fill": true,
+        "maxHeight": 812,
+        "pictureHeight": 40,
+        "width": null
+      }
+    },
+    {
+      "name": "a-map-shorter-than-its-inset-leaves-no-height",
+      "input": {
+        "mapHeight": 60,
+        "mapWidth": 800,
+        "topInset": 92
+      },
+      "expect": {
+        "fill": false,
+        "maxHeight": 0,
+        "pictureHeight": 52,
+        "width": 340
+      }
+    },
+    {
+      "name": "a-narrow-map-keeps-room-under-the-panel",
+      "input": {
+        "mapHeight": 300,
+        "mapWidth": 500,
+        "topInset": 92
+      },
+      "expect": {
+        "fill": true,
+        "maxHeight": 192,
+        "pictureHeight": 40,
+        "width": null
+      }
+    }
+  ]
+}

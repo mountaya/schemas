@@ -54,6 +54,7 @@ const EXTENSIONS = new Set([
   "x-pending-invitee",     // whether a user whose invitation is still waiting may make it, beside the members
   "x-timeout-ms",          // the time budget an operation runs under, which a client's own timeout outlasts
   "x-task",                // the task, or the tasks, a write triggers, each defined in openapi/api/tasks.yaml
+  "x-secret",              // a property holding a credential, whose value a generated type never prints
 ]);
 
 // GraphQL has the same hole: an unknown directive is a schema that still builds.
@@ -492,8 +493,8 @@ for (const bundle of ["openapi/api.yaml", "openapi/tiles.yaml"]) {
 // `x-acting-user` says what an operation asks of the user a session token names:
 // `required`, `optional` or `none`. check:auth holds the value to the operation's
 // scope; this asks only that it is there and is one of the three, on both bundles,
-// because an SDK reads it to refuse locally a call a token naming no user cannot
-// make, and an absent value would be read as `none`.
+// because an SDK reads it to refuse locally a call a token minted without
+// `user_id` cannot make, and an absent value would be read as `none`.
 //
 // `x-timeout-ms` is the budget an operation runs under before it is answered 504,
 // which an SDK outlasts with its own per-attempt timeout. Every operation but a

@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.distance-ticks",
-  "description": "The stops a distance axis is labelled at, on the 1, 2, 5 lattice in the reader's distance unit (kilometers for metric, miles for imperial). The step is the range's span in that unit over the stop count asked for (6 where none is), brought to one, two or five times a power of ten: the smallest of those at least the rough step, a normalized step above 5 becoming ten, the next decade up. Every multiple of the step within the range is a stop, each with its value in the display unit, its position in meters, and the fraction digits its label needs, the negated exponent of the step, never under zero. A range of no width, or a stop count under one, has no stops. A metric stop's meters is the same lattice three decades up, so a kilometer stop lands on a whole count of meters.",
+  "description": "The stops a distance axis is labelled at, on the 1, 2, 5 lattice in the reader's distance unit (kilometers for metric, miles for imperial). The step is the range's span in that unit over the stop count asked for (6 where none is), brought to one, two or five times a power of ten: the smallest of those at least the rough step, a normalized step above 5 becoming ten, the next decade up. Every multiple of the step within the range is a stop, each with its value in the display unit, its position in meters, and the fraction digits its label needs, the negated exponent of the step, never under zero. A range of no width, or a stop count under one, has no stops. A range so far from zero that a double holds no next multiple of the step ends its stops where the next stop would be the same double. A metric stop's meters is the same lattice three decades up, so a kilometer stop lands on a whole count of meters.",
   "constants": {
     "defaultTarget": 6
   },
@@ -205,6 +205,43 @@
         }
       },
       "expect": []
+    },
+    {
+      "name": "the-stops-end-where-a-double-holds-no-next-multiple",
+      "input": {
+        "length": "metric",
+        "range": {
+          "from": 9007199254740988000,
+          "to": 9007199254740994000
+        }
+      },
+      "expect": [
+        {
+          "fractionDigits": 0,
+          "meters": 9007199254740988000,
+          "value": 9007199254740988
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 9007199254740989000,
+          "value": 9007199254740989
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 9007199254740990000,
+          "value": 9007199254740990
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 9007199254740991000,
+          "value": 9007199254740991
+        },
+        {
+          "fractionDigits": 0,
+          "meters": 9007199254740992000,
+          "value": 9007199254740992
+        }
+      ]
     }
   ]
 }

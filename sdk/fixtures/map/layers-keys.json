@@ -1,0 +1,430 @@
+{
+  "capability": "map.layers.keys",
+  "description": "Which concepts a map draws, named by the layers manifest's keys. `drawn` lists what the map is asked to hold, in order: each entry draws its `layers`, each as the manifest lists it with its `id`, `key`, `source_layer` and `type`, as the content named `content`, and an entry naming a content asked for before draws in that content's place, replacing what it drew. `hidden` lists the ids of the layers the caller hid. A key is listed once, in the order its content was first asked for and its layers listed, and a band narrows the keys to those with a layer drawn at that rank, the rank `geo.layers.order` gives the layer. A key's layers are every drawn layer carrying it, and the key is shown while none of them is hidden, so a key that draws nothing reads as shown. A layer whose key is empty names no concept: the empty key is never listed, and no key's layers hold that layer. The expectation is `keys`, every key drawn; `keysInBand`, the keys in the band `band` names; `layerIds`, the layers of the key `key`, in the order drawn; and `shown`, whether that key is shown.",
+  "cases": [
+    {
+      "name": "every-key-once-in-the-order-its-content-was-asked-for",
+      "input": {
+        "band": 80,
+        "drawn": [
+          {
+            "content": "relief",
+            "layers": [
+              {
+                "id": "relief",
+                "key": "hillshade",
+                "source_layer": "hillshade",
+                "type": "hillshade"
+              }
+            ]
+          },
+          {
+            "content": "weather",
+            "layers": [
+              {
+                "id": "rain",
+                "key": "weather",
+                "source_layer": "precipitation",
+                "type": "fill"
+              }
+            ]
+          },
+          {
+            "content": "pois",
+            "layers": [
+              {
+                "id": "food-icon",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "food-label",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "parking",
+                "key": "parking",
+                "source_layer": "parking",
+                "type": "symbol"
+              }
+            ]
+          }
+        ],
+        "hidden": [],
+        "key": "poi_food"
+      },
+      "expect": {
+        "keys": [
+          "hillshade",
+          "weather",
+          "poi_food",
+          "parking"
+        ],
+        "keysInBand": [
+          "poi_food",
+          "parking"
+        ],
+        "layerIds": [
+          "food-icon",
+          "food-label"
+        ],
+        "shown": true
+      }
+    },
+    {
+      "name": "a-band-no-key-draws-in-reads-empty",
+      "input": {
+        "band": 40,
+        "drawn": [
+          {
+            "content": "relief",
+            "layers": [
+              {
+                "id": "relief",
+                "key": "hillshade",
+                "source_layer": "hillshade",
+                "type": "hillshade"
+              }
+            ]
+          },
+          {
+            "content": "weather",
+            "layers": [
+              {
+                "id": "rain",
+                "key": "weather",
+                "source_layer": "precipitation",
+                "type": "fill"
+              }
+            ]
+          },
+          {
+            "content": "pois",
+            "layers": [
+              {
+                "id": "food-icon",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "food-label",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "parking",
+                "key": "parking",
+                "source_layer": "parking",
+                "type": "symbol"
+              }
+            ]
+          }
+        ],
+        "hidden": [],
+        "key": "weather"
+      },
+      "expect": {
+        "keys": [
+          "hillshade",
+          "weather",
+          "poi_food",
+          "parking"
+        ],
+        "keysInBand": [],
+        "layerIds": [
+          "rain"
+        ],
+        "shown": true
+      }
+    },
+    {
+      "name": "a-key-is-shown-only-while-none-of-its-layers-is-hidden",
+      "input": {
+        "band": 10,
+        "drawn": [
+          {
+            "content": "relief",
+            "layers": [
+              {
+                "id": "relief",
+                "key": "hillshade",
+                "source_layer": "hillshade",
+                "type": "hillshade"
+              }
+            ]
+          },
+          {
+            "content": "weather",
+            "layers": [
+              {
+                "id": "rain",
+                "key": "weather",
+                "source_layer": "precipitation",
+                "type": "fill"
+              }
+            ]
+          },
+          {
+            "content": "pois",
+            "layers": [
+              {
+                "id": "food-icon",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "food-label",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "parking",
+                "key": "parking",
+                "source_layer": "parking",
+                "type": "symbol"
+              }
+            ]
+          }
+        ],
+        "hidden": [
+          "food-label"
+        ],
+        "key": "poi_food"
+      },
+      "expect": {
+        "keys": [
+          "hillshade",
+          "weather",
+          "poi_food",
+          "parking"
+        ],
+        "keysInBand": [
+          "hillshade"
+        ],
+        "layerIds": [
+          "food-icon",
+          "food-label"
+        ],
+        "shown": false
+      }
+    },
+    {
+      "name": "a-key-nothing-draws-has-no-layer-and-reads-as-shown",
+      "input": {
+        "band": 20,
+        "drawn": [
+          {
+            "content": "relief",
+            "layers": [
+              {
+                "id": "relief",
+                "key": "hillshade",
+                "source_layer": "hillshade",
+                "type": "hillshade"
+              }
+            ]
+          },
+          {
+            "content": "weather",
+            "layers": [
+              {
+                "id": "rain",
+                "key": "weather",
+                "source_layer": "precipitation",
+                "type": "fill"
+              }
+            ]
+          },
+          {
+            "content": "pois",
+            "layers": [
+              {
+                "id": "food-icon",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "food-label",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "parking",
+                "key": "parking",
+                "source_layer": "parking",
+                "type": "symbol"
+              }
+            ]
+          }
+        ],
+        "hidden": [
+          "rain"
+        ],
+        "key": "contours"
+      },
+      "expect": {
+        "keys": [
+          "hillshade",
+          "weather",
+          "poi_food",
+          "parking"
+        ],
+        "keysInBand": [
+          "weather"
+        ],
+        "layerIds": [],
+        "shown": true
+      }
+    },
+    {
+      "name": "content-asked-for-again-draws-its-keys-in-its-first-place",
+      "input": {
+        "band": 20,
+        "drawn": [
+          {
+            "content": "relief",
+            "layers": [
+              {
+                "id": "relief",
+                "key": "hillshade",
+                "source_layer": "hillshade",
+                "type": "hillshade"
+              }
+            ]
+          },
+          {
+            "content": "weather",
+            "layers": [
+              {
+                "id": "rain",
+                "key": "weather",
+                "source_layer": "precipitation",
+                "type": "fill"
+              }
+            ]
+          },
+          {
+            "content": "relief",
+            "layers": [
+              {
+                "id": "contour-line",
+                "key": "contours",
+                "source_layer": "contours",
+                "type": "line"
+              }
+            ]
+          }
+        ],
+        "hidden": [],
+        "key": "hillshade"
+      },
+      "expect": {
+        "keys": [
+          "contours",
+          "weather"
+        ],
+        "keysInBand": [
+          "contours",
+          "weather"
+        ],
+        "layerIds": [],
+        "shown": true
+      }
+    },
+    {
+      "name": "a-key-two-contents-draw-names-the-layers-of-both",
+      "input": {
+        "band": 50,
+        "drawn": [
+          {
+            "content": "planned",
+            "layers": [
+              {
+                "id": "planned-line",
+                "key": "itinerary",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              }
+            ]
+          },
+          {
+            "content": "saved",
+            "layers": [
+              {
+                "id": "saved-line",
+                "key": "itinerary",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              }
+            ]
+          }
+        ],
+        "hidden": [
+          "saved-line"
+        ],
+        "key": "itinerary"
+      },
+      "expect": {
+        "keys": [
+          "itinerary"
+        ],
+        "keysInBand": [
+          "itinerary"
+        ],
+        "layerIds": [
+          "planned-line",
+          "saved-line"
+        ],
+        "shown": false
+      }
+    },
+    {
+      "name": "the-empty-key-names-no-concept",
+      "input": {
+        "band": 80,
+        "drawn": [
+          {
+            "content": "pois",
+            "layers": [
+              {
+                "id": "food-icon",
+                "key": "poi_food",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              },
+              {
+                "id": "unnamed",
+                "key": "",
+                "source_layer": "poi_food",
+                "type": "symbol"
+              }
+            ]
+          }
+        ],
+        "hidden": [
+          "unnamed"
+        ],
+        "key": ""
+      },
+      "expect": {
+        "keys": [
+          "poi_food"
+        ],
+        "keysInBand": [
+          "poi_food"
+        ],
+        "layerIds": [],
+        "shown": true
+      }
+    }
+  ]
+}

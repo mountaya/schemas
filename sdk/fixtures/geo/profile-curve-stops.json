@@ -1,0 +1,414 @@
+{
+  "capability": "geo.profile.curve-stops",
+  "description": "The gradient a profile's curve is painted with, from stretches of the itinerary each painted in a colour of its own. `stretches` are the coloured stretches, each its `from` and `to` in meters from the start of the itinerary, in either order, and its `color`; `totalDistance` is the itinerary's length, and `window`, where a case states one, the stretch the chart is drawn over, the whole itinerary where absent. The stretches are read in distance order, a stretch of no length left out, and where two overlap the earlier keeps the shared ground. Each stretch is placed where the chart draws its two ends (`geo.profile.plot-scale`), held to the frame, and painted between two stops of its colour at its two edges, every change of colour a hard edge of two stops at one offset; ground no stretch covers is two stops of no colour, which a renderer paints in its own accent, and two stops a colour states twice at one offset are stated once. Where no stretch keeps a length in the frame there is no gradient at all. The expectation is the stops in order, each its `offset`, a fraction of the frame's width from 0 to 1, and its `color`, null for no colour, or an empty list for no gradient.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 0.000001
+  },
+  "cases": [
+    {
+      "name": "one-stretch-is-painted-between-two-hard-edges",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 200,
+            "to": 400
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": null,
+          "offset": 0
+        },
+        {
+          "color": null,
+          "offset": 0.2
+        },
+        {
+          "color": "#f00",
+          "offset": 0.2
+        },
+        {
+          "color": "#f00",
+          "offset": 0.4
+        },
+        {
+          "color": null,
+          "offset": 0.4
+        },
+        {
+          "color": null,
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "touching-stretches-of-two-colours-meet-at-a-hard-edge",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 0,
+            "to": 500
+          },
+          {
+            "color": "#00f",
+            "from": 500,
+            "to": 1000
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": "#f00",
+          "offset": 0
+        },
+        {
+          "color": "#f00",
+          "offset": 0.5
+        },
+        {
+          "color": "#00f",
+          "offset": 0.5
+        },
+        {
+          "color": "#00f",
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "touching-stretches-of-one-colour-state-their-boundary-once",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 0,
+            "to": 500
+          },
+          {
+            "color": "#f00",
+            "from": 500,
+            "to": 1000
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": "#f00",
+          "offset": 0
+        },
+        {
+          "color": "#f00",
+          "offset": 0.5
+        },
+        {
+          "color": "#f00",
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "the-earlier-of-two-overlapping-stretches-keeps-the-shared-ground",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 0,
+            "to": 600
+          },
+          {
+            "color": "#00f",
+            "from": 400,
+            "to": 1000
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": "#f00",
+          "offset": 0
+        },
+        {
+          "color": "#f00",
+          "offset": 0.6
+        },
+        {
+          "color": "#00f",
+          "offset": 0.6
+        },
+        {
+          "color": "#00f",
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "stretches-are-painted-in-distance-order-whatever-the-order-given",
+      "input": {
+        "stretches": [
+          {
+            "color": "#00f",
+            "from": 600,
+            "to": 800
+          },
+          {
+            "color": "#f00",
+            "from": 100,
+            "to": 300
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": null,
+          "offset": 0
+        },
+        {
+          "color": null,
+          "offset": 0.1
+        },
+        {
+          "color": "#f00",
+          "offset": 0.1
+        },
+        {
+          "color": "#f00",
+          "offset": 0.3
+        },
+        {
+          "color": null,
+          "offset": 0.3
+        },
+        {
+          "color": null,
+          "offset": 0.6
+        },
+        {
+          "color": "#00f",
+          "offset": 0.6
+        },
+        {
+          "color": "#00f",
+          "offset": 0.8
+        },
+        {
+          "color": null,
+          "offset": 0.8
+        },
+        {
+          "color": null,
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-given-backwards-is-read-in-order",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 700,
+            "to": 300
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": null,
+          "offset": 0
+        },
+        {
+          "color": null,
+          "offset": 0.3
+        },
+        {
+          "color": "#f00",
+          "offset": 0.3
+        },
+        {
+          "color": "#f00",
+          "offset": 0.7
+        },
+        {
+          "color": null,
+          "offset": 0.7
+        },
+        {
+          "color": null,
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-of-no-length-is-left-out",
+      "input": {
+        "stretches": [
+          {
+            "color": "#0f0",
+            "from": 300,
+            "to": 300
+          },
+          {
+            "color": "#f00",
+            "from": 500,
+            "to": 700
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": [
+        {
+          "color": null,
+          "offset": 0
+        },
+        {
+          "color": null,
+          "offset": 0.5
+        },
+        {
+          "color": "#f00",
+          "offset": 0.5
+        },
+        {
+          "color": "#f00",
+          "offset": 0.7
+        },
+        {
+          "color": null,
+          "offset": 0.7
+        },
+        {
+          "color": null,
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "no-stretch-of-any-length-is-no-gradient",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 300,
+            "to": 300
+          }
+        ],
+        "totalDistance": 1000
+      },
+      "expect": []
+    },
+    {
+      "name": "no-stretch-is-no-gradient",
+      "input": {
+        "stretches": [],
+        "totalDistance": 1000
+      },
+      "expect": []
+    },
+    {
+      "name": "a-window-places-the-stretches-it-holds",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 300,
+            "to": 500
+          }
+        ],
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": 700
+        }
+      },
+      "expect": [
+        {
+          "color": null,
+          "offset": 0
+        },
+        {
+          "color": null,
+          "offset": 0.2
+        },
+        {
+          "color": "#f00",
+          "offset": 0.2
+        },
+        {
+          "color": "#f00",
+          "offset": 0.6
+        },
+        {
+          "color": null,
+          "offset": 0.6
+        },
+        {
+          "color": null,
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-crossing-the-window-is-cut-at-its-end",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 0,
+            "to": 450
+          }
+        ],
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": 700
+        }
+      },
+      "expect": [
+        {
+          "color": "#f00",
+          "offset": 0
+        },
+        {
+          "color": "#f00",
+          "offset": 0.5
+        },
+        {
+          "color": null,
+          "offset": 0.5
+        },
+        {
+          "color": null,
+          "offset": 1
+        }
+      ]
+    },
+    {
+      "name": "a-window-holding-no-stretch-is-no-gradient",
+      "input": {
+        "stretches": [
+          {
+            "color": "#f00",
+            "from": 600,
+            "to": 800
+          }
+        ],
+        "totalDistance": 1000,
+        "window": {
+          "from": 0,
+          "to": 500
+        }
+      },
+      "expect": []
+    }
+  ]
+}

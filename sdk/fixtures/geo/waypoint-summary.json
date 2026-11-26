@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.waypoint-summary",
-  "description": "What a place says about itself in one line when its author wrote no description. Two clauses at most, whether it is EQUIPPED and WHEN it can be used, because the services are repeated as badges directly underneath, and a reader scanning a dozen places is asking something else. The clauses are joined by a middle dot between two spaces. The second clause is one timing fact: the opening hours, else the cut-off where the caller can spell one, else the planned stop, in seconds, as the duration formatter states it. A cut-off is an instant, and only a caller knows the zone to print it in, so `cutoffMoment` is what the caller's formatter answers for it, left out where the caller supplies none: the clause then falls through to the stop. `headline` is the author's description where there is one and the summary otherwise. The copy is supplied by the caller; only the assembly is the rule.",
+  "description": "What a place says about itself in one line when its author wrote no description. Two clauses at most, whether it is EQUIPPED and WHEN it can be used, because the services are repeated as badges directly underneath, and a reader scanning a dozen places is asking something else. The clauses are joined by a middle dot between two spaces. The second clause is one timing fact: the opening hours, where they are not empty, else the cut-off where the caller can spell one, else the planned stop, in seconds, as the duration formatter states it. A cut-off is an instant, and only a caller knows the zone to print it in, so `cutoffMoment` is what the caller's formatter answers for it, left out where the caller supplies none: the clause then falls through to the stop. `headline` is the author's description, read past the white space at its ends (the set ECMAScript's trim removes), where any of it is left, and the summary otherwise: a description of white space alone is none. `details` are the place's details as `geo.data.itinerary-waypoints` answers them, read from the REST API's waypoint, and as every profile fixture writes them: `amenities`, `contact` with its `openingHours` and `phone`, `description`, and `timing` with its `cutoffAt` and `stopDuration`. An SDK whose rule takes the REST API's waypoint itself reads them at its own edge, `cutoff_at`, `stop_duration` and `opening_hours` on the wire. The copy is supplied by the caller; only the assembly is the rule.",
   "copy": {
     "note": "The `summary.*` members are functions each SDK supplies from its own copy; the fixture states the template as `cut-off {moment}`, `open {hours}` and `stop {elapsed}`.",
     "amenities": "Services",
@@ -193,6 +193,45 @@
         "declaresNothing": false,
         "headline": "The old refuge above the glacier.",
         "summary": "Services"
+      }
+    },
+    {
+      "name": "empty-opening-hours-fall-through-to-the-cut-off",
+      "input": {
+        "details": {
+          "contact": {
+            "openingHours": ""
+          },
+          "timing": {
+            "cutoffAt": "2026-07-14T09:00:00.000Z",
+            "stopDuration": 900
+          }
+        },
+        "cutoffMoment": "09:00"
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "cut-off 09:00",
+        "summary": "cut-off 09:00"
+      }
+    },
+    {
+      "name": "a-description-of-white-space-alone-is-no-description",
+      "input": {
+        "details": {
+          "amenities": [
+            "hut"
+          ],
+          "description": "　\t \n ",
+          "timing": {
+            "stopDuration": 900
+          }
+        }
+      },
+      "expect": {
+        "declaresNothing": false,
+        "headline": "Services · stop 15m",
+        "summary": "Services · stop 15m"
       }
     }
   ]

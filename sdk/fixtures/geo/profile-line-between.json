@@ -1,0 +1,560 @@
+{
+  "capability": "geo.profile.line-between",
+  "description": "The stretch of an itinerary between two distances, cut from its series as the line a map lights. A series is written as the profile fixtures write one: `points`, each sample's `distance` in meters from the start of the itinerary, its `elevation` in meters, its place in the series as `index` and its position as `lngLat`; `totalDistance`, the itinerary's length; `minElevation` and `maxElevation`, its stated extent, null where it holds no elevation; and `hasElevation`, whether it holds a sample. `from` and `to` are in meters from the start of the itinerary. The stretch is held to the samples, so one past them stops at the first or the last. The line starts where the stretch starts and ends where it ends, each read on the line between the two samples either side of it, the short way round across the antimeridian with the longitude brought within [-180, 180], and holds every sample strictly between the two. Where two lines meet at one distance, a stretch starting there starts on the later line and one ending there ends on the earlier. A stretch holding no length of the curve, given backwards, of no length or wholly past the samples, and an empty series, are no line. The expectation is the line as GeoJSON, its `coordinates` as `[longitude, latitude]`, or null for none.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "a-stretch-between-samples-starts-and-ends-on-the-curve",
+      "input": {
+        "from": 50,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 150
+      },
+      "expect": {
+        "coordinates": [
+          [
+            6,
+            45.00045
+          ],
+          [
+            6,
+            45.0009
+          ],
+          [
+            6,
+            45.00135
+          ]
+        ],
+        "type": "LineString"
+      }
+    },
+    {
+      "name": "a-stretch-on-samples-is-those-samples",
+      "input": {
+        "from": 0,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 200
+      },
+      "expect": {
+        "coordinates": [
+          [
+            6,
+            45
+          ],
+          [
+            6,
+            45.0009
+          ],
+          [
+            6,
+            45.0018
+          ]
+        ],
+        "type": "LineString"
+      }
+    },
+    {
+      "name": "a-stretch-past-the-samples-stops-at-them",
+      "input": {
+        "from": -100,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 300
+      },
+      "expect": {
+        "coordinates": [
+          [
+            6,
+            45
+          ],
+          [
+            6,
+            45.0009
+          ],
+          [
+            6,
+            45.0018
+          ]
+        ],
+        "type": "LineString"
+      }
+    },
+    {
+      "name": "a-stretch-shorter-than-a-gap-is-still-a-line",
+      "input": {
+        "from": 120,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 180
+      },
+      "expect": {
+        "coordinates": [
+          [
+            6,
+            45.00108
+          ],
+          [
+            6,
+            45.00162
+          ]
+        ],
+        "type": "LineString"
+      }
+    },
+    {
+      "name": "a-stretch-of-no-length-is-none",
+      "input": {
+        "from": 100,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 100
+      },
+      "expect": null
+    },
+    {
+      "name": "a-stretch-given-backwards-is-none",
+      "input": {
+        "from": 150,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 50
+      },
+      "expect": null
+    },
+    {
+      "name": "a-stretch-past-the-end-is-none",
+      "input": {
+        "from": 1000,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1020,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 1000
+      },
+      "expect": null
+    },
+    {
+      "name": "an-empty-series-is-none",
+      "input": {
+        "from": 0,
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 200
+        },
+        "to": 200
+      },
+      "expect": null
+    },
+    {
+      "name": "a-stretch-from-where-two-lines-meet-starts-on-the-later",
+      "input": {
+        "from": 100,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1060,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1050,
+              "index": 2,
+              "lngLat": [
+                6.1,
+                45.1
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1060,
+              "index": 3,
+              "lngLat": [
+                6.1,
+                45.1009
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 200
+      },
+      "expect": {
+        "coordinates": [
+          [
+            6.1,
+            45.1
+          ],
+          [
+            6.1,
+            45.1009
+          ]
+        ],
+        "type": "LineString"
+      }
+    },
+    {
+      "name": "a-stretch-to-where-two-lines-meet-ends-on-the-earlier",
+      "input": {
+        "from": 0,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1060,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1010,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1050,
+              "index": 2,
+              "lngLat": [
+                6.1,
+                45.1
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1060,
+              "index": 3,
+              "lngLat": [
+                6.1,
+                45.1009
+              ]
+            }
+          ],
+          "totalDistance": 200
+        },
+        "to": 100
+      },
+      "expect": {
+        "coordinates": [
+          [
+            6,
+            45
+          ],
+          [
+            6,
+            45.0009
+          ]
+        ],
+        "type": "LineString"
+      }
+    },
+    {
+      "name": "a-stretch-across-the-antimeridian-is-read-the-short-way",
+      "input": {
+        "from": 25,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 10,
+          "minElevation": 0,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 0,
+              "index": 0,
+              "lngLat": [
+                179.9,
+                0
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 10,
+              "index": 1,
+              "lngLat": [
+                -179.9,
+                0
+              ]
+            }
+          ],
+          "totalDistance": 100
+        },
+        "to": 75
+      },
+      "expect": {
+        "coordinates": [
+          [
+            179.95,
+            0
+          ],
+          [
+            -179.95,
+            0
+          ]
+        ],
+        "type": "LineString"
+      }
+    }
+  ]
+}

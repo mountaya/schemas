@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.resolve-waypoints",
-  "description": "A caller's waypoints placed on an itinerary's distance axis. A waypoint given at a distance stands there. A waypoint given as a position stands at every pass of the line within 60 m of it, each contiguous run of near legs one pass at its nearest point; one with no such pass stands at its single nearest approach within 2 km, and one farther than that is not placed. A forward sweep in the order the waypoints are listed gives each its primary pass, the first at or after the pass the waypoint before it took, or its last pass where every one lies behind; any other pass of a waypoint is placed only where no primary pass lies within 60 m of it. A loop's start and finish therefore stand at zero and at the total. Placements are ordered by distance, then by the order the waypoints are listed, and each carries the key `id#pass`, counting the waypoint's passes from zero. Each expectation lists the placements as the waypoint's id, the key and the distance in meters.",
+  "description": "A caller's waypoints placed on an itinerary's distance axis. A waypoint given at a distance stands there. A waypoint given as a position stands at every pass of the line within 60 m of it, each contiguous run of near legs one pass at its nearest point; one with no such pass stands at its single nearest approach within 2 km, and one farther than that is not placed. A forward sweep in the order the waypoints are listed gives each its primary pass, the first at or after the pass the waypoint before it took, or its last pass where every one lies behind; any other pass of a waypoint is placed only where no primary pass lies within 60 m of it. A loop's start and finish therefore stand at zero and at the total. Placements are ordered by distance, then by the order the waypoints are listed, and each carries the key `id#pass`, counting the waypoint's passes from zero. Each expectation lists the placements as the waypoint's id, the key and the distance in meters. Each waypoint is the one at its place in the list: two of one id are two waypoints, each placed on its own, and their keys count that id's passes across both, in the order of the placements. A distance that is no number places nothing.",
   "constants": {
     "belongingMeters": 2000,
     "proximityMeters": 60
@@ -401,6 +401,134 @@
           "distance": 6904.245749003303,
           "id": "start",
           "key": "start#1"
+        }
+      ]
+    },
+    {
+      "name": "two-waypoints-of-one-id-are-two-waypoints",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9287
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8952,
+              45.9187
+            ],
+            [
+              6.8852,
+              45.9237
+            ],
+            [
+              6.8752,
+              45.9237
+            ],
+            [
+              6.8652,
+              45.9237
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "id": "spring",
+            "lngLat": [
+              6.9052,
+              45.9237
+            ]
+          },
+          {
+            "id": "spring",
+            "lngLat": [
+              6.8752,
+              45.9237
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 773.4893547445723,
+          "id": "spring",
+          "key": "spring#0"
+        },
+        {
+          "distance": 3452.0662683438163,
+          "id": "spring",
+          "key": "spring#1"
+        },
+        {
+          "distance": 6130.75639425873,
+          "id": "spring",
+          "key": "spring#2"
+        }
+      ]
+    },
+    {
+      "name": "a-distance-that-is-no-number-places-nothing",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6.8652,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9337
+            ],
+            [
+              6.9052,
+              45.9237
+            ],
+            [
+              6.8852,
+              45.9137
+            ],
+            [
+              6.8652,
+              45.92372
+            ]
+          ],
+          "type": "LineString"
+        },
+        "waypoints": [
+          {
+            "distance": {
+              "$number": "NaN"
+            },
+            "id": "marker"
+          },
+          {
+            "distance": 1200,
+            "id": "post"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 1200,
+          "id": "post",
+          "key": "post#0"
         }
       ]
     }

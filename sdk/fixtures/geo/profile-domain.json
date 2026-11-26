@@ -1,0 +1,967 @@
+{
+  "capability": "geo.profile.domain",
+  "description": "The elevation range a profile is drawn against, and the elevations its scale is labelled at. A series is written as the profile fixtures write one: `points`, each sample's `distance` in meters from the start of the itinerary, its `elevation` in meters, its place in the series as `index` and its position as `lngLat`; `totalDistance`, the itinerary's length; `minElevation` and `maxElevation`, its stated extent, null where it holds no elevation; and `hasElevation`, whether it holds a sample. `anchor` is what the scale is anchored on, `route` where absent: `route` frames the series' stated extent whatever the window; `window` frames the stretch `window` holds, its two ends in either order, read at each end on the line between the two samples either side of it and at every sample between them, and a window that holds the whole curve frames the stated extent; `sea-level` frames the route as `route` does and then moves the floor to zero, its ceiling kept. An extent is widened to at least `constants.minSpanMeters` about its middle and its two ends rounded outward, the floor down and the ceiling up, to a multiple of a step: 10 m where the widened span is at most 200 m, 50 m where it is at most 1,000 m, and 100 m past that. A series with no elevation is framed from 0 to 50 m. The expectation is the domain's `min` and `max`, and `ticks`, its floor, its middle and its ceiling.",
+  "constants": {
+    "emptyDomain": {
+      "max": 50,
+      "min": 0
+    },
+    "minSpanMeters": 50,
+    "roundingSteps": [
+      {
+        "stepMeters": 10,
+        "uptoSpanMeters": 200
+      },
+      {
+        "stepMeters": 50,
+        "uptoSpanMeters": 1000
+      },
+      {
+        "stepMeters": 100,
+        "uptoSpanMeters": null
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-route-is-framed-on-its-extent-rounded-outward",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1850,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1220,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1480,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1850,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1600,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            },
+            {
+              "distance": 5000,
+              "elevation": 1300,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.045
+              ]
+            }
+          ],
+          "totalDistance": 5000
+        }
+      },
+      "expect": {
+        "max": 1850,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1425,
+          1850
+        ]
+      }
+    },
+    {
+      "name": "a-flat-route-is-widened-to-fifty-meters-about-its-middle",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 104,
+          "minElevation": 100,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 100,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 102,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 104,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 1500,
+              "elevation": 101,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0135
+              ]
+            }
+          ],
+          "totalDistance": 1500
+        }
+      },
+      "expect": {
+        "max": 130,
+        "min": 70,
+        "ticks": [
+          70,
+          100,
+          130
+        ]
+      }
+    },
+    {
+      "name": "a-span-of-two-hundred-meters-rounds-by-ten",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1203,
+          "minElevation": 1003,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1003,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1203,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            }
+          ],
+          "totalDistance": 2000
+        }
+      },
+      "expect": {
+        "max": 1210,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1105,
+          1210
+        ]
+      }
+    },
+    {
+      "name": "a-span-past-two-hundred-meters-rounds-by-fifty",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1204,
+          "minElevation": 1003,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1003,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1204,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            }
+          ],
+          "totalDistance": 2000
+        }
+      },
+      "expect": {
+        "max": 1250,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1125,
+          1250
+        ]
+      }
+    },
+    {
+      "name": "a-span-of-a-thousand-meters-rounds-by-fifty",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 2010,
+          "minElevation": 1010,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1010,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1500,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 2010,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            }
+          ],
+          "totalDistance": 2000
+        }
+      },
+      "expect": {
+        "max": 2050,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1525,
+          2050
+        ]
+      }
+    },
+    {
+      "name": "a-span-past-a-thousand-meters-rounds-by-a-hundred",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 2011,
+          "minElevation": 1010,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1010,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1500,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 2011,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            }
+          ],
+          "totalDistance": 2000
+        }
+      },
+      "expect": {
+        "max": 2100,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1550,
+          2100
+        ]
+      }
+    },
+    {
+      "name": "a-thinned-series-is-framed-on-its-stated-extent",
+      "input": {
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1863,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1500,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1840,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            }
+          ],
+          "totalDistance": 2000
+        }
+      },
+      "expect": {
+        "max": 1900,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1450,
+          1900
+        ]
+      }
+    },
+    {
+      "name": "a-series-with-no-elevation-is-framed-from-0-to-50",
+      "input": {
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 5000
+        }
+      },
+      "expect": {
+        "max": 50,
+        "min": 0,
+        "ticks": [
+          0,
+          25,
+          50
+        ]
+      }
+    },
+    {
+      "name": "sea-level-moves-the-floor-to-zero",
+      "input": {
+        "anchor": "sea-level",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1850,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1220,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1480,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1850,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1600,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            },
+            {
+              "distance": 5000,
+              "elevation": 1300,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.045
+              ]
+            }
+          ],
+          "totalDistance": 5000
+        }
+      },
+      "expect": {
+        "max": 1850,
+        "min": 0,
+        "ticks": [
+          0,
+          925,
+          1850
+        ]
+      }
+    },
+    {
+      "name": "sea-level-keeps-the-ceiling-of-the-route-under-a-window",
+      "input": {
+        "anchor": "sea-level",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1850,
+          "minElevation": 1035,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1035,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1220,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1480,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1850,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1600,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            },
+            {
+              "distance": 5000,
+              "elevation": 1300,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.045
+              ]
+            }
+          ],
+          "totalDistance": 5000
+        },
+        "window": {
+          "from": 0,
+          "to": 1500
+        }
+      },
+      "expect": {
+        "max": 1850,
+        "min": 0,
+        "ticks": [
+          0,
+          925,
+          1850
+        ]
+      }
+    },
+    {
+      "name": "sea-level-with-no-elevation-is-framed-from-0-to-50",
+      "input": {
+        "anchor": "sea-level",
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 5000
+        }
+      },
+      "expect": {
+        "max": 50,
+        "min": 0,
+        "ticks": [
+          0,
+          25,
+          50
+        ]
+      }
+    },
+    {
+      "name": "a-window-anchor-frames-the-stretch-the-window-holds",
+      "input": {
+        "anchor": "window",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1900,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1900,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1300,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            }
+          ],
+          "totalDistance": 4000
+        },
+        "window": {
+          "from": 0,
+          "to": 1500
+        }
+      },
+      "expect": {
+        "max": 1300,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1150,
+          1300
+        ]
+      }
+    },
+    {
+      "name": "a-window-anchor-reads-each-end-on-the-curve",
+      "input": {
+        "anchor": "window",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1900,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1900,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1300,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            }
+          ],
+          "totalDistance": 4000
+        },
+        "window": {
+          "from": 2200,
+          "to": 2600
+        }
+      },
+      "expect": {
+        "max": 1740,
+        "min": 1580,
+        "ticks": [
+          1580,
+          1660,
+          1740
+        ]
+      }
+    },
+    {
+      "name": "a-window-anchor-reads-a-window-given-backwards-in-order",
+      "input": {
+        "anchor": "window",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1900,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1900,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1300,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            }
+          ],
+          "totalDistance": 4000
+        },
+        "window": {
+          "from": 1500,
+          "to": 0
+        }
+      },
+      "expect": {
+        "max": 1300,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1150,
+          1300
+        ]
+      }
+    },
+    {
+      "name": "a-window-that-holds-the-whole-curve-frames-the-route",
+      "input": {
+        "anchor": "window",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1900,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1900,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1300,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            }
+          ],
+          "totalDistance": 4000
+        },
+        "window": {
+          "from": 0,
+          "to": 4000
+        }
+      },
+      "expect": {
+        "max": 1900,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1450,
+          1900
+        ]
+      }
+    },
+    {
+      "name": "a-route-anchor-frames-the-route-whatever-the-window",
+      "input": {
+        "anchor": "route",
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1900,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 1000,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.009
+              ]
+            },
+            {
+              "distance": 2000,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.018
+              ]
+            },
+            {
+              "distance": 3000,
+              "elevation": 1900,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.027
+              ]
+            },
+            {
+              "distance": 4000,
+              "elevation": 1300,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.036
+              ]
+            }
+          ],
+          "totalDistance": 4000
+        },
+        "window": {
+          "from": 2200,
+          "to": 2600
+        }
+      },
+      "expect": {
+        "max": 1900,
+        "min": 1000,
+        "ticks": [
+          1000,
+          1450,
+          1900
+        ]
+      }
+    }
+  ]
+}

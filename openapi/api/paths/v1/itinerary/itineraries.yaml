@@ -24,27 +24,29 @@ get:
     agreement does not include Map Publishing. The same key with a session token
     naming a member of the organization lists its private ones and its
     unpublished ones as well, and serves the draft of each; a session token
-    naming nobody, whatever surface it was minted for, lists and serves what the
-    key alone does, and so does one naming a user whose invitation is still
-    pending or a member removed since it was minted, membership being checked
-    again on every request. A caller that finds its own itineraries missing is
-    almost always sending the key without a session naming a member.
-    There is no "current user" on this read: whether the session names a
-    member decides the tier, and which member it names decides nothing, the
-    scope being the organization and the privacy of each itinerary, never the
-    identity of whoever holds the key. A share token does not open this listing:
-    a collection's link lists what it holds through `getCollectionItineraries`,
-    and an itinerary's link names one itinerary and lists nothing.
+    minted without `user_id`, whatever surface it was minted for, lists and
+    serves what the key alone does, and so does one naming a user whose
+    invitation is still pending or a member removed since it was minted,
+    membership being checked again on every request. A caller that finds its own
+    itineraries missing is almost always sending the key without a session
+    naming a member. There is no "current user" on this read: whether the
+    session names a member decides the tier, and which member it names decides
+    nothing, the scope being the organization and the privacy of each itinerary,
+    never the identity of whoever holds the key. A share token does not open
+    this listing: a collection's link lists what it holds through
+    `getCollectionItineraries`, and an itinerary's link names one itinerary and
+    lists nothing.
 
     The filters narrow that set and never widen it, and they combine: an
     itinerary is listed only when it matches every one sent. `status` and
     `is_private` read each itinerary as it is served, so under a key alone,
-    and under a session token naming nobody, `status=draft` and
+    and under a session token minted without `user_id`, `status=draft` and
     `is_private=true` list nothing. `in_collection` counts only the
-    collections this credential lists: under a key alone, or a token naming
-    nobody, that is the organization's public collections, so an itinerary
-    filed only in a private one is listed by `in_collection=false`; with a
-    token naming a member every collection of the organization counts. `getCollectionItineraries` lists
+    collections this credential lists: under a key alone, or a token minted
+    without `user_id`, that is the organization's public collections, so an
+    itinerary filed only in a private one is listed by
+    `in_collection=false`; with a token naming a member every collection of
+    the organization counts. `getCollectionItineraries` lists
     the itineraries of one collection.
 
     The listing is paged by cursor. Send the `next_cursor` a page reports, with
@@ -56,11 +58,11 @@ get:
     order: past the cursor it is served again, and behind it, not at all.
 
     Reads are limited per minute. A publishable key sent without a session
-    token, or with one naming nobody, is held to 600 per calling address and
-    then 6000 per organization, and a key with a session token naming a user to
-    1200 per user the token names and then 6000 per organization, counted apart
-    from the reads made under the key alone. Past any of them the read is a
-    `429` carrying `Retry-After`.
+    token, or with one minted without `user_id`, is held to 600 per client IP
+    address and then 6000 per organization, and a key with a session token
+    naming a user to 1200 per user the token names and then 6000 per
+    organization, counted apart from the reads made under the key alone. Past
+    any of them the read is a `429` carrying `Retry-After`.
 
     Requires a publishable key with the `publishing` scope, or the
     `studio-embedded` scope that includes it.
@@ -103,9 +105,9 @@ get:
   # Two credentials open this listing, and they are alternatives rather than a
   # pair: the key alone lists what is public and published, and the key with a
   # session token naming a member lists the drafts and the private itineraries
-  # too; a session naming nobody lists what the key alone does. No share
-  # token: a collection's link lists through getCollectionItineraries, and an
-  # itinerary's link names one itinerary and lists nothing.
+  # too; a session minted without `user_id` lists what the key alone does. No
+  # share token: a collection's link lists through getCollectionItineraries,
+  # and an itinerary's link names one itinerary and lists nothing.
   security:
   - ApiKey: []
   - ApiKey: []
@@ -119,8 +121,8 @@ get:
       Lists only the itineraries in this publication state: `published` those
       with a live publication, `draft` those with none. Omitted, both are
       listed. A key alone is served published itineraries only, and so is a
-      key with a session token naming nobody, so `draft` lists nothing under
-      either.
+      key with a session token minted without `user_id`, so `draft` lists
+      nothing under either.
     example: published
     schema:
       type: string
@@ -143,9 +145,9 @@ get:
       `true` lists only the itineraries filed in at least one collection this
       credential lists, and `false` only those filed in none of them. Omitted,
       both are listed. A key alone lists the organization's public collections
-      only, and so does a key with a session token naming nobody, so under
-      either an itinerary filed only in a private collection counts as filed
-      in none.
+      only, and so does a key with a session token minted without `user_id`,
+      so under either an itinerary filed only in a private collection counts
+      as filed in none.
     example: false
     schema:
       type: boolean
@@ -170,6 +172,13 @@ get:
       - created_at
       - name
       - '-name'
+      x-enum-varnames:
+      - GetItinerariesSortUpdatedAtDescending
+      - GetItinerariesSortUpdatedAt
+      - GetItinerariesSortCreatedAtDescending
+      - GetItinerariesSortCreatedAt
+      - GetItinerariesSortName
+      - GetItinerariesSortNameDescending
       default: '-updated_at'
   - $ref: ../../../index.yaml#/components/parameters/PaginationCursor
   - $ref: ../../../index.yaml#/components/parameters/PaginationLimit
@@ -185,7 +194,7 @@ get:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -208,9 +217,9 @@ get:
               - data
               - extensions
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -229,7 +238,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -241,7 +250,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: `organization_id` names
@@ -254,13 +263,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 post:
   operationId: postItinerary
   x-idempotent: false
@@ -361,7 +370,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
             - type: object
               properties:
                 data:
@@ -369,9 +378,9 @@ post:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -391,7 +400,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -405,7 +414,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: `organization_id` names
@@ -417,7 +426,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
         Another itinerary in the organization already carries the name. Names
@@ -447,7 +456,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
             - type: object
               properties:
                 extensions:
@@ -468,10 +477,10 @@ post:
                   required:
                   - metadata
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequestsOrLimitReached
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

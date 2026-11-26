@@ -34,12 +34,14 @@ post:
       operations that need one answer as they do for an organization without
       one, and `postOrganizationBillingProvision` opens it at once.
     - The optional `website` seeds the embed domain allowlist from its host, so
-      a new organization starts restricted to its own site. Omit it and the
-      allowlist starts empty, which allows every origin to call the API with
-      the organization's keys, and lets no site but Mountaya's own frame its
-      hosted embed, until it is set: by `patchOrganizationSettings` on a
-      self-serve organization, and by Mountaya, as the agreement states, once
-      an agreement covers it.
+      a new organization's keys work from its own site from the start. Omit it
+      and the allowlist starts empty: no page but Mountaya's own can call the
+      API with the organization's keys from a browser, and no site but
+      Mountaya's own can frame its hosted embed, until it is set: by
+      `patchOrganizationSettings` on a self-serve organization, and by
+      Mountaya, as the agreement states, once an agreement covers it. Calls
+      from the organization's own servers, which name no page, work either
+      way.
     - A name of more than 30 characters as sent, or of fewer than 2 once leading
       and trailing whitespace is trimmed, is a 400.
     - Send an `Idempotency-Key`: a create sent again without one makes a second
@@ -54,10 +56,10 @@ post:
 
     Requires a publishable key with the `management` scope AND a session token
     naming a user, a member with a write role, whom the request acts as. A
-    session token naming no user is refused with **401**, and a publishable key
-    without a session token is not accepted here: a key written to be shipped in
-    a browser cannot be sufficient on its own to read or change an
-    organization's account.
+    session token minted without `user_id` is refused with **401**, and a
+    publishable key without a session token is not accepted here: a key written
+    to be shipped in a browser cannot be sufficient on its own to read or change
+    an organization's account.
   x-codeSamples:
   - lang: curl
     label: Create an organization
@@ -85,8 +87,8 @@ post:
 
       const { data } = await response.json();
 
-      // Sending the website here is what keeps the allowlist from starting open
-      // to every page, and lets the hosted embed be framed on that site from the
+      // Sending the website here lists it in the allowlist, so the keys work
+      // from that site's pages and the hosted embed can be framed there from the
       // start. The key that made this request cannot reach data.id afterwards:
       // the new organization's billing, keys and settings take a key issued in it.
   # Narrowed, not widened: this REPLACES the document-level pair with its second
@@ -126,7 +128,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/201.yaml
             - type: object
               properties:
                 data:
@@ -134,9 +136,9 @@ post:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -149,14 +151,14 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '409':
       $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

@@ -13,8 +13,8 @@ get:
     coordinates. The response is Mapbox Vector Tile (MVT) binary data. The
     zones it draws are the ones `getZones` lists for the same credential: the
     organization's public zones as last published under a key alone or with a
-    session token naming nobody; its public and private zones as drafts when a
-    session token naming a member accompanies the key, unless
+    session token minted without `user_id`; its public and private zones as
+    drafts when a session token naming a member accompanies the key, unless
     `surface=published` asks for the published snapshots; and none under a
     share token, which is answered an empty tile. A collection holding a zone
     adds nothing to this aggregate. A collection's zones are drawn by [the
@@ -166,8 +166,8 @@ get:
   # key-plus-session entry is repeated here: omitting it would tell every
   # generated client that a key alone is always enough, on exactly the operations
   # where a session decides whether the draft or the published snapshot is drawn.
-  # A session naming nobody is in that entry and still draws as the key alone
-  # does.
+  # A session minted without `user_id` is in that entry and still draws as the
+  # key alone does.
   security:
   - ApiKey: []
   - ApiKey: []
@@ -185,13 +185,14 @@ get:
           description: |-
             `public, max-age=300` when the tile holds published snapshots of
             public zones alone, which is what a publishable key alone, or with
-            a session token naming nobody, is served; `private` when a session
-            token naming a member brings drafts and private zones into it, and
-            on every request from Mountaya's web application, whose tile
-            follows the person and the scope `organization_id` names.
-            Every response that carries it also carries `Vary` naming
-            `Origin`, `X-API-Key`, `X-Session-Token` and `X-Share-Token`, so a
-            shared cache never hands one credential's answer to another.
+            a session token minted without `user_id`, is served; `private`
+            when a session token naming a member brings drafts and private
+            zones into it, and on every request from Mountaya's web
+            application, whose tile follows the person and the scope
+            `organization_id` names. Every response that carries it also
+            carries `Vary` naming `Origin`, `X-API-Key`, `X-Session-Token` and
+            `X-Share-Token`, so a shared cache never hands one credential's
+            answer to another.
           required: false
           schema:
             type: string
@@ -209,9 +210,9 @@ get:
             type: string
             format: binary
     "400":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     "401":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     "402":
       description: |-
         A publishable-key request from an organization whose entitlements do not
@@ -227,7 +228,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     "403":
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -242,7 +243,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     "404":
       description: |-
         Answered only from Mountaya's web application: `organization_id` names
@@ -256,7 +257,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     "405":
       description: |-
         The path takes `GET`, `HEAD`, which answers the headers a `GET` would
@@ -271,13 +272,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/405.yaml
     "429":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/429.yaml
     "500":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     "504":
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 
 parameters:
 - $ref: ../../../index.yaml#/components/parameters/ZPath

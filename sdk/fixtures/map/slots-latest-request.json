@@ -1,0 +1,411 @@
+{
+  "capability": "map.slots.latest-request",
+  "description": "Which request each kind of content draws, played as a script. Each kind of content a map holds is a slot of its own: the `itinerary` and the `collection`, each asked for by id, and the `itineraries` and `zones` layers, each switched on and off. `steps` are played in order: `request` asks for the `content` named `request`, through a call its caller can withdraw where `withdrawable` is true; `toggle` switches the `content` on or off as `on` says; `clear` clears the `content`; `answer` lets the read named `request` answer, a toggle's read named by its content; and `withdraw` withdraws the call that asked for the request `request`. A slot draws its latest request: a load that answers after a later request for its slot, or after a clear, draws nothing, and a toggle switched on that is on already reads nothing again. A request withdrawn before it draws gives the slot back to the request it replaced, which draws as its load answers, and one withdrawn once it drew changes nothing. The expectation is `drawn`, the request each slot draws once every step is played, or null, and `reads`, the reads the map sent, in order.",
+  "cases": [
+    {
+      "name": "a-load-answering-after-a-later-request-draws-nothing",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request"
+          },
+          {
+            "content": "itinerary",
+            "request": "b",
+            "step": "request"
+          },
+          {
+            "request": "b",
+            "step": "answer"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": "b",
+          "zones": null
+        },
+        "reads": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "the-latest-request-draws-whatever-order-the-loads-answer-in",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request"
+          },
+          {
+            "content": "itinerary",
+            "request": "b",
+            "step": "request"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "request": "b",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": "b",
+          "zones": null
+        },
+        "reads": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "a-clear-made-while-a-load-is-out-draws-nothing",
+      "input": {
+        "steps": [
+          {
+            "content": "collection",
+            "request": "c",
+            "step": "request"
+          },
+          {
+            "content": "collection",
+            "step": "clear"
+          },
+          {
+            "request": "c",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": null,
+          "zones": null
+        },
+        "reads": [
+          "c"
+        ]
+      }
+    },
+    {
+      "name": "a-withdrawn-request-gives-the-content-back-to-the-one-it-replaced",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request"
+          },
+          {
+            "content": "itinerary",
+            "request": "b",
+            "step": "request",
+            "withdrawable": true
+          },
+          {
+            "request": "b",
+            "step": "withdraw"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": "a",
+          "zones": null
+        },
+        "reads": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "a-request-answered-behind-a-withdrawable-one-draws-once-it-is-withdrawn",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request"
+          },
+          {
+            "content": "itinerary",
+            "request": "b",
+            "step": "request",
+            "withdrawable": true
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "request": "b",
+            "step": "withdraw"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": "a",
+          "zones": null
+        },
+        "reads": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "a-withdrawable-request-answered-behind-another-draws-once-that-one-is-withdrawn",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request",
+            "withdrawable": true
+          },
+          {
+            "content": "itinerary",
+            "request": "b",
+            "step": "request",
+            "withdrawable": true
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "request": "b",
+            "step": "withdraw"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": "a",
+          "zones": null
+        },
+        "reads": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "a-withdrawn-request-leaves-what-was-drawn",
+      "input": {
+        "steps": [
+          {
+            "content": "collection",
+            "request": "c",
+            "step": "request"
+          },
+          {
+            "request": "c",
+            "step": "answer"
+          },
+          {
+            "content": "collection",
+            "request": "d",
+            "step": "request",
+            "withdrawable": true
+          },
+          {
+            "request": "d",
+            "step": "withdraw"
+          },
+          {
+            "request": "d",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": "c",
+          "itineraries": null,
+          "itinerary": null,
+          "zones": null
+        },
+        "reads": [
+          "c",
+          "d"
+        ]
+      }
+    },
+    {
+      "name": "a-request-withdrawn-after-it-drew-changes-nothing",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request",
+            "withdrawable": true
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "request": "a",
+            "step": "withdraw"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": "a",
+          "zones": null
+        },
+        "reads": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "a-toggle-switched-off-while-it-loads-draws-nothing",
+      "input": {
+        "steps": [
+          {
+            "content": "itineraries",
+            "on": true,
+            "step": "toggle"
+          },
+          {
+            "content": "itineraries",
+            "on": false,
+            "step": "toggle"
+          },
+          {
+            "request": "itineraries",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": null,
+          "zones": null
+        },
+        "reads": [
+          "itineraries"
+        ]
+      }
+    },
+    {
+      "name": "a-toggle-switched-on-while-it-is-on-reads-nothing-again",
+      "input": {
+        "steps": [
+          {
+            "content": "zones",
+            "on": true,
+            "step": "toggle"
+          },
+          {
+            "request": "zones",
+            "step": "answer"
+          },
+          {
+            "content": "zones",
+            "on": true,
+            "step": "toggle"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": null,
+          "itineraries": null,
+          "itinerary": null,
+          "zones": "zones"
+        },
+        "reads": [
+          "zones"
+        ]
+      }
+    },
+    {
+      "name": "each-kind-of-content-draws-its-own-latest-request",
+      "input": {
+        "steps": [
+          {
+            "content": "itinerary",
+            "request": "a",
+            "step": "request"
+          },
+          {
+            "content": "collection",
+            "request": "c",
+            "step": "request"
+          },
+          {
+            "content": "itineraries",
+            "on": true,
+            "step": "toggle"
+          },
+          {
+            "request": "c",
+            "step": "answer"
+          },
+          {
+            "request": "itineraries",
+            "step": "answer"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "drawn": {
+          "collection": "c",
+          "itineraries": "itineraries",
+          "itinerary": "a",
+          "zones": null
+        },
+        "reads": [
+          "a",
+          "c",
+          "itineraries"
+        ]
+      }
+    }
+  ]
+}

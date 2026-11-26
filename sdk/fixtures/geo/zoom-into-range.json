@@ -1,0 +1,131 @@
+{
+  "capability": "geo.camera.zoom-into-range",
+  "description": "Where a camera moves so that a window of zooms paints: a specification paints across its layers' window (`geo.layers.paint-zoom-range`) and outside it draws nothing and reports nothing, so a switch that turns it on from too far out would read as a dead control. `zoom` is the camera's zoom and `window` the window, `{ maxzoom, minzoom }` as a style's layer writes it. A camera below the window moves up to its floor and one above it down to its ceiling, the nearer edge; a camera inside it, its edges included, stays, and so does any camera before a window with an end that is no finite number or a floor above its ceiling, which no move satisfies. The expectation is the zoom the camera moves to, or null where it stays.",
+  "cases": [
+    {
+      "name": "a-camera-below-the-window-moves-to-its-floor",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 6
+      },
+      "expect": 10
+    },
+    {
+      "name": "a-camera-just-below-the-floor-moves-to-it",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 9.5
+      },
+      "expect": 10
+    },
+    {
+      "name": "a-camera-above-the-window-moves-to-its-ceiling",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 18
+      },
+      "expect": 14
+    },
+    {
+      "name": "a-camera-just-above-the-ceiling-moves-to-it",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 14.25
+      },
+      "expect": 14
+    },
+    {
+      "name": "a-camera-inside-the-window-stays",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 12
+      },
+      "expect": null
+    },
+    {
+      "name": "a-camera-on-the-floor-stays",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 10
+      },
+      "expect": null
+    },
+    {
+      "name": "a-camera-on-the-ceiling-stays",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": 10
+        },
+        "zoom": 14
+      },
+      "expect": null
+    },
+    {
+      "name": "a-window-whose-floor-lies-above-its-ceiling-moves-nothing",
+      "input": {
+        "window": {
+          "maxzoom": 8,
+          "minzoom": 12
+        },
+        "zoom": 6
+      },
+      "expect": null
+    },
+    {
+      "name": "a-window-with-an-endless-ceiling-moves-nothing",
+      "input": {
+        "window": {
+          "maxzoom": {
+            "$number": "Infinity"
+          },
+          "minzoom": 10
+        },
+        "zoom": 6
+      },
+      "expect": null
+    },
+    {
+      "name": "a-window-with-a-floor-that-is-no-number-moves-nothing",
+      "input": {
+        "window": {
+          "maxzoom": 14,
+          "minzoom": {
+            "$number": "NaN"
+          }
+        },
+        "zoom": 18
+      },
+      "expect": null
+    },
+    {
+      "name": "a-window-under-zoom-0-is-reached-from-above",
+      "input": {
+        "window": {
+          "maxzoom": 0,
+          "minzoom": -2
+        },
+        "zoom": 2
+      },
+      "expect": 0
+    }
+  ]
+}

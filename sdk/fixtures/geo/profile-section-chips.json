@@ -1,0 +1,201 @@
+{
+  "capability": "geo.profile.section-chips",
+  "description": "What a section chip under a profile states about its leg, as figures before any of them is written. `leg` holds the leg's own figures, `sectionDistance`, `sectionAscent` and `sectionDescent`, in meters, climb and loss stated positive, any of them null. `stats` are the figures asked for, in the order the chip states them, `constants.defaultStats` where absent: `distance`, `ascent`, `descent` and `grade`, the leg's average grade, its climb less its loss over its distance, in degrees, which a leg with a missing figure or of no length does not have. A figure with no value takes no cell. The expectation is the cells in order, each its `key` and its `value`.",
+  "constants": {
+    "defaultStats": [
+      "distance",
+      "ascent"
+    ]
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "the-default-figures",
+      "input": {
+        "leg": {
+          "sectionAscent": 450,
+          "sectionDescent": 30,
+          "sectionDistance": 6000
+        }
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 6000
+        },
+        {
+          "key": "ascent",
+          "value": 450
+        }
+      ]
+    },
+    {
+      "name": "every-figure-and-the-average-grade",
+      "input": {
+        "leg": {
+          "sectionAscent": 450,
+          "sectionDescent": 30,
+          "sectionDistance": 6000
+        },
+        "stats": [
+          "distance",
+          "ascent",
+          "descent",
+          "grade"
+        ]
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 6000
+        },
+        {
+          "key": "ascent",
+          "value": 450
+        },
+        {
+          "key": "descent",
+          "value": 30
+        },
+        {
+          "key": "grade",
+          "value": 4.004172940709388
+        }
+      ]
+    },
+    {
+      "name": "a-leg-that-loses-more-than-it-climbs-grades-negative",
+      "input": {
+        "leg": {
+          "sectionAscent": 30,
+          "sectionDescent": 450,
+          "sectionDistance": 6000
+        },
+        "stats": [
+          "distance",
+          "ascent",
+          "descent",
+          "grade"
+        ]
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 6000
+        },
+        {
+          "key": "ascent",
+          "value": 30
+        },
+        {
+          "key": "descent",
+          "value": 450
+        },
+        {
+          "key": "grade",
+          "value": -4.004172940709388
+        }
+      ]
+    },
+    {
+      "name": "the-figures-in-the-order-asked",
+      "input": {
+        "leg": {
+          "sectionAscent": 450,
+          "sectionDescent": 30,
+          "sectionDistance": 6000
+        },
+        "stats": [
+          "grade",
+          "distance"
+        ]
+      },
+      "expect": [
+        {
+          "key": "grade",
+          "value": 4.004172940709388
+        },
+        {
+          "key": "distance",
+          "value": 6000
+        }
+      ]
+    },
+    {
+      "name": "a-missing-figure-takes-no-cell-and-leaves-no-grade",
+      "input": {
+        "leg": {
+          "sectionAscent": 450,
+          "sectionDescent": null,
+          "sectionDistance": 6000
+        },
+        "stats": [
+          "distance",
+          "ascent",
+          "descent",
+          "grade"
+        ]
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 6000
+        },
+        {
+          "key": "ascent",
+          "value": 450
+        }
+      ]
+    },
+    {
+      "name": "a-leg-of-no-length-has-no-grade",
+      "input": {
+        "leg": {
+          "sectionAscent": 0,
+          "sectionDescent": 0,
+          "sectionDistance": 0
+        },
+        "stats": [
+          "distance",
+          "ascent",
+          "descent",
+          "grade"
+        ]
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 0
+        },
+        {
+          "key": "ascent",
+          "value": 0
+        },
+        {
+          "key": "descent",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "a-leg-of-no-figure-states-nothing",
+      "input": {
+        "leg": {
+          "sectionAscent": null,
+          "sectionDescent": null,
+          "sectionDistance": null
+        },
+        "stats": [
+          "distance",
+          "ascent",
+          "descent",
+          "grade"
+        ]
+      },
+      "expect": []
+    }
+  ]
+}

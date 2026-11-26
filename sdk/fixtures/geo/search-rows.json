@@ -1,6 +1,6 @@
 {
   "capability": "geo.search.rows",
-  "description": "The row a search result renders as, worded in English with metric figures. A row's id is the entity's kind and its own identity (`place:`, `poi:` and `way:` followed by the OpenStreetMap type and id; `itinerary:`, `collection:` and `zone:` followed by the id), never a list position. Its title is the entity's name, or, for a place, a POI or a way with none, a name made from its category or tags; its `matched` member lists the runs of the title the query emphasizes (geo.search.highlight), each as the text it covers, and is absent where there is none. A place, a POI and a way whose point names no position are no row (null). The expectation is the row, with every member it does not state absent. A POI's secondary text leads with its category, then its elevation where it is meaningful and otherwise its distance from the search origin; a distance that rounds to zero is left out, and the row reads without it. Worded in metric, a distance under the one that rounds to a kilometre reads in metres to the nearest ten, and from there in kilometres to one decimal, so no row reads 1,000 m.",
+  "description": "The row a search result renders as, worded in English with metric figures. A row's id is the entity's kind and its own identity (`place:`, `poi:` and `way:` followed by the OpenStreetMap type and id; `itinerary:`, `collection:` and `zone:` followed by the id), never a list position. Its title is the entity's name, or, for a place, a POI or a way with none, a name made from its category or tags; its `matched` member lists the runs of the title the query emphasizes (geo.search.highlight), each as the text it covers, and is absent where there is none. A place, a POI and a way whose point names no position are no row (null), and so is a result that states no identity, its OpenStreetMap reference or its id written null. A payload's position is `[longitude, latitude]`, an altitude the wire point carries left out, and a way's `coordinates` stay as the wire traced them. The expectation is the row, with every member it does not state absent. A POI's secondary text leads with its category, then its elevation where it is meaningful and otherwise its distance from the search origin; a distance that rounds to zero is left out, and the row reads without it. Worded in metric, a distance under the one that rounds to a kilometre reads in metres to the nearest ten, and from there in kilometres to one decimal, so no row reads 1,000 m.",
   "cases": [
     {
       "expect": {
@@ -702,6 +702,103 @@
           "text": "Hut · 1.0 km"
         },
         "title": "Refuge du Goûter"
+      }
+    },
+    {
+      "name": "a-place-with-no-identity-is-no-row",
+      "input": {
+        "entity": {
+          "category": "POPULATED_PLACE",
+          "label": "",
+          "layer": "CITY",
+          "name": "Annecy",
+          "osm": null,
+          "point": [
+            6.13,
+            45.9
+          ]
+        },
+        "kind": "place",
+        "query": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "an-itinerary-with-no-identity-is-no-row",
+      "input": {
+        "entity": {
+          "id": null,
+          "isPrivate": false,
+          "matchedField": "NAME",
+          "name": "Evening Stroll",
+          "organizationId": null,
+          "score": 1
+        },
+        "kind": "itinerary",
+        "query": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "a-payload-position-leaves-the-altitude-out-and-a-way-keeps-its-trace",
+      "input": {
+        "entity": {
+          "activityCompatible": [],
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              7,
+              46,
+              2000
+            ]
+          ],
+          "highway": "path",
+          "name": "GR 5",
+          "osm": {
+            "id": "3",
+            "key": "place",
+            "type": "WAY",
+            "value": "city"
+          },
+          "point": [
+            6.5,
+            45.5,
+            1500
+          ]
+        },
+        "kind": "way",
+        "query": ""
+      },
+      "expect": {
+        "id": "way:WAY:3",
+        "payload": {
+          "anchor": [
+            6.5,
+            45.5
+          ],
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              7,
+              46,
+              2000
+            ]
+          ],
+          "kind": "way"
+        },
+        "secondary": {
+          "kind": "text",
+          "text": "Path"
+        },
+        "title": "GR 5"
       }
     }
   ]

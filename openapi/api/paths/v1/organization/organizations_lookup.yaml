@@ -4,7 +4,7 @@ post:
   x-pkey-scope: none
   x-acting-user: none
   x-timeout-ms: 30000
-  x-sdk-namespace: admin.organizations
+  x-sdk-namespace: studio.organizations
   summary: Resolve the organization a publishable key belongs to.
   description: |-
     Takes a publishable key and returns the organization it was minted for. It
@@ -36,9 +36,9 @@ post:
     answer the plain `402` `PAYMENT_REQUIRED` while it does not. So a `200`
     says the key can open an embed, not that the embed will draw.
 
-    It is limited to 60 requests a minute per calling address rather than per
-    organization, since there is no organization until it answers, an IPv6
-    address counted by its `/64` prefix. Every request counts, a `404`
+    It is limited to 60 requests a minute per client IP address rather than
+    per organization, since there is no organization until it answers, an
+    IPv6 address counted by its `/64` prefix. Every request counts, a `404`
     included, and one past the limit is a `429` carrying `Retry-After`, the
     seconds left in the minute. The limit is best effort.
   x-codeSamples:
@@ -99,7 +99,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -107,7 +107,7 @@ post:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '404':
       description: |-
         No organization is reachable from that key. It does not exist, or it is
@@ -118,12 +118,12 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

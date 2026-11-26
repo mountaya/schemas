@@ -1,16 +1,21 @@
 {
   "capability": "transport.events.reconnect",
-  "description": "When a reader opens an event stream again, how long it waits first and where it resumes from. `stream` is `agent` for an agent run's event stream and `collaboration` for a collaboration feed. `opens` is what each open in turn does, a word from the table of that stream under `opens` below: the frames it delivers, each by its `event:` name and the `id:` it carries, left out where the frame carries none, how long it then stays open, `forMs`, none where it is left out, and how it ends: it `drops`, it `closes`, or it is refused, `unauthorized` being an open the API answers 401. `tokenExpiresAtMs` is the instant on the case's clock at which the session token the stream is read with expires, left out where the client is not told. `random` is the uniform draw the implementation makes before every wait, supplied here so the waits are reproducible; a real reader draws it. `waitsMs` is the wait between each open's end and the next open, on a clock the case controls, and `resumedFrom` is the `Last-Event-ID` the open after each of those waits sends: the last id an earlier open named, kept over an open that fails, and null where no open has named one. `stopped` is whether the reader gave the stream up rather than open it once more, and `reports` is the contract's name of the failure it reports as it stops, the one its last open failed with: null where that open did not fail, and null where the reader has not stopped. The wait after an open without progress is the draw times a ceiling that starts at `baseMs` and doubles per consecutive such open up to `maxMs`. An open that made progress resets the count and is followed at once, whether it then closed or dropped. `maxReopens` is how many consecutive reopens without progress a reader makes before it stops, and null where it never does. An open that closes having delivered nothing is an open without progress, and an agent run's reader that stops at the ceiling after such an open reports nothing. Progress is more than one frame on an agent run's stream, and on a collaboration feed any frame past the roster and lock snapshots every open begins with. A stream ends with the credential it was opened with: the API writes a `reconnect` event, which carries no id, and closes, when the session token expires or the key is revoked. An open that ends on a `reconnect`, and one that closes at or after the token's expiry where the client knows it, is no failure: it is followed at once with the token the client holds then and the last event id, and resets the count as progress does, while a close before the expiry is read as any other. A 401 on that reopen ends the stream, as every 4xx but a 429 does: the credential is gone, and opening again repeats the answer.",
+  "description": "When a reader opens an event stream again, how long it waits first and where it resumes from. `stream` is `agent` for an agent run's event stream and `collaboration` for a collaboration feed, an itinerary's editor stream. `opens` is what each open in turn does, a word from the table of that stream under `opens` below: the frames it delivers, each by its `event:` name, the `id:` it carries, left out where the frame carries none, on a `presence.join` the member who arrived, `userId`, and the `data` of a frame naming an event the reader does not know, which it passes over, every other frame carrying its event's own data; how long it then stays open, `forMs`, none where it is left out; and how it ends: it `drops`, it `closes`, or it is refused, `unauthorized` being an open the API answers 401, `rate-limited` one it answers 429 coded `TOO_MANY_REQUESTS` and `unavailable` one it answers 503 coded `SERVICE_UNAVAILABLE`, each of the last two naming `retryAfterHeader` in its `Retry-After`, left out where it names none. A refused open ends as it is answered. `tokenExpiresAtMs` is the instant on the case's clock at which the session token the stream is read with expires, left out where the client is not told. `userId` is the user the reader reads the stream as, which its session token names or which it is told as it opens the stream, null where it can name none, and left out of a case no `presence.join` reaches. `tokenUserId` and `toldUserId`, which a case names in place of `userId`, state a reader whose session token names one user while it is told another as it opens the stream: the user the token names is read first, and the one it is told only where the token names none, so the reader reads the stream as `tokenUserId`. `random` is the uniform draw the implementation makes before every wait, supplied here so the waits are reproducible; a real reader draws it. `waitsMs` is the wait between each open's end and the next open, on a clock the case controls, and `resumedFrom` is the `Last-Event-ID` the open after each of those waits sends: the last id an earlier open named, kept over an open that fails, and null where no open has named one. `stopped` is whether the reader gave the stream up rather than open it once more, and `reports` is the contract's name of the failure it reports as it stops, the one its last open failed with: null where that open did not fail, and null where the reader has not stopped. The wait after an open without progress is the draw times a ceiling that starts at `baseMs` and doubles per consecutive such open up to `maxMs`. Where that open was answered 429 or 503 naming its wait in `Retry-After`, the wait is those seconds plus the draw times `constants.retryAfterJitterMs` instead, the draw alone where it names 0 seconds, on either stream, and the open still doubles the ceiling. An open that made progress resets the count and is followed at once, whether it then closed or dropped. `maxReopens` is how many consecutive reopens without progress a reader makes before it stops, and null where it never does. An agent run's open answered 503 is not one of them: it neither adds to that count nor clears it. The opens so answered are held to `maxUnavailableMs` instead, from the first of them since the last progress, an open that fails otherwise in between neither restarting that time nor being held to it, since it is counted among `maxReopens`, and an open answered 503 past that time stops the reader, which reports it. `maxUnavailableMs` is null where the reader never stops on them, and progress resets that time as it resets the count. An open that closes having delivered nothing is an open without progress, and an agent run's reader that stops at the ceiling after such an open reports nothing. A frame is a record that carries data, one the reader passes over included, and never a `reconnect`. Progress is more than one frame on an agent run's stream, and on a collaboration feed any frame past those every open begins with: the roster and lock snapshots and the `presence.join` of the reader's own member, which the API sends as that member's first stream opens and which reaches the reader's stream too. A snapshot is one of those only while no snapshot of its kind has led the open, so a snapshot the feed sends again later in the same open is progress, and the reader's own `presence.join` is no progress wherever in the open it comes. A reader that cannot name its own user cannot tell that join from another member's, and reads every `presence.join` as progress. A stream ends with the credential it was opened with: the API writes a `reconnect` event, which carries no id, and closes, when the session token expires or the key is revoked. An open that ends on a `reconnect`, and one that closes at or after the token's expiry where the client knows it, is no failure: it is followed at once with the token the client holds then and the last event id, and resets the count, and the time an agent run's opens answered 503 are held to, as progress does, while a close before the expiry is read as any other. A 401 on that reopen ends the stream, as every 4xx but a 429 does: the credential is gone, and opening again repeats the answer.",
+  "constants": {
+    "retryAfterJitterMs": 1000
+  },
   "schedules": {
     "agent": {
       "baseMs": 500,
       "maxMs": 8000,
-      "maxReopens": 6
+      "maxReopens": 6,
+      "maxUnavailableMs": 120000
     },
     "collaboration": {
       "baseMs": 500,
       "maxMs": 15000,
-      "maxReopens": null
+      "maxReopens": null,
+      "maxUnavailableMs": null
     }
   },
   "opens": {
@@ -71,6 +76,44 @@
       "refused": {
         "frames": [],
         "then": "unauthorized"
+      },
+      "rate-limited": {
+        "frames": [],
+        "retryAfterHeader": "1",
+        "then": "rate-limited"
+      },
+      "unavailable": {
+        "frames": [],
+        "retryAfterHeader": "1",
+        "then": "unavailable"
+      },
+      "unavailable-naming-no-wait": {
+        "frames": [],
+        "then": "unavailable"
+      },
+      "unavailable-for-30-seconds": {
+        "frames": [],
+        "retryAfterHeader": "30",
+        "then": "unavailable"
+      },
+      "rate-limited-for-0-seconds": {
+        "frames": [],
+        "retryAfterHeader": "0",
+        "then": "rate-limited"
+      },
+      "says-one-thing-then-a-record-it-passes-over": {
+        "frames": [
+          {
+            "event": "message-delta"
+          },
+          {
+            "data": {
+              "detail": "An event this reader was written before."
+            },
+            "event": "an-event-no-reader-knows"
+          }
+        ],
+        "then": "drops"
       }
     },
     "collaboration": {
@@ -148,6 +191,102 @@
       "refused": {
         "frames": [],
         "then": "unauthorized"
+      },
+      "rate-limited": {
+        "frames": [],
+        "retryAfterHeader": "1",
+        "then": "rate-limited"
+      },
+      "unavailable": {
+        "frames": [],
+        "retryAfterHeader": "1",
+        "then": "unavailable"
+      },
+      "unavailable-for-30-seconds": {
+        "frames": [],
+        "retryAfterHeader": "30",
+        "then": "unavailable"
+      },
+      "snapshots-then-the-readers-join": {
+        "frames": [
+          {
+            "event": "presence.snapshot"
+          },
+          {
+            "event": "lock.snapshot"
+          },
+          {
+            "event": "presence.join",
+            "userId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+          }
+        ],
+        "then": "drops"
+      },
+      "snapshots-then-a-peers-join": {
+        "frames": [
+          {
+            "event": "presence.snapshot"
+          },
+          {
+            "event": "lock.snapshot"
+          },
+          {
+            "event": "presence.join",
+            "userId": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c"
+          }
+        ],
+        "then": "drops"
+      },
+      "rate-limited-for-0-seconds": {
+        "frames": [],
+        "retryAfterHeader": "0",
+        "then": "rate-limited"
+      },
+      "snapshots-then-a-record-it-passes-over": {
+        "frames": [
+          {
+            "event": "presence.snapshot"
+          },
+          {
+            "event": "lock.snapshot"
+          },
+          {
+            "data": {
+              "detail": "An event this reader was written before."
+            },
+            "event": "an-event-no-reader-knows"
+          }
+        ],
+        "then": "drops"
+      },
+      "snapshots-then-a-snapshot-again": {
+        "frames": [
+          {
+            "event": "presence.snapshot"
+          },
+          {
+            "event": "lock.snapshot"
+          },
+          {
+            "event": "presence.snapshot"
+          }
+        ],
+        "then": "drops"
+      },
+      "the-readers-join-between-the-snapshots": {
+        "frames": [
+          {
+            "event": "presence.snapshot"
+          },
+          {
+            "event": "presence.join",
+            "userId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+          },
+          {
+            "event": "lock.snapshot"
+          }
+        ],
+        "then": "drops"
       }
     }
   },
@@ -683,6 +822,648 @@
         "random": 1,
         "stream": "collaboration",
         "tokenExpiresAtMs": 300000
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          500,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "agent-a-429-naming-its-wait-is-waited-out-with-the-draw-above-it",
+      "input": {
+        "opens": [
+          "progresses",
+          "rate-limited",
+          "drops"
+        ],
+        "random": 0.5,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          1500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "agent-a-503-naming-its-wait-is-waited-out-with-the-draw-above-it",
+      "input": {
+        "opens": [
+          "progresses",
+          "unavailable",
+          "drops"
+        ],
+        "random": 0.5,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          1500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "agent-opens-answered-429-are-counted-among-the-reopens",
+      "input": {
+        "opens": [
+          "rate-limited",
+          "rate-limited",
+          "rate-limited",
+          "rate-limited",
+          "rate-limited",
+          "rate-limited",
+          "rate-limited"
+        ],
+        "random": 0.5,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": "RateLimitError",
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": true,
+        "waitsMs": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ]
+      }
+    },
+    {
+      "name": "agent-opens-answered-503-are-not-counted-and-still-double-the-ceiling",
+      "input": {
+        "opens": [
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait",
+          "unavailable-naming-no-wait"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          500,
+          1000,
+          2000,
+          4000,
+          8000,
+          8000,
+          8000,
+          8000
+        ]
+      }
+    },
+    {
+      "name": "agent-an-open-answered-503-past-two-minutes-from-the-first-stops-the-reader",
+      "input": {
+        "opens": [
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": "ServerError",
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": true,
+        "waitsMs": [
+          31000,
+          31000,
+          31000,
+          31000
+        ]
+      }
+    },
+    {
+      "name": "agent-a-drop-between-opens-answered-503-does-not-restart-the-two-minutes",
+      "input": {
+        "opens": [
+          "unavailable-for-30-seconds",
+          "drops",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": "ServerError",
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": true,
+        "waitsMs": [
+          31000,
+          1000,
+          31000,
+          31000,
+          31000
+        ]
+      }
+    },
+    {
+      "name": "agent-drops-past-the-two-minutes-are-counted-among-the-reopens",
+      "input": {
+        "opens": [
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "drops",
+          "drops",
+          "drops",
+          "drops",
+          "drops",
+          "drops",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": "ConnectionError",
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": true,
+        "waitsMs": [
+          31000,
+          31000,
+          31000,
+          31000,
+          8000,
+          8000,
+          8000,
+          8000,
+          8000,
+          8000
+        ]
+      }
+    },
+    {
+      "name": "agent-progress-starts-the-two-minutes-and-the-count-again",
+      "input": {
+        "opens": [
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "progresses",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          31000,
+          31000,
+          31000,
+          0,
+          31000,
+          31000,
+          2000
+        ]
+      }
+    },
+    {
+      "name": "collaboration-a-429-naming-its-wait-is-waited-out-with-the-draw-above-it",
+      "input": {
+        "opens": [
+          "progresses",
+          "rate-limited",
+          "drops"
+        ],
+        "random": 0.5,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          1500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-a-503-naming-its-wait-is-waited-out-with-the-draw-above-it",
+      "input": {
+        "opens": [
+          "progresses",
+          "unavailable",
+          "drops"
+        ],
+        "random": 0.5,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          1500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-opens-answered-503-never-stop-the-reader",
+      "input": {
+        "opens": [
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds"
+        ],
+        "random": 1,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          31000,
+          31000,
+          31000,
+          31000,
+          31000
+        ]
+      }
+    },
+    {
+      "name": "collaboration-the-readers-own-join-is-not-progress",
+      "input": {
+        "opens": [
+          "snapshots-then-the-readers-join",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration",
+        "userId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          500,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "collaboration-another-members-join-is-progress",
+      "input": {
+        "opens": [
+          "snapshots-then-a-peers-join",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration",
+        "userId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-a-reader-that-cannot-name-its-user-reads-its-own-join-as-progress",
+      "input": {
+        "opens": [
+          "snapshots-then-the-readers-join",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration",
+        "userId": null
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500
+        ]
+      }
+    },
+    {
+      "name": "agent-a-429-naming-a-wait-of-0-seconds-waits-the-draw-alone",
+      "input": {
+        "opens": [
+          "progresses",
+          "rate-limited-for-0-seconds",
+          "drops"
+        ],
+        "random": 0.5,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-a-429-naming-a-wait-of-0-seconds-waits-the-draw-alone",
+      "input": {
+        "opens": [
+          "progresses",
+          "rate-limited-for-0-seconds",
+          "drops"
+        ],
+        "random": 0.5,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          "1778577393417-0",
+          "1778577393417-0",
+          "1778577393417-0"
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "agent-a-reconnect-starts-the-two-minutes-and-the-count-again",
+      "input": {
+        "opens": [
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "reconnects",
+          "unavailable-for-30-seconds",
+          "unavailable-for-30-seconds",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          31000,
+          31000,
+          31000,
+          0,
+          31000,
+          31000,
+          2000
+        ]
+      }
+    },
+    {
+      "name": "agent-a-record-the-reader-passes-over-is-a-frame",
+      "input": {
+        "opens": [
+          "says-one-thing-then-a-record-it-passes-over",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "agent"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-a-record-the-reader-passes-over-is-progress",
+      "input": {
+        "opens": [
+          "snapshots-then-a-record-it-passes-over",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-a-snapshot-sent-again-is-progress",
+      "input": {
+        "opens": [
+          "snapshots-then-a-snapshot-again",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          0,
+          500
+        ]
+      }
+    },
+    {
+      "name": "collaboration-the-readers-own-join-between-the-snapshots-is-not-progress",
+      "input": {
+        "opens": [
+          "the-readers-join-between-the-snapshots",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration",
+        "userId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
+      },
+      "expect": {
+        "reports": null,
+        "resumedFrom": [
+          null,
+          null
+        ],
+        "stopped": false,
+        "waitsMs": [
+          500,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "collaboration-the-user-the-token-names-is-read-before-the-one-the-reader-is-told",
+      "input": {
+        "opens": [
+          "snapshots-then-a-peers-join",
+          "drops"
+        ],
+        "random": 1,
+        "stream": "collaboration",
+        "tokenUserId": "2b8d4f19-6a05-4e73-8c1f-9d3b7e05a24c",
+        "toldUserId": "7a4e1c98-3b52-4f60-9d81-c05e2f7a83b1"
       },
       "expect": {
         "reports": null,

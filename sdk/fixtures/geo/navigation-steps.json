@@ -1,6 +1,6 @@
 {
   "capability": "geo.navigation.steps",
-  "description": "A route's turn-by-turn steps, read into the one vocabulary every navigation rule takes. `surface` names who wrote them: `data` for the Data API's `DirectionsStep`, with camelCase fields and a SCREAMING_SNAKE `type`, and `rest` for REST's `ItineraryDirectionsStep`, with snake_case fields and a kebab-case `type`. `steps` is the list as that surface sends it, null where REST sends none, and `coordinateCount` is the number of vertices in the route's geometry, the index basis of both. The vocabulary is REST's: each step is `fromIndex` and `toIndex`, the inclusive range of vertices it covers, `maneuver`, a member of REST's `ManeuverType`, `name`, the way's name or null, `distance` and `duration` as sent, and `exitNumber`, the roundabout exit as sent or null. A Data API member reads as its REST member, lowercased with each underscore turned into a hyphen, and a value its own surface does not spell, a member this build does not know or the other surface's spelling, reads as `unknown`. An empty name and the `-` the API writes for an unnamed way read as no name, and any other name is kept as written. The expectation is whether the list is `refused` and the `steps` read, empty where the surface sent none and where the list is refused. A list is refused whole, and never repaired, unless its ranges tile the geometry in travel order: the first starts on vertex 0, each later step starts on the vertex the one before it ends on, the last ends on the last vertex, and none ends before it starts, which also holds every index within the geometry. A step may start and end on one vertex.",
+  "description": "A route's turn-by-turn steps, read into the one vocabulary every navigation rule takes. `surface` names who wrote them: `data` for the Data API's `DirectionsStep`, with camelCase fields and a SCREAMING_SNAKE `type`, and `rest` for REST's `ItineraryDirectionsStep`, with snake_case fields and a kebab-case `type`. `steps` is the list as that surface sends it, null where REST sends none, and `coordinateCount` is the number of vertices in the route's geometry, the index basis of both. The vocabulary is REST's: each step is `fromIndex` and `toIndex`, the inclusive range of vertices it covers, `maneuver`, a member of REST's `ManeuverType`, `name`, the way's name or null, `distance` and `duration` as sent, and `exitNumber`, the roundabout exit as sent or null. A Data API member reads as its REST member, lowercased with each underscore turned into a hyphen, and a value its own surface does not spell, a member this build does not know or the other surface's spelling, reads as `unknown`. A maneuver is matched exactly, code point for code point, so one written in other letter cases (`Turn-Left`) or with a character only canonically equivalent to the one a member is spelled with (`KEEP_LEFT` with its `K` written U+212A KELVIN SIGN) reads as `unknown` too. An empty name and the `-` the API writes for an unnamed way read as no name, and any other name is kept as written, white space included: only the API's `-` itself is no name, and a dash written with another character, or with a mark on it, is a name. A Data API step holds only the fields its caller selected, so any of its members may be missing, written absent or null: a step that states no `fromIndex` or no `toIndex` indexes no vertex and refuses its list, one that states no `type` reads as `unknown`, and a `distance` or a `duration` it does not state reads as null. The expectation is whether the list is `refused` and the `steps` read, empty where the surface sent none and where the list is refused. A list is refused whole, and never repaired, unless its ranges tile the geometry in travel order: the first starts on vertex 0, each later step starts on the vertex the one before it ends on, the last ends on the last vertex, and none ends before it starts, which also holds every index within the geometry. A step may start and end on one vertex. The vocabulary holds one member no surface writes, `waypoint`, which `geo.navigation.itinerary-route` writes for a waypoint an itinerary's route passes before its end: a surface's `waypoint`, in either spelling, reads as `unknown`.",
   "cases": [
     {
       "name": "rest-steps-read-as-written",
@@ -609,6 +609,349 @@
       "expect": {
         "refused": true,
         "steps": []
+      }
+    },
+    {
+      "name": "a-data-api-step-that-states-no-start-refuses-the-list",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "name": "Route Blanche",
+            "toIndex": 1,
+            "type": "DEPART"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-data-api-step-that-states-no-end-refuses-the-list",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route Blanche",
+            "toIndex": 1,
+            "type": "DEPART"
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "name": "-",
+            "toIndex": null,
+            "type": "GOAL"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": true,
+        "steps": []
+      }
+    },
+    {
+      "name": "a-data-api-step-that-states-no-maneuver-is-unknown",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-data-api-step-that-states-no-figures-has-none",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": null,
+            "duration": null,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route Blanche",
+            "toIndex": 1,
+            "type": "DEPART"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": null,
+            "duration": null,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-maneuver-is-matched-with-its-letter-case",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Route Blanche",
+            "to_index": 1,
+            "type": "Turn-Left"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-maneuver-spelled-with-the-kelvin-sign-is-unknown",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Route Blanche",
+            "toIndex": 1,
+            "type": "KEEP_LEFT"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Route Blanche",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-name-of-white-space-is-kept-as-written",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": " ",
+            "toIndex": 1,
+            "type": "DEPART"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": " ",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-dash-spelled-with-another-character-is-a-name",
+      "input": {
+        "coordinateCount": 4,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "‐",
+            "to_index": 1,
+            "type": "depart"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 1,
+            "name": "–",
+            "to_index": 2,
+            "type": "turn-left"
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exit_number": null,
+            "from_index": 2,
+            "name": "-́",
+            "to_index": 3,
+            "type": "turn-right"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 450,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "‐",
+            "toIndex": 1
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 1,
+            "maneuver": "turn-left",
+            "name": "–",
+            "toIndex": 2
+          },
+          {
+            "distance": 450,
+            "duration": 300,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "turn-right",
+            "name": "-́",
+            "toIndex": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "rest-writing-a-waypoint-is-read-as-unknown",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exit_number": null,
+            "from_index": 0,
+            "name": "Refuge de Bellachat",
+            "to_index": 1,
+            "type": "waypoint"
+          }
+        ],
+        "surface": "rest"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Refuge de Bellachat",
+            "toIndex": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-data-api-writing-a-waypoint-is-read-as-unknown",
+      "input": {
+        "coordinateCount": 2,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "name": "Refuge de Bellachat",
+            "toIndex": 1,
+            "type": "WAYPOINT"
+          }
+        ],
+        "surface": "data"
+      },
+      "expect": {
+        "refused": false,
+        "steps": [
+          {
+            "distance": 900,
+            "duration": 600,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "unknown",
+            "name": "Refuge de Bellachat",
+            "toIndex": 1
+          }
+        ]
       }
     }
   ]

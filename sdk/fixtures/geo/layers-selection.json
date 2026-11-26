@@ -1,0 +1,584 @@
+{
+  "capability": "geo.layers.selection",
+  "description": "What a layers selection holds, played as a script over a map that answers every command at once. `catalogue` names the layers catalogue by slug: its `terrains` and its `overlays`, the `classic` ones, which replace one another, and the `enrichment` ones, which stack. `shows` is the terrain the map reports it shows, or null for none. `steps` are played in order: `catalogue` lands the catalogue the selection asked for as it started; `shows` makes the map report the terrain `terrain`; `terrain` selects the terrain `slug`; `overlay` selects the classic overlay `slug`, null clearing it; and `enrichment` toggles the enrichment `slug`. The selection holds one classic overlay, which a second press on it clears, beside the enrichments turned on, in the order they were turned on, so one turned on again goes last. It states the terrain the map reports once the catalogue lands, and never before, unless a terrain was selected first, and asks the map to switch to none. Every command is given to the map as it is made. The expectation is `calls`, every command the map was given, in order, each its `command`, `terrain`, `overlay`, `add-enrichment` or `remove-enrichment`, and its `slug`; and `snapshots`, what the selection holds after each step: its `terrain`, its `overlay` and its `enrichments`.",
+  "cases": [
+    {
+      "name": "a-classic-overlay-replaces-the-one-before-and-a-second-press-clears-it",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "slug": "slopes"
+          },
+          {
+            "command": "overlay",
+            "slug": "snow-depth"
+          },
+          {
+            "command": "overlay",
+            "slug": null
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "snow-depth",
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "null-clears-the-classic-overlay",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "slug": null,
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "slug": "slopes"
+          },
+          {
+            "command": "overlay",
+            "slug": null
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "enrichments-stack-in-the-order-turned-on-beside-the-classic-overlay",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "slug": "pois",
+            "step": "enrichment"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "slug": "slopes"
+          },
+          {
+            "command": "add-enrichment",
+            "slug": "hillshade"
+          },
+          {
+            "command": "add-enrichment",
+            "slug": "pois"
+          },
+          {
+            "command": "remove-enrichment",
+            "slug": "hillshade"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "slopes",
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade",
+              "pois"
+            ],
+            "overlay": "slopes",
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "pois"
+            ],
+            "overlay": "slopes",
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-enrichment-turned-on-again-goes-last",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "step": "catalogue"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "slug": "pois",
+            "step": "enrichment"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "add-enrichment",
+            "slug": "hillshade"
+          },
+          {
+            "command": "add-enrichment",
+            "slug": "pois"
+          },
+          {
+            "command": "remove-enrichment",
+            "slug": "hillshade"
+          },
+          {
+            "command": "add-enrichment",
+            "slug": "hillshade"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade",
+              "pois"
+            ],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "pois"
+            ],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "pois",
+              "hillshade"
+            ],
+            "overlay": null,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-terrain-the-map-reports-is-stated-once-the-catalogue-lands",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "satellite",
+        "steps": [
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "add-enrichment",
+            "slug": "hillshade"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": null,
+            "terrain": null
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": null,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-map-reporting-no-terrain-states-none",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": null,
+        "steps": [
+          {
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-terrain-chosen-before-the-catalogue-lands-is-kept",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "slug": "satellite",
+            "step": "terrain"
+          },
+          {
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "terrain",
+            "slug": "satellite"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "satellite"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-terrain-reported-as-the-catalogue-lands-is-stated",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "step": "shows",
+            "terrain": "satellite"
+          },
+          {
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-terrain-chosen-switches-the-map",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "shows": "outdoors",
+        "steps": [
+          {
+            "step": "catalogue"
+          },
+          {
+            "slug": "satellite",
+            "step": "terrain"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "terrain",
+            "slug": "satellite"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    }
+  ]
+}

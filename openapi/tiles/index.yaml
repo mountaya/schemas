@@ -4,7 +4,7 @@ info:
   title: Mountaya Tile API
   # Tracks the contract tag in VERSION, without its leading `v`. Both surfaces
   # carry the same number, because they are versioned together.
-  version: "0.8.0"
+  version: "0.9.0"
   termsOfService: https://mountaya.com/terms
   license:
     name: Apache-2.0
@@ -115,34 +115,33 @@ info:
     `X-Session-Token` header or the `session_token` query parameter, the header
     winning when both are sent. When the organization has the
     `require_session_token` safety rule enabled it MUST be, and a bare
-    publishable key is a `401`; a token naming nobody satisfies the rule and
-    draws what the key alone does. That rule is not specific to this surface: it
-    applies on the Map Studio API too, to the `publishing` reads, every other
-    operation there requiring a session token whatever the rule says. A session
-    token that is unknown, expired or minted for another key is a `401`, never a
-    quiet fall back to what the key alone would draw. A tile is drawn for the
-    organization, never for a member, so which member a token names changes
-    nothing about what is drawn. Whether it names a member of the key's
-    organization does: a token naming nobody, whatever surface it was minted
-    for, draws what the key alone does, and so does one naming a user whose
-    invitation is still pending or a member removed since it was minted,
-    membership being checked again on every request, as the read tiers below set
-    out. The surface a token was minted for changes only how its tiles are
-    recorded and bounded, as "What is counted" states: a token minted for
+    publishable key is a `401`; a token minted without `user_id` satisfies the
+    rule and draws what the key alone does. That rule is not specific to this
+    surface: it applies on the Map Studio API too, to the `publishing` reads,
+    every other operation there requiring a session token whatever the rule
+    says. A session token that is unknown, expired or minted for another key is
+    a `401`, never a quiet fall back to what the key alone would draw. A tile is
+    drawn for the organization, never for a member, so which member a token
+    names changes nothing about what is drawn. Whether it names a member of the
+    key's organization does: a token minted without `user_id`, whatever surface
+    it was minted for, draws what the key alone does, and so does one naming a
+    user whose invitation is still pending or a member removed since it was
+    minted, membership being checked again on every request, as the read tiers
+    below set out. The surface a token was minted for changes only how its tiles
+    are recorded and bounded, as "What is counted" states: a token minted for
     `studio-embedded` is an Embedded Studio's while the organization holds
     Embedded Studio.
 
     A key or share token whose organization has been canceled is a `401`. A
     request whose `Origin`, or failing that `Referer`, names a page is checked
     against it, with a `403` when the page is not allowed: under a key it must
-    be Mountaya's own domain or one of the organization's allowed domains (an
-    organization that lists none accepts every page), and under a share token
-    it must be Mountaya's own domain. A request with neither header is not
-    domain-checked. Only the APIs read an empty list that way: Mountaya's
-    hosted embed is framed only by a site the organization lists, so with none
-    listed no site but Mountaya's own frames it, and a listed host with an
-    underscore, or an IPv6 address, passes here but cannot frame it, as
-    `domains` on the organization's safety rules says. A failure to resolve a credential, as opposed to a
+    be one of Mountaya's own pages or one of the organization's allowed
+    domains (an organization that lists none accepts no page but Mountaya's
+    own), and under a share token it must be Mountaya's own domain. A request
+    with neither header is not domain-checked. Mountaya's hosted embed reads
+    the list the same way: it is framed only by a site the organization lists,
+    and a listed host with an underscore, or an IPv6 address, passes here but
+    cannot frame it, as `domains` on the organization's safety rules says. A failure to resolve a credential, as opposed to a
     credential that does not resolve, is an opaque `500`, and never a `401`,
     and so is a failure to read the organization's entitlements, never a
     `402`. A share token is no exception: one whose organization's agreement
@@ -162,7 +161,7 @@ info:
     | A share token | nothing: the aggregate tiles answer empty, while their specifications are served as to any caller | the itinerary or collection the token names, and under a collection token each itinerary and zone that collection contains | published |
     | A publishable key alone | your organization's public itineraries and zones | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | published |
     | A publishable key and a session token naming a member | your organization's itineraries and zones, public or private | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | your organization's draft; another organization's published snapshot |
-    | A publishable key and a session token naming nobody, an invitee, or a member since removed | your organization's public itineraries and zones | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | published |
+    | A publishable key and a session token minted without `user_id`, an invitee, or a member since removed | your organization's public itineraries and zones | your organization's itinerary or collection, public or private, plus another organization's public itinerary or collection; a collection draws only the members this credential could list | published |
 
     Your organization is the one the publishable key belongs to. So a map that
     must show your organization's unpublished work sends a session token
@@ -172,8 +171,8 @@ info:
     does, and membership is checked again on every request, so a removal takes
     effect on the next one.
 
-    A session token naming nobody draws exactly what the key alone does,
-    whatever surface it was minted for: it is what an Embedded Studio's
+    A session token minted without `user_id` draws exactly what the key alone
+    does, whatever surface it was minted for: it is what an Embedded Studio's
     read-only viewer runs on for a visitor nobody signed in, and what a backend
     mints to satisfy `require_session_token` for one, so it is what an
     anonymous browser holds. Its tiles are cut from published content, never from a
@@ -184,21 +183,21 @@ info:
     drawn as it was last published, and one it has never published draws
     nothing, its own tile and specification answering `404`. Zones are published as itineraries are, and drawn by the same
     rule: the zone tiles draw your own organization's public zones as last
-    published under a key alone or with a session token naming nobody, and
-    its zones as drafts, public or private, when a session naming a member
-    accompanies the key, so a zone never published draws nothing outside
-    your organization. The overlay layers are outside this model entirely: an overlay is ground
-    rather than an owned resource, so every credential that reaches it draws
-    the same one.
+    published under a key alone or with a session token minted without
+    `user_id`, and its zones as drafts, public or private, when a session
+    naming a member accompanies the key, so a zone never published draws
+    nothing outside your organization. The overlay layers are outside this
+    model entirely: an overlay is ground rather than an owned resource, so
+    every credential that reaches it draws the same one.
 
     A collection tile draws the members of the collection that the same
     credential could list, not every member the collection holds. Under a key
-    alone, and under a key with a session token naming nobody, that is your
-    organization's public itineraries and zones, each as last published, so a
-    member never published draws nothing; with a session token naming a member
-    it is every member your organization owns, as drafts; under a collection
-    share token it is the itineraries and zones that collection contains, each
-    as last published. Another organization's
+    alone, and under a key with a session token minted without `user_id`, that
+    is your organization's public itineraries and zones, each as last
+    published, so a member never published draws nothing; with a session token
+    naming a member it is every member your organization owns, as drafts;
+    under a collection share token it is the itineraries and zones that
+    collection contains, each as last published. Another organization's
     public collection is therefore reachable, and its specification is served,
     but its tile draws nothing.
 
@@ -243,15 +242,15 @@ info:
 
     Rate limiting is a separate question from counting: an abuse bound rather
     than a meter. Each surface is held to bounds of its own, each counted per
-    minute, a calling address being one client address, an IPv6 address
-    counted by its `/64` prefix. The policy is the name `RateLimit-Policy`
-    gives the bound, below.
+    minute. "Per client IP address" counts the requests from one client IP
+    address, an IPv6 address counted by its `/64` prefix. The policy is the
+    name `RateLimit-Policy` gives the bound, below.
 
     | Surface | Bounds, in the order they are checked |
     |---|---|
-    | `api`, `embedding` | under a key sent without a session token, or with one naming nobody, the larger of 120 a minute and a quarter of the organization's per-minute limit per calling address, policy `"address"`; then 600 a minute per organization across all of its keys and its hosted embed together unless its agreement sets another figure, policy `"minute"`. A key sent with a session token naming a user is not held per address; one naming nobody is held per address as a bare key is. An organization whose agreement leaves the per-minute limit unlimited holds its keys' addresses to no bound either |
-    | `studio-embedded` | 6,000 a minute per member the session names, policy `"member"`, or per calling address for a session naming nobody, policy `"address"`; then 60,000 a minute per organization across every `studio-embedded` session of its keys, policy `"studio-embedded"` |
-    | `share` | 600 a minute per calling address, policy `"address"`; then 60,000 a minute per organization that owns the link, across every share link of that organization, policy `"share"` |
+    | `api`, `embedding` | under a key sent without a session token, or with one minted without `user_id`, the larger of 120 a minute and a quarter of the organization's per-minute limit per client IP address, policy `"address"`; then 600 a minute per organization across all of its keys and its hosted embed together unless its agreement sets another figure, policy `"minute"`. A key sent with a session token naming a user is not held per address; one minted without `user_id` is held per address as a bare key is. An organization whose agreement leaves the per-minute limit unlimited holds its keys' addresses to no bound either |
+    | `studio-embedded` | 6,000 a minute per member the session names, policy `"member"`, or per client IP address for a session minted without `user_id`, policy `"address"`; then 60,000 a minute per organization across every `studio-embedded` session of its keys, policy `"studio-embedded"` |
+    | `share` | 600 a minute per client IP address, policy `"address"`; then 60,000 a minute per organization that owns the link, across every share link of that organization, policy `"share"` |
     | `studio-online` | 6,000 a minute per person signed in to Mountaya's web application |
 
     A request the first bound of a row refuses spends nothing of the next, so
@@ -268,7 +267,7 @@ info:
     The base map is held apart from that table. Every terrain route, the
     style, the TileJSON documents, the tiles, the sprites, the source tiles,
     the glyphs and the elevation raster's, is held on every surface to one
-    bound of its own and to no other: 6,000 a minute per calling address,
+    bound of its own and to no other: 6,000 a minute per client IP address,
     reported as policy `"address"` under a key or a share token, and with no
     rate-limit fields from Mountaya's web application. That holds whatever
     the organization's agreement sets, and a base-map request spends nothing
@@ -378,7 +377,7 @@ info:
     | `FORBIDDEN` | 403 | The key lacks the scope the request needs, the page is not an allowed one, the overlay allowlist or the overlay time control refuses the request, `organization_id` names an organization other than the credential's own, or, from Mountaya's web application, the overlay is outside the studio scope `organization_id` names, or `getItineraryTile`'s `surface=published` names a personal itinerary, one owned by no organization |
     | `NOT_FOUND` | 404 | The addressed overlay, itinerary or collection does not exist, or this credential cannot view it, which includes a share token used outside its grant; the two answer alike. On the base map, no terrain is published under that slug, the rendition's style names no such source or font, or the rendition's documents declare no tile at those coordinates, past their zoom range or outside their bounds. So is a raster tile of the base map or of an overlay that its provider holds none of at coordinates inside that range, so a renderer draws the parent tile in its place. From Mountaya's web application, also an `organization_id` naming an organization the person is not a member of, or none at all |
     | `METHOD_NOT_ALLOWED` | 405 | The request used a method other than `GET` or `HEAD`, or an `OPTIONS` that is not a CORS preflight. This surface reads, so a write method is refused by the surface rather than by any one operation, before the credential is read, and the `Allow` response header names the methods the path takes |
-    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, a key sent without a session token or with one naming nobody its calling address's bound, or the organization's monthly allowance; for an Embedded Studio, its member's or calling address's bound or its organization's; for a share link, its calling address's bound or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields, or, before a session is checked, a calling address that has had 60 sessions refused within the minute; and for the base map, on any surface, its calling address's bound alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the organization's next billing period begins. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the calling address has had 60 unknown share tokens refused within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the calling address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for their calling address's bound, which is why all of them declare 429 |
+    | `TOO_MANY_REQUESTS` | 429 | A request finds one of the bounds "What is counted" lists for its surface spent: for the organization's own clients and its hosted embed, the organization's per-minute rate limit, for a key sent without a session token or with one minted without `user_id`, the bound on its client IP address, or the organization's monthly allowance; for an Embedded Studio, the bound of its member, of its client IP address or of its organization; for a share link, the bound on its client IP address or the bound of the organization that owns it; for Mountaya's web application, the 6,000 a minute of the person signed in to it, which carries no rate-limit fields, or, before a session is checked, a client IP address that has had 60 sessions refused within the minute; and for the base map, on any surface, the bound on its client IP address alone. Every one carries `Retry-After`: the seconds left in the minute, or, for the monthly allowance, the seconds until the organization's next billing period begins. A share token not resolved moments earlier is refused this way too, with `Retry-After` the seconds left in the minute, when the client's IP address has had 60 unknown share tokens refused within that minute; a share token resolved moments earlier is never refused for it. So is a publishable key not resolved moments earlier, when the client's IP address has had too many unknown publishable keys refused within that minute, 60, a key refused again within seconds counted once; a key resolved moments earlier is never refused that way, and neither refusal carries the rate-limit fields. Every operation counts toward the per-minute bounds, specifications included, the base map's toward its own, and every operation but the base map's is refused for the organization's own clients and its hosted embed once the monthly allowance is spent; the base map's are refused for the bound on their client IP address, which is why all of them declare 429 |
     | `INTERNAL_ERROR` | 500 | Unexpected server-side failure, including a tile that could not read what it draws, whether zones, an itinerary, an overlay an upstream provider serves or the base map, and the base-map provider answering that it holds nothing at a style, a TileJSON document, a sprite file or a block of glyphs Mountaya built the address of. A tile its provider holds none of is never this: it is a zero-length vector tile or the raster's `404` |
     | `GATEWAY_TIMEOUT` | 504 | The request's own time budget expired before an answer was written |
 
@@ -456,7 +455,7 @@ info:
        form is a `308` to it for `GET` and `HEAD`. Both before the credential
        is read. Send a `GET` to the canonical path.
     2. The key: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for a key not
-       resolved moments earlier when the calling address has had too many
+       resolved moments earlier when the client's IP address has had too many
        unknown publishable keys refused within the minute; then `401`
        `UNAUTHORIZED` for no credential, or a key that is unknown, revoked or
        not a publishable key. Send the organization's publishable key, in
@@ -484,15 +483,14 @@ info:
     8. The limits: `429` `TOO_MANY_REQUESTS`, each with `Retry-After`. For
        the organization's own clients and its hosted embed, first for a
        spent monthly allowance, then, for a key sent without a session
-       token or with one naming nobody, for its calling address's bound, then
-       for the per-minute limit;
-       for a token minted for `studio-embedded`, for its member's bound, or
-       its calling address's for a token naming nobody, then for its
+       token or with one minted without `user_id`, for the bound on its
+       client IP address, then for the per-minute limit; for a token minted
+       for `studio-embedded`, for its member's bound, or the bound on its
+       client IP address for a token minted without `user_id`, then for its
        organization's; for the base map, with or without a session token, for
-       its calling address's bound alone, which a spent monthly allowance
-       never reaches.
-       Wait as long as it says. Every answer from this step
-       on carries the rate-limit fields; none before it does.
+       the bound on its client IP address alone, which a spent monthly
+       allowance never reaches. Wait as long as it says. Every answer from
+       this step on carries the rate-limit fields; none before it does.
     9. The path: a path this reference does not publish is a `404`
        `NOT_FOUND`, and an `OPTIONS` that is not a CORS preflight is a `405`
        `METHOD_NOT_ALLOWED`. Fix the URL.
@@ -508,8 +506,8 @@ info:
     rest are:
 
     2. The token: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for a token
-       not resolved moments earlier when the calling address has had 60
-       unknown share tokens refused within the minute, then `401`
+       not resolved moments earlier when the client's IP address has had
+       60 unknown share tokens refused within the minute, then `401`
        `UNAUTHORIZED` for a token that is malformed, unknown, rotated or
        disabled, for the token of a personal resource, and for one whose
        organization has been canceled or whose agreement does not include
@@ -517,10 +515,11 @@ info:
     3. The calling page: `403` `FORBIDDEN` for any page outside Mountaya's
        own domain, whatever domains the organization allows its keys.
     4. The limits: `429` `TOO_MANY_REQUESTS`, with `Retry-After`, for the
-       calling address's bound, then for the bound of the organization that
-       owns the link; for the base map, for its calling address's own bound
-       alone. A share link is never counted toward the organization's
-       per-minute limit or its monthly allowance, so neither refuses it.
+       bound on the client's IP address, then for the bound of the
+       organization that owns the link; for the base map, for the bound on
+       its client IP address alone. A share link is never counted toward
+       the organization's per-minute limit or its monthly allowance, so
+       neither refuses it.
     5. The path, the parameters and the operation's own checks, as steps 9
        to 11 give them above, except the zoom bounds and the geographic
        boundaries, which a share token is not held to. A resource outside the
@@ -735,9 +734,9 @@ components:
 # first entry is "a publishable key alone" and the second is "a publishable key
 # and a session token". They are two READ TIERS: the first draws the published
 # snapshot and the public resources only, the second draws the key's own
-# organization's drafts and its private resources too. A session naming nobody
-# sits in the second entry and draws as the first, whatever surface it was
-# minted for, since a read-only viewer, or a backend satisfying
+# organization's drafts and its private resources too. A session minted without
+# `user_id` sits in the second entry and draws as the first, whatever surface it
+# was minted for, since a read-only viewer, or a backend satisfying
 # `require_session_token`, hands it to anonymous browsers. info.description sets
 # them out in full.
 security:

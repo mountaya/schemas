@@ -1,0 +1,289 @@
+{
+  "capability": "map.icons.stripe-pattern",
+  "description": "How a restricted stretch's stripe pattern is drawn: the square tile a route's stretch of that kind is painted with, repeated along it. `kind` is the stretch's kind (`geo.data.road-access-kinds`). The expectation is the tile's model: its `size` in pixels, the `ground` it is filled with, and the stripes' `color`, the kind's own, their `width` in pixels, their `lineCap` and the `segments` they are stroked along, each from its lower left end to its upper right one in pixels from the tile's top left corner: the stripe through the tile and the two halves that complete it across the tile's edges, so the tile repeats with no seam. `constants` states the tile's size, the stripes' width, the ground and each kind's colour.",
+  "constants": {
+    "ground": "#ffffff",
+    "kindColors": {
+      "forbidden": "#e03131",
+      "local-access": "#0c8599",
+      "permit": "#9c36b5",
+      "private": "#e8590c",
+      "restricted": "#495057",
+      "service": "#1971c2"
+    },
+    "stripeWidth": 6,
+    "tileSize": 16
+  },
+  "cases": [
+    {
+      "name": "a-forbidden-stretch",
+      "input": {
+        "kind": "forbidden"
+      },
+      "expect": {
+        "color": "#e03131",
+        "ground": "#ffffff",
+        "lineCap": "round",
+        "segments": [
+          [
+            [
+              -8,
+              8
+            ],
+            [
+              8,
+              -8
+            ]
+          ],
+          [
+            [
+              0,
+              16
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          [
+            [
+              8,
+              24
+            ],
+            [
+              24,
+              8
+            ]
+          ]
+        ],
+        "size": 16,
+        "width": 6
+      }
+    },
+    {
+      "name": "a-private-stretch",
+      "input": {
+        "kind": "private"
+      },
+      "expect": {
+        "color": "#e8590c",
+        "ground": "#ffffff",
+        "lineCap": "round",
+        "segments": [
+          [
+            [
+              -8,
+              8
+            ],
+            [
+              8,
+              -8
+            ]
+          ],
+          [
+            [
+              0,
+              16
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          [
+            [
+              8,
+              24
+            ],
+            [
+              24,
+              8
+            ]
+          ]
+        ],
+        "size": 16,
+        "width": 6
+      }
+    },
+    {
+      "name": "a-permit-stretch",
+      "input": {
+        "kind": "permit"
+      },
+      "expect": {
+        "color": "#9c36b5",
+        "ground": "#ffffff",
+        "lineCap": "round",
+        "segments": [
+          [
+            [
+              -8,
+              8
+            ],
+            [
+              8,
+              -8
+            ]
+          ],
+          [
+            [
+              0,
+              16
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          [
+            [
+              8,
+              24
+            ],
+            [
+              24,
+              8
+            ]
+          ]
+        ],
+        "size": 16,
+        "width": 6
+      }
+    },
+    {
+      "name": "a-service-stretch",
+      "input": {
+        "kind": "service"
+      },
+      "expect": {
+        "color": "#1971c2",
+        "ground": "#ffffff",
+        "lineCap": "round",
+        "segments": [
+          [
+            [
+              -8,
+              8
+            ],
+            [
+              8,
+              -8
+            ]
+          ],
+          [
+            [
+              0,
+              16
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          [
+            [
+              8,
+              24
+            ],
+            [
+              24,
+              8
+            ]
+          ]
+        ],
+        "size": 16,
+        "width": 6
+      }
+    },
+    {
+      "name": "a-local-access-stretch",
+      "input": {
+        "kind": "local-access"
+      },
+      "expect": {
+        "color": "#0c8599",
+        "ground": "#ffffff",
+        "lineCap": "round",
+        "segments": [
+          [
+            [
+              -8,
+              8
+            ],
+            [
+              8,
+              -8
+            ]
+          ],
+          [
+            [
+              0,
+              16
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          [
+            [
+              8,
+              24
+            ],
+            [
+              24,
+              8
+            ]
+          ]
+        ],
+        "size": 16,
+        "width": 6
+      }
+    },
+    {
+      "name": "a-restricted-stretch",
+      "input": {
+        "kind": "restricted"
+      },
+      "expect": {
+        "color": "#495057",
+        "ground": "#ffffff",
+        "lineCap": "round",
+        "segments": [
+          [
+            [
+              -8,
+              8
+            ],
+            [
+              8,
+              -8
+            ]
+          ],
+          [
+            [
+              0,
+              16
+            ],
+            [
+              16,
+              0
+            ]
+          ],
+          [
+            [
+              8,
+              24
+            ],
+            [
+              24,
+              8
+            ]
+          ]
+        ],
+        "size": 16,
+        "width": 6
+      }
+    }
+  ]
+}

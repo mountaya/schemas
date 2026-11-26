@@ -1,6 +1,6 @@
 {
   "capability": "transport.errors.idempotency-key",
-  "description": "Which `Idempotency-Key` the error a call raises carries. Every case is a call whose every attempt fails as `failure` says: `status` is the answer's status, with one entry coded `code`, or null for a request that never arrived. `method` is the operation's method, `declaresKey` says it declares the `Idempotency-Key` header, `idempotent` is its `x-idempotent`, `idempotencyKey` is the key the caller passes, left out where it passes none, and `randomSource` is false where the runtime offers no cryptographic random source. The retry policy allows two attempts after the first and waits no time of its own. In the expectation, `class` is the contract's name of the error the call raised and `idempotencyKey` the key that error carries: as given where the caller passed one, `drawn` where the client drew it, which is then the key every attempt sent, and null where the call sent none. An error raised by a call that sent a key carries that key, whatever the error: an answer that never came, a 5xx and a refusal do not say the write was not made, and the key is what lets its caller send the same call again and have the write made once, where a new key would be a second write. A call that sent no key raises an error carrying none, the key its caller passed to an operation that declares none included.",
+  "description": "Which `Idempotency-Key` the error a call raises carries. Every case is a call whose every attempt fails as `failure` says: `status` is the answer's status, with one entry coded `code`, or null for a request that never arrived. `method` is the operation's method, `declaresKey` says it declares the `Idempotency-Key` header, `idempotent` is its `x-idempotent`, `idempotencyKey` is the key the caller passes, left out where it passes none, and `randomSource` is false where the runtime offers no cryptographic random source. The retry policy allows two attempts after the first and waits no time of its own. `failure` names `before` in place of a status where the call is refused before its first attempt leaves: `credential`, a session token read for that attempt that carries the wrong prefix, refused with a `ConfigurationError`, and `first-token`, a session source that reports a token on its way and hands none within the attempt's time budget, a `ConnectionError`. In the expectation, `class` is the contract's name of the error the call raised and `idempotencyKey` the key that error carries: as given where the caller passed one, `drawn` where the client drew it, which is then the key every attempt sent, and null where the call fixed none. The key is fixed before the first attempt, so an error raised before any attempt left carries it as well, `drawn` then naming the key the client drew for the call. An error raised by a call that sent a key carries that key, whatever the error: an answer that never came, a 5xx and a refusal do not say the write was not made, and the key is what lets its caller send the same call again and have the write made once, where a new key would be a second write. A call that sent no key raises an error carrying none, the key its caller passed to an operation that declares none included.",
   "cases": [
     {
       "name": "a-server-error-carries-the-drawn-key",
@@ -131,6 +131,37 @@
       "expect": {
         "class": "ServerError",
         "idempotencyKey": null
+      }
+    },
+    {
+      "name": "a-credential-refused-at-the-first-attempt-carries-the-drawn-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "before": "credential"
+        },
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "ConfigurationError",
+        "idempotencyKey": "drawn"
+      }
+    },
+    {
+      "name": "a-first-token-wait-its-budget-ends-carries-the-callers-key",
+      "input": {
+        "declaresKey": true,
+        "failure": {
+          "before": "first-token"
+        },
+        "idempotencyKey": "order-7f3a",
+        "idempotent": false,
+        "method": "POST"
+      },
+      "expect": {
+        "class": "ConnectionError",
+        "idempotencyKey": "order-7f3a"
       }
     }
   ]

@@ -1,0 +1,249 @@
+{
+  "capability": "map.camera.fit-options",
+  "description": "The options a fit frames with, and what it refuses before anything is read or drawn. `fit` is the option a drawing call is handed with the content to draw, `true`, `false`, an object of options or any other value, and a case that states no `fit` leaves it out; `unstated` names the members of the options carried as undefined, which JSON cannot write. `padding` is the inset kept clear in pixels, one number for every edge or `{ bottom, left, right, top }`, `duration` the ease in milliseconds and `maxZoom` the fit's ceiling. A fit asked for as `true` frames with no option stated, so with no padding and under the zoom window's ceiling, and a fit given options frames with the members it states and no other, a member left out, or carried as undefined, taking the same default. A padding or a duration that is not a finite number from 0 up, and a ceiling that is not a finite number, are refused as `number-refused`, and a `fit` that is neither a boolean nor an object of options as `kind-mismatch`, before anything is read or drawn. The expectation is `drawn`, whether the call drew its content; `fit`, the options the content is framed with, or null where no fit is asked for (`false`, or left out) or the call is refused; and `refused`, the kind of refusal or null. Where the fit lands is `geo.camera.fit`'s.",
+  "cases": [
+    {
+      "name": "true-frames-with-no-option-stated",
+      "input": {
+        "fit": true
+      },
+      "expect": {
+        "drawn": true,
+        "fit": {},
+        "refused": null
+      }
+    },
+    {
+      "name": "false-asks-for-no-fit",
+      "input": {
+        "fit": false
+      },
+      "expect": {
+        "drawn": true,
+        "fit": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-fit-left-out-asks-for-none",
+      "input": {},
+      "expect": {
+        "drawn": true,
+        "fit": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "options-frame-with-the-members-they-state",
+      "input": {
+        "fit": {
+          "duration": 0,
+          "padding": 48
+        },
+        "unstated": [
+          "maxZoom"
+        ]
+      },
+      "expect": {
+        "drawn": true,
+        "fit": {
+          "duration": 0,
+          "padding": 48
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-padding-per-edge-and-a-ceiling",
+      "input": {
+        "fit": {
+          "maxZoom": 15,
+          "padding": {
+            "bottom": 120,
+            "left": 24,
+            "right": 24,
+            "top": 24
+          }
+        }
+      },
+      "expect": {
+        "drawn": true,
+        "fit": {
+          "maxZoom": 15,
+          "padding": {
+            "bottom": 120,
+            "left": 24,
+            "right": 24,
+            "top": 24
+          }
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-zero-padding-and-duration-are-values",
+      "input": {
+        "fit": {
+          "duration": 0,
+          "padding": 0
+        }
+      },
+      "expect": {
+        "drawn": true,
+        "fit": {
+          "duration": 0,
+          "padding": 0
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "options-stating-nothing-frame-as-true-does",
+      "input": {
+        "fit": {}
+      },
+      "expect": {
+        "drawn": true,
+        "fit": {},
+        "refused": null
+      }
+    },
+    {
+      "name": "a-ceiling-past-the-window-is-handed-on",
+      "input": {
+        "fit": {
+          "maxZoom": 25
+        }
+      },
+      "expect": {
+        "drawn": true,
+        "fit": {
+          "maxZoom": 25
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-negative-padding-is-refused",
+      "input": {
+        "fit": {
+          "padding": -1
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "an-edge-padding-that-is-no-number-is-refused",
+      "input": {
+        "fit": {
+          "padding": {
+            "bottom": {
+              "$number": "NaN"
+            },
+            "left": 0,
+            "right": 0,
+            "top": 0
+          }
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "an-endless-duration-is-refused",
+      "input": {
+        "fit": {
+          "duration": {
+            "$number": "Infinity"
+          }
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "a-negative-duration-is-refused",
+      "input": {
+        "fit": {
+          "duration": -250
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "a-ceiling-that-is-no-number-is-refused",
+      "input": {
+        "fit": {
+          "maxZoom": {
+            "$number": "NaN"
+          }
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "number-refused"
+      }
+    },
+    {
+      "name": "a-fit-of-text-is-refused",
+      "input": {
+        "fit": "yes"
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "kind-mismatch"
+      }
+    },
+    {
+      "name": "a-fit-of-null-is-refused",
+      "input": {
+        "fit": null
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "kind-mismatch"
+      }
+    },
+    {
+      "name": "a-fit-of-a-list-is-refused",
+      "input": {
+        "fit": [
+          48
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "kind-mismatch"
+      }
+    },
+    {
+      "name": "a-fit-of-a-number-is-refused",
+      "input": {
+        "fit": 1
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "kind-mismatch"
+      }
+    }
+  ]
+}

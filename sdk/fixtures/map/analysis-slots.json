@@ -1,0 +1,1252 @@
+{
+  "capability": "map.analysis.slots",
+  "description": "How a map holds the Data API results it draws, played as a script. `steps` are played in order: `add` draws `result`, a result of the `kind` handed over as it is, under the name `name`; `pois` draws `result` as the map's points of interest; `remove` removes the result added under `name`, a name nothing was added under being an id nothing is drawn under, or the result drawn under the `id` it names; and `clear` removes every result of a `kind`. Each add draws under an id and a source of its own, so results of one kind accumulate and each is removed alone. The points of interest are one result, which a second one replaces. A result is drawn under `analysis:<kind>:<n>`, its kind as a step writes it and `n` counting from 0 every result the map was asked to add, of whatever kind, a count never taken again; the points of interest are drawn under `analysis:pois`, which takes none. A clear removes every result of its kind and no other, and removing an id not drawn changes nothing. A result's features each keep the index of their datum in the answer (`geo.layers.data-geojson`), and one whose datum names no position draws no feature. The expectation has one entry per step: each result drawn, by its name, with the index of each feature its source draws, the points of interest under the name of the `pois` step that drew them; a result an `add` or a `pois` step that states no `name` drew is named by the id it is drawn under.",
+  "cases": [
+    {
+      "name": "results-of-one-kind-accumulate-and-each-is-removed-alone",
+      "input": {
+        "steps": [
+          {
+            "kind": "isochrones",
+            "name": "a",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "name": "b",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "directions",
+            "name": "c",
+            "result": {
+              "routes": [
+                {
+                  "distance": 12000,
+                  "duration": 5400,
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  "summary": "Via the col"
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "name": "a",
+            "step": "remove"
+          },
+          {
+            "kind": "isochrones",
+            "step": "clear"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "a": [
+            0,
+            1
+          ]
+        },
+        {
+          "a": [
+            0,
+            1
+          ],
+          "b": [
+            0,
+            1
+          ]
+        },
+        {
+          "a": [
+            0,
+            1
+          ],
+          "b": [
+            0,
+            1
+          ],
+          "c": [
+            0
+          ]
+        },
+        {
+          "b": [
+            0,
+            1
+          ],
+          "c": [
+            0
+          ]
+        },
+        {
+          "c": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-place-that-names-no-position-draws-no-feature",
+      "input": {
+        "steps": [
+          {
+            "kind": "places",
+            "name": "found",
+            "result": {
+              "count": 3,
+              "places": [
+                {
+                  "label": "Chamonix",
+                  "name": "Chamonix",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                },
+                {
+                  "label": "Nowhere",
+                  "name": "Nowhere",
+                  "point": null
+                },
+                {
+                  "label": "Argentière",
+                  "name": "Argentière",
+                  "point": [
+                    6.93,
+                    45.98
+                  ]
+                }
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "found": [
+            0,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the-points-of-interest-are-one-result-a-second-replaces",
+      "input": {
+        "steps": [
+          {
+            "name": "first",
+            "result": {
+              "count": 2,
+              "pois": [
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Fountain",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                },
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Spring",
+                  "point": [
+                    6.87,
+                    45.93
+                  ]
+                }
+              ]
+            },
+            "step": "pois"
+          },
+          {
+            "name": "second",
+            "result": {
+              "count": 1,
+              "pois": [
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Well",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                }
+              ]
+            },
+            "step": "pois"
+          },
+          {
+            "kind": "pois",
+            "step": "clear"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "first": [
+            0,
+            1
+          ]
+        },
+        {
+          "second": [
+            0
+          ]
+        },
+        {}
+      ]
+    },
+    {
+      "name": "a-clear-removes-every-result-of-its-kind-and-no-other",
+      "input": {
+        "steps": [
+          {
+            "kind": "isochrones",
+            "name": "a",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "places",
+            "name": "b",
+            "result": {
+              "count": 3,
+              "places": [
+                {
+                  "label": "Chamonix",
+                  "name": "Chamonix",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                },
+                {
+                  "label": "Nowhere",
+                  "name": "Nowhere",
+                  "point": null
+                },
+                {
+                  "label": "Argentière",
+                  "name": "Argentière",
+                  "point": [
+                    6.93,
+                    45.98
+                  ]
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "name": "c",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "name": "nearby",
+            "result": {
+              "count": 1,
+              "pois": [
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Fountain",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                }
+              ]
+            },
+            "step": "pois"
+          },
+          {
+            "kind": "isochrones",
+            "step": "clear"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "a": [
+            0,
+            1
+          ]
+        },
+        {
+          "a": [
+            0,
+            1
+          ],
+          "b": [
+            0,
+            2
+          ]
+        },
+        {
+          "a": [
+            0,
+            1
+          ],
+          "b": [
+            0,
+            2
+          ],
+          "c": [
+            0,
+            1
+          ]
+        },
+        {
+          "a": [
+            0,
+            1
+          ],
+          "b": [
+            0,
+            2
+          ],
+          "c": [
+            0,
+            1
+          ],
+          "nearby": [
+            0
+          ]
+        },
+        {
+          "b": [
+            0,
+            2
+          ],
+          "nearby": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "removing-an-id-not-drawn-changes-nothing",
+      "input": {
+        "steps": [
+          {
+            "kind": "directions",
+            "name": "a",
+            "result": {
+              "routes": [
+                {
+                  "distance": 12000,
+                  "duration": 5400,
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  "summary": "Via the col"
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "name": "never",
+            "step": "remove"
+          },
+          {
+            "name": "a",
+            "step": "remove"
+          },
+          {
+            "name": "a",
+            "step": "remove"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "a": [
+            0
+          ]
+        },
+        {
+          "a": [
+            0
+          ]
+        },
+        {},
+        {}
+      ]
+    },
+    {
+      "name": "a-result-is-drawn-under-its-kind-and-one-count-across-every-kind",
+      "input": {
+        "steps": [
+          {
+            "kind": "isochrones",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "directions",
+            "result": {
+              "routes": [
+                {
+                  "distance": 12000,
+                  "duration": 5400,
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  "summary": "Via the col"
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "analysis:isochrones:0",
+            "step": "remove"
+          },
+          {
+            "kind": "places",
+            "result": {
+              "count": 3,
+              "places": [
+                {
+                  "label": "Chamonix",
+                  "name": "Chamonix",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                },
+                {
+                  "label": "Nowhere",
+                  "name": "Nowhere",
+                  "point": null
+                },
+                {
+                  "label": "Argentière",
+                  "name": "Argentière",
+                  "point": [
+                    6.93,
+                    45.98
+                  ]
+                }
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "analysis:isochrones:0": [
+            0,
+            1
+          ]
+        },
+        {
+          "analysis:directions:1": [
+            0
+          ],
+          "analysis:isochrones:0": [
+            0,
+            1
+          ]
+        },
+        {
+          "analysis:directions:1": [
+            0
+          ],
+          "analysis:isochrones:0": [
+            0,
+            1
+          ],
+          "analysis:isochrones:2": [
+            0,
+            1
+          ]
+        },
+        {
+          "analysis:directions:1": [
+            0
+          ],
+          "analysis:isochrones:2": [
+            0,
+            1
+          ]
+        },
+        {
+          "analysis:directions:1": [
+            0
+          ],
+          "analysis:isochrones:2": [
+            0,
+            1
+          ],
+          "analysis:places:3": [
+            0,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the-points-of-interest-are-drawn-under-one-id-the-count-passes-over",
+      "input": {
+        "steps": [
+          {
+            "kind": "directions",
+            "result": {
+              "routes": [
+                {
+                  "distance": 12000,
+                  "duration": 5400,
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  "summary": "Via the col"
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "result": {
+              "count": 2,
+              "pois": [
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Fountain",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                },
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Spring",
+                  "point": [
+                    6.87,
+                    45.93
+                  ]
+                }
+              ]
+            },
+            "step": "pois"
+          },
+          {
+            "result": {
+              "count": 1,
+              "pois": [
+                {
+                  "category": "WATER_SOURCE",
+                  "name": "Well",
+                  "point": [
+                    6.86,
+                    45.92
+                  ]
+                }
+              ]
+            },
+            "step": "pois"
+          },
+          {
+            "kind": "directions",
+            "result": {
+              "routes": [
+                {
+                  "distance": 12000,
+                  "duration": 5400,
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  "summary": "Via the col"
+                }
+              ]
+            },
+            "step": "add"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "analysis:directions:0": [
+            0
+          ]
+        },
+        {
+          "analysis:directions:0": [
+            0
+          ],
+          "analysis:pois": [
+            0,
+            1
+          ]
+        },
+        {
+          "analysis:directions:0": [
+            0
+          ],
+          "analysis:pois": [
+            0
+          ]
+        },
+        {
+          "analysis:directions:0": [
+            0
+          ],
+          "analysis:directions:1": [
+            0
+          ],
+          "analysis:pois": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-count-is-never-taken-again-once-its-result-is-cleared",
+      "input": {
+        "steps": [
+          {
+            "kind": "isochrones",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "step": "clear"
+          },
+          {
+            "kind": "isochrones",
+            "result": {
+              "isochrones": [
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 900
+                },
+                {
+                  "area": 1,
+                  "center": [
+                    6.86,
+                    45.83
+                  ],
+                  "geometry": {
+                    "coordinates": [
+                      [
+                        [
+                          6.85,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.82
+                        ],
+                        [
+                          6.87,
+                          45.84
+                        ],
+                        [
+                          6.85,
+                          45.82
+                        ]
+                      ]
+                    ],
+                    "type": "Polygon"
+                  },
+                  "reachFactor": 1,
+                  "value": 1800
+                }
+              ]
+            },
+            "step": "add"
+          },
+          {
+            "id": "analysis:isochrones:0",
+            "step": "remove"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "analysis:isochrones:0": [
+            0,
+            1
+          ]
+        },
+        {},
+        {
+          "analysis:isochrones:1": [
+            0,
+            1
+          ]
+        },
+        {
+          "analysis:isochrones:1": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,20 +1,36 @@
 {
   "capability": "transport.data.selection",
-  "description": "How a caller's selection becomes a GraphQL document. An absent selection sends the generated full document unchanged; a present one is built from the generated field tree, so a field outside the tree is a compile error rather than a server round trip. The document's order is the tree's and never the caller's, so two selections naming the same fields in different orders send the same bytes and the same persisted-query digest.",
+  "description": "How a caller's selection becomes a GraphQL document. `operation` names the Data API operation and `inputType` its input's type, as `sdk/model.json` names them, which the document's head prints; `fields` is the generated field tree as `sdk/model.json` writes an operation's `selection`, an array of fields in the tree's order, each its `name` and, where it holds fields, its `fields`; and `select` is the caller's selection, an object whose key order says nothing. An absent selection sends the generated full document unchanged; a present one is built from the generated field tree, so a field outside the tree is a compile error rather than a server round trip. The document's order is the tree's and never the caller's, so two selections naming the same fields in different orders send the same bytes and the same persisted-query digest. `true` selects a field whole: a field with fields beneath it in the tree is then printed with every field of its subtree, in the tree's order, as the full selection prints it. Fields given beneath a field that has none, an empty object among them, and a selection or an object of one that names no field are refused with `SelectionError`, as a field outside the tree is.",
   "cases": [
     {
       "name": "absent-selection-sends-the-generated-document",
       "input": {
-        "fields": {
-          "routes": {
-            "analysis": {
-              "elevations": true
-            },
-            "distance": true,
-            "duration": true,
-            "geometry": true
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
           }
-        },
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
         "select": null
       },
       "expect": "FULL"
@@ -22,16 +38,32 @@
     {
       "name": "two-scalars",
       "input": {
-        "fields": {
-          "routes": {
-            "analysis": {
-              "elevations": true
-            },
-            "distance": true,
-            "duration": true,
-            "geometry": true
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
           }
-        },
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
         "select": {
           "routes": {
             "distance": true,
@@ -44,16 +76,32 @@
     {
       "name": "nested",
       "input": {
-        "fields": {
-          "routes": {
-            "analysis": {
-              "elevations": true
-            },
-            "distance": true,
-            "duration": true,
-            "geometry": true
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
           }
-        },
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
         "select": {
           "routes": {
             "analysis": {
@@ -68,16 +116,32 @@
     {
       "name": "two-scalars-named-out-of-tree-order",
       "input": {
-        "fields": {
-          "routes": {
-            "analysis": {
-              "elevations": true
-            },
-            "distance": true,
-            "duration": true,
-            "geometry": true
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
           }
-        },
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
         "select": {
           "routes": {
             "duration": true,
@@ -90,16 +154,32 @@
     {
       "name": "nested-named-out-of-tree-order",
       "input": {
-        "fields": {
-          "routes": {
-            "analysis": {
-              "elevations": true
-            },
-            "distance": true,
-            "duration": true,
-            "geometry": true
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
           }
-        },
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
         "select": {
           "routes": {
             "distance": true,
@@ -114,20 +194,261 @@
     {
       "name": "field-outside-the-tree-is-refused",
       "input": {
-        "fields": {
-          "routes": {
-            "analysis": {
-              "elevations": true
-            },
-            "distance": true,
-            "duration": true,
-            "geometry": true
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
           }
-        },
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
         "select": {
           "routes": {
             "nope": true
           }
+        }
+      },
+      "expect": {
+        "refused": "SelectionError"
+      }
+    },
+    {
+      "name": "an-object-selected-with-true-is-selected-whole",
+      "input": {
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
+          }
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
+        "select": {
+          "routes": true
+        }
+      },
+      "expect": "query Directions($input: DirectionsInput!) {\n  directions(input: $input) {\n    routes {\n      analysis {\n        elevations\n      }\n      distance\n      duration\n      geometry\n    }\n  }\n}\n"
+    },
+    {
+      "name": "an-object-selected-with-true-inside-a-narrowing-is-selected-whole",
+      "input": {
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
+          }
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
+        "select": {
+          "routes": {
+            "analysis": true,
+            "duration": true
+          }
+        }
+      },
+      "expect": "query Directions($input: DirectionsInput!) {\n  directions(input: $input) {\n    routes {\n      analysis {\n        elevations\n      }\n      duration\n    }\n  }\n}\n"
+    },
+    {
+      "name": "fields-beneath-a-field-that-has-none-are-refused",
+      "input": {
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
+          }
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
+        "select": {
+          "routes": {
+            "distance": {
+              "meters": true
+            }
+          }
+        }
+      },
+      "expect": {
+        "refused": "SelectionError"
+      }
+    },
+    {
+      "name": "an-empty-object-beneath-a-field-that-has-none-is-refused",
+      "input": {
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
+          }
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
+        "select": {
+          "routes": {
+            "distance": {}
+          }
+        }
+      },
+      "expect": {
+        "refused": "SelectionError"
+      }
+    },
+    {
+      "name": "a-selection-that-names-no-field-is-refused",
+      "input": {
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
+          }
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
+        "select": {}
+      },
+      "expect": {
+        "refused": "SelectionError"
+      }
+    },
+    {
+      "name": "an-object-selected-with-no-field-beneath-it-is-refused",
+      "input": {
+        "fields": [
+          {
+            "name": "routes",
+            "fields": [
+              {
+                "name": "analysis",
+                "fields": [
+                  {
+                    "name": "elevations"
+                  }
+                ]
+              },
+              {
+                "name": "distance"
+              },
+              {
+                "name": "duration"
+              },
+              {
+                "name": "geometry"
+              }
+            ]
+          }
+        ],
+        "inputType": "DirectionsInput!",
+        "operation": "directions",
+        "select": {
+          "routes": {}
         }
       },
       "expect": {

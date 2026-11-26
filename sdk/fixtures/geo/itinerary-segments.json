@@ -1,0 +1,616 @@
+{
+  "capability": "geo.data.itinerary-segments",
+  "description": "How an itinerary's legs are read from its segments as the API answers them. `segments` are the itinerary's segments, each with its `id`, its `position` in the chain, `name`, `color`, `group_id`, `geojson` and the figures the server states, `distance`, `ascent`, `descent`, `duration`, `altitude_min` and `altitude_max`, any of them null, and `groups` are the segment groups the itinerary lists. The legs follow the chain by `position`, and the members of each listed group collapse into one leg as `geo.data.segment-groups` collapses them, under the id `group:` followed by the group's id, carrying `memberIds`, the ids of the segments it stands for in chain order; a segment of no listed group is a leg of its own and names no member. Each leg carries its `id`, `name` and `geojson`, and its `color` where it has one, and its `metrics` state the server's figures as the leg's own section: `sectionDistance`, `sectionAscent`, `sectionDescent`, `duration`, `altitudeMin` and `altitudeMax`, a figure the server does not state being null. The cumulative `distance`, `ascent` and `descent`, which the rows of a table accumulate, and the `difficulty`, which a leg does not fold, are null. The expectation is the legs in order.",
+  "cases": [
+    {
+      "name": "each-leg-states-the-servers-figures-as-its-own-section",
+      "input": {
+        "groups": [],
+        "segments": [
+          {
+            "altitude_max": 1811,
+            "altitude_min": 810,
+            "ascent": 1531,
+            "color": "#e9501e",
+            "descent": 1408,
+            "distance": 34369.94,
+            "duration": 15170.16,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s1",
+            "name": "Tour du Mont Blanc, stage 1",
+            "position": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "color": "#e9501e",
+          "geojson": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s1",
+          "metrics": {
+            "altitudeMax": 1811,
+            "altitudeMin": 810,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": 15170.16,
+            "sectionAscent": 1531,
+            "sectionDescent": 1408,
+            "sectionDistance": 34369.94
+          },
+          "name": "Tour du Mont Blanc, stage 1"
+        }
+      ]
+    },
+    {
+      "name": "legs-read-in-chain-order",
+      "input": {
+        "groups": [],
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "color": null,
+            "descent": null,
+            "distance": 2000,
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  7,
+                  45
+                ],
+                [
+                  7.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s2",
+            "name": "Leg s2",
+            "position": 1
+          },
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "color": null,
+            "descent": null,
+            "distance": 1000,
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s1",
+            "name": "Leg s1",
+            "position": 0
+          },
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "color": null,
+            "descent": null,
+            "distance": 3000,
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  8,
+                  45
+                ],
+                [
+                  8.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s3",
+            "name": "Leg s3",
+            "position": 2
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geojson": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s1",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 1000
+          },
+          "name": "Leg s1"
+        },
+        {
+          "geojson": {
+            "coordinates": [
+              [
+                7,
+                45
+              ],
+              [
+                7.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s2",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 2000
+          },
+          "name": "Leg s2"
+        },
+        {
+          "geojson": {
+            "coordinates": [
+              [
+                8,
+                45
+              ],
+              [
+                8.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s3",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 3000
+          },
+          "name": "Leg s3"
+        }
+      ]
+    },
+    {
+      "name": "a-listed-group-collapses-into-one-leg-naming-its-members",
+      "input": {
+        "groups": [
+          {
+            "color": "#7048e8",
+            "created_at": "2026-01-01T00:00:00.000Z",
+            "created_by": "user-1",
+            "id": "g1",
+            "itinerary_id": "itin-1",
+            "name": "Group g1",
+            "revision": 1,
+            "speed": null
+          }
+        ],
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": 100,
+            "color": null,
+            "descent": 0,
+            "distance": 1000,
+            "duration": 600,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s1",
+            "name": "Leg s1",
+            "position": 0
+          },
+          {
+            "altitude_max": 1300,
+            "altitude_min": 1000,
+            "ascent": 120,
+            "color": null,
+            "descent": 20,
+            "distance": 1500,
+            "duration": 900,
+            "geojson": {
+              "coordinates": [
+                [
+                  7,
+                  45
+                ],
+                [
+                  7.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": "g1",
+            "id": "s2",
+            "name": "Leg s2",
+            "position": 1
+          },
+          {
+            "altitude_max": 1450,
+            "altitude_min": 1200,
+            "ascent": 150,
+            "color": null,
+            "descent": 0,
+            "distance": 500,
+            "duration": 300,
+            "geojson": {
+              "coordinates": [
+                [
+                  8,
+                  45
+                ],
+                [
+                  8.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": "g1",
+            "id": "s3",
+            "name": "Leg s3",
+            "position": 2
+          },
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "color": null,
+            "descent": null,
+            "distance": 800,
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  9,
+                  45
+                ],
+                [
+                  9.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s4",
+            "name": "Leg s4",
+            "position": 3
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geojson": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s1",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": 600,
+            "sectionAscent": 100,
+            "sectionDescent": 0,
+            "sectionDistance": 1000
+          },
+          "name": "Leg s1"
+        },
+        {
+          "color": "#7048e8",
+          "geojson": {
+            "geometries": [
+              {
+                "coordinates": [
+                  [
+                    7,
+                    45
+                  ],
+                  [
+                    7.5,
+                    45
+                  ]
+                ],
+                "type": "LineString"
+              },
+              {
+                "coordinates": [
+                  [
+                    8,
+                    45
+                  ],
+                  [
+                    8.5,
+                    45
+                  ]
+                ],
+                "type": "LineString"
+              }
+            ],
+            "type": "GeometryCollection"
+          },
+          "id": "group:g1",
+          "memberIds": [
+            "s2",
+            "s3"
+          ],
+          "metrics": {
+            "altitudeMax": 1450,
+            "altitudeMin": 1000,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": 1200,
+            "sectionAscent": 270,
+            "sectionDescent": 20,
+            "sectionDistance": 2000
+          },
+          "name": "Group g1"
+        },
+        {
+          "geojson": {
+            "coordinates": [
+              [
+                9,
+                45
+              ],
+              [
+                9.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s4",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 800
+          },
+          "name": "Leg s4"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-of-a-group-the-itinerary-does-not-list-is-a-leg-of-its-own",
+      "input": {
+        "groups": [],
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "color": null,
+            "descent": null,
+            "distance": 1000,
+            "duration": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.5,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": "g9",
+            "id": "s1",
+            "name": "Leg s1",
+            "position": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geojson": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.5,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "s1",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 1000
+          },
+          "name": "Leg s1"
+        }
+      ]
+    },
+    {
+      "name": "a-figure-the-server-does-not-state-is-none",
+      "input": {
+        "groups": [],
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "color": null,
+            "descent": null,
+            "distance": null,
+            "duration": null,
+            "geojson": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "group_id": null,
+            "id": "s1",
+            "name": "Leg s1",
+            "position": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geojson": null,
+          "id": "s1",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": null
+          },
+          "name": "Leg s1"
+        }
+      ]
+    },
+    {
+      "name": "an-itinerary-of-no-segment-has-no-leg",
+      "input": {
+        "groups": [],
+        "segments": []
+      },
+      "expect": []
+    }
+  ]
+}

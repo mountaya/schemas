@@ -1,0 +1,299 @@
+{
+  "capability": "geo.profile.stat-strip",
+  "description": "What the stat strip over a profile states, as figures before any of them is written. `characteristics` are the itinerary's figures, stated over derived: `distance` and `altitudeMin` and `altitudeMax` in meters, `duration` in seconds, `ascent` and `descent` in meters stated positive, `slopeMin` and `slopeMax` in degrees, and `trailDifficultyMin` and `trailDifficultyMax` as the itinerary writes them, any of them null. `cursor` is where a scrub stands, its sample's `distance` and `elevation` and the `grade` there, null for none, or null where no scrub stands. `stats` are the figures asked for, in the order the strip states them, `constants.defaultStats` where absent: `distance`, `duration`, `ascent`, `descent`, `elevation` (the highest altitude), `grade` (the steepest grade) and `difficulty` (the hardest). While a scrub stands, the distance, the elevation and the grade are the cursor's own, never the itinerary's in their place. A figure with no value takes no cell. The expectation is the cells in order, each its `key` and its `value`, a number, or the difficulty as written.",
+  "constants": {
+    "defaultStats": [
+      "distance",
+      "ascent",
+      "descent",
+      "elevation"
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-default-figures-with-no-cursor",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": 1531,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": null
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 24300
+        },
+        {
+          "key": "ascent",
+          "value": 1531
+        },
+        {
+          "key": "descent",
+          "value": 1408
+        },
+        {
+          "key": "elevation",
+          "value": 1850
+        }
+      ]
+    },
+    {
+      "name": "every-figure-in-the-order-asked",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": 1531,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": null,
+        "stats": [
+          "difficulty",
+          "grade",
+          "elevation",
+          "descent",
+          "ascent",
+          "duration",
+          "distance"
+        ]
+      },
+      "expect": [
+        {
+          "key": "difficulty",
+          "value": "T3"
+        },
+        {
+          "key": "grade",
+          "value": 18.5
+        },
+        {
+          "key": "elevation",
+          "value": 1850
+        },
+        {
+          "key": "descent",
+          "value": 1408
+        },
+        {
+          "key": "ascent",
+          "value": 1531
+        },
+        {
+          "key": "duration",
+          "value": 32400
+        },
+        {
+          "key": "distance",
+          "value": 24300
+        }
+      ]
+    },
+    {
+      "name": "a-figure-with-no-value-takes-no-cell",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": null,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": null
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 24300
+        },
+        {
+          "key": "descent",
+          "value": 1408
+        },
+        {
+          "key": "elevation",
+          "value": 1850
+        }
+      ]
+    },
+    {
+      "name": "while-a-scrub-stands-the-cursor-states-its-distance-altitude-and-grade",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": 1531,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": {
+          "distance": 5000,
+          "elevation": 1400,
+          "grade": 6.2
+        },
+        "stats": [
+          "difficulty",
+          "grade",
+          "elevation",
+          "descent",
+          "ascent",
+          "duration",
+          "distance"
+        ]
+      },
+      "expect": [
+        {
+          "key": "difficulty",
+          "value": "T3"
+        },
+        {
+          "key": "grade",
+          "value": 6.2
+        },
+        {
+          "key": "elevation",
+          "value": 1400
+        },
+        {
+          "key": "descent",
+          "value": 1408
+        },
+        {
+          "key": "ascent",
+          "value": 1531
+        },
+        {
+          "key": "duration",
+          "value": 32400
+        },
+        {
+          "key": "distance",
+          "value": 5000
+        }
+      ]
+    },
+    {
+      "name": "a-cursor-where-no-grade-reads-states-no-grade",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": 1531,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": {
+          "distance": 5000,
+          "elevation": 1400,
+          "grade": null
+        },
+        "stats": [
+          "grade",
+          "distance"
+        ]
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 5000
+        }
+      ]
+    },
+    {
+      "name": "an-itinerary-with-no-elevation-states-its-length-alone",
+      "input": {
+        "characteristics": {
+          "altitudeMax": null,
+          "altitudeMin": null,
+          "ascent": null,
+          "descent": null,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": null,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": null
+      },
+      "expect": [
+        {
+          "key": "distance",
+          "value": 24300
+        }
+      ]
+    },
+    {
+      "name": "no-duration-and-no-difficulty-take-no-cell",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": 1531,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": null,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": null,
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": null,
+        "stats": [
+          "duration",
+          "difficulty"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "nothing-asked-states-nothing",
+      "input": {
+        "characteristics": {
+          "altitudeMax": 1850,
+          "altitudeMin": 1035,
+          "ascent": 1531,
+          "descent": 1408,
+          "distance": 24300,
+          "duration": 32400,
+          "slopeMax": 18.5,
+          "slopeMin": -15.2,
+          "trailDifficultyMax": "T3",
+          "trailDifficultyMin": "T1"
+        },
+        "cursor": null,
+        "stats": []
+      },
+      "expect": []
+    }
+  ]
+}

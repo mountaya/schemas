@@ -1,0 +1,319 @@
+{
+  "capability": "geo.i18n.nested-scope",
+  "description": "How a nested elements scope resolves, read through the scopes around it. `scopes` lists the statements from the outermost inward, each scope nested in the one before it, and the outermost in the scope outside every statement: English, written in the locale `en`, with the base words of every language the words table holds, and the bundled glyph sets, `bundled-controls` and `bundled-markers`. A statement may state a `language`, a `locale`, the `words` it overrides, keyed by section or by language as a bundle's override is, and the glyph set the controls draw with, `controlGlyphs`, and the one the places an element marks are drawn with, `markerGlyphs`, each by its name. A scope takes every setting it does not state from the scope around it. A scope stating a language other than the one around it, or words, resolves its words afresh from that language's base with the words it states folded on, so words the scope around it states stay with that scope; a scope stating neither, the language around it included, reads the words around it. Its locale follows a language other than the one around it, unless it states a locale of its own. A glyph set stated for the controls never stands in for the marker set. The expectation is the innermost scope: its `language`, its `locale`, its `words`, read as the zoom controls' words, `controls.zoomIn` and `controls.zoomOut`, and its `glyphs`, the sets standing for the `controls` and for the `markers`.",
+  "cases": [
+    {
+      "name": "a-scope-stating-nothing-takes-every-setting-from-the-scope-around-it",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "locale": "fr-CH",
+            "words": {
+              "controls": {
+                "zoomIn": "Plus"
+              }
+            }
+          },
+          {}
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "fr",
+        "locale": "fr-CH",
+        "words": {
+          "controls": {
+            "zoomIn": "Plus",
+            "zoomOut": "Zoom arrière"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-scope-stating-another-language-resolves-its-words-afresh",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "locale": "fr-CH",
+            "words": {
+              "controls": {
+                "zoomIn": "Plus"
+              }
+            }
+          },
+          {
+            "language": "en"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "en",
+        "locale": "en",
+        "words": {
+          "controls": {
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-scope-stating-the-language-around-it-keeps-its-words",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "locale": "fr-CH",
+            "words": {
+              "controls": {
+                "zoomIn": "Plus"
+              }
+            }
+          },
+          {
+            "language": "fr"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "fr",
+        "locale": "fr-CH",
+        "words": {
+          "controls": {
+            "zoomIn": "Plus",
+            "zoomOut": "Zoom arrière"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-scope-stating-words-resolves-them-from-its-languages-base",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "locale": "fr-CH",
+            "words": {
+              "controls": {
+                "zoomIn": "Plus"
+              }
+            }
+          },
+          {
+            "words": {
+              "controls": {
+                "zoomOut": "Moins"
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "fr",
+        "locale": "fr-CH",
+        "words": {
+          "controls": {
+            "zoomIn": "Zoom avant",
+            "zoomOut": "Moins"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-stated-locale-stands-beside-a-stated-language",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "locale": "fr-CH"
+          },
+          {
+            "language": "en",
+            "locale": "en-GB"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "en",
+        "locale": "en-GB",
+        "words": {
+          "controls": {
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-locale-stated-alone-keeps-the-language-and-the-words",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "words": {
+              "controls": {
+                "zoomIn": "Plus"
+              }
+            }
+          },
+          {
+            "locale": "fr-BE"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "fr",
+        "locale": "fr-BE",
+        "words": {
+          "controls": {
+            "zoomIn": "Plus",
+            "zoomOut": "Zoom arrière"
+          }
+        }
+      }
+    },
+    {
+      "name": "words-written-for-a-language-stay-with-the-scope-that-wrote-them",
+      "input": {
+        "scopes": [
+          {
+            "words": {
+              "fr": {
+                "controls": {
+                  "zoomIn": "Plus"
+                }
+              }
+            }
+          },
+          {
+            "language": "fr"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "fr",
+        "locale": "fr",
+        "words": {
+          "controls": {
+            "zoomIn": "Zoom avant",
+            "zoomOut": "Zoom arrière"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-control-set-stated-never-stands-in-for-the-marker-set",
+      "input": {
+        "scopes": [
+          {
+            "controlGlyphs": "licensed-controls"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "licensed-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "en",
+        "locale": "en",
+        "words": {
+          "controls": {
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out"
+          }
+        }
+      }
+    },
+    {
+      "name": "glyph-sets-are-inherited-one-by-one",
+      "input": {
+        "scopes": [
+          {
+            "controlGlyphs": "licensed-controls",
+            "markerGlyphs": "licensed-markers"
+          },
+          {
+            "controlGlyphs": "bundled-controls"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "licensed-markers"
+        },
+        "language": "en",
+        "locale": "en",
+        "words": {
+          "controls": {
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out"
+          }
+        }
+      }
+    },
+    {
+      "name": "three-scopes-deep",
+      "input": {
+        "scopes": [
+          {
+            "language": "fr",
+            "locale": "fr-CH"
+          },
+          {
+            "words": {
+              "controls": {
+                "zoomIn": "Plus"
+              }
+            }
+          },
+          {}
+        ]
+      },
+      "expect": {
+        "glyphs": {
+          "controls": "bundled-controls",
+          "markers": "bundled-markers"
+        },
+        "language": "fr",
+        "locale": "fr-CH",
+        "words": {
+          "controls": {
+            "zoomIn": "Plus",
+            "zoomOut": "Zoom arrière"
+          }
+        }
+      }
+    }
+  ]
+}

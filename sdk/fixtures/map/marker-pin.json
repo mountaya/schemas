@@ -1,0 +1,110 @@
+{
+  "capability": "map.marker.pin",
+  "description": "How a marker given no view of its own is drawn. `color` is the marker's colour and `glyph` the glyph it names, either absent, and `constants.heldGlyphs` the glyphs the map's glyph set draws. The marker is a disc `constants.diameter` pixels across, its ring included, in its colour, or in the map's accent (the `accent` token of the elements' design tokens) where it names none, ringed in `constants.markColor` `constants.ringWidth` pixels wide. At its centre stands its glyph, `constants.glyphSize` pixels square, in `constants.markColor`, painted as its set paints it (`geo.icons.glyph-paint`), or a dot of `constants.markColor` `constants.dotSize` pixels across where it names no glyph or the set cannot draw the one it names. The expectation is the pin's model: its `diameter`; its `fill`, the marker's colour or null for the accent; its `ring`; and its `centre`, the `glyph` with its `size`, or the `dot`'s size, each with its `color`.",
+  "constants": {
+    "diameter": 28,
+    "dotSize": 8,
+    "glyphSize": 16,
+    "heldGlyphs": [
+      "droplet",
+      "hut",
+      "mountain"
+    ],
+    "markColor": "#ffffff",
+    "ringWidth": 3
+  },
+  "cases": [
+    {
+      "name": "no-colour-and-no-glyph-is-a-disc-in-the-accent-with-a-dot",
+      "input": {},
+      "expect": {
+        "centre": {
+          "color": "#ffffff",
+          "dot": 8
+        },
+        "diameter": 28,
+        "fill": null,
+        "ring": {
+          "color": "#ffffff",
+          "width": 3
+        }
+      }
+    },
+    {
+      "name": "a-glyph-the-set-draws-stands-at-the-centre",
+      "input": {
+        "color": "#123456",
+        "glyph": "hut"
+      },
+      "expect": {
+        "centre": {
+          "color": "#ffffff",
+          "glyph": "hut",
+          "size": 16
+        },
+        "diameter": 28,
+        "fill": "#123456",
+        "ring": {
+          "color": "#ffffff",
+          "width": 3
+        }
+      }
+    },
+    {
+      "name": "a-colour-alone-fills-the-disc-around-a-dot",
+      "input": {
+        "color": "#e8590c"
+      },
+      "expect": {
+        "centre": {
+          "color": "#ffffff",
+          "dot": 8
+        },
+        "diameter": 28,
+        "fill": "#e8590c",
+        "ring": {
+          "color": "#ffffff",
+          "width": 3
+        }
+      }
+    },
+    {
+      "name": "a-glyph-the-set-cannot-draw-gives-way-to-the-dot",
+      "input": {
+        "color": "#123456",
+        "glyph": "castle"
+      },
+      "expect": {
+        "centre": {
+          "color": "#ffffff",
+          "dot": 8
+        },
+        "diameter": 28,
+        "fill": "#123456",
+        "ring": {
+          "color": "#ffffff",
+          "width": 3
+        }
+      }
+    },
+    {
+      "name": "a-glyph-alone-stands-on-the-accent",
+      "input": {
+        "glyph": "mountain"
+      },
+      "expect": {
+        "centre": {
+          "color": "#ffffff",
+          "glyph": "mountain",
+          "size": 16
+        },
+        "diameter": 28,
+        "fill": null,
+        "ring": {
+          "color": "#ffffff",
+          "width": 3
+        }
+      }
+    }
+  ]
+}

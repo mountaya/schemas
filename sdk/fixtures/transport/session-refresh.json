@@ -1,6 +1,6 @@
 {
   "capability": "transport.session.refresh",
-  "description": "When a session token is re-minted. Three branches. A token whose remaining life is known gets a PROPORTIONAL, capped margin, being its life less the smaller of the margin and half that life, so a short-lived token still gets headroom instead of a zero delay. A delay under the floor is not armed: that token arrived already spent, or the clock is skewed to look that way, and the caller asks again with the count of consecutive spent tokens, each waiting twice as long as the last up to the margin rather than looping at the floor. A token whose expiry did not parse reports no lifetime at all, which is NOT the same as a lifetime of zero: the token is usable and only its deadline is unknown, so it is re-minted on the flat margin. The resulting instant is walked down in hops that re-read the wall clock, so a machine waking from sleep refreshes on wake rather than on the schedule it slept through. A case that names `sleepsAtMs` and `sleepsForMs` puts the machine to sleep that long into the wait and for that long: the wall clock moves on and no timer runs, each keeping the time it had left. `awakeMsBeforeRefresh` is how long the machine was awake between the mint and the refresh that follows it, which is the hop it was in when it slept and not the delay it slept through.",
+  "description": "When a session token is re-minted. Three branches. A token whose remaining life is known gets a PROPORTIONAL, capped margin, being its life less the smaller of the margin and half that life, so a short-lived token still gets headroom instead of a zero delay. A delay under the floor is not armed: that token arrived already spent, or the clock is skewed to look that way, and the caller asks again with the count of consecutive spent tokens, each waiting twice as long as the last up to the margin rather than looping at the floor. A token whose expiry did not parse reports no lifetime at all, which is NOT the same as a lifetime of zero: the token is usable and only its deadline is unknown, so it is re-minted on the flat margin. The resulting instant is walked down in hops that re-read the wall clock, so a machine waking from sleep refreshes on wake rather than on the schedule it slept through. A case that names `sleepsAtMs` and `sleepsForMs` puts the machine to sleep that long into the wait and for that long: the wall clock moves on and no timer runs, each keeping the time it had left. `awakeMsBeforeRefresh` is how long the machine was awake between the mint and the refresh that follows it, which is the hop it was in when it slept and not the delay it slept through. A case that names `mintEndsWith` asks what follows a mint that ends with no token: `failure` where the application's mint rejects, `timeout` where it ends in a timeout the application set on its own call, and `cancellation` where the application cancels it. `mintedAgain` is whether the engine has called the mint again once `refreshMarginMs` has passed: a mint that fails is minted again on the engine's own schedule, a timeout being a failure like any other, while one the application cancelled ends that run of minting, the cancellation the source's last error and nothing minting, so the next mint is a refresh's, a new subscriber's or an enable's, none of which comes here. A case that names `mints` plays a run of mints on a controlled clock, each ending as listed, in order: `failure` where the application's mint rejects, `timeout` where it ends in a timeout the application set on its own call, `spent` where it answers a token already spent, its remaining life zero, `healthy` where it answers a token that lives `lifetimeMs`, an hour where the case names none, and `cancelled` where the application cancels it, through its own idiom and with a reason of its own where that idiom takes one: an abort the application makes is a cancellation whatever reason it gives, while a timeout the application set on its own mint is a failure. `waitsMs` is, for each mint but the last, the time from that mint's end to the next mint's call: failed mints and spent tokens count in one run, the first of a run waiting the floor and each next one twice as long as the last up to the margin, and a token the schedule arms a timer for ends the run, so the next failure waits the floor again. `keepsToken` is whether the source still holds the token an earlier mint answered once the last mint has ended. `mintedAgain`, beside `mints`, is whether the mint is called again once the last mint listed has ended and `refreshMarginMs` has passed.",
   "constants": {
     "maxTimerMs": 600000,
     "minTimerMs": 5000,
@@ -176,6 +176,171 @@
         "armed": true,
         "awakeMsBeforeRefresh": 600000,
         "delayMs": 3540000
+      }
+    },
+    {
+      "name": "a-mint-that-fails-is-minted-again",
+      "input": {
+        "mintEndsWith": "failure"
+      },
+      "expect": {
+        "mintedAgain": true
+      }
+    },
+    {
+      "name": "a-mint-that-times-out-is-minted-again",
+      "input": {
+        "mintEndsWith": "timeout"
+      },
+      "expect": {
+        "mintedAgain": true
+      }
+    },
+    {
+      "name": "a-mint-the-application-cancels-is-not-minted-again",
+      "input": {
+        "mintEndsWith": "cancellation"
+      },
+      "expect": {
+        "mintedAgain": false
+      }
+    },
+    {
+      "name": "failed-mints-in-a-row-wait-the-floor-doubling-to-the-margin",
+      "input": {
+        "mints": [
+          "failure",
+          "failure",
+          "failure",
+          "failure",
+          "failure",
+          "failure",
+          "healthy"
+        ]
+      },
+      "expect": {
+        "waitsMs": [
+          5000,
+          10000,
+          20000,
+          40000,
+          60000,
+          60000
+        ]
+      }
+    },
+    {
+      "name": "a-timeout-counts-in-the-run-as-a-failure",
+      "input": {
+        "mints": [
+          "failure",
+          "timeout",
+          "failure",
+          "healthy"
+        ]
+      },
+      "expect": {
+        "waitsMs": [
+          5000,
+          10000,
+          20000
+        ]
+      }
+    },
+    {
+      "name": "a-token-with-headroom-ends-the-run",
+      "input": {
+        "mints": [
+          "failure",
+          "failure",
+          "healthy",
+          "failure",
+          "healthy"
+        ]
+      },
+      "expect": {
+        "waitsMs": [
+          5000,
+          10000,
+          3540000,
+          5000
+        ]
+      }
+    },
+    {
+      "name": "a-spent-token-then-a-failed-mint-are-one-run",
+      "input": {
+        "mints": [
+          "spent",
+          "failure",
+          "healthy"
+        ]
+      },
+      "expect": {
+        "waitsMs": [
+          5000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "a-failed-mint-then-a-spent-token-are-one-run",
+      "input": {
+        "mints": [
+          "failure",
+          "spent",
+          "healthy"
+        ]
+      },
+      "expect": {
+        "waitsMs": [
+          5000,
+          10000
+        ]
+      }
+    },
+    {
+      "name": "a-failed-refresh-keeps-the-token-held",
+      "input": {
+        "mints": [
+          "healthy",
+          "failure"
+        ]
+      },
+      "expect": {
+        "keepsToken": true,
+        "waitsMs": [
+          3540000
+        ]
+      }
+    },
+    {
+      "name": "a-mint-the-application-cancels-with-a-reason-of-its-own-ends-the-run",
+      "input": {
+        "mints": [
+          "failure",
+          "cancelled"
+        ]
+      },
+      "expect": {
+        "mintedAgain": false,
+        "waitsMs": [
+          5000
+        ]
+      }
+    },
+    {
+      "name": "a-mint-that-times-out-is-minted-again-after-the-floor",
+      "input": {
+        "mints": [
+          "timeout",
+          "healthy"
+        ]
+      },
+      "expect": {
+        "waitsMs": [
+          5000
+        ]
       }
     }
   ]

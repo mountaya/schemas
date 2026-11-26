@@ -1,0 +1,934 @@
+{
+  "capability": "geo.readout.rows",
+  "description": "What the readout a right-click or a long press opens on a map states, as a model. `position` is the point, `[longitude, latitude]`, and `zoom` the camera's zoom when it opened. `terrain` is the terrain the map read off its elevation tiles at the point (`geo.terrain.elevation-sample`), its `elevation` in meters, `slope` in degrees and `aspect` a bearing, the aspect null on flat ground, or null where the map holds no reading. `poi` is the topmost point of interest the map draws there, its `name` and the `category` its tile states, and `zone` the topmost zone, its `name`, `description`, `level` and the bounds of its window, `startAt` and `endAt`, in Unix seconds as its tile states them, or null. `overlay` is the classic overlay the map draws, its `slug`, its `name` in the reader's language and whether it is `vector`, and `band` the `minValue` and `maxValue` of the first of its features at the point stating one, or null; `instant` is the moment the map shows (`geo.layers.overlay-instant`), in epoch milliseconds, or null. The rows stand in this order. A `poi` row at `constants.detailZoom` and above: its name, none where empty, its category read through `constants.poiCategories` (`geo.layers.poi-category`), and its label, the reader's word for the category as `geo.search.describe` words a `poiCategory`, which is its English title where the host states none, and the tile's own category titled where the table names none. A `band` row at any zoom, for a vector overlay `constants.overlayReadouts` names with a name and a bound that is a finite number: its overlay's name, the `measure` its value is written in by `geo.profile.unit-formatting`, the travel-rate form it is written at where the table pins one, its `values` in that measure's unit, scaled where the table states a `scale`, the two bounds where they differ under the word `readout.overlayRange`, else the one bound alone, and its `time`, the moment under `readout.overlayTime`, where there is one. A `terrain` row at the detail zoom, its `readings` in the order altitude, slope and aspect, each under its word and only where the reading states it: the slope with its colour on the profile's ascent ramp (`geo.profile.slope-ramp`), the aspect with its direction (`geo.terrain.aspect-cardinal`) and that direction's word. An `instant` row for a vector overlay with no `band` row, the moment alone. A `coordinates` row always: its `text` as `geo.format.lnglat` writes the point, and its `copy`, the pair a copy writes, the latitude then the longitude, each its exact binary value rounded to `constants.copyDecimals` places half away from zero, with a point, no grouping, a minus sign before a negative value and none before one that rounds to zero, joined by a comma and a space. A `zoom-in` row below the detail zoom. A `zone` row at the detail zoom: its name and description, none where empty, its level with its word and its colour from `constants.zoneLevelColors`, a level the table does not name being shown as it is written, with no word, in `constants.zoneLevelFallback`'s colour, and its `window`, both bounds under `readout.zoneWindowRange`, its start alone under `readout.zoneWindowFrom`, its end alone under `readout.zoneWindowUntil`, each in epoch milliseconds, or null where it states neither. A moment is written by the locale services as a medium date with a short time in the device's time zone, a template takes its values by name (`geo.i18n.counted-words`), and a number of no value, written `{ \"$number\": \"NaN\" }`, is no bound. The expectation is `rows`, each its `row` and what it states.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-09
+  },
+  "constants": {
+    "copyDecimals": 5,
+    "detailZoom": 13,
+    "overlayReadouts": {
+      "humidity": {
+        "measure": "humidity"
+      },
+      "snowdepth": {
+        "measure": "snowfall",
+        "scale": 100
+      },
+      "snowfall-daily": {
+        "measure": "snowfall"
+      },
+      "snowfall-hourly": {
+        "measure": "snowfall"
+      },
+      "temperature-actual": {
+        "measure": "temperature"
+      },
+      "temperature-perceived": {
+        "measure": "temperature"
+      },
+      "temperature-soil": {
+        "measure": "temperature"
+      },
+      "visibility": {
+        "measure": "distance"
+      },
+      "wind": {
+        "measure": "speed",
+        "pace": "per-time"
+      }
+    },
+    "poiCategories": {
+      "alpine_hut": "HUT",
+      "cafe": "CAFE",
+      "camp_site": "CAMPSITE",
+      "caravan_site": "CARAVAN_SITE",
+      "chalet": "ACCOMMODATION",
+      "drinking_water": "WATER_SOURCE",
+      "fast_food": "RESTAURANT",
+      "food_court": "RESTAURANT",
+      "guest_house": "ACCOMMODATION",
+      "hospital": "HOSPITAL",
+      "hostel": "ACCOMMODATION",
+      "hotel": "ACCOMMODATION",
+      "parking": "PARKING",
+      "pharmacy": "PHARMACY",
+      "restaurant": "RESTAURANT",
+      "shelter": "SHELTER",
+      "spring": "WATER_SOURCE",
+      "toilets": "TOILETS",
+      "viewpoint": "VIEWPOINT",
+      "water_well": "WATER_SOURCE",
+      "wilderness_hut": "HUT"
+    },
+    "zoneLevelColors": {
+      "danger": "#f03e3e",
+      "info": "#1c7ed6",
+      "resolved": "#37b24d",
+      "warning": "#f59f00"
+    },
+    "zoneLevelFallback": "info"
+  },
+  "cases": [
+    {
+      "name": "everything-at-the-detail-zoom",
+      "input": {
+        "band": {
+          "max": 5,
+          "min": 2
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Temperature",
+          "slug": "temperature-actual",
+          "vector": true
+        },
+        "poi": {
+          "category": "alpine_hut",
+          "name": "Refuge du Goûter"
+        },
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": {
+          "aspect": 135.2,
+          "elevation": 1834.6,
+          "slope": 32.4
+        },
+        "zone": {
+          "description": "Rockfall reported below the ridge.",
+          "endAt": 1773590400,
+          "level": "warning",
+          "name": "Couloir du Goûter",
+          "startAt": 1773475200
+        },
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "category": "HUT",
+            "label": "Hut",
+            "name": "Refuge du Goûter",
+            "row": "poi"
+          },
+          {
+            "measure": "temperature",
+            "overlay": "Temperature",
+            "pace": null,
+            "row": "band",
+            "time": {
+              "moment": 1773480360000,
+              "word": "readout.overlayTime"
+            },
+            "values": [
+              2,
+              5
+            ],
+            "word": "readout.overlayRange"
+          },
+          {
+            "readings": [
+              {
+                "reading": "altitude",
+                "value": 1834.6,
+                "word": "readout.altitude"
+              },
+              {
+                "color": "#b71c1c",
+                "reading": "slope",
+                "value": 32.4,
+                "word": "readout.slope"
+              },
+              {
+                "cardinal": "SE",
+                "cardinalWord": "readout.aspects.SE",
+                "reading": "aspect",
+                "value": 135.2,
+                "word": "readout.aspect"
+              }
+            ],
+            "row": "terrain"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          },
+          {
+            "color": "#f59f00",
+            "description": "Rockfall reported below the ridge.",
+            "level": "warning",
+            "levelWord": "readout.zoneLevels.warning",
+            "name": "Couloir du Goûter",
+            "row": "zone",
+            "window": {
+              "end": 1773590400000,
+              "start": 1773475200000,
+              "word": "readout.zoneWindowRange"
+            },
+            "word": "readout.zone"
+          }
+        ]
+      }
+    },
+    {
+      "name": "below-the-detail-zoom-the-band-and-the-coordinates-stay",
+      "input": {
+        "band": {
+          "max": 5,
+          "min": 2
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Temperature",
+          "slug": "temperature-actual",
+          "vector": true
+        },
+        "poi": {
+          "category": "alpine_hut",
+          "name": "Refuge du Goûter"
+        },
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": {
+          "aspect": 135.2,
+          "elevation": 1834.6,
+          "slope": 32.4
+        },
+        "zone": {
+          "description": "Rockfall reported below the ridge.",
+          "endAt": 1773590400,
+          "level": "warning",
+          "name": "Couloir du Goûter",
+          "startAt": 1773475200
+        },
+        "zoom": 12.99
+      },
+      "expect": {
+        "rows": [
+          {
+            "measure": "temperature",
+            "overlay": "Temperature",
+            "pace": null,
+            "row": "band",
+            "time": {
+              "moment": 1773480360000,
+              "word": "readout.overlayTime"
+            },
+            "values": [
+              2,
+              5
+            ],
+            "word": "readout.overlayRange"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          },
+          {
+            "row": "zoom-in",
+            "word": "readout.zoomInForDetails"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-band-of-one-bound-reads-one-value",
+      "input": {
+        "band": {
+          "max": 80,
+          "min": null
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Humidity",
+          "slug": "humidity",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "measure": "humidity",
+            "overlay": "Humidity",
+            "pace": null,
+            "row": "band",
+            "time": {
+              "moment": 1773480360000,
+              "word": "readout.overlayTime"
+            },
+            "values": [
+              80
+            ],
+            "word": null
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-band-of-equal-bounds-reads-one-value",
+      "input": {
+        "band": {
+          "max": 3,
+          "min": 3
+        },
+        "instant": null,
+        "overlay": {
+          "name": "Temperature",
+          "slug": "temperature-actual",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "measure": "temperature",
+            "overlay": "Temperature",
+            "pace": null,
+            "row": "band",
+            "time": null,
+            "values": [
+              3
+            ],
+            "word": null
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-snow-depth-reads-in-centimetres",
+      "input": {
+        "band": {
+          "max": 0.5,
+          "min": 0.2
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Snow depth",
+          "slug": "snowdepth",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "measure": "snowfall",
+            "overlay": "Snow depth",
+            "pace": null,
+            "row": "band",
+            "time": {
+              "moment": 1773480360000,
+              "word": "readout.overlayTime"
+            },
+            "values": [
+              20.0,
+              50.0
+            ],
+            "word": "readout.overlayRange"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wind-reads-as-a-speed-whatever-the-pace",
+      "input": {
+        "band": {
+          "max": 40,
+          "min": 25
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Wind",
+          "slug": "wind",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "measure": "speed",
+            "overlay": "Wind",
+            "pace": "per-time",
+            "row": "band",
+            "time": {
+              "moment": 1773480360000,
+              "word": "readout.overlayTime"
+            },
+            "values": [
+              25,
+              40
+            ],
+            "word": "readout.overlayRange"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-vector-overlay-with-no-band-states-its-moment-alone",
+      "input": {
+        "band": null,
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Wind",
+          "slug": "wind",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": {
+          "aspect": 135.2,
+          "elevation": 1834.6,
+          "slope": 32.4
+        },
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "readings": [
+              {
+                "reading": "altitude",
+                "value": 1834.6,
+                "word": "readout.altitude"
+              },
+              {
+                "color": "#b71c1c",
+                "reading": "slope",
+                "value": 32.4,
+                "word": "readout.slope"
+              },
+              {
+                "cardinal": "SE",
+                "cardinalWord": "readout.aspects.SE",
+                "reading": "aspect",
+                "value": 135.2,
+                "word": "readout.aspect"
+              }
+            ],
+            "row": "terrain"
+          },
+          {
+            "moment": 1773480360000,
+            "row": "instant",
+            "word": "readout.overlayTime"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-overlay-the-table-does-not-name-states-its-moment-alone",
+      "input": {
+        "band": {
+          "max": 2,
+          "min": 1
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Precipitation",
+          "slug": "precipitation",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "moment": 1773480360000,
+            "row": "instant",
+            "word": "readout.overlayTime"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-raster-overlay-states-no-moment",
+      "input": {
+        "band": null,
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Slope",
+          "slug": "steepness",
+          "vector": false
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": {
+          "aspect": null,
+          "elevation": 120,
+          "slope": 0
+        },
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "readings": [
+              {
+                "reading": "altitude",
+                "value": 120,
+                "word": "readout.altitude"
+              },
+              {
+                "color": "#66bb6a",
+                "reading": "slope",
+                "value": 0,
+                "word": "readout.slope"
+              }
+            ],
+            "row": "terrain"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-bound-of-no-number-is-no-bound",
+      "input": {
+        "band": {
+          "max": {
+            "$number": "NaN"
+          },
+          "min": {
+            "$number": "NaN"
+          }
+        },
+        "instant": 1773480360000,
+        "overlay": {
+          "name": "Temperature",
+          "slug": "temperature-actual",
+          "vector": true
+        },
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "moment": 1773480360000,
+            "row": "instant",
+            "word": "readout.overlayTime"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "flat-ground-faces-nowhere",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": {
+          "aspect": null,
+          "elevation": 120,
+          "slope": 0
+        },
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "readings": [
+              {
+                "reading": "altitude",
+                "value": 120,
+                "word": "readout.altitude"
+              },
+              {
+                "color": "#66bb6a",
+                "reading": "slope",
+                "value": 0,
+                "word": "readout.slope"
+              }
+            ],
+            "row": "terrain"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-sample-stating-only-an-elevation",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": {
+          "aspect": null,
+          "elevation": 0,
+          "slope": null
+        },
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "readings": [
+              {
+                "reading": "altitude",
+                "value": 0,
+                "word": "readout.altitude"
+              }
+            ],
+            "row": "terrain"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-tile-category-the-table-does-not-name-reads-as-its-own-tag",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": {
+          "category": "ice_rink",
+          "name": ""
+        },
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "category": null,
+            "label": "Ice rink",
+            "name": null,
+            "row": "poi"
+          },
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-zone-of-a-level-the-table-does-not-name",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": {
+          "description": "",
+          "endAt": null,
+          "level": "critical",
+          "name": "Closed slope",
+          "startAt": 1773475200
+        },
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          },
+          {
+            "color": "#1c7ed6",
+            "description": null,
+            "level": "critical",
+            "levelWord": null,
+            "name": "Closed slope",
+            "row": "zone",
+            "window": {
+              "end": null,
+              "start": 1773475200000,
+              "word": "readout.zoneWindowFrom"
+            },
+            "word": "readout.zone"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-zone-open-at-its-start",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": {
+          "description": "Nesting season.",
+          "endAt": 1773590400,
+          "level": "info",
+          "name": "",
+          "startAt": null
+        },
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          },
+          {
+            "color": "#1c7ed6",
+            "description": "Nesting season.",
+            "level": "info",
+            "levelWord": "readout.zoneLevels.info",
+            "name": null,
+            "row": "zone",
+            "window": {
+              "end": 1773590400000,
+              "start": null,
+              "word": "readout.zoneWindowUntil"
+            },
+            "word": "readout.zone"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-zone-with-no-window",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          6.8652,
+          45.9237
+        ],
+        "terrain": null,
+        "zone": {
+          "description": "",
+          "endAt": null,
+          "level": "resolved",
+          "name": "Old rockfall",
+          "startAt": null
+        },
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "copy": "45.92370, 6.86520",
+            "row": "coordinates",
+            "text": "45.9237°N 6.8652°E",
+            "word": "readout.coordinates"
+          },
+          {
+            "color": "#37b24d",
+            "description": null,
+            "level": "resolved",
+            "levelWord": "readout.zoneLevels.resolved",
+            "name": "Old rockfall",
+            "row": "zone",
+            "window": null,
+            "word": "readout.zone"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-copied-pair-is-latitude-first-to-five-places",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          -0.1276,
+          51.5072
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 14
+      },
+      "expect": {
+        "rows": [
+          {
+            "copy": "51.50720, -0.12760",
+            "row": "coordinates",
+            "text": "51.5072°N 0.1276°W",
+            "word": "readout.coordinates"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-coordinate-that-rounds-to-zero-is-copied-with-no-sign",
+      "input": {
+        "band": null,
+        "instant": null,
+        "overlay": null,
+        "poi": null,
+        "position": [
+          -1e-06,
+          -4e-06
+        ],
+        "terrain": null,
+        "zone": null,
+        "zoom": 3
+      },
+      "expect": {
+        "rows": [
+          {
+            "copy": "0.00000, 0.00000",
+            "row": "coordinates",
+            "text": "0.0000°N 0.0000°E",
+            "word": "readout.coordinates"
+          },
+          {
+            "row": "zoom-in",
+            "word": "readout.zoomInForDetails"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+{
+  "capability": "map.query.feature-shape",
+  "description": "What a point query answers for each feature the renderer found under the point. `rendered` lists the features as the renderer found them, topmost first: each one's `id` where its source gives it one, its `properties`, its `geometry`, the `layer` that drew it and the `sourceLayer` it was read from where that layer reads a vector source. A feature two layers drew is found once by each. The expectation is the query's answer, in the same order and one entry per feature found: a GeoJSON feature, `type` `Feature`, with its `id` where it has one, its `properties` holding a string, a number, a boolean or null and leaving out one that holds a list or an object, its `geometry`, the id of the `layer` that drew it, and its `sourceLayer` where it has one. An `id` is answered as its source gives it: a number a vector tile or a GeoJSON source gives is a number, and an id a GeoJSON source writes as text stays text, one that reads as a number included. Nothing else a renderer keeps of a feature (its whole layer, its source, its state, the tile it was cut from) is answered.",
+  "cases": [
+    {
+      "name": "a-waypoint-found-on-a-vector-tile",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.874,
+                45.851
+              ],
+              "type": "Point"
+            },
+            "id": 42,
+            "layer": "itinerary-point",
+            "properties": {
+              "kind": "hut",
+              "name": "Refuge du Couvercle",
+              "waypoint_id": "hut"
+            },
+            "sourceLayer": "itinerary_points"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              6.874,
+              45.851
+            ],
+            "type": "Point"
+          },
+          "id": 42,
+          "layer": "itinerary-point",
+          "properties": {
+            "kind": "hut",
+            "name": "Refuge du Couvercle",
+            "waypoint_id": "hut"
+          },
+          "sourceLayer": "itinerary_points",
+          "type": "Feature"
+        }
+      ]
+    },
+    {
+      "name": "a-line-two-layers-drew-is-answered-once-by-each",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": 7,
+            "layer": "itinerary-line",
+            "properties": {
+              "segment_id": "climb"
+            },
+            "sourceLayer": "itinerary_lines"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.92,
+                  45.88
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": 7,
+            "layer": "itinerary-line-casing",
+            "properties": {
+              "segment_id": "climb"
+            },
+            "sourceLayer": "itinerary_lines"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.92,
+                45.88
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": 7,
+          "layer": "itinerary-line",
+          "properties": {
+            "segment_id": "climb"
+          },
+          "sourceLayer": "itinerary_lines",
+          "type": "Feature"
+        },
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.92,
+                45.88
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": 7,
+          "layer": "itinerary-line-casing",
+          "properties": {
+            "segment_id": "climb"
+          },
+          "sourceLayer": "itinerary_lines",
+          "type": "Feature"
+        }
+      ]
+    },
+    {
+      "name": "a-feature-of-a-geojson-source-names-no-source-layer",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.9,
+                  45.86
+                ]
+              ],
+              "type": "LineString"
+            },
+            "layer": "mountaya-preview-line",
+            "properties": {
+              "color": "#2b8a3e"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.9,
+                45.86
+              ]
+            ],
+            "type": "LineString"
+          },
+          "layer": "mountaya-preview-line",
+          "properties": {
+            "color": "#2b8a3e"
+          },
+          "type": "Feature"
+        }
+      ]
+    },
+    {
+      "name": "a-property-holding-a-list-or-an-object-is-left-out",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.9,
+                45.9
+              ],
+              "type": "Point"
+            },
+            "id": "poi-12",
+            "layer": "poi-food",
+            "properties": {
+              "cuisine": [
+                "savoyard",
+                "pizza"
+              ],
+              "hours": {
+                "open": "08:00"
+              },
+              "name": "Buvette",
+              "open": true,
+              "seats": 24,
+              "website": null
+            },
+            "sourceLayer": "poi_food"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              6.9,
+              45.9
+            ],
+            "type": "Point"
+          },
+          "id": "poi-12",
+          "layer": "poi-food",
+          "properties": {
+            "name": "Buvette",
+            "open": true,
+            "seats": 24,
+            "website": null
+          },
+          "sourceLayer": "poi_food",
+          "type": "Feature"
+        }
+      ]
+    },
+    {
+      "name": "features-are-answered-topmost-first-as-found",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                6.874,
+                45.851
+              ],
+              "type": "Point"
+            },
+            "id": 3,
+            "layer": "itinerary-point",
+            "properties": {
+              "waypoint_id": "col"
+            },
+            "sourceLayer": "itinerary_points"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    6.8,
+                    45.8
+                  ],
+                  [
+                    6.9,
+                    45.8
+                  ],
+                  [
+                    6.9,
+                    45.9
+                  ],
+                  [
+                    6.8,
+                    45.8
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "id": 11,
+            "layer": "zone-fill",
+            "properties": {
+              "zone_id": "z-1"
+            },
+            "sourceLayer": "fills"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              6.874,
+              45.851
+            ],
+            "type": "Point"
+          },
+          "id": 3,
+          "layer": "itinerary-point",
+          "properties": {
+            "waypoint_id": "col"
+          },
+          "sourceLayer": "itinerary_points",
+          "type": "Feature"
+        },
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                [
+                  6.8,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.8
+                ],
+                [
+                  6.9,
+                  45.9
+                ],
+                [
+                  6.8,
+                  45.8
+                ]
+              ]
+            ],
+            "type": "Polygon"
+          },
+          "id": 11,
+          "layer": "zone-fill",
+          "properties": {
+            "zone_id": "z-1"
+          },
+          "sourceLayer": "fills",
+          "type": "Feature"
+        }
+      ]
+    },
+    {
+      "name": "nothing-found-answers-no-feature",
+      "input": {
+        "rendered": []
+      },
+      "expect": []
+    },
+    {
+      "name": "a-numeric-id-of-a-geojson-source-is-answered-as-a-number",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.9,
+                  45.86
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": 5,
+            "layer": "mountaya-preview-line",
+            "properties": {
+              "color": "#2b8a3e"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.9,
+                45.86
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": 5,
+          "layer": "mountaya-preview-line",
+          "properties": {
+            "color": "#2b8a3e"
+          },
+          "type": "Feature"
+        }
+      ]
+    },
+    {
+      "name": "an-id-a-geojson-source-writes-as-text-stays-text",
+      "input": {
+        "rendered": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  6.86,
+                  45.83
+                ],
+                [
+                  6.9,
+                  45.86
+                ]
+              ],
+              "type": "LineString"
+            },
+            "id": "5",
+            "layer": "mountaya-preview-line",
+            "properties": {
+              "color": "#2b8a3e"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.86,
+                45.83
+              ],
+              [
+                6.9,
+                45.86
+              ]
+            ],
+            "type": "LineString"
+          },
+          "id": "5",
+          "layer": "mountaya-preview-line",
+          "properties": {
+            "color": "#2b8a3e"
+          },
+          "type": "Feature"
+        }
+      ]
+    }
+  ]
+}

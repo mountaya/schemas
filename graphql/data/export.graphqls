@@ -12,12 +12,12 @@ extend type Query {
   a session token naming a member, provided the organization holds Map
   Publishing: the draft of an organization whose agreement does not include it
   is refused with PAYMENT_REQUIRED, and no URL is minted. Under a session token
-  naming nobody, such as the one an Embedded Studio's read-only viewer runs
-  on, your own organization's itinerary, public or private, is exported as it
-  was last published instead, never as its draft: one never published or taken
-  down, or whose organization's agreement does not include Map Publishing,
-  answers NOT_FOUND. The token Mountaya's MCP server holds for its own
-  requests is the one exception, and exports the draft.
+  minted without `user_id`, such as the one an Embedded Studio's read-only
+  viewer runs on, your own organization's itinerary, public or private, is
+  exported as it was last published instead, never as its draft: one never
+  published or taken down, or whose organization's agreement does not include
+  Map Publishing, answers NOT_FOUND. The token Mountaya's MCP server holds for
+  its own requests is the one exception, and exports the draft.
   Another organization's public itinerary is exported as it was last
   published, and one that organization has never published, or has taken down,
   answers NOT_FOUND, as does one whose organization's agreement does not include
@@ -34,8 +34,8 @@ extend type Query {
   revoking the key ends every URL it minted. A URL minted under a session token
   naming a member is downloaded as that member only while they remain one: once
   they are removed from the organization, the download is served what a URL
-  minted under a session token naming nobody is, the itinerary as it was last
-  published, and 404 when it has no publication. Downloads beyond 60 a
+  minted under a session token minted without `user_id` is, the itinerary as it
+  was last published, and 404 when it has no publication. Downloads beyond 60 a
   minute from one address, an IPv6 address counted by its /64 prefix, answer
   429, and so do downloads beyond 6,000 a minute of the URLs one organization's
   keys minted, or beyond 3,000 a minute of the URLs one person signed in to

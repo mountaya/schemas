@@ -1,0 +1,920 @@
+{
+  "capability": "geo.profile.waypoint-rows",
+  "description": "An itinerary's places as its waypoint rows. `geometry` is the itinerary's geometry and the series below is read from it. A series is written as the profile fixtures write one: `points`, each sample's `distance` in meters from the start of the itinerary, its `elevation` in meters, its place in the series as `index` and its position as `lngLat`; `totalDistance`, the itinerary's length; `minElevation` and `maxElevation`, its stated extent, null where it holds no elevation; and `hasElevation`, whether it holds a sample. `waypoints` are the places in the order listed, each its `id`, its `name` and `glyph` where it has them, placed by its `distance` in meters or its `lngLat` (`geo.profile.resolve-waypoints`), and its stated `metrics` where it has them, any of `sectionDistance`, `sectionAscent`, `sectionDescent`, `distance`, `ascent` and `descent`. There is a row per placed pass, in itinerary order, each reached from the row before it, the first from the start: its `from` is where the row before stands and its `to` where the place stands. Its `altitude` is the curve's at its distance, read on the line between the two samples either side, and the earlier line's where two lines meet at one distance and two altitudes, the series holding both samples there, the earlier line's first; its section figures are read off the one cumulative scan between its two ends, which reads the earlier line's where two lines meet, so a jump there is climb or loss on the row after it, and its running `distance`, `ascent` and `descent` from the start, null where the series holds no elevation. A place that divides the itinerary, as a named one does, states its figures over the derived ones on its primary pass alone; from the first row that states one, each running total is the row before's plus this row's section, a stated cumulative replacing it. The expectation is the rows, each its `key`, `id`, `index`, its `name` and `glyph` where it has them, `from`, `to` and its `metrics`.",
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "the-places-in-itinerary-order-each-reached-from-the-one-before",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              6,
+              45.005,
+              1200
+            ],
+            [
+              6,
+              45.01,
+              1500
+            ]
+          ],
+          "type": "LineString"
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1200,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            }
+          ],
+          "totalDistance": 1111.9492664453662
+        },
+        "waypoints": [
+          {
+            "distance": 500,
+            "id": "col",
+            "name": "Col"
+          },
+          {
+            "distance": 200,
+            "id": "hut",
+            "name": "Hut"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "hut",
+          "index": 0,
+          "key": "hut#0",
+          "metrics": {
+            "altitude": 1071.9457284734617,
+            "ascent": 71.94572847346163,
+            "descent": 0,
+            "distance": 200,
+            "sectionAscent": 71.94572847346163,
+            "sectionDescent": 0,
+            "sectionDistance": 200
+          },
+          "name": "Hut",
+          "to": 200
+        },
+        {
+          "from": 200,
+          "id": "col",
+          "index": 1,
+          "key": "col#0",
+          "metrics": {
+            "altitude": 1179.864321183654,
+            "ascent": 179.86432118365406,
+            "descent": 0,
+            "distance": 500,
+            "sectionAscent": 107.91859271019243,
+            "sectionDescent": 0,
+            "sectionDistance": 300
+          },
+          "name": "Col",
+          "to": 500
+        }
+      ]
+    },
+    {
+      "name": "a-place-between-samples-stands-at-the-curves-altitude",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              6,
+              45.005,
+              1200
+            ],
+            [
+              6,
+              45.01,
+              1500
+            ]
+          ],
+          "type": "LineString"
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1200,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            }
+          ],
+          "totalDistance": 1111.9492664453662
+        },
+        "waypoints": [
+          {
+            "distance": 278,
+            "glyph": "hut",
+            "id": "hut",
+            "name": "Hut"
+          },
+          {
+            "distance": 1000,
+            "id": "top",
+            "name": "Top"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "glyph": "hut",
+          "id": "hut",
+          "index": 0,
+          "key": "hut#0",
+          "metrics": {
+            "altitude": 1100.0045625781117,
+            "ascent": 100.00456257811166,
+            "descent": 0,
+            "distance": 278,
+            "sectionAscent": 100.00456257811166,
+            "sectionDescent": 0,
+            "sectionDistance": 278
+          },
+          "name": "Hut",
+          "to": 278
+        },
+        {
+          "from": 278,
+          "id": "top",
+          "index": 1,
+          "key": "top#0",
+          "metrics": {
+            "altitude": 1439.5929635513028,
+            "ascent": 439.59296355130266,
+            "descent": 0,
+            "distance": 1000,
+            "sectionAscent": 339.588400973191,
+            "sectionDescent": 0,
+            "sectionDistance": 722
+          },
+          "name": "Top",
+          "to": 1000
+        }
+      ]
+    },
+    {
+      "name": "a-stated-figure-carries-into-the-running-totals-after-it",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              6,
+              45.005,
+              1200
+            ],
+            [
+              6,
+              45.01,
+              1500
+            ]
+          ],
+          "type": "LineString"
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1200,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            }
+          ],
+          "totalDistance": 1111.9492664453662
+        },
+        "waypoints": [
+          {
+            "distance": 400,
+            "id": "hut",
+            "metrics": {
+              "ascent": 250,
+              "sectionDistance": 450
+            },
+            "name": "Hut"
+          },
+          {
+            "distance": 900,
+            "id": "col",
+            "name": "Col"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "hut",
+          "index": 0,
+          "key": "hut#0",
+          "metrics": {
+            "altitude": 1143.8914569469232,
+            "ascent": 250,
+            "descent": 0,
+            "distance": 450,
+            "sectionAscent": 143.89145694692326,
+            "sectionDescent": 0,
+            "sectionDistance": 450
+          },
+          "name": "Hut",
+          "to": 400
+        },
+        {
+          "from": 400,
+          "id": "col",
+          "index": 1,
+          "key": "col#0",
+          "metrics": {
+            "altitude": 1385.6336671961299,
+            "ascent": 491.74221024920655,
+            "descent": 0,
+            "distance": 950,
+            "sectionAscent": 241.74221024920655,
+            "sectionDescent": 0,
+            "sectionDistance": 500
+          },
+          "name": "Col",
+          "to": 900
+        }
+      ]
+    },
+    {
+      "name": "a-drop-where-two-lines-meet-is-lost-on-the-row-after-it",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                6,
+                45,
+                1000
+              ],
+              [
+                6,
+                45.005,
+                1200
+              ],
+              [
+                6,
+                45.01,
+                1500
+              ]
+            ],
+            [
+              [
+                6,
+                45.01,
+                1300
+              ],
+              [
+                6,
+                45.015,
+                1350
+              ],
+              [
+                6,
+                45.02,
+                1200
+              ]
+            ]
+          ],
+          "type": "MultiLineString"
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1200,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1300,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1667.9238996684444,
+              "elevation": 1350,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.015
+              ]
+            },
+            {
+              "distance": 2223.8985328915223,
+              "elevation": 1200,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.02
+              ]
+            }
+          ],
+          "totalDistance": 2223.8985328915223
+        },
+        "waypoints": [
+          {
+            "distance": 1111.9492664453662,
+            "id": "junction",
+            "name": "Junction"
+          },
+          {
+            "distance": 2000,
+            "id": "hut",
+            "name": "Hut"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "junction",
+          "index": 0,
+          "key": "junction#0",
+          "metrics": {
+            "altitude": 1500,
+            "ascent": 500,
+            "descent": 0,
+            "distance": 1111.9492664453662,
+            "sectionAscent": 500,
+            "sectionDescent": 0,
+            "sectionDistance": 1111.9492664453662
+          },
+          "name": "Junction",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "hut",
+          "index": 1,
+          "key": "hut#0",
+          "metrics": {
+            "altitude": 1260.4070364488246,
+            "ascent": 550,
+            "descent": 289.59296355117544,
+            "distance": 2000,
+            "sectionAscent": 50,
+            "sectionDescent": 289.59296355117544,
+            "sectionDistance": 888.0507335546338
+          },
+          "name": "Hut",
+          "to": 2000
+        }
+      ]
+    },
+    {
+      "name": "an-unnamed-place-is-a-row-and-states-no-figure",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              6,
+              45.005,
+              1200
+            ],
+            [
+              6,
+              45.01,
+              1500
+            ]
+          ],
+          "type": "LineString"
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1200,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1500,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            }
+          ],
+          "totalDistance": 1111.9492664453662
+        },
+        "waypoints": [
+          {
+            "distance": 300,
+            "id": "water",
+            "metrics": {
+              "sectionDistance": 999
+            }
+          },
+          {
+            "distance": 900,
+            "id": "col",
+            "name": "Col"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "water",
+          "index": 0,
+          "key": "water#0",
+          "metrics": {
+            "altitude": 1107.9185927101923,
+            "ascent": 107.91859271019244,
+            "descent": 0,
+            "distance": 300,
+            "sectionAscent": 107.91859271019244,
+            "sectionDescent": 0,
+            "sectionDistance": 300
+          },
+          "to": 300
+        },
+        {
+          "from": 300,
+          "id": "col",
+          "index": 1,
+          "key": "col#0",
+          "metrics": {
+            "altitude": 1385.6336671961299,
+            "ascent": 385.6336671961298,
+            "descent": 0,
+            "distance": 900,
+            "sectionAscent": 277.71507448593735,
+            "sectionDescent": 0,
+            "sectionDistance": 600
+          },
+          "name": "Col",
+          "to": 900
+        }
+      ]
+    },
+    {
+      "name": "a-place-passed-twice-states-its-figures-on-its-primary-pass",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              6,
+              45.005,
+              1200
+            ],
+            [
+              6,
+              45.0075,
+              1350
+            ],
+            [
+              6,
+              45.01,
+              1500
+            ],
+            [
+              6,
+              45.0075,
+              1350
+            ],
+            [
+              6,
+              45.005,
+              1200
+            ],
+            [
+              6,
+              45,
+              1000
+            ]
+          ],
+          "type": "LineString"
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 555.9746332230782,
+              "elevation": 1200,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 833.9619498342222,
+              "elevation": 1350,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0075
+              ]
+            },
+            {
+              "distance": 1111.9492664453662,
+              "elevation": 1500,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.01
+              ]
+            },
+            {
+              "distance": 1389.9365830565102,
+              "elevation": 1350,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.0075
+              ]
+            },
+            {
+              "distance": 1667.9238996676543,
+              "elevation": 1200,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.005
+              ]
+            },
+            {
+              "distance": 2223.8985328907324,
+              "elevation": 1000,
+              "index": 6,
+              "lngLat": [
+                6,
+                45
+              ]
+            }
+          ],
+          "totalDistance": 2223.8985328907324
+        },
+        "waypoints": [
+          {
+            "id": "start",
+            "lngLat": [
+              6,
+              45
+            ],
+            "name": "Start"
+          },
+          {
+            "id": "spring",
+            "lngLat": [
+              6,
+              45.005
+            ],
+            "metrics": {
+              "sectionDistance": 600
+            },
+            "name": "Spring"
+          },
+          {
+            "id": "top",
+            "lngLat": [
+              6,
+              45.01
+            ],
+            "name": "Top"
+          },
+          {
+            "id": "finish",
+            "lngLat": [
+              6,
+              45
+            ],
+            "name": "Finish"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "start",
+          "index": 0,
+          "key": "start#0",
+          "metrics": {
+            "altitude": 1000,
+            "ascent": 0,
+            "descent": 0,
+            "distance": 0,
+            "sectionAscent": 0,
+            "sectionDescent": 0,
+            "sectionDistance": 0
+          },
+          "name": "Start",
+          "to": 0
+        },
+        {
+          "from": 0,
+          "id": "spring",
+          "index": 1,
+          "key": "spring#0",
+          "metrics": {
+            "altitude": 1200,
+            "ascent": 200,
+            "descent": 0,
+            "distance": 600,
+            "sectionAscent": 200,
+            "sectionDescent": 0,
+            "sectionDistance": 600
+          },
+          "name": "Spring",
+          "to": 555.9746332230782
+        },
+        {
+          "from": 555.9746332230782,
+          "id": "top",
+          "index": 2,
+          "key": "top#0",
+          "metrics": {
+            "altitude": 1500,
+            "ascent": 500,
+            "descent": 0,
+            "distance": 1155.974633222288,
+            "sectionAscent": 300,
+            "sectionDescent": 0,
+            "sectionDistance": 555.974633222288
+          },
+          "name": "Top",
+          "to": 1111.9492664453662
+        },
+        {
+          "from": 1111.9492664453662,
+          "id": "spring",
+          "index": 3,
+          "key": "spring#1",
+          "metrics": {
+            "altitude": 1200,
+            "ascent": 500,
+            "descent": 300,
+            "distance": 1711.949266444576,
+            "sectionAscent": 0,
+            "sectionDescent": 300,
+            "sectionDistance": 555.974633222288
+          },
+          "name": "Spring",
+          "to": 1667.9238996676543
+        },
+        {
+          "from": 1667.9238996676543,
+          "id": "finish",
+          "index": 4,
+          "key": "finish#0",
+          "metrics": {
+            "altitude": 1000,
+            "ascent": 500,
+            "descent": 500,
+            "distance": 2267.923899667654,
+            "sectionAscent": 0,
+            "sectionDescent": 200,
+            "sectionDistance": 555.9746332230782
+          },
+          "name": "Finish",
+          "to": 2223.8985328907324
+        }
+      ]
+    },
+    {
+      "name": "an-itinerary-with-no-elevation-states-its-distances-alone",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6,
+              45.005
+            ],
+            [
+              6,
+              45.01
+            ]
+          ],
+          "type": "LineString"
+        },
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 1111.9492664453662
+        },
+        "waypoints": [
+          {
+            "distance": 300,
+            "id": "hut",
+            "name": "Hut"
+          },
+          {
+            "distance": 900,
+            "id": "col",
+            "name": "Col"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "from": 0,
+          "id": "hut",
+          "index": 0,
+          "key": "hut#0",
+          "metrics": {
+            "altitude": null,
+            "ascent": null,
+            "descent": null,
+            "distance": 300,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 300
+          },
+          "name": "Hut",
+          "to": 300
+        },
+        {
+          "from": 300,
+          "id": "col",
+          "index": 1,
+          "key": "col#0",
+          "metrics": {
+            "altitude": null,
+            "ascent": null,
+            "descent": null,
+            "distance": 900,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": 600
+          },
+          "name": "Col",
+          "to": 900
+        }
+      ]
+    }
+  ]
+}

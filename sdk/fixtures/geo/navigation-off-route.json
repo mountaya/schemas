@@ -1,6 +1,6 @@
 {
   "capability": "geo.navigation.off-route",
-  "description": "Whether a traveller is off the route they follow. A case gives either `meters`, a distance to the route already measured, which is how the threshold itself is held, or the route's `line` and the traveller's `position`, measured as `geo.corridor.meters-to-route` measures a point to a line: in the local plane on the mean sphere, each segment kept in one piece the short way round the antimeridian. The traveller is off route where that distance is greater than `offRouteMeters`, and on route at it and within it. A line of one vertex has no segment to measure to, so its distance is no distance at all and every position is off it. The expectation is whether the traveller is off route. The threshold is one number for every activity and every SDK, never a setting, so two apps following one route agree on where a traveller left it.",
+  "description": "Whether a traveller is off the route they follow. A case gives either `meters`, a distance to the route already measured, which is how the threshold itself is held, or the route's `line` and the traveller's `position`, measured as `geo.corridor.meters-to-route` measures a point to a line: in the local plane on the mean sphere, each segment kept in one piece the short way round the antimeridian. The traveller is off route where that distance is greater than `offRouteMeters`, and on route at it and within it. A line of one vertex has no segment to measure to, so its distance is no distance at all and every position is off it. A distance that is no number is past no threshold, so the traveller is on route; the corridor never measures one, since a position that names no place is infinitely far from every route. The expectation is whether the traveller is off route. The threshold is one number for every activity and every SDK, never a setting, so two apps following one route agree on where a traveller left it.",
   "constants": {
     "offRouteMeters": 50
   },
@@ -121,6 +121,15 @@
         ]
       },
       "expect": true
+    },
+    {
+      "name": "a-distance-that-is-no-number-is-on-route",
+      "input": {
+        "meters": {
+          "$number": "NaN"
+        }
+      },
+      "expect": false
     }
   ]
 }

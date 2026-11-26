@@ -1,0 +1,56 @@
+# Mountaya's own drawings, which no glyph set holds and no host swaps: each is drawn as it is
+# here, in every SDK.
+#
+# Authored. `scripts/build-sdk-elements.mjs` copies it into the `artwork` of `glyphs.json`, beside
+# the two Lucide sets. Unlike a glyph, which takes the colour of the text around it, a drawing
+# states the paint of each of its shapes: a colour, as `hex` with an `opacity` where it is not
+# opaque, or a design token of `tokens.json`, read in the scheme the element is drawn in, as
+# `token`, with an `opacity` it is drawn at. A shape that states no `fill` fills nothing, and one
+# that states no `stroke` strokes nothing. A drop shadow is left to each SDK, like the geometry of
+# every shadow, unless the drawing states its own.
+#
+# `viewBox` is the drawing's box, `[x, y, width, height]`, and every shape's markup is drawn in it,
+# clipped to it.
+#
+# A drawing is written here as its shapes, or as `source`, the SVG file beside this one it is read
+# from, which the build reads into the same form and `npm run check` holds the table to. Such a
+# drawing may state three things more in `glyphs.json`: a shape's fill as a `linear` gradient,
+# its two ends `from` and `to` in the drawing's units and its `stops`, each an `offset` from 0 to 1
+# and a colour; the `opacity` the whole drawing, its shadow included, is laid over the map at; and
+# a `shadow`, the drawing's silhouette offset by `dx` and `dy`, blurred by a Gaussian of the
+# standard deviation `blur`, all in the drawing's units, and painted in a colour beneath the
+# shapes, never over them. So an SDK draws it from path data and plain numbers, as it draws a
+# glyph, with no SVG renderer.
+
+# The compass rose the compass control draws, turned by the map's bearing: a disc, the north
+# needle in Mountaya's own orange, the letter N and the south needle in the control's foreground.
+compass-rose:
+  viewBox: [0, 0, 32, 32]
+  shapes:
+    - markup: '<rect height="32" rx="16" width="32" />'
+      fill: { token: control-bg }
+    - markup: '<path d="M16.1836 6.86652C16.0678 6.82224 15.9317 6.82224 15.816 6.86652C15.7135 6.90571 15.6606 6.97472 15.6354 7.00987C15.6079 7.04818 15.5798 7.09738 15.5515 7.14673L13.5456 10.6523C13.5141 10.7075 13.4835 10.7609 13.4639 10.8052C13.447 10.8435 13.4127 10.9262 13.4494 11.0151C13.4899 11.1132 13.5902 11.19 13.7182 11.2209C13.8343 11.2489 13.9421 11.2226 13.9921 11.2096C14.0499 11.1945 14.1195 11.171 14.1915 11.1467L15.9998 10.5369L17.8081 11.1467C17.88 11.171 17.9497 11.1945 18.0075 11.2096C18.0574 11.2226 18.1653 11.2489 18.2813 11.2209C18.4093 11.19 18.5097 11.1132 18.5501 11.0151C18.5868 10.9262 18.5525 10.8435 18.5356 10.8052C18.5161 10.7609 18.4855 10.7075 18.4539 10.6523L16.448 7.14674C16.4198 7.09738 16.3916 7.04819 16.3642 7.00987C16.3389 6.97472 16.286 6.90571 16.1836 6.86652Z" />'
+      fill: { hex: "#e9501e" }
+    - markup: '<path d="M13.6045 13.4333H14.844L17.2117 16.8771H17.2276V13.4333H18.3956V18.5667H17.1482L14.7884 15.1301H14.7725V18.5667H13.6045V13.4333Z" />'
+      fill: { token: control-fg }
+    - markup: '<path d="M16.1836 25.1335C16.0678 25.1778 15.9317 25.1778 15.816 25.1335C15.7135 25.0943 15.6606 25.0253 15.6354 24.9901C15.6079 24.9518 15.5798 24.9026 15.5515 24.8533L13.5456 21.3477C13.5141 21.2925 13.4835 21.2391 13.4639 21.1948C13.447 21.1565 13.4127 21.0738 13.4494 20.9849C13.4899 20.8868 13.5902 20.81 13.7182 20.7791C13.8343 20.7511 13.9421 20.7774 13.9921 20.7904C14.0499 20.8055 14.1195 20.829 14.1915 20.8533L15.9998 21.4631L17.8081 20.8533C17.88 20.829 17.9497 20.8055 18.0075 20.7904C18.0574 20.7774 18.1653 20.7511 18.2813 20.7791C18.4093 20.81 18.5097 20.8868 18.5501 20.9849C18.5868 21.0738 18.5525 21.1565 18.5356 21.1948C18.5161 21.2391 18.4855 21.2925 18.4539 21.3477L16.448 24.8533C16.4198 24.9026 16.3916 24.9518 16.3642 24.9901C16.3389 25.0253 16.286 25.0943 16.1836 25.1335Z" />'
+      fill: { token: control-fg, opacity: 0.45 }
+
+# The teardrop that marks the elevation profile's cursor on the map: a round head over a tapering
+# tip, the tip at the bottom centre of the box, so a renderer anchoring the drawing by its bottom
+# centre lands the point on the coordinate. White, with a thin translucent outline that reads
+# against any base map.
+profile-marker:
+  viewBox: [0, 0, 24, 33]
+  shapes:
+    - markup: '<path d="M12 1C6.2 1 1.5 5.7 1.5 11.5c0 7.9 9 19.4 10.5 21.5 1.5-2.1 10.5-13.6 10.5-21.5C22.5 5.7 17.8 1 12 1z" />'
+      fill: { hex: "#ffffff" }
+      stroke: { hex: "#000000", opacity: 0.25, width: 1 }
+
+# The Mountaya watermark every map draws in its top-left corner unless its organization holds white
+# label (`sdk/SPEC.md` §7 and §15): the mark and the word Mountaya in white over a soft dark shadow,
+# so it reads over a light base map and a dark one alike. It is Mountaya's own mark, drawn as the
+# contract states and in no other way, and read from `watermark.svg`, where its link is none of the
+# file's: each SDK wraps the drawing in a link of its own, in the reader's language.
+watermark:
+  source: watermark.svg

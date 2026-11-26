@@ -1,0 +1,243 @@
+{
+  "capability": "geo.icons.glyph-set-chain",
+  "description": "A chain of glyph sets, each glyph drawn from the first set that holds it. `sets` lists the sets in order, each declared as `geo.icons.glyph-set` declares one, with its `markup`: the inner SVG markup of each glyph it holds, keyed by the glyph's name. `asked` lists glyph names. The expectation is whether the chain is `refused` and, where it is not, `glyphs`, each name asked with the `markup` the chain answers for it, the first holding set's or null where no set holds it, `names`, every glyph any set holds, once each and sorted by code unit, and the `paint`, `viewBox` and `strokeWidth` every glyph of the chain is drawn with, which are the first set's; a refused chain answers no glyph, no name and nulls. A chain is refused where a later set differs from the first in paint or in box, or in width where the first strokes: a fill set's width is never compared.",
+  "cases": [
+    {
+      "name": "each-glyph-from-the-first-set-that-holds-it",
+      "input": {
+        "asked": [
+          "mountain",
+          "hut",
+          "x"
+        ],
+        "sets": [
+          {
+            "markup": {
+              "mountain": "<path d=\"M1 1h1\"/>"
+            },
+            "name": "partial",
+            "paint": "stroke"
+          },
+          {
+            "markup": {
+              "hut": "<path d=\"M2 2h1\"/>"
+            },
+            "name": "rest",
+            "paint": "stroke"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": [
+          {
+            "glyph": "mountain",
+            "markup": "<path d=\"M1 1h1\"/>"
+          },
+          {
+            "glyph": "hut",
+            "markup": "<path d=\"M2 2h1\"/>"
+          },
+          {
+            "glyph": "x",
+            "markup": null
+          }
+        ],
+        "names": [
+          "hut",
+          "mountain"
+        ],
+        "paint": "stroke",
+        "refused": false,
+        "strokeWidth": 2,
+        "viewBox": 24
+      }
+    },
+    {
+      "name": "a-glyph-two-sets-hold-is-the-first-set-s",
+      "input": {
+        "asked": [
+          "hut"
+        ],
+        "sets": [
+          {
+            "markup": {
+              "hut": "<path d=\"M1 1h1\"/>"
+            },
+            "name": "licensed",
+            "paint": "stroke"
+          },
+          {
+            "markup": {
+              "hut": "<path d=\"M2 2h1\"/>",
+              "mountain": "<path d=\"M2 2h1\"/>"
+            },
+            "name": "bundled",
+            "paint": "stroke"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": [
+          {
+            "glyph": "hut",
+            "markup": "<path d=\"M1 1h1\"/>"
+          }
+        ],
+        "names": [
+          "hut",
+          "mountain"
+        ],
+        "paint": "stroke",
+        "refused": false,
+        "strokeWidth": 2,
+        "viewBox": 24
+      }
+    },
+    {
+      "name": "a-fill-chain-is-drawn-in-the-first-set-s-box-and-width-whatever-the-later-widths",
+      "input": {
+        "asked": [
+          "a",
+          "b"
+        ],
+        "sets": [
+          {
+            "markup": {
+              "a": "<path d=\"M1 1h1\"/>"
+            },
+            "name": "first",
+            "paint": "fill",
+            "viewBox": 16
+          },
+          {
+            "markup": {
+              "b": "<path d=\"M2 2h1\"/>"
+            },
+            "name": "second",
+            "paint": "fill",
+            "strokeWidth": 0,
+            "viewBox": 16
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": [
+          {
+            "glyph": "a",
+            "markup": "<path d=\"M1 1h1\"/>"
+          },
+          {
+            "glyph": "b",
+            "markup": "<path d=\"M2 2h1\"/>"
+          }
+        ],
+        "names": [
+          "a",
+          "b"
+        ],
+        "paint": "fill",
+        "refused": false,
+        "strokeWidth": 2,
+        "viewBox": 16
+      }
+    },
+    {
+      "name": "a-later-set-of-another-paint-is-refused",
+      "input": {
+        "asked": [
+          "a"
+        ],
+        "sets": [
+          {
+            "markup": {
+              "a": "<path d=\"M1 1h1\"/>"
+            },
+            "name": "solid",
+            "paint": "fill"
+          },
+          {
+            "markup": {
+              "b": "<path d=\"M2 2h1\"/>"
+            },
+            "name": "outline",
+            "paint": "stroke"
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": [],
+        "names": [],
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-later-set-of-another-box-is-refused",
+      "input": {
+        "asked": [
+          "a"
+        ],
+        "sets": [
+          {
+            "markup": {
+              "a": "<path d=\"M1 1h1\"/>"
+            },
+            "name": "wide",
+            "paint": "fill"
+          },
+          {
+            "markup": {
+              "b": "<path d=\"M2 2h1\"/>"
+            },
+            "name": "narrow",
+            "paint": "fill",
+            "viewBox": 16
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": [],
+        "names": [],
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-later-stroke-set-of-another-width-is-refused",
+      "input": {
+        "asked": [
+          "a"
+        ],
+        "sets": [
+          {
+            "markup": {
+              "a": "<path d=\"M1 1h1\"/>"
+            },
+            "name": "regular",
+            "paint": "stroke"
+          },
+          {
+            "markup": {
+              "b": "<path d=\"M2 2h1\"/>"
+            },
+            "name": "thin",
+            "paint": "stroke",
+            "strokeWidth": 1.5
+          }
+        ]
+      },
+      "expect": {
+        "glyphs": [],
+        "names": [],
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    }
+  ]
+}

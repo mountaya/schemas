@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.characteristics",
-  "description": "The summary an itinerary's profile states, folded from its segments' stored metrics and its waypoints. Distance, duration, ascent and descent are summed, the altitude band and the slope range (gradient_min to gradient_max) are the extremes, and each stays null until a segment states it. durationPartial is true where some segments state a duration and others do not. The trail-difficulty range is the easiest and the hardest stretch by the rank of each grade within its scale, a grade ranked null (unknown) taking no place on it. stopDuration sums the waypoints' planned stops, null where none states one. Each case's input lists the segments and the waypoints, each holding the wire's fields.",
+  "description": "The summary an itinerary's profile states, folded from its segments' stored metrics and its waypoints. Distance, duration, ascent and descent are summed, the altitude band and the slope range (gradient_min to gradient_max) are the extremes, and each stays null until a segment states it. durationPartial is true where some segments state a duration and others do not. The trail-difficulty range is the easiest and the hardest stretch by the rank of each grade within its scale, a grade ranked null (unknown) taking no place on it; of two grades of one rank, on two scales, the first listed bounds the range. stopDuration sums the waypoints' planned stops, null where none states one. Each case's input lists the segments and the waypoints, each holding the wire's fields.",
   "constants": {
     "trailDifficultyRank": {
       "alpine-hiking": 4,
@@ -302,6 +302,50 @@
         "stopDuration": 1200,
         "trailDifficultyMax": null,
         "trailDifficultyMin": null
+      }
+    },
+    {
+      "name": "of-two-grades-of-one-rank-the-first-listed-bounds-the-range",
+      "input": {
+        "segments": [
+          {
+            "altitude_max": null,
+            "altitude_min": null,
+            "ascent": null,
+            "descent": null,
+            "distance": null,
+            "duration": null,
+            "gradient_max": null,
+            "gradient_min": null,
+            "trail_difficulty_info": [
+              {
+                "from_index": 0,
+                "to_index": 4,
+                "value": "mtb-1"
+              },
+              {
+                "from_index": 4,
+                "to_index": 9,
+                "value": "hiking"
+              }
+            ]
+          }
+        ],
+        "waypoints": []
+      },
+      "expect": {
+        "altitudeMax": null,
+        "altitudeMin": null,
+        "ascent": null,
+        "descent": null,
+        "distance": null,
+        "duration": null,
+        "durationPartial": false,
+        "slopeMax": null,
+        "slopeMin": null,
+        "stopDuration": null,
+        "trailDifficultyMax": "mtb-1",
+        "trailDifficultyMin": "mtb-1"
       }
     }
   ]

@@ -1,0 +1,260 @@
+{
+  "capability": "geo.search.focus",
+  "description": "What a round is ranked around and confined to, read off the camera. `camera` is what the camera reads, `{center, zoom}`, or null for one with nothing to read yet; `scoped` is whether the round is confined to the visible area, false where absent, as a search engine starts. One round is asked for one branch, and the expectation is what its request sends: `focus`, the point results are ranked around, and `bbox`, the box the round is confined to (`geo.search.viewport-bounds`), each null where the request sends none. The focus is the camera's centre, its longitude brought within [-180, 180] by whole turns, one already within it kept as written, and its latitude held within the poles. A centre with a coordinate that is no finite number names no point: the round is ranked around nothing and confined to nothing, as it is with no camera to read. A round not confined sends no box, and one whose zoom is no finite number sends none either, while still ranking around the centre.",
+  "cases": [
+    {
+      "name": "a-centre-within-range-is-sent-as-written-and-confines-nothing",
+      "input": {
+        "camera": {
+          "center": [
+            6.8652,
+            45.9237
+          ],
+          "zoom": 12
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          6.8652,
+          45.9237
+        ]
+      }
+    },
+    {
+      "name": "a-centre-counted-past-the-antimeridian-is-brought-back",
+      "input": {
+        "camera": {
+          "center": [
+            197.5,
+            21.3
+          ],
+          "zoom": 9
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          -162.5,
+          21.3
+        ]
+      }
+    },
+    {
+      "name": "a-centre-counted-west-of-the-antimeridian-is-brought-back",
+      "input": {
+        "camera": {
+          "center": [
+            -190,
+            10
+          ],
+          "zoom": 9
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          170,
+          10
+        ]
+      }
+    },
+    {
+      "name": "a-centre-counted-a-whole-turn-away-is-brought-back-by-the-turn",
+      "input": {
+        "camera": {
+          "center": [
+            366.5,
+            45
+          ],
+          "zoom": 9
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          6.5,
+          45
+        ]
+      }
+    },
+    {
+      "name": "a-centre-on-the-antimeridian-keeps-the-side-it-is-written-on",
+      "input": {
+        "camera": {
+          "center": [
+            180,
+            0
+          ],
+          "zoom": 9
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          180,
+          0
+        ]
+      }
+    },
+    {
+      "name": "a-latitude-past-the-north-pole-is-held-at-the-pole",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            95
+          ],
+          "zoom": 9
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          6.5,
+          90
+        ]
+      }
+    },
+    {
+      "name": "a-latitude-past-the-south-pole-is-held-at-the-pole",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            -100
+          ],
+          "zoom": 9
+        }
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          6.5,
+          -90
+        ]
+      }
+    },
+    {
+      "name": "a-centre-that-names-no-point-ranks-around-nothing-and-confines-nothing",
+      "input": {
+        "camera": {
+          "center": [
+            {
+              "$number": "NaN"
+            },
+            45.9237
+          ],
+          "zoom": 12
+        },
+        "scoped": true
+      },
+      "expect": {
+        "bbox": null,
+        "focus": null
+      }
+    },
+    {
+      "name": "an-infinite-latitude-names-no-point",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            {
+              "$number": "Infinity"
+            }
+          ],
+          "zoom": 12
+        },
+        "scoped": true
+      },
+      "expect": {
+        "bbox": null,
+        "focus": null
+      }
+    },
+    {
+      "name": "a-zoom-that-is-no-number-ranks-around-the-centre-and-confines-nothing",
+      "input": {
+        "camera": {
+          "center": [
+            6.8652,
+            45.9237
+          ],
+          "zoom": {
+            "$number": "NaN"
+          }
+        },
+        "scoped": true
+      },
+      "expect": {
+        "bbox": null,
+        "focus": [
+          6.8652,
+          45.9237
+        ]
+      }
+    },
+    {
+      "name": "a-confined-round-sends-the-box-around-the-centre",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "scoped": true
+      },
+      "expect": {
+        "bbox": [
+          6.32421875,
+          -0.17578125,
+          6.67578125,
+          0.17578125
+        ],
+        "focus": [
+          6.5,
+          0
+        ]
+      }
+    },
+    {
+      "name": "a-confined-round-past-the-antimeridian-sends-the-box-around-the-centre-brought-back",
+      "input": {
+        "camera": {
+          "center": [
+            190,
+            0
+          ],
+          "zoom": 10
+        },
+        "scoped": true
+      },
+      "expect": {
+        "bbox": [
+          -170.17578125,
+          -0.17578125,
+          -169.82421875,
+          0.17578125
+        ],
+        "focus": [
+          -170,
+          0
+        ]
+      }
+    },
+    {
+      "name": "a-camera-with-nothing-to-read-ranks-around-nothing",
+      "input": {
+        "camera": null,
+        "scoped": true
+      },
+      "expect": {
+        "bbox": null,
+        "focus": null
+      }
+    }
+  ]
+}

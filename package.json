@@ -4,8 +4,8 @@
   "description": "The public API contract for Mountaya. Sources are authored here; the bundles beside them are built from these sources.",
   "license": "Apache-2.0",
   "scripts": {
-    "build": "bash scripts/build-bundles.sh && node scripts/build-sdk-model.mjs",
-    "check": "bash scripts/build-bundles.sh --check && node scripts/build-sdk-model.mjs --check",
+    "build": "bash scripts/build-bundles.sh && node scripts/build-sdk-model.mjs && node scripts/build-sdk-elements.mjs",
+    "check": "bash scripts/build-bundles.sh --check && node scripts/build-sdk-model.mjs --check && node scripts/build-sdk-elements.mjs --check",
     "lint": "redocly lint openapi/api/index.yaml openapi/tiles/index.yaml openapi/api.yaml openapi/tiles.yaml",
     "check:repository": "bash scripts/check-repository.sh",
     "check:version": "node scripts/check-version.mjs",
@@ -13,7 +13,7 @@
     "check:commits": "node scripts/check-commit-messages.mjs",
     "check:extensions": "node scripts/check-sdk-extensions.mjs",
     "check:graphql": "node scripts/check-graphql-schema.mjs",
-    "check:leaks": "node scripts/check-no-internal-references.mjs",
+    "check:leaks": "node scripts/check-no-internal-references.mjs && node --test --test-reporter=dot scripts/check-no-internal-references.test.mjs",
     "check:docs": "node scripts/check-documentation-floor.mjs",
     "check:surfaces": "node scripts/check-cross-surface.mjs",
     "check:composition": "node scripts/check-schema-composition.mjs",
@@ -21,7 +21,7 @@
     "check:errors": "node scripts/check-error-vocabulary.mjs",
     "check:fields": "node scripts/check-field-consistency.mjs",
     "check:http": "node scripts/check-http-semantics.mjs",
-    "check:sdk": "node scripts/check-sdk-registry.mjs && node scripts/generate-parity.mjs --check",
+    "check:sdk": "node scripts/check-sdk-registry.mjs && node scripts/check-sdk-hot-paths.mjs && node scripts/check-sdk-elements.mjs && node scripts/check-sdk-inputs.mjs && node --test --test-reporter=dot scripts/check-sdk-inputs.test.mjs && node scripts/check-sdk-trail.mjs && node --test --test-reporter=dot scripts/check-sdk-trail.test.mjs && node scripts/generate-parity.mjs --check",
     "generate:parity": "node scripts/generate-parity.mjs",
     "check:examples": "node scripts/check-examples.mjs",
     "check:events": "node scripts/check-events.mjs",
@@ -38,6 +38,7 @@
   "devDependencies": {
     "@redocly/cli": "2.64.1",
     "graphql": "17.0.2",
-    "js-yaml": "5.5.0"
+    "js-yaml": "5.5.0",
+    "lucide-static": "1.75.0"
   }
 }

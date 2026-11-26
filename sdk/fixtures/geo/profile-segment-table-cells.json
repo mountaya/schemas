@@ -1,0 +1,323 @@
+{
+  "capability": "geo.profile.segment-table-cells",
+  "description": "What each cell of a segment table states about its leg, as a model before any of it is written. `row` is the leg's row as `geo.profile.segment-rows` states one: its `key`, `id`, `index`, `name`, `color` where it has one, `from` and `to` in meters, and its `metrics`. `columns` are the columns asked for, in order, `constants.defaultColumns` where absent. Each cell is its `column` and: for `segment`, the leg's `name`; for `profile`, the stretch `lit` on the whole itinerary's sparkline, the leg's own `from` and `to`, and the `color` it is lit in, the leg's or null for the table's own; for `distance`, the `leg`'s own length over the running `total`; for `elevation`, the leg's `ascent` and `descent` over the running ascent alone, `totalAscent`; for `altitude`, the leg's altitude `band`, its `min` and `max` where both are known, else null with the one end known as `single`, the floor first, or null; for `duration`, its `seconds`; and for `difficulty`, its `text` as the itinerary writes it. A figure the row has none of is null. The expectation is the cells in the order asked.",
+  "constants": {
+    "defaultColumns": [
+      "segment",
+      "profile",
+      "distance",
+      "elevation"
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-default-columns",
+      "input": {
+        "row": {
+          "color": "#e8590c",
+          "from": 16100,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1850,
+            "altitudeMin": 1035,
+            "ascent": 1531,
+            "descent": 1408,
+            "difficulty": "T3",
+            "distance": 24300,
+            "duration": 32400,
+            "sectionAscent": 595,
+            "sectionDescent": 34,
+            "sectionDistance": 8200
+          },
+          "name": "Col de la Seigne",
+          "to": 24300
+        }
+      },
+      "expect": [
+        {
+          "column": "segment",
+          "name": "Col de la Seigne"
+        },
+        {
+          "color": "#e8590c",
+          "column": "profile",
+          "lit": {
+            "from": 16100,
+            "to": 24300
+          }
+        },
+        {
+          "column": "distance",
+          "leg": 8200,
+          "total": 24300
+        },
+        {
+          "ascent": 595,
+          "column": "elevation",
+          "descent": 34,
+          "totalAscent": 1531
+        }
+      ]
+    },
+    {
+      "name": "every-column",
+      "input": {
+        "columns": [
+          "segment",
+          "profile",
+          "distance",
+          "elevation",
+          "altitude",
+          "duration",
+          "difficulty"
+        ],
+        "row": {
+          "color": "#e8590c",
+          "from": 16100,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1850,
+            "altitudeMin": 1035,
+            "ascent": 1531,
+            "descent": 1408,
+            "difficulty": "T3",
+            "distance": 24300,
+            "duration": 32400,
+            "sectionAscent": 595,
+            "sectionDescent": 34,
+            "sectionDistance": 8200
+          },
+          "name": "Col de la Seigne",
+          "to": 24300
+        }
+      },
+      "expect": [
+        {
+          "column": "segment",
+          "name": "Col de la Seigne"
+        },
+        {
+          "color": "#e8590c",
+          "column": "profile",
+          "lit": {
+            "from": 16100,
+            "to": 24300
+          }
+        },
+        {
+          "column": "distance",
+          "leg": 8200,
+          "total": 24300
+        },
+        {
+          "ascent": 595,
+          "column": "elevation",
+          "descent": 34,
+          "totalAscent": 1531
+        },
+        {
+          "band": {
+            "max": 1850,
+            "min": 1035
+          },
+          "column": "altitude",
+          "single": null
+        },
+        {
+          "column": "duration",
+          "seconds": 32400
+        },
+        {
+          "column": "difficulty",
+          "text": "T3"
+        }
+      ]
+    },
+    {
+      "name": "a-band-with-only-its-top-known-states-the-top",
+      "input": {
+        "columns": [
+          "altitude"
+        ],
+        "row": {
+          "color": "#e8590c",
+          "from": 16100,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1850,
+            "altitudeMin": null,
+            "ascent": 1531,
+            "descent": 1408,
+            "difficulty": "T3",
+            "distance": 24300,
+            "duration": 32400,
+            "sectionAscent": 595,
+            "sectionDescent": 34,
+            "sectionDistance": 8200
+          },
+          "name": "Col de la Seigne",
+          "to": 24300
+        }
+      },
+      "expect": [
+        {
+          "band": null,
+          "column": "altitude",
+          "single": 1850
+        }
+      ]
+    },
+    {
+      "name": "a-band-with-only-its-floor-known-states-the-floor",
+      "input": {
+        "columns": [
+          "altitude"
+        ],
+        "row": {
+          "color": "#e8590c",
+          "from": 16100,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": 1035,
+            "ascent": 1531,
+            "descent": 1408,
+            "difficulty": "T3",
+            "distance": 24300,
+            "duration": 32400,
+            "sectionAscent": 595,
+            "sectionDescent": 34,
+            "sectionDistance": 8200
+          },
+          "name": "Col de la Seigne",
+          "to": 24300
+        }
+      },
+      "expect": [
+        {
+          "band": null,
+          "column": "altitude",
+          "single": 1035
+        }
+      ]
+    },
+    {
+      "name": "a-leg-with-no-colour-is-lit-in-the-tables-own",
+      "input": {
+        "columns": [
+          "profile"
+        ],
+        "row": {
+          "from": 16100,
+          "id": "s3",
+          "index": 2,
+          "key": "s3",
+          "metrics": {
+            "altitudeMax": 1850,
+            "altitudeMin": 1035,
+            "ascent": 1531,
+            "descent": 1408,
+            "difficulty": "T3",
+            "distance": 24300,
+            "duration": 32400,
+            "sectionAscent": 595,
+            "sectionDescent": 34,
+            "sectionDistance": 8200
+          },
+          "name": "Col de la Seigne",
+          "to": 24300
+        }
+      },
+      "expect": [
+        {
+          "color": null,
+          "column": "profile",
+          "lit": {
+            "from": 16100,
+            "to": 24300
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-leg-that-states-nothing",
+      "input": {
+        "columns": [
+          "segment",
+          "profile",
+          "distance",
+          "elevation",
+          "altitude",
+          "duration",
+          "difficulty"
+        ],
+        "row": {
+          "from": 0,
+          "id": "s1",
+          "index": 0,
+          "key": "s1",
+          "metrics": {
+            "altitudeMax": null,
+            "altitudeMin": null,
+            "ascent": null,
+            "descent": null,
+            "difficulty": null,
+            "distance": null,
+            "duration": null,
+            "sectionAscent": null,
+            "sectionDescent": null,
+            "sectionDistance": null
+          },
+          "name": "",
+          "to": 0
+        }
+      },
+      "expect": [
+        {
+          "column": "segment",
+          "name": ""
+        },
+        {
+          "color": null,
+          "column": "profile",
+          "lit": {
+            "from": 0,
+            "to": 0
+          }
+        },
+        {
+          "column": "distance",
+          "leg": null,
+          "total": null
+        },
+        {
+          "ascent": null,
+          "column": "elevation",
+          "descent": null,
+          "totalAscent": null
+        },
+        {
+          "band": null,
+          "column": "altitude",
+          "single": null
+        },
+        {
+          "column": "duration",
+          "seconds": null
+        },
+        {
+          "column": "difficulty",
+          "text": null
+        }
+      ]
+    }
+  ]
+}

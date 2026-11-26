@@ -72,16 +72,16 @@ a key is its prefix followed by 32 lowercase hexadecimal characters.
   request; the Map Studio API requires one on its `management` and `studio-embedded`
   operations; and both REST surfaces require one on the publishable-key requests that remain,
   the Map Studio API's `publishing` reads and every Tile API request, when the organization
-  enables the `require_session_token` safety rule. A token naming nobody satisfies that rule and
-  reads what the key alone does. A share-link read is unaffected by that rule. A token can
-  name a user: `postSession` takes a `user_id`, a member of the key's organization or a user
-  invited to it, as your backend asserts, and a page holding that token acts as that user and
-  nobody else. **A token is minted for a surface**, `postSession`'s
-  `surface`: `api`, the default, for your own clients, or `studio-embedded`, which every
-  Embedded Studio needs, the editor and its read-only viewer alike, and which is the only token
-  a `studio-embedded` operation accepts, any other being a `401` there. It is minted only for a
-  key reaching the `studio-embedded` scope (a `403` otherwise) of an organization holding
-  Embedded Studio (a `402` otherwise), and may name a member, for the editor, or nobody, for a
+  enables the `require_session_token` safety rule. A token minted without `user_id` satisfies
+  that rule and reads what the key alone does. A share-link read is unaffected by that rule. A
+  token can name a user: `postSession` takes a `user_id`, a member of the key's organization or
+  a user invited to it, as your backend asserts, and a page holding that token acts as that user
+  and nobody else. **A token is minted for a surface**, `postSession`'s `surface`: `api`, the
+  default, for your own clients, or `studio-embedded`, which every Embedded Studio needs, the
+  editor and its read-only viewer alike, and which is the only token a `studio-embedded`
+  operation accepts, any other being a `401` there. It is minted only for a key reaching the
+  `studio-embedded` scope (a `403` otherwise) of an organization holding Embedded Studio (a
+  `402` otherwise), and may name a member, for the editor, or be minted without `user_id`, for a
   viewer.
 - **The Tile API and the Data API also read both from the query**, as `publishable_key` and
   `session_token`, for a request that cannot set a header, such as a map library's tile
@@ -106,21 +106,22 @@ organization and not a person, so a request acts as a user only through a token 
 minted for that user, and no header names one. Every Map Studio operation declares
 `x-acting-user`, set out under the operation extensions below: `required` on every
 `studio-embedded` operation, every `management` write and every operation under `/v1/me`, where
-a token naming no user is a `401`; `optional` on the `management` reads, which a token minted
-without a user may make, asked for no member role, unless it was minted for `studio-embedded`,
-which they answer `401` as they answer a key alone; so a token naming nobody minted for a key
-that carries `management` stays on your own backend, and the token an anonymous browser holds is
-minted for a key that carries no `management`; and `none` everywhere else. A token naming a user is answered only while that user holds the
-role the operation asks, and is otherwise a `403`, one answer whether the user is outside the
+a token minted without `user_id` is a `401`; `optional` on the `management` reads, which a
+token minted without `user_id` may make, asked for no member role, unless it was minted for
+`studio-embedded`, which they answer `401` as they answer a key alone; so a token minted
+without `user_id` for a key that carries `management` stays on your own backend, and the token
+an anonymous browser holds is minted for a key that carries no `management`; and `none`
+everywhere else. A token naming a user is answered only while that user holds the role the
+operation asks, and is otherwise a `403`, one answer whether the user is outside the
 organization or a member without the role. Any role reads the members, the invitations, the
-settings and the AI configuration; the owner or admin role reads the publishable keys, the usage
-and the billing, and makes the account's changes; the two catalogs, `getAiProviders` and
+settings and the AI configuration; the owner or admin role reads the publishable keys, the
+usage and the billing, and makes the account's changes; the two catalogs, `getAiProviders` and
 `getBillingProducts`, ask no role at all. A session governs the members with at most an admin's
 say, whoever it names, because any admin can create the secret key that mints it: granting,
 taking away or removing `admin`, inviting an admin and an admin leaving are the owner's acts,
-made only signed in to Mountaya's web application, and are a `403` under a key, a session naming
-the owner included; handing the organization on is not an operation of this contract, and the
-owner makes it in the web application too.
+made only signed in to Mountaya's web application, and are a `403` under a key, a session
+naming the owner included; handing the organization on is not an operation of this contract,
+and the owner makes it in the web application too.
 
 **A key carries a list of scopes, and an operation declares the one it needs.** A key carries
 any of six (`publishing`, `studio-embedded`, `tiles`, `data`, `mcp`, `management`), the members of
@@ -145,16 +146,17 @@ resources too and is served the draft. No credential reaches another organizatio
 each bundle sets out the tiers in full, and it is the first thing to read before deciding a
 result set is wrong.
 
-**A token naming nobody reads as the public.** A session token naming nobody, on every surface
-but `mcp`, is served exactly what the key alone is: the published snapshot and never a
-draft, public-only listings, tiles cut from published content, and the Data API's `search`,
-`itinerary` and `exportItinerary` answered as the key alone. It is what an Embedded Studio's
-read-only viewer runs on for a visitor nobody signed in, and what a backend mints to satisfy
-`require_session_token` for one, so it is what an anonymous browser holds. Only a token naming a
-member reads the organization's drafts, so a backend or a viewer that must read them mints for a
-member; the token Mountaya's MCP server holds for its own requests is the one exception, on the
-Data API. The surface decides one more thing: the `management` reads answer a `studio-embedded`
-token naming nobody `401`, and an `api` one asked for no member role.
+**A token minted without `user_id` reads as the public.** A session token minted without
+`user_id`, on every surface but `mcp`, is served exactly what the key alone is: the published
+snapshot and never a draft, public-only listings, tiles cut from published content, and the Data
+API's `search`, `itinerary` and `exportItinerary` answered as the key alone. It is what an
+Embedded Studio's read-only viewer runs on for a visitor nobody signed in, and what a backend
+mints to satisfy `require_session_token` for one, so it is what an anonymous browser holds. Only
+a token naming a member reads the organization's drafts, so a backend or a viewer that must read
+them mints for a member; the token Mountaya's MCP server holds for its own requests is the one
+exception, on the Data API. The surface decides one more thing: the `management` reads answer
+`401` to a `studio-embedded` token minted without `user_id`, and answer an `api` one asked for
+no member role.
 
 ## A first request
 
@@ -248,7 +250,8 @@ a write answers the resource whose read it changed, `data: null` for one that on
 resources a write can be made conditional on carry an `etag` beside the `ETag` header; send it
 back as `If-Match`, and a write to a resource that has changed since is a `412`
 `PRECONDITION_FAILED`. A request body is closed: a field an object does not declare is a `400`
-naming it. `info.description` in the Map Studio bundle sets these out under "Requests and
+naming it, a name is matched exactly, and a field named twice or text that is not valid UTF-8
+is a `400` too. `info.description` in the Map Studio bundle sets these out under "Requests and
 answers".
 
 **A request wrong in several ways is answered for the first check it fails.** On the Map Studio
@@ -292,7 +295,7 @@ or a missing card (`402`) or the key's scope (`403`), carries neither. `RateLimi
 each limit the request was counted against, with its quota `q` and window `w`: `"minute"` and
 `"month"`, the monthly allowance, unless the organization's agreement leaves it unlimited, for
 its own clients;
-`"address"`, the bound on one calling address; for a session token minted for
+`"address"`, the bound on one client IP address; for a session token minted for
 `studio-embedded`, `"member"`, the bound on the member it names, and `"studio-embedded"`, the
 bound the organization's Embedded Studios share; and on the Tile API, for a share token,
 `"share"`, the bound every share link of the organization that owns it shares. `RateLimit` gives what is left, `r`, and the
@@ -312,27 +315,27 @@ on the Tile API `share`, a share link. Each is held to abuse bounds of its own i
 table below. The Tile API's base map, every terrain route's answer, is recorded under the
 resource type `terrain` and counted toward nothing, on any surface, your own clients' included.
 
-"Per calling address" counts the requests from one client address, an IPv6 address counted by
-its `/64` prefix, so the addresses of one network share a count.
+"Per client IP address" counts the requests from one client IP address, an IPv6 address
+counted by its `/64` prefix, so the addresses of one network share a count.
 
 | What | Limit |
 |---|---|
-| Tile API, your own clients and the hosted embed | 600 a minute per organization, the two together, unless its agreement says otherwise. Before it, a key sent without a session token, or with one naming nobody, is held to the larger of 120 a minute and a quarter of the organization's limit per calling address, and to no per-address bound while the organization's limit is unlimited |
-| Tile API, an Embedded Studio | 6,000 a minute per member its session names, or per calling address for a session naming nobody, then 60,000 per organization |
-| Tile API, share links | 600 a minute per calling address, then 60,000 per organization that owns the link, across all of its links |
-| Tile API, the base map: every terrain route, on every surface | 6,000 a minute per calling address, in place of every other bound of its surface |
+| Tile API, your own clients and the hosted embed | 600 a minute per organization, the two together, unless its agreement says otherwise. Before it, a key sent without a session token, or with one minted without `user_id`, is held to the larger of 120 a minute and a quarter of the organization's limit per client IP address, and to no per-address bound while the organization's limit is unlimited |
+| Tile API, an Embedded Studio | 6,000 a minute per member its session names, or per client IP address for a session minted without `user_id`, then 60,000 per organization |
+| Tile API, share links | 600 a minute per client IP address, then 60,000 per organization that owns the link, across all of its links |
+| Tile API, the base map: every terrain route, on every surface | 6,000 a minute per client IP address, in place of every other bound of its surface |
 | Data API, your own clients | 60 requests a minute per organization unless its agreement says otherwise, each request carrying up to four root fields |
-| Data API, an Embedded Studio | 300 requests a minute per member its session names, or per calling address for a session naming nobody, then 3,000 per organization |
-| Map Studio API, every read | under a key without a session token, or with one naming nobody, 600 a minute per calling address, then 6,000 per organization; with a session token naming a user, 1,200 a minute per user, then 6,000 per organization, counted apart; under a share token, 600 a minute per calling address, then 6,000 per organization that owns the link |
+| Data API, an Embedded Studio | 300 requests a minute per member its session names, or per client IP address for a session minted without `user_id`, then 3,000 per organization |
+| Map Studio API, every read | under a key without a session token, or with one minted without `user_id`, 600 a minute per client IP address, then 6,000 per organization; with a session token naming a user, 1,200 a minute per user, then 6,000 per organization, counted apart; under a share token, 600 a minute per client IP address, then 6,000 per organization that owns the link |
 | Map Studio API, the billing reads the payment provider answers as they are asked (`getOrganizationBillingPaymentMethods`, `getOrganizationBillingInvoices`, `getOrganizationBillingInfo`, `getOrganizationBillingPromotionCode`), and `postOrganizationBillingProvision`, which checks its promotion code the same way | beside the read limit for the four reads, 60 a minute per user and 300 per organization, the five together |
 | Map Studio API, the billing writes the payment provider makes as they are asked (`postOrganizationBillingPaymentMethodSetup`, `postOrganizationBillingPaymentMethod`, `postOrganizationBillingPaymentMethodSetDefault`, `deleteOrganizationBillingPaymentMethod`, `postOrganizationBillingSubscription`, `deleteOrganizationBillingSubscription`, `patchOrganizationBillingInfo`) | 30 a minute per user and 300 per organization, the seven together, apart from the billing reads |
 | Map Studio API, `postOrganization` | 10 a minute and 50 a day per user |
-| Map Studio API, `getItineraryExport` | beside the read limit and checked before it, 60 a minute per calling address under a key without a session token, or with one naming nobody, and under a share token, and 60 a minute per user under a key with a session token naming a user |
-| Map Studio API, the operations that cost the most | import and preview 10 a minute per user and 60 per organization; itinerary copies (`postItineraryDuplicate`) 30 and 300; routed segment writes 120 and 1,200; zone writes 30 and 300; agent run starts 10 and 100; agent run inputs 120 and 1,200; agent run ratings 60 and 600; collaboration signals 1,200 per user; stream opens 60 and 1,200, and at most 20 streams open at once per user, 50 per calling address and 1,000 per organization; invitations 30 a minute per user and 200 a day per organization, an invitation counting toward the day only once it is a well-formed one from an owner or admin |
-| `POST /v1/sessions` | 60 refused requests a minute per calling address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and `user_id`, and 10 per secret key and `surface`; 6,000 tokens minted a minute per secret key, a token returned again not counted |
-| `POST /v1/organizations/lookup` | 60 a minute per calling address |
-| Every operation of the three APIs that takes a publishable key | 60 unknown publishable keys refused a minute per calling address, a key refused again within seconds counted once; past it, a key not resolved moments earlier is answered `429` until the minute ends, and a key resolved moments earlier is never refused for it |
-| the signed download URL `exportItinerary` returns | 60 a minute per calling address, then, once the link is known to be genuine, 6,000 a minute per organization across the URLs its keys minted, or 3,000 a minute per person across the URLs they minted signed in to Mountaya's web application |
+| Map Studio API, `getItineraryExport` | beside the read limit and checked before it, 60 a minute per client IP address under a key without a session token, or with one minted without `user_id`, and under a share token, and 60 a minute per user under a key with a session token naming a user |
+| Map Studio API, the operations that cost the most | import and preview 10 a minute per user and 60 per organization; itinerary copies (`postItineraryDuplicate`) 30 and 300; routed segment writes 120 and 1,200; zone writes 30 and 300; agent run starts 10 and 100; agent run inputs 120 and 1,200; agent run ratings 60 and 600; collaboration signals 1,200 per user; stream opens 60 and 1,200, and at most 20 streams open at once per user, 50 per client IP address and 1,000 per organization; invitations 30 a minute per user and 200 a day per organization, an invitation counting toward the day only once it is a well-formed one from an owner or admin |
+| `POST /v1/sessions` | 60 refused requests a minute per client IP address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and `user_id`, and 10 per secret key and `surface`; 6,000 tokens minted a minute per secret key, a token returned again not counted |
+| `POST /v1/organizations/lookup` | 60 a minute per client IP address |
+| Every operation of the three APIs that takes a publishable key | 60 unknown publishable keys refused a minute per client IP address, a key refused again within seconds counted once; past it, a key not resolved moments earlier is answered `429` until the minute ends, and a key resolved moments earlier is never refused for it |
+| the signed download URL `exportItinerary` returns | 60 a minute per client IP address, then, once the link is known to be genuine, 6,000 a minute per organization across the URLs its keys minted, or 3,000 a minute per person across the URLs they minted signed in to Mountaya's web application |
 
 A request from Mountaya's web application, made by a person signed in to it rather than with a
 key or a link, counts toward none of the organization's per-minute limits or monthly allowances.
@@ -431,12 +434,12 @@ which rebuilds and compares bytes.
 
 ```bash
 # Either fetch the bundles of the current tag, with nothing checked out …
-curl -sO https://docs.mountaya.com/schemas/v0.8.0/openapi/api.yaml
-curl -sO https://docs.mountaya.com/schemas/v0.8.0/openapi/tiles.yaml
+curl -sO https://docs.mountaya.com/schemas/v0.9.0/openapi/api.yaml
+curl -sO https://docs.mountaya.com/schemas/v0.9.0/openapi/tiles.yaml
 
 # … or hand the versioned URL straight to the generator
 npx @openapitools/openapi-generator-cli generate \
-  -i https://docs.mountaya.com/schemas/v0.8.0/openapi/api.yaml \
+  -i https://docs.mountaya.com/schemas/v0.9.0/openapi/api.yaml \
   -g typescript-fetch -o ./client
 ```
 
@@ -461,7 +464,10 @@ frozen from 1.0; the shared response envelopes are named components
 invent `N400` and no two languages disagree about what the error type is called.
 
 If you would rather not generate your own client, the official ones are one repository
-away: [`mountayaapp/sdk-typescript`](https://entire.com/et/mountaya/sdk-typescript) and the packages in it.
+away, one for each language: [`mountaya/sdk-typescript`](https://github.com/mountaya/sdk-typescript),
+[`mountaya/sdk-dart`](https://github.com/mountaya/sdk-dart),
+[`mountaya/sdk-swift`](https://github.com/mountaya/sdk-swift) and
+[`mountaya/sdk-kotlin`](https://github.com/mountaya/sdk-kotlin), and the packages in each.
 
 ## Operation extensions
 
@@ -482,16 +488,27 @@ The value is `<group>.<resource>`, and it is the client's shape:
 
 ```ts
 await mountaya.studio.itineraries.getItinerary({ itinerary_id });
-await mountaya.admin.organizations.getOrganizationSettings({ organization_id });
+await new MountayaAdmin(mountaya).organizations.getOrganizationSettings({ organization_id });
 ```
 
 Three groups:
 
 | Group | What it holds | Resources |
 |---|---|---|
-| `studio` | the map itself | `activities`, `collab`, `collections`, `itineraries`, `layers`, `zones` |
-| `admin` | the organization behind it, and the user a request acts as | `billing`, `invitations`, `keys`, `members`, `organizations`, `sessions`, `users` |
+| `studio` | the map itself | `activities`, `collab`, `collections`, `itineraries`, `layers`, `organizations`, `zones` |
+| `admin` | the organization behind it, and the user a request acts as | `billing`, `invitations`, `keys`, `members`, `organizations`, `sessions`, `users`, `webhooks` |
 | `agent` | conversational route building | `runs` |
+
+`studio.organizations` holds one operation, `postOrganizationLookup`, the bootstrap read an embed
+host makes, so a map reads whether its organization holds white label with the client alone.
+
+The `admin` group is a unit of its own in every Mountaya SDK, with the receiving of webhook
+events, and an application imports it beside the client only where it manages an organization,
+mints session tokens or receives events ([`sdk/SPEC.md`](./sdk/SPEC.md), "The three layers, in
+every language"). Once it is imported, Dart, Swift and Kotlin read a call as
+`mountaya.admin.organizations.getOrganizationSettings(…)`; TypeScript, whose
+`@mountaya/client/admin` exports the class `MountayaAdmin`, constructed over the client, reads it
+as above.
 
 The method name is the `operationId` verbatim, so the namespace groups the surface without
 renaming anything in it.
@@ -592,12 +609,12 @@ patch:
 ```
 
 What an operation asks of the user its session token names. `required`: the operation acts as
-that user, and a token naming no user is a `401`, which an SDK refuses locally before a request
-leaves the process. `optional`: a token naming no user is answered, asked for no member role,
-unless it was minted for `studio-embedded`, which is the `401` a key alone gets, and a token
-naming a user is answered only while that user holds the role the operation asks. `none`: the
-operation acts as nobody, and whoever the token names changes nothing, but a token naming
-nobody reads what the key alone does, as the read tiers say. It follows
+that user, and a token minted without `user_id` is a `401`, which an SDK refuses locally before
+a request leaves the process. `optional`: a token minted without `user_id` is answered, asked
+for no member role, unless it was minted for `studio-embedded`, which is the `401` a key alone
+gets, and a token naming a user is answered only while that user holds the role the operation
+asks. `none`: the operation acts as nobody, and whoever the token names changes nothing, but a
+token minted without `user_id` reads what the key alone does, as the read tiers say. It follows
 from the scope and the method, which `check:auth` holds it to: `required` on every
 `studio-embedded` operation, every `management` write and every operation under `/v1/me`,
 `optional` on every `management` read, and `none` everywhere else, the Tile API included.
@@ -833,6 +850,24 @@ file:
 `postItineraryPreview`'s `file` part carries it, and so does every open map a request body
 can carry.
 
+### `x-secret`: a value a client never prints
+
+On a property, that its value is a credential for as long as it lives, so whoever reads it can act
+with it. A generated type that holds one never prints it: a description, a debug string or a log
+line shows none of it, and a credential type of an SDK's own its prefix at most. The bundle states
+it as data, and `sdk/model.json` carries it as `secret: true` on the property, so every printer
+redacts the same values:
+
+```yaml
+token:
+  type: string
+  x-secret: true
+```
+
+Four properties carry it: `Session`'s `token`, the session token `postSession` answers;
+`WebhookEndpointWithSecret`'s `secret`, an endpoint's signing secret; `SetupIntentSession`'s
+`client_secret`; and `ShareLink`'s `share_token`.
+
 ## Tasks and webhook events
 
 Every change Mountaya keeps in an organization is recorded as a webhook event, and delivered to
@@ -887,15 +922,24 @@ prose, `registry.yaml` names each capability, and `fixtures/**.json` holds golde
 their exact outputs, so two SDKs are checked against JSON rather than against whichever one was
 written first. If you are writing an SDK, that directory is the rest of the contract.
 
-One file in that directory is built rather than authored. `sdk/model.json` is the two bundles
+Two files in that directory are built rather than authored. `sdk/model.json` is the two bundles
 and the SDL restated as a single language-neutral document: every schema with its nullability
 settled, every operation with the credentials it declares and the tasks it runs, every webhook
-event type with its envelope and its object, every Data API query with its ordered selection tree
-and its full document. `npm run build` writes it and `npm run check` rebuilds it
-and compares bytes, as they do the bundles, so it cannot describe a contract the documents
-beside it do not. Mountaya's native SDKs print their generated surface from it. If you are
-generating your own client, generate from the bundles and the SDL: the model's format has its
-own version and is free to change from one tag to the next.
+event type with its envelope and its object, the unit of a client that holds each operation,
+event and schema, every Data API query with its ordered selection tree and its full document.
+`npm run build` writes it and `npm run check` rebuilds it and compares bytes, as they do the
+bundles, so it cannot describe a contract the documents beside it do not. Mountaya's native SDKs
+print their generated surface from it. If you are generating your own client, generate from the
+bundles and the SDL: the model's format has its own version and is free to change from one tag
+to the next.
+
+[`sdk/elements/`](./sdk/elements) holds what the elements draw with and no fixture carries: the
+words they put on screen, in English and French; the colours of their design tokens, light and
+dark; and the glyph table their markers and controls are drawn from, `glyphs.json`, the second
+built file in `sdk/`, which `npm run build` writes from Mountaya's glyph names and the icons of
+the pinned `lucide-static` and `npm run check` compares byte for byte. Every Mountaya SDK prints
+all three. The glyphs are Lucide's, and `sdk/elements/NOTICE` carries the licences every copy of
+them carries.
 
 ## Versioning
 
@@ -925,10 +969,13 @@ generated for, so renaming it breaks every caller in all of them at once. Retiri
 and `Sunset` headers on its answers, and at least 180 days and two MINOR releases before its
 removal in the next MAJOR.
 
-SDKs carry their own semver, and the one generated from these documents records the
-contract tag it was built from in a `SCHEMA_VERSION` constant, so a client can always
-answer which contract it speaks without anyone consulting a table. The SDKs layered on top
-of it hold no generated code and so carry no such constant.
+SDKs carry their own semver. Every official SDK prints its client from these documents,
+TypeScript's from the bundles and Dart's, Swift's and Kotlin's from `sdk/model.json` and
+`sdk/elements/`, and records the contract tag it was printed from in a constant,
+`SCHEMA_VERSION` in TypeScript and Kotlin and `schemaVersion` in Dart and Swift, so a client can
+always answer which contract it speaks without anyone consulting a table. Between two tags the
+files move, so each SDK also records `modelDigest`, the digest of the files it printed from
+([`sdk/SPEC.md`](./sdk/SPEC.md) §11).
 
 ## Requirements
 

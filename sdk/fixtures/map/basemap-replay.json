@@ -1,0 +1,512 @@
+{
+  "capability": "map.basemap.replay",
+  "description": "What a base-map switch draws, played as a script. `bases` names each base map by the ids of its own layers, and `base` is the one the map starts on. `steps` are played in order: `draw` draws the content named `content`, holding the `layers` one specification lists, each with its `id`, `source_layer` and `type`, at the rank `geo.layers.order` gives it; `clear` clears the content named `content`; `hide` hides the layer `layer`; `addByHand` adds a layer of the caller's own as a caller adds one by hand, the `layer` with its `id` and `type`, drawing from a source of the caller's own, `source`, at the rank `rank`; and `switch` asks for the base maps `to`, in order and together, then waits until the switch settles, their documents arriving as `arrives` says. A switch shows the latest base map asked for and draws on it again everything the map holds, each layer at its rank and a hidden layer hidden, and a style that does not arrive leaves the base map shown and its content as they were. A layer a caller added by hand is carried over a switch as the map's own content is: drawn again from its source, at its rank, and hidden where it was hidden. The expectation is `base`, the base map whose own layers the style holds once every step is played; `drawn`, the layers the map draws over the base map, bottom first, the restricted stretches it draws beside an itinerary line (`map.road-access.layers`) and the layers a caller added by hand among them; and `hidden`, those of them drawn hidden.",
+  "cases": [
+    {
+      "name": "a-switch-draws-everything-again-each-layer-at-its-rank",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "content": "slope",
+            "layers": [
+              {
+                "id": "slope-fill",
+                "source_layer": "slope",
+                "type": "fill"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "satellite",
+        "drawn": [
+          "slope-fill",
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "name": "a-hidden-layer-is-drawn-hidden-on-the-base-map-a-switch-brings",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "itinerary-point",
+            "step": "hide"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "satellite",
+        "drawn": [
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": [
+          "itinerary-point"
+        ]
+      }
+    },
+    {
+      "name": "the-latest-of-two-base-maps-asked-together-is-shown",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite",
+              "outdoors"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "outdoors",
+        "drawn": [
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "name": "a-style-that-does-not-arrive-leaves-the-base-map-and-its-content",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "content": "slope",
+            "layers": [
+              {
+                "id": "slope-fill",
+                "source_layer": "slope",
+                "type": "fill"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": "slope-fill",
+            "step": "hide"
+          },
+          {
+            "arrives": false,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "outdoors",
+        "drawn": [
+          "slope-fill",
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": [
+          "slope-fill"
+        ]
+      }
+    },
+    {
+      "name": "content-cleared-before-a-switch-is-not-drawn-again",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "content": "slope",
+            "layers": [
+              {
+                "id": "slope-fill",
+                "source_layer": "slope",
+                "type": "fill"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "content": "itinerary",
+            "step": "clear"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "satellite",
+        "drawn": [
+          "slope-fill"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "name": "two-switches-in-turn-show-the-second",
+      "input": {
+        "base": "satellite",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "slope",
+            "layers": [
+              {
+                "id": "slope-fill",
+                "source_layer": "slope",
+                "type": "fill"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "outdoors"
+            ]
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          },
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          }
+        ]
+      },
+      "expect": {
+        "base": "satellite",
+        "drawn": [
+          "slope-fill",
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "name": "a-layer-added-by-hand-is-drawn-again-at-its-rank-after-a-switch",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "content": "slope",
+            "layers": [
+              {
+                "id": "slope-fill",
+                "source_layer": "slope",
+                "type": "fill"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": {
+              "id": "corridor-fill",
+              "type": "fill"
+            },
+            "rank": 80,
+            "source": "corridor",
+            "step": "addByHand"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "satellite",
+        "drawn": [
+          "slope-fill",
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "corridor-fill",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "name": "a-layer-added-by-hand-and-hidden-is-drawn-hidden-after-a-switch",
+      "input": {
+        "base": "outdoors",
+        "bases": {
+          "outdoors": [
+            "background",
+            "roads"
+          ],
+          "satellite": [
+            "imagery"
+          ]
+        },
+        "steps": [
+          {
+            "content": "itinerary",
+            "layers": [
+              {
+                "id": "itinerary-line",
+                "source_layer": "itinerary_lines",
+                "type": "line"
+              },
+              {
+                "id": "itinerary-point",
+                "source_layer": "itinerary_points",
+                "type": "symbol"
+              }
+            ],
+            "step": "draw"
+          },
+          {
+            "layer": {
+              "id": "corridor-fill",
+              "type": "fill"
+            },
+            "rank": 80,
+            "source": "corridor",
+            "step": "addByHand"
+          },
+          {
+            "layer": "corridor-fill",
+            "step": "hide"
+          },
+          {
+            "arrives": true,
+            "step": "switch",
+            "to": [
+              "satellite"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "base": "satellite",
+        "drawn": [
+          "itinerary-line",
+          "itinerary-line__road-access-stripe",
+          "corridor-fill",
+          "itinerary-point",
+          "itinerary-line__road-access-icon"
+        ],
+        "hidden": [
+          "corridor-fill"
+        ]
+      }
+    }
+  ]
+}

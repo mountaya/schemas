@@ -1,0 +1,408 @@
+{
+  "capability": "map.events.access-refused",
+  "description": "How a failure of one of the map's own requests is told. `failure` names the request in `request`, `manifest` for the read of the layers manifest a map built with no style makes for itself, and `renderer` for a request the renderer makes for itself, a tile, a sprite, a glyph or a style, with the `url` it reports the failure at; `status` is the HTTP status the failure carries, which may be absent or not a number. `tilesBaseUrl` is the Tile API's address the map's client reaches it at. `pageOrigin`, where a case states one, is the origin of the page a browser draws the map on, which a Tile API address written as a path is read against, since an address with no scheme names no place where there is no page (`transport.base-urls`): a runner plays the case on that origin, the Tile API reached at `pageOrigin` and `tilesBaseUrl` joined, and reads an address told on that origin relative to it, the origin taken off. A failure carrying 401, 402 or 403, `constants.refusalStatuses`, is told as an access refusal with its status and the address refused, and never also as an error: the address the renderer reports, the empty string where it reports none, and for the manifest the Tile API's address with `constants.manifestPath` joined on and no slash doubled. A failure carrying any other status, a status that is no number, or none, is told as an error: a request answered 200 fails where its body is no document of the kind asked for, a style that does not parse, and one that met no answer at all, a tile while the device is offline, carries no status. `sentUnder`, on a renderer's failure, names the credential its request left with: `current`, the one the client sends as the answer arrives, which a failure stating none left with too, or `superseded`, one the client no longer sends, a session token since replaced or minted after the request left under the key alone, or a visitor's cookie since changed. A 401 or a 403 answering a request that left under a superseded credential refuses a credential the map has already given up, and is told to nobody, neither as a refusal nor as an error. A 402, which refuses the organization rather than its credential, and every other failure are told as they are, whatever credential the request left with. `again`, on a style a base-map switch asked for and that was refused under a credential the client no longer sends, names the credential the map's second request for it left with, as `sentUnder` names the first's: the map asks for such a style once more, and once only, so a second refusal of a credential the client no longer sends is told to nobody too, the base map shown before the switch staying, while one of the credential the client sends is told. `credential`, on a renderer's request, is `unreadable` where the client's credential could not be read as the request was about to leave, its read throwing: such a request never leaves, so the `status` it would have met is never heard, and an error is told, carrying the read's failure as its cause. What a map tells is read once it has settled, every request it asks for again answered and every wait of its own run out. The expectation is `accessRefused`, the refusal told as `{ status, url }`, or null, and `error`, whether an error was told.",
+  "constants": {
+    "manifestPath": "/v1/tile-layers",
+    "refusalStatuses": [
+      401,
+      402,
+      403
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-manifest-refused-for-want-of-an-entitlement",
+      "input": {
+        "failure": {
+          "request": "manifest",
+          "status": 402
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 402,
+          "url": "https://tiles.test/v1/tile-layers"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "the-manifest-refused-at-an-address-ending-in-a-slash",
+      "input": {
+        "failure": {
+          "request": "manifest",
+          "status": 401
+        },
+        "tilesBaseUrl": "https://tiles.test/"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 401,
+          "url": "https://tiles.test/v1/tile-layers"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "the-manifest-refused-at-a-path-of-the-pages-own-origin",
+      "input": {
+        "failure": {
+          "request": "manifest",
+          "status": 403
+        },
+        "pageOrigin": "https://page.test",
+        "tilesBaseUrl": "/tiles"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 403,
+          "url": "/tiles/v1/tile-layers"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "the-manifest-failing-for-another-reason-is-an-error",
+      "input": {
+        "failure": {
+          "request": "manifest",
+          "status": 503
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "the-manifest-unreachable-is-an-error",
+      "input": {
+        "failure": {
+          "request": "manifest"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-tile-refused-is-told-at-its-own-address",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 403,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 403,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "a-sprite-refused-is-told-at-its-own-address",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 401,
+          "url": "https://tiles.test/v1/styles/outdoors/sprite.json"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 401,
+          "url": "https://tiles.test/v1/styles/outdoors/sprite.json"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "a-refusal-reported-at-no-address-is-told-at-none",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 402
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 402,
+          "url": ""
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "a-missing-tile-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 404,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-rate-limited-tile-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 429,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-status-written-as-text-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": "403",
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-failure-carrying-no-status-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-tile-refused-under-a-credential-the-client-no-longer-sends-is-told-to-nobody",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 401,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": false
+      }
+    },
+    {
+      "name": "a-tile-forbidden-under-a-credential-the-client-no-longer-sends-is-told-to-nobody",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 403,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": false
+      }
+    },
+    {
+      "name": "a-tile-refused-under-the-credential-the-client-sends-is-told",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "sentUnder": "current",
+          "status": 401,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 401,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "a-payment-refusal-under-a-credential-the-client-no-longer-sends-is-told",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 402,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 402,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "a-missing-tile-under-a-credential-the-client-no-longer-sends-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 404,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-tile-of-the-pages-own-origin-is-told-at-its-path-on-the-page",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 403,
+          "url": "https://maps.example/tiles/v1/zones/12/2130/1462"
+        },
+        "pageOrigin": "https://maps.example",
+        "tilesBaseUrl": "/tiles"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 403,
+          "url": "/tiles/v1/zones/12/2130/1462"
+        },
+        "error": false
+      }
+    },
+    {
+      "name": "a-tile-of-the-pages-own-origin-refused-under-a-credential-the-client-no-longer-sends-is-told-to-nobody",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 401,
+          "url": "https://maps.example/tiles/v1/zones/12/2130/1462"
+        },
+        "pageOrigin": "https://maps.example",
+        "tilesBaseUrl": "/tiles"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": false
+      }
+    },
+    {
+      "name": "a-tile-that-met-no-answer-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-style-answered-with-a-body-that-is-no-style-is-an-error",
+      "input": {
+        "failure": {
+          "request": "renderer",
+          "status": 200,
+          "url": "https://tiles.test/v1/styles/outdoors/style.json"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-request-whose-credential-cannot-be-read-never-leaves-and-is-an-error",
+      "input": {
+        "failure": {
+          "credential": "unreadable",
+          "request": "renderer",
+          "status": 403,
+          "url": "https://tiles.test/v1/zones/12/2130/1462"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": true
+      }
+    },
+    {
+      "name": "a-style-refused-again-under-a-credential-the-client-no-longer-sends-is-told-to-nobody",
+      "input": {
+        "failure": {
+          "again": "superseded",
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 401,
+          "url": "https://tiles.test/v1/styles/outdoors/style.json"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": null,
+        "error": false
+      }
+    },
+    {
+      "name": "a-style-asked-for-again-and-refused-under-the-credential-the-client-sends-is-told",
+      "input": {
+        "failure": {
+          "again": "current",
+          "request": "renderer",
+          "sentUnder": "superseded",
+          "status": 401,
+          "url": "https://tiles.test/v1/styles/outdoors/style.json"
+        },
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": {
+        "accessRefused": {
+          "status": 401,
+          "url": "https://tiles.test/v1/styles/outdoors/style.json"
+        },
+        "error": false
+      }
+    }
+  ]
+}

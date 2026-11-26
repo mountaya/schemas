@@ -1,13 +1,15 @@
 {
   "capability": "geo.camera.zoom-altitude",
-  "description": "The round trip between a camera altitude in meters and a Web Mercator zoom at a latitude. Ground resolution shrinks with the cosine of the latitude, so the same altitude is a different zoom at the equator and at 60 degrees. At zoom 0 on the equator one pixel spans the projection's circumference, 40,075,016.686 m, over one 512-pixel tile. A zoom that is no finite number answers the safe mid altitude, 1,000 m, over no ground per pixel, 0, and an altitude that is no finite positive number answers the safe mid zoom, 12.",
+  "description": "The round trip between a camera altitude in meters and a Web Mercator zoom at a latitude. Ground resolution shrinks with the cosine of the latitude, so the same altitude is a different zoom at the equator and at 60 degrees. At zoom 0 on the equator one pixel spans the projection's circumference, 40,075,016.686 m, over one 512-pixel tile. The camera stands `constants.fieldOfViewFactor` canvas heights from the screen, 1.5, the distance MapLibre's default vertical field of view puts it at, on a canvas `constants.defaultViewportHeightPx` tall, and an altitude converts to a zoom held within `constants.zoomFloor`, 4, and `constants.zoomCeiling`, 16, so an altitude too high for the floor answers the floor and one too low for the ceiling the ceiling. A zoom that is no finite number answers the safe mid altitude, 1,000 m, over no ground per pixel, 0, and an altitude that is no finite positive number answers the safe mid zoom, 12.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
   },
   "constants": {
-    "cinematicEyeHeightMeters": 300,
-    "defaultViewportHeightPx": 800
+    "defaultViewportHeightPx": 800,
+    "fieldOfViewFactor": 1.5,
+    "zoomCeiling": 16,
+    "zoomFloor": 4
   },
   "cases": [
     {
@@ -49,6 +51,14 @@
         "latitude": 45.9
       },
       "expect": 12.411250131748451
+    },
+    {
+      "name": "an-altitude-whose-zoom-falls-below-the-floor",
+      "input": {
+        "altitudeMeters": 12000000,
+        "latitude": 45.9
+      },
+      "expect": 4
     },
     {
       "name": "zoom-14-at-45.9",

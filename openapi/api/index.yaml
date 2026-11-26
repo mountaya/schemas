@@ -6,7 +6,7 @@ info:
   # change that moves one without the other, because a generated client records
   # the tag and a reader of the reference reads this: they must be the same
   # number or one of them is lying.
-  version: "0.8.0"
+  version: "0.9.0"
   termsOfService: https://mountaya.com/terms
   license:
     name: Apache-2.0
@@ -44,9 +44,9 @@ info:
     has the `require_session_token` safety rule enabled (a share token is never
     asked for one), and optional on those reads otherwise. On those reads a
     token naming a member of the key's organization widens what a read returns,
-    and a token naming nobody reads as the key alone does, the one a backend
-    mints to satisfy `require_session_token` for a visitor nobody signed in
-    included. The read tiers below say how. A session token that is unknown,
+    and a token minted without `user_id` reads as the key alone does, the one a
+    backend mints to satisfy `require_session_token` for a visitor nobody signed
+    in included. The read tiers below say how. A session token that is unknown,
     expired or minted for another key is a `401`, never a quiet fall back to the
     bare key's tier.
 
@@ -56,11 +56,11 @@ info:
     ships in a page acts as nobody on its own. Every operation declares
     `x-acting-user`, which says what it asks of that user:
 
-    | `x-acting-user` | Operations | A token naming no user | A token naming a user |
+    | `x-acting-user` | Operations | A token minted without `user_id` | A token naming a user |
     |---|---|---|---|
     | `required` | every `studio-embedded` operation, every `management` write, and every operation under `/v1/me` | `401` | acts as that user, answered only while the user holds the role the operation asks |
     | `optional` | every `management` read | answered, and asked for no member role, so keep such a token on your own backend; one minted for `studio-embedded` is a `401`, as a key alone is; a public viewer's token is minted for a key without `management` | answered only while the user holds the role the read asks, otherwise `403` |
-    | `none` | every other operation | answered, and served what a key alone is, as the read tiers below say | answered; served the organization's drafts and private resources only while the user is a member of the key's organization, which an invitee is not, and otherwise what a key alone is, exactly as a token naming nobody |
+    | `none` | every other operation | answered, and served what a key alone is, as the read tiers below say | answered; served the organization's drafts and private resources only while the user is a member of the key's organization, which an invitee is not, and otherwise what a key alone is, exactly as a token minted without `user_id` |
 
     The role an operation asks is stated in its description. A user who has
     left the organization holds no role, and neither does one whose invitation
@@ -91,7 +91,7 @@ info:
     |---|---|
     | `publishing` | the `publishing` scope, or the `studio-embedded` scope that includes it. Map Publishing: the reads a published map makes, which are the layer and activity catalogs, and itineraries, collections, zones and the organization itself, read-only |
     | `studio-embedded` | the `studio-embedded` scope AND a session token minted for `studio-embedded` naming a user, a token minted for any other surface being a `401`. Embedded Studio: every operation that acts as a member, which is creating, editing, publishing and sharing itineraries, collections and zones, the agent, live collaboration, and the person's own memberships, preferences and invitations under `/v1/me` |
-    | `management` | the `management` scope AND a session token, which names a user on every write; a token minted for `studio-embedded` naming nobody is answered as a key alone is, a `401`: the organization's own account, its members, invitations, keys, billing, usage and settings |
+    | `management` | the `management` scope AND a session token, which names a user on every write; a token minted for `studio-embedded` without `user_id` is answered as a key alone is, a `401`: the organization's own account, its members, invitations, keys, billing, usage and settings |
     | `tiles` | the `tiles` scope, which is the Tile API's surface and appears on no operation here |
     | `none` | no publishable-key scope. `postSession` is authenticated by a secret key; `postOrganizationLookup` takes no credential at all, because the key is what it asks about |
 
@@ -165,7 +165,7 @@ info:
     | A share token | a collection token, the itineraries and zones inside that collection; an itinerary token, no listing at all | only what the token names: the itinerary, or the collection with the itineraries and zones inside it | published |
     | A publishable key alone | your organization's public itineraries, zones and collections | your organization's, public or private, plus another organization's public itinerary, zone or collection | published |
     | A publishable key and a session token naming a member | your organization's, public or private | your organization's, public or private, plus another organization's public itinerary, zone or collection | your organization's draft; another organization's published snapshot |
-    | A publishable key and a session token naming nobody, an invitee, or a member since removed | your organization's public itineraries, zones and collections | your organization's, public or private, plus another organization's public itinerary, zone or collection | published |
+    | A publishable key and a session token minted without `user_id`, an invitee, or a member since removed | your organization's public itineraries, zones and collections | your organization's, public or private, plus another organization's public itinerary, zone or collection | published |
 
     Your organization is the one the publishable key belongs to. A session token
     naming a member is therefore not a second spelling of the same
@@ -176,20 +176,19 @@ info:
     key and omit them when it does not. A client that reads or edits its own
     drafts sends both.
 
-    A session token naming nobody is served exactly what the key alone is,
-    whatever surface it was minted for: it is what an Embedded Studio's
-    read-only viewer runs on for a visitor nobody signed in, and what a backend
-    mints to satisfy `require_session_token` for one, so it is what an
-    anonymous browser holds.
-    Here, on the Tile API and on the Data API, your organization's drafts are
-    never served under it and your private resources are never listed. A
-    backend or a viewer that must read your drafts mints its token for a
-    member. Only the token Mountaya's MCP server holds for its own requests
-    reads drafts while naming nobody, on the Data API alone, since neither REST
-    surface accepts it. What the surface still decides for such a token is
-    the `management` reads: they answer one minted for `studio-embedded` `401`,
-    as they answer a key alone, and one minted for `api` as the
-    `x-acting-user` table above says.
+    A session token minted without `user_id` is served exactly what the key
+    alone is, whatever surface it was minted for: it is what an Embedded
+    Studio's read-only viewer runs on for a visitor nobody signed in, and what
+    a backend mints to satisfy `require_session_token` for one, so it is what
+    an anonymous browser holds. Here, on the Tile API and on the Data API, your
+    organization's drafts are never served under it and your private resources
+    are never listed. A backend or a viewer that must read your drafts mints
+    its token for a member. Only the token Mountaya's MCP server holds for its
+    own requests reads drafts when minted without `user_id`, on the Data API
+    alone, since neither REST surface accepts it. What the surface still
+    decides for such a token is the `management` reads: they answer one minted
+    for `studio-embedded` `401`, as they answer a key alone, and one minted for
+    `api` as the `x-acting-user` table above says.
 
     No credential reaches another organization's draft: its public itinerary
     or zone is served as it was last published, and one it has never
@@ -249,15 +248,13 @@ info:
     The second is the calling page, and it answers `403`. When a request
     carries an `Origin`, or failing that a `Referer`, as every browser request
     does, the page's host is checked before the operation runs. Under a
-    publishable key it must be Mountaya's own domain or one the organization
-    lists in its allowed domains, matched exactly on host and port while
-    ignoring letter case and a leading `www.`, so a subdomain is not covered by
-    its parent; an organization that lists no domain accepts every page. Only
-    the APIs read an empty list that way: Mountaya's hosted embed is framed
-    only by a site the organization lists, so with none listed no site but
-    Mountaya's own frames it, and a listed host with an underscore, or an IPv6
-    address, passes here but cannot frame it, as `domains` on
-    `EmbeddedStudioSafetyRules` says. Under a share token it must be Mountaya's
+    publishable key it must be one of Mountaya's own pages or one the
+    organization lists in its allowed domains, matched exactly on host and port
+    while ignoring letter case and a leading `www.`, so a subdomain is not
+    covered by its parent; an organization that lists no domain accepts no page
+    but Mountaya's own, and neither frames Mountaya's hosted embed elsewhere. A
+    listed host with an underscore, or an IPv6 address, passes here but cannot
+    frame the embed, as `domains` on `EmbeddedStudioSafetyRules` says. Under a share token it must be Mountaya's
     own domain, whatever the organization lists. A request with neither header, which is what a server-side caller
     sends, is not domain-checked at all, so the same credential can succeed
     from a backend and be refused from a page. This is the rule to reach for
@@ -321,7 +318,10 @@ info:
     **Request bodies are closed.** Every object a request body carries declares
     the fields it takes, and a field it does not declare is a `400` naming that
     field, rather than being ignored: a misspelled field is reported, never
-    silently dropped. The few fields that are open maps by design, an agent
+    silently dropped. A field's name is matched exactly, so `Name` is not
+    `name` and is refused the same way. A body that names a field twice, or
+    holds text that is not valid UTF-8 (a lone surrogate escape included), is a
+    `400` as well. The few fields that are open maps by design, an agent
     run's `context` or a client tool's `parameters`, declare how many entries
     and how many bytes they hold. Every string, number and array a request
     carries is bounded, and the bound is declared where the field is; the
@@ -451,13 +451,13 @@ info:
     pages through. On `getItineraries`, `getZones` and `getCollections`, whose
     scope `organization_id` may leave implicit, it is bound to the read tier
     of its credential as well: a key alone, or a key with a session token
-    naming a user, a session token naming nobody reading on the key's tier.
-    The next page is asked for the same way; a cursor sent otherwise, or
-    altered, is a `400` at
-    `["request", "query", "cursor"]`. Paging is by position in the sort order
-    rather than by count, so an item whose sort key does not change is never
-    skipped or served twice, whatever is created or deleted between two pages,
-    and the read tiers apply on every page as on the first.
+    naming a user, a session token minted without `user_id` reading on the
+    key's tier. The next page is asked for the same way; a cursor sent
+    otherwise, or altered, is a `400` at `["request", "query", "cursor"]`.
+    Paging is by position in the sort order rather than by count, so an item
+    whose sort key does not change is never skipped or served twice, whatever
+    is created or deleted between two pages, and the read tiers apply on every
+    page as on the first.
 
     A listing is filtered by query parameters named after the field they
     filter, `organization_id`, `status` or `is_private` for one, by
@@ -750,10 +750,12 @@ info:
     refused at `webhook-endpoints`, and clears by deleting one or by agreeing
     a higher limit. An organization's allowed domains hold 1 entry unless
     its agreement says otherwise, which may allow any number, none included,
-    or no limit at all: a `patchOrganizationSettings` that would leave more
-    in `safety_rules.domains`, and more than the list holds now, is refused
-    at `allowed-domains`, and clears by removing one or by agreeing a higher
-    limit. A list holding more than a lowered limit is kept, and its entries
+    or no limit at all, an entry naming the loopback (`localhost`, a name
+    under `.localhost`, `127.0.0.0/8` or `[::1]`) never counting toward it: a
+    `patchOrganizationSettings` that would leave more counted entries in
+    `safety_rules.domains`, and more than the list counts now, is refused at
+    `allowed-domains`, and clears by removing one or by agreeing a higher
+    limit. A list counting more than a lowered limit is kept, and its entries
     may still be edited or removed. An
     organization that holds Map Studio drafts as many itineraries as it
     likes, with no limit on their segments or waypoints. A person's personal
@@ -853,8 +855,8 @@ info:
        the path does not take is a `405` METHOD_NOT_ALLOWED whose `Allow`
        names the ones it does. Fix the URL or the method.
     3. The key: `429` TOO_MANY_REQUESTS, with `Retry-After`, for a key not
-       resolved moments earlier when the calling address has had too many
-       unknown publishable keys refused within the minute; then `401`
+       resolved moments earlier when the client's IP address has had too
+       many unknown publishable keys refused within the minute; then `401`
        UNAUTHORIZED for no key, a key that is unknown or revoked, or a value
        that is not a publishable key, a secret key included. Send the
        organization's publishable key in `X-API-Key`.
@@ -868,12 +870,12 @@ info:
        expired or minted for another key, for no token where the operation,
        or the organization's `require_session_token` safety rule, requires
        one, for a token minted for any surface but `studio-embedded` on a
-       `studio-embedded` operation, for a token that names no user where
-       the operation's `x-acting-user` is `required`, and for a token minted
-       for `studio-embedded` that names no user on a `management` operation,
-       which is answered as a key alone is. Mint a fresh token with
-       `postSession`, giving it `user_id` for such an operation and `surface`
-       `studio-embedded` for a `studio-embedded` one.
+       `studio-embedded` operation, for a token minted without `user_id`
+       where the operation's `x-acting-user` is `required`, and for a token
+       minted for `studio-embedded` without `user_id` on a `management`
+       operation, which is answered as a key alone is. Mint a fresh token
+       with `postSession`, giving it `user_id` for such an operation and
+       `surface` `studio-embedded` for a `studio-embedded` one.
     7. The declared parameters, headers and body, all checked together: `400`,
        its entries coded VALIDATION_FAILED where they name a refused value at
        `path`, and BAD_REQUEST otherwise. Fix what the entries name.
@@ -918,7 +920,7 @@ info:
     and the rest are:
 
     3. The token: `429` TOO_MANY_REQUESTS, with `Retry-After`, for a token not
-       resolved moments earlier when the calling address has had 60 unknown
+       resolved moments earlier when the client's IP address has had 60 unknown
        share tokens refused within the minute; then `401` UNAUTHORIZED for a
        token that is malformed, unknown, rotated or disabled, for one sent to an
        operation that takes no share token, which answers as if no credential
@@ -929,7 +931,7 @@ info:
        domain, whatever domains the organization allows its keys.
     5. The declared parameters: `400`, as in step 7 above.
     6. The limits: `429` TOO_MANY_REQUESTS, with `Retry-After`, past the
-       reads a share token may make per calling address, then per
+       reads a share token may make per client IP address, then per
        organization that owns the link, as the rate limits below state. Wait,
        then send it again.
     7. The operation's own checks: a resource outside the token's grant is a
@@ -973,8 +975,8 @@ info:
     These are the limits on this surface. "Per user" counts the requests of
     the user the session token names; "per organization" counts every request
     of the organization's keys together, or of its share links for a request
-    made with a share token; "per calling address" counts the requests from
-    one client address, an IPv6 address counted by its `/64` prefix, so the
+    made with a share token; "per client IP address" counts the requests from
+    one client IP address, an IPv6 address counted by its `/64` prefix, so the
     addresses of one network share a count. Of the two limits a row of reads
     names, the first is checked first, and a read it refuses spends nothing of
     the second. None of these is a ceiling: a `429` for any of them carries
@@ -982,11 +984,11 @@ info:
 
     | What is limited | Operations | Limit |
     |---|---|---|
-    | Reads under a key alone, or with a session token naming nobody | every `GET` | 600 a minute per calling address, then 6,000 a minute per organization; a session token naming nobody is held as the key alone is, never to the allowance below |
+    | Reads under a key alone, or with a session token minted without `user_id` | every `GET` | 600 a minute per client IP address, then 6,000 a minute per organization; a session token minted without `user_id` is held as the key alone is, never to the allowance below |
     | Reads under a key with a session token naming a user | every `GET` | 1,200 a minute per user, then 6,000 a minute per organization, counted apart from the reads made under a key alone |
-    | Reads under a share token | every `GET` that takes a share token | 600 a minute per calling address, then 6,000 a minute per organization that owns the link |
+    | Reads under a share token | every `GET` that takes a share token | 600 a minute per client IP address, then 6,000 a minute per organization that owns the link |
     | Reads from Mountaya's web application | every `GET` | 3,000 a minute per user, for a person signed in to Mountaya's web application rather than calling with a key or a link |
-    | Itinerary exports | `getItineraryExport` | 60 a minute per calling address under a key alone, with a session token naming nobody, or under a share token, and 60 a minute per user under a key with a session token naming a user; checked before the reads above, which hold an export as well, so an export it refuses spends nothing of them |
+    | Itinerary exports | `getItineraryExport` | 60 a minute per client IP address under a key alone, with a session token minted without `user_id`, or under a share token, and 60 a minute per user under a key with a session token naming a user; checked before the reads above, which hold an export as well, so an export it refuses spends nothing of them |
     | Import | `postItineraryPreview`, `postItineraryImport` | 10 a minute per user, 60 a minute per organization |
     | Routing of imports | `postItineraryPreview`, `postItineraryImport` | 4,000 routing requests a minute per user, 24,000 routing requests a minute per organization, one allowance for the two, counting every request an import sends the routing engine: a route, an analysis of a freehand line, and each half of an analysis the engine could not make whole. While it runs, a preview holds 1,188, the most it may send, and a confirm one for each segment of its draft and 120 more; once it ends, whatever its answer, it is charged the ones it sent, a few dozen for a preview of a recording that follows mapped ways, and none for a confirm refused before it routes. A preview and the confirm of a draft at its 1,000 segments fit in one minute; checked after the import limit above, so a request that limit refuses counts nothing here |
     | Itinerary copies | `postItineraryDuplicate` | 30 a minute per user, 300 a minute per organization |
@@ -998,19 +1000,19 @@ info:
     | Agent run ratings | `postAgentRunFeedback` | 60 a minute per user, 600 a minute per organization |
     | Collaboration signals | `postItineraryCollab`, `postZoneCollab` | 1,200 a minute per user |
     | Stream opens | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 60 a minute per user, 1,200 a minute per organization |
-    | Open streams | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 20 open at once per user, 50 per calling address, 1,000 per organization; an open past any of them is a `429` with `Retry-After`, and a stream gives its place back when it ends |
+    | Open streams | `getItineraryEvents`, `getZoneEvents`, `getOrganizationEvents`, `getAgentRunEvents` | 20 open at once per user, 50 per client IP address, 1,000 per organization; an open past any of them is a `429` with `Retry-After`, and a stream gives its place back when it ends |
     | Invitations | `postOrganizationInvitation` | 30 a minute per user, 200 a day per organization, the invitations sent from Mountaya's web application included; an invitation counts toward the day only once the user is known to be an owner or admin of the organization and the request is well formed, so one refused with a `400` or for the user's role never spends it |
-    | Session tokens | `postSession` | 60 refused requests a minute per calling address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and user, and 10 per secret key and surface; 6,000 tokens minted a minute per secret key, a token returned again not counted |
+    | Session tokens | `postSession` | 60 refused requests a minute per client IP address, or, on a request Mountaya's MCP server forwards, 6,000 a minute per address of the person it acts for; 10 refused requests a minute per secret key, 10 per secret key and user, and 10 per secret key and surface; 6,000 tokens minted a minute per secret key, a token returned again not counted |
     | Organization creation | `postOrganization` | 10 a minute and 50 a day per user |
     | Webhook resends, tests and redeliveries | `postOrganizationWebhookDelivery` | 30 a minute per user, then 300 a minute per organization |
     | Webhook redeliveries | `postOrganizationWebhookDelivery` | 10 redeliveries an hour per user, 30 redeliveries an hour per organization, counting only a request naming `since`; checked after the row above, so a request it refuses counts nothing here |
     | Webhook endpoint writes | `postOrganizationWebhookEndpoint`, `patchOrganizationWebhookEndpoint`, `deleteOrganizationWebhookEndpoint` | 30 a minute per user, then 300 a minute per organization, one allowance for the three |
     | Billing reads the payment provider answers | `getOrganizationBillingPaymentMethods`, `getOrganizationBillingInvoices`, `getOrganizationBillingInfo`, `getOrganizationBillingPromotionCode`, and `postOrganizationBillingProvision`, which checks its promotion code as the preview does | 60 a minute per user, then 300 a minute per organization, one allowance for the five, the four reads held to the reads above as well |
     | Billing writes the payment provider makes | `postOrganizationBillingPaymentMethodSetup`, `postOrganizationBillingPaymentMethod`, `postOrganizationBillingPaymentMethodSetDefault`, `deleteOrganizationBillingPaymentMethod`, `postOrganizationBillingSubscription`, `deleteOrganizationBillingSubscription`, `patchOrganizationBillingInfo` | 30 a minute per user, then 300 a minute per organization, one allowance for the seven, apart from the billing reads' |
-    | Organization lookup | `postOrganizationLookup` | 60 a minute per calling address |
-    | Unknown share tokens | every read that takes a share token | 60 unknown share tokens refused a minute per calling address, as on the Tile API; past it, a token not resolved moments earlier is answered `429` until the minute ends, and a token resolved moments earlier is never refused for it |
-    | Unknown publishable keys | every operation that takes a publishable key | 60 unknown keys refused a minute per calling address, a key refused again within seconds counted once; a key resolved moments earlier is never refused for it |
-    | Sessions of Mountaya's web application | every request made signed in to Mountaya's web application rather than with a key | 60 sessions refused a minute per calling address; past it, a session not checked moments earlier is answered `429` with `Retry-After`, the seconds until the minute's window turns, rather than checked, since it may be perfectly valid and a `401` would sign its person out; a session checked moments earlier is never refused for it |
+    | Organization lookup | `postOrganizationLookup` | 60 a minute per client IP address |
+    | Unknown share tokens | every read that takes a share token | 60 unknown share tokens refused a minute per client IP address, as on the Tile API; past it, a token not resolved moments earlier is answered `429` until the minute ends, and a token resolved moments earlier is never refused for it |
+    | Unknown publishable keys | every operation that takes a publishable key | 60 unknown keys refused a minute per client IP address, a key refused again within seconds counted once; a key resolved moments earlier is never refused for it |
+    | Sessions of Mountaya's web application | every request made signed in to Mountaya's web application rather than with a key | 60 sessions refused a minute per client IP address; past it, a session not checked moments earlier is answered `429` with `Retry-After`, the seconds until the minute's window turns, rather than checked, since it may be perfectly valid and a `401` would sign its person out; a session checked moments earlier is never refused for it |
 
     The operations above declare their `429`. The one other address on this
     host that a caller of this contract meets answering 429 is not an
@@ -2051,10 +2053,10 @@ components:
 # public resources only; the second is served the key's own organization's
 # drafts and lists its private resources too, so a client that omits the session
 # gets a different answer rather than the same answer by a shorter route. Neither
-# reaches another organization's draft. A session naming nobody sits in the
-# second entry and reads as the first, whatever surface it was minted for: it is
-# what a read-only viewer, or a backend satisfying `require_session_token`, hands
-# an anonymous browser, so it is given the bare key's tier rather than its
+# reaches another organization's draft. A session minted without `user_id` sits
+# in the second entry and reads as the first, whatever surface it was minted for:
+# it is what a read-only viewer, or a backend satisfying `require_session_token`,
+# hands an anonymous browser, so it is given the bare key's tier rather than its
 # organization's drafts. The tiers are
 # set out in full in info.description, and the SessionToken scheme says the same
 # thing where a reader of the security section will meet it.

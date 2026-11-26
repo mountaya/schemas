@@ -1,6 +1,6 @@
 {
   "capability": "transport.response.envelope",
-  "description": "What a method returns from a success. `body` is the JSON the surface answers with a 200. On `rest`, the Map Studio API and the Tile API, a success is an envelope carrying the payload at `data`, with `extensions.metadata` beside it on the operations that document one, and the method returns that envelope whole: `returned` is the body unchanged. A resource the contract tags carries its tag as its own `etag` field, which is the `ETag` header's value and what a conditional write sends back as `ifMatch` (`transport.conditional.if-match`); it is returned as sent, never rebuilt from a header. A page names the cursor of the next at `extensions.metadata.pagination.next_cursor`, and a part a write created names its id at `extensions.metadata.created.id`. A write whose answer has no payload, a removal, answers `data` typed null, and the envelope still comes back whole; so does an accepted answer, which names what it started at `data`. On `data`, the Data API, a success is GraphQL's `data` keyed by the operation's own field, named here by `operation`, and the method returns that field's value. An answer without the field is refused, and `refused` names the class.",
+  "description": "What a method returns from a success. `body` is the JSON the surface answers with a 200. On `rest`, the Map Studio API and the Tile API, a success is an envelope carrying the payload at `data`, with `extensions.metadata` beside it on the operations that document one, and the method returns that envelope whole: `returned` is the body unchanged. A resource the contract tags carries its tag as its own `etag` field, which is the `ETag` header's value and what a conditional write sends back as `ifMatch` (`transport.conditional.if-match`); it is returned as sent, never rebuilt from a header. A page names the cursor of the next at `extensions.metadata.pagination.next_cursor`, and a part a write created names its id at `extensions.metadata.created.id`. A write whose answer has no payload, a removal, answers `data` typed null, and the envelope still comes back whole; so does an accepted answer, which names what it started at `data`. On `data`, the Data API, a success is GraphQL's `data` keyed by the operation's own field, named here by `operation`, and the method returns that field's value. An answer without the field is refused, and `refused` names the class. `operation`, where a `rest` case names one, is the operation whose generated types the body is decoded through, as that operation's method decodes its answer, and `request` is the body the caller builds for it, where it takes one. Decoding reads forward: a member the contract does not declare is passed over, a value of a closed set the build does not know reads as the wire's own spelling, and an object of a union the build does not know reads as the union's member for one it does not know, holding the object as sent, and none of the three refuses the answer. A value the contract types `format: uri` is kept as the text the wire sent, one with no scheme or one a platform's address type would rewrite included, and never fails the answer it arrives in. One the caller builds is held to a scheme, a colon and at least one more character, none a line break, and a value with no scheme is refused before any request leaves. A case that names an operation expects `reads` in place of `returned`: each key a JSON Pointer into the envelope the method returns, and each value what the member there reads as when written back as JSON, an enum member as its wire value; `reads` is null where the call is refused. A member the operation's types mark required whose value may be null, left out of an answer, reads null.",
   "cases": [
     {
       "name": "rest-returns-the-envelope-whole",
@@ -178,6 +178,221 @@
       "expect": {
         "refused": "DataError",
         "returned": null
+      }
+    },
+    {
+      "name": "rest-a-member-the-contract-does-not-declare-is-passed-over",
+      "input": {
+        "body": {
+          "data": {
+            "base_url": null,
+            "credential_hint": "IjkL",
+            "etag": "\"d2\"",
+            "model": "claude-sonnet-5-5",
+            "provider": "anthropic",
+            "region": "eu-west"
+          }
+        },
+        "operation": "getOrganizationAiProviderConfig",
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/base_url": null,
+          "/data/credential_hint": "IjkL",
+          "/data/etag": "\"d2\"",
+          "/data/model": "claude-sonnet-5-5",
+          "/data/provider": "anthropic"
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "rest-a-value-of-a-closed-set-the-build-does-not-know-reads-as-sent",
+      "input": {
+        "body": {
+          "data": {
+            "base_url": null,
+            "credential_hint": "IjkL",
+            "etag": "\"d2\"",
+            "model": "a-model-added-later",
+            "provider": "a-provider-added-later"
+          }
+        },
+        "operation": "getOrganizationAiProviderConfig",
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/model": "a-model-added-later",
+          "/data/provider": "a-provider-added-later"
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "rest-an-object-of-a-union-the-build-does-not-know-reads-as-sent",
+      "input": {
+        "body": {
+          "data": {
+            "actor": {
+              "type": "user",
+              "user_id": "1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18"
+            },
+            "api_version": "0.8.0",
+            "created_at": "2026-11-14T09:12:44Z",
+            "data": {
+              "object": {
+                "id": "3f6d2b81-9c4e-4a07-b5d2-8e1f0a6c7b93",
+                "name": "Archive",
+                "object": "organization.vault"
+              }
+            },
+            "deliveries": [],
+            "delivery_count": 0,
+            "id": "019a8eed-e1ad-7753-b049-b0e20d79577b",
+            "object": "webhook_event",
+            "organization_id": "d5a83e17-92c6-4b0f-a7d3-1e6482f9c05b",
+            "related_object": {
+              "id": "3f6d2b81-9c4e-4a07-b5d2-8e1f0a6c7b93",
+              "type": "organization.vault"
+            },
+            "request": {
+              "id": "2c5ed6d8b8f7c706e9a0d5c5144ed90c"
+            },
+            "task": "organization.vault.create",
+            "type": "organization.vault.created"
+          }
+        },
+        "operation": "getOrganizationWebhookEvent",
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/data/object": {
+            "id": "3f6d2b81-9c4e-4a07-b5d2-8e1f0a6c7b93",
+            "name": "Archive",
+            "object": "organization.vault"
+          },
+          "/data/id": "019a8eed-e1ad-7753-b049-b0e20d79577b",
+          "/data/type": "organization.vault.created"
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "rest-a-web-address-with-no-scheme-is-kept-as-sent",
+      "input": {
+        "body": {
+          "data": {
+            "base_url": "gateway.example.com/v1",
+            "credential_hint": "IjkL",
+            "etag": "\"d2\"",
+            "model": "claude-sonnet-5-5",
+            "provider": "anthropic"
+          }
+        },
+        "operation": "getOrganizationAiProviderConfig",
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/base_url": "gateway.example.com/v1"
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "rest-a-web-address-is-kept-as-the-text-the-wire-sent",
+      "input": {
+        "body": {
+          "data": {
+            "base_url": "HTTPS://GATEWAY.example:443/v1/../v2/caf%C3%A9",
+            "credential_hint": "IjkL",
+            "etag": "\"d2\"",
+            "model": "claude-sonnet-5-5",
+            "provider": "anthropic"
+          }
+        },
+        "operation": "getOrganizationAiProviderConfig",
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/base_url": "HTTPS://GATEWAY.example:443/v1/../v2/caf%C3%A9"
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "rest-a-web-address-the-caller-builds-with-no-scheme-is-refused",
+      "input": {
+        "body": {
+          "data": {
+            "base_url": "gateway.example.com/v1",
+            "credential_hint": "IjkL",
+            "etag": "\"d3\"",
+            "model": "claude-sonnet-5-5",
+            "provider": "anthropic"
+          }
+        },
+        "operation": "patchOrganizationAiProviderConfig",
+        "request": {
+          "base_url": "gateway.example.com/v1"
+        },
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": null,
+        "refused": "ConfigurationError"
+      }
+    },
+    {
+      "name": "rest-a-web-address-the-caller-builds-with-a-scheme-is-sent",
+      "input": {
+        "body": {
+          "data": {
+            "base_url": "https://gateway.example.com/v1",
+            "credential_hint": "IjkL",
+            "etag": "\"d3\"",
+            "model": "claude-sonnet-5-5",
+            "provider": "anthropic"
+          }
+        },
+        "operation": "patchOrganizationAiProviderConfig",
+        "request": {
+          "base_url": "https://gateway.example.com/v1"
+        },
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/base_url": "https://gateway.example.com/v1",
+          "/data/etag": "\"d3\""
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "rest-a-required-member-that-may-be-null-left-out-reads-null",
+      "input": {
+        "body": {
+          "data": {
+            "credential_hint": "IjkL",
+            "etag": "\"d2\"",
+            "model": "claude-sonnet-5-5",
+            "provider": "anthropic"
+          }
+        },
+        "operation": "getOrganizationAiProviderConfig",
+        "surface": "rest"
+      },
+      "expect": {
+        "reads": {
+          "/data/base_url": null,
+          "/data/model": "claude-sonnet-5-5"
+        },
+        "refused": null
       }
     }
   ]

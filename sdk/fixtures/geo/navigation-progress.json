@@ -1,6 +1,6 @@
 {
   "capability": "geo.navigation.progress",
-  "description": "How far, and how long, a traveller has left: to the next maneuver and to the arrival. `line` is the route's geometry, `steps` the steps it is followed by (`geo.navigation.stepless-route`), `position` the traveller's `[longitude, latitude]`, and `previous` the progress the last position read, in meters along the route, 0 on a route just received. Every distance along the route is its great-circle measurement, the cumulative length d of `geo.camera.route-geometry`, and a step's own `distance` is never read. The traveller stands at their foot on one segment, a segment being the stretch from one vertex to the next. Each is placed in the local plane on the mean sphere around the position, as `geo.corridor.meters-to-route` places it, and the foot is the position's projection onto it, clamped to its ends. Only a segment that ends at or after `previous` is considered, so a stretch already passed is never projected onto; of those, the nearest foot wins, and of feet equally near, the one on the earliest segment. A foot at fraction t of segment i stands at `d[i] + t * (d[i + 1] - d[i])`, and progress never moves back: a foot behind `previous` stands at `previous`. The current step is the one whose range holds the foot's segment, its `fromIndex` at most i and its `toIndex` greater than i, so a step of one vertex is never current, and the next maneuver is the following step's, none after the last. A route of one vertex has no segment, and the traveller stands at 0, in its last step. The expectation is `along`, the progress, `step` and `next`, indices into `steps`, `next` null after the last, and two remainders, each a `distance` in meters and a `duration` in seconds: `toManeuver`, to the end of the current step, and `toArrival`, to the end of the route. A duration is the current step's `duration` times the share of its measured length still ahead, none where it measures nothing, plus, to the arrival, the whole `duration` of every later step, and it is null where a step it reads states none.",
+  "description": "How far, and how long, a traveller has left: to the next maneuver and to the arrival. `line` is the route's geometry, `steps` the steps it is followed by (`geo.navigation.stepless-route`), `position` the traveller's `[longitude, latitude]`, and `previous` the progress the last position read, in meters along the route, 0 on a route just received, held between 0 and the route's length and read as 0 where it is no number. Every distance along the route is its great-circle measurement, the cumulative length d of `geo.camera.route-geometry`, and a step's own `distance` is never read. The traveller stands at their foot on one segment, a segment being the stretch from one vertex to the next. A vertex that names no place, written with a longitude and a latitude that are no number, ends no segment: the segment runs from the vertex before it that names a place to the next that does, as `geo.corridor.meters-to-route` reads a line, and the vertex stands at the distance of the one before it. Each segment is placed in the local plane on the mean sphere around the position, as `geo.corridor.meters-to-route` places it, and the foot is the position's projection onto it, clamped to its ends. Only a segment that ends at or after `previous` is considered, so a stretch already passed is never projected onto; of those, the nearest foot wins, and of feet equally near, the one on the earliest segment. A foot at fraction t of the segment from vertex i to vertex j stands at `d[i] + t * (d[j] - d[i])`, and a foot at its far end exactly at `d[j]`, and progress never moves back: a foot behind `previous` stands at `previous`. The current step is the one whose range holds the foot's segment, its `fromIndex` at most i and its `toIndex` greater than i, so a step of one vertex is never current, and the next maneuver is the following step's, none after the last. A position that names no place has no foot: every figure it measures, `along` and each remainder's `distance` and `duration`, is no number, and the traveller stands in the step that holds the first segment ending at or after `previous`. A route of one vertex has no segment, and the traveller stands at 0, in its last step. The expectation is `along`, the progress, `step` and `next`, indices into `steps`, `next` null after the last, and two remainders, each a `distance` in meters and a `duration` in seconds: `toManeuver`, to the end of the current step, and `toArrival`, to the end of the route. A duration is the current step's `duration` times the share of its measured length still ahead, none where it measures nothing, plus, to the arrival, the whole `duration` of every later step, each added in turn in travel order to the sum before it, and it is null where a step it reads states none.",
   "tolerance": {
     "kind": "absolute",
     "value": 0.000001
@@ -857,6 +857,565 @@
         "toManeuver": {
           "distance": 0,
           "duration": 0
+        }
+      }
+    },
+    {
+      "name": "a-previous-progress-that-is-no-number-reads-as-0",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          0.005,
+          0.0001
+        ],
+        "previous": {
+          "$number": "NaN"
+        },
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 2
+          },
+          {
+            "distance": 2200,
+            "duration": 900,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      },
+      "expect": {
+        "along": 555.9746332227937,
+        "next": 1,
+        "step": 0,
+        "toArrival": {
+          "distance": 3891.822432559556,
+          "duration": 1800
+        },
+        "toManeuver": {
+          "distance": 1667.9238996683812,
+          "duration": 900
+        }
+      }
+    },
+    {
+      "name": "a-previous-progress-below-0-is-held-at-0",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "previous": -5,
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 2
+          },
+          {
+            "distance": 2200,
+            "duration": 900,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      },
+      "expect": {
+        "along": 0,
+        "next": 1,
+        "step": 0,
+        "toArrival": {
+          "distance": 4447.79706578235,
+          "duration": 2100
+        },
+        "toManeuver": {
+          "distance": 2223.898532891175,
+          "duration": 1200
+        }
+      }
+    },
+    {
+      "name": "a-previous-progress-past-the-end-is-held-at-the-end",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          0.005,
+          0.0001
+        ],
+        "previous": 5000,
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 2
+          },
+          {
+            "distance": 2200,
+            "duration": 900,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      },
+      "expect": {
+        "along": 4447.79706578235,
+        "next": 2,
+        "step": 1,
+        "toArrival": {
+          "distance": 0,
+          "duration": 0
+        },
+        "toManeuver": {
+          "distance": 0,
+          "duration": 0
+        }
+      }
+    },
+    {
+      "name": "a-position-that-names-no-place-measures-no-number-in-the-step-ahead",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          {
+            "$number": "NaN"
+          },
+          {
+            "$number": "NaN"
+          }
+        ],
+        "previous": 3000,
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 2
+          },
+          {
+            "distance": 2200,
+            "duration": 900,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      },
+      "expect": {
+        "along": {
+          "$number": "NaN"
+        },
+        "next": 2,
+        "step": 1,
+        "toArrival": {
+          "distance": {
+            "$number": "NaN"
+          },
+          "duration": {
+            "$number": "NaN"
+          }
+        },
+        "toManeuver": {
+          "distance": {
+            "$number": "NaN"
+          },
+          "duration": {
+            "$number": "NaN"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-vertex-that-names-no-place-is-measured-across",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            {
+              "$number": "NaN"
+            },
+            {
+              "$number": "NaN"
+            }
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          0.015,
+          0.0001
+        ],
+        "previous": 0,
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 3
+          },
+          {
+            "distance": 2200,
+            "duration": 900,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 5
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 5,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 5
+          }
+        ]
+      },
+      "expect": {
+        "along": 1667.9238996683812,
+        "next": 1,
+        "step": 0,
+        "toArrival": {
+          "distance": 2779.8731661139686,
+          "duration": 1200
+        },
+        "toManeuver": {
+          "distance": 555.9746332227937,
+          "duration": 300
+        }
+      }
+    },
+    {
+      "name": "a-foot-on-the-far-end-of-a-stretch-stands-at-the-vertex-it-ends-on",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            {
+              "$number": "NaN"
+            },
+            {
+              "$number": "NaN"
+            }
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          0.02,
+          0
+        ],
+        "previous": 0,
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 3
+          },
+          {
+            "distance": 2200,
+            "duration": 900,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 5
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 5,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 5
+          }
+        ]
+      },
+      "expect": {
+        "along": 2223.898532891175,
+        "next": 1,
+        "step": 0,
+        "toArrival": {
+          "distance": 2223.898532891175,
+          "duration": 900
+        },
+        "toManeuver": {
+          "distance": 0,
+          "duration": 0
+        }
+      }
+    },
+    {
+      "name": "the-time-to-the-arrival-adds-the-later-steps-in-travel-order",
+      "input": {
+        "line": [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            0.02,
+            0
+          ],
+          [
+            0.02,
+            0.01
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "previous": 0,
+        "steps": [
+          {
+            "distance": 2200,
+            "duration": 1,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Chemin des Praz",
+            "toIndex": 2
+          },
+          {
+            "distance": 1100,
+            "duration": 1,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "turn-left",
+            "name": "Chemin du Lac",
+            "toIndex": 3
+          },
+          {
+            "distance": 1100,
+            "duration": 10000000000000000,
+            "exitNumber": null,
+            "fromIndex": 3,
+            "maneuver": "turn-right",
+            "name": "Chemin du Lac",
+            "toIndex": 4
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 4,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 4
+          }
+        ]
+      },
+      "expect": {
+        "along": 0,
+        "next": 1,
+        "step": 0,
+        "toArrival": {
+          "distance": 4447.79706578235,
+          "duration": 10000000000000002
+        },
+        "toManeuver": {
+          "distance": 2223.898532891175,
+          "duration": 1
         }
       }
     }

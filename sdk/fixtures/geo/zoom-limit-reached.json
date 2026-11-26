@@ -1,0 +1,131 @@
+{
+  "capability": "geo.camera.zoom-limit-reached",
+  "description": "Which end of its zoom window a camera stands at, and which zoom control that disables. `zoom` is the camera's zoom and `window` its zoom window, `{ max, min }`. The camera stands at the ceiling at it or above it, at the floor at it or below it, and at both in a window of one zoom, the zoom read unrounded, so a camera a fraction inside an end stands at neither; the expectation is `ceiling`, `floor`, `both` or `none`. `constants.disabledControls` names the zoom controls each answer disables, zoom in at the ceiling and zoom out at the floor, whoever answers the control's press: the map, or a handler of the host's that takes the press over.",
+  "constants": {
+    "disabledControls": {
+      "both": [
+        "zoom-in",
+        "zoom-out"
+      ],
+      "ceiling": [
+        "zoom-in"
+      ],
+      "floor": [
+        "zoom-out"
+      ],
+      "none": []
+    }
+  },
+  "cases": [
+    {
+      "name": "a-camera-at-the-ceiling",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 14
+      },
+      "expect": "ceiling"
+    },
+    {
+      "name": "a-camera-past-the-ceiling",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 14.5
+      },
+      "expect": "ceiling"
+    },
+    {
+      "name": "a-camera-at-the-floor",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 10
+      },
+      "expect": "floor"
+    },
+    {
+      "name": "a-camera-past-the-floor",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 9
+      },
+      "expect": "floor"
+    },
+    {
+      "name": "a-camera-between-the-ends",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 12
+      },
+      "expect": "none"
+    },
+    {
+      "name": "a-camera-a-fraction-under-the-ceiling",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 13.999
+      },
+      "expect": "none"
+    },
+    {
+      "name": "a-camera-a-fraction-over-the-floor",
+      "input": {
+        "window": {
+          "max": 14,
+          "min": 10
+        },
+        "zoom": 10.001
+      },
+      "expect": "none"
+    },
+    {
+      "name": "a-camera-in-a-window-of-one-zoom",
+      "input": {
+        "window": {
+          "max": 12,
+          "min": 12
+        },
+        "zoom": 12
+      },
+      "expect": "both"
+    },
+    {
+      "name": "a-camera-at-the-renderers-own-floor",
+      "input": {
+        "window": {
+          "max": 22,
+          "min": -2
+        },
+        "zoom": -2
+      },
+      "expect": "floor"
+    },
+    {
+      "name": "a-camera-at-the-renderers-own-ceiling",
+      "input": {
+        "window": {
+          "max": 22,
+          "min": -2
+        },
+        "zoom": 22
+      },
+      "expect": "ceiling"
+    }
+  ]
+}

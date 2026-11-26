@@ -1,0 +1,237 @@
+# Trail: the one sample app every native SDK ships, what it does, and the journey each SDK's device
+# test walks through it.
+#
+# Each SDK listed under `sdks` ships Trail as an example a developer runs and copies, links it from
+# its README, measures it in its app-size gate and runs the journey below on it in its device
+# tests. Apps written apart from one description stay one app only while something holds each of
+# them to it, so this file is that description, and every SDK's gate reads it from the checkout of
+# this repository beside its own. Two gates read it:
+#
+#   - `scripts/check-sdk-trail.mjs` in this repository, run by `npm run check:sdk`, holds this
+#     file to its shape, the demo itinerary to `sdk/model.json`'s `ItineraryWithDetails`, and the
+#     journey to the demo: the waypoint instructions it expects are the ones the demo's route
+#     yields, and the route is short enough for the replay to arrive in time.
+#   - each SDK listed under `sdks` fails its own gate where its app marks no code for a step listed
+#     here, where a marker names no step, where a value shaped as a key or a session token stands
+#     in a file under the app that is committed, and where its copy of `sdk/trail/itinerary.json`
+#     differs by a byte. The ignored file a developer keeps their own settings in and the app's
+#     build output are never read, so a key a developer sets fails nothing.
+#
+# An app marks the code that does a step with a comment naming it, `trail: <id>`, so a step
+# dropped from one app fails that SDK's gate rather than leaving apps that no longer agree.
+# The words on screen and the toolkit are each SDK's own; what each step does is this file's.
+#
+# No setting is ever committed. An app reads its settings once, into one value its root takes, so
+# a test hands in its own, and the demo itinerary keeps every step that needs no network running
+# where no key is set.
+#
+# `version` is the version of the scenario. It moves whenever a setting, a step, the journey or
+# the demo itinerary changes what an app does, since each SDK's size baseline records the version
+# it was measured against and is compared only with a build of the same one.
+#
+# Fields:
+#
+#   sdks           the SDKs that ship Trail, drawn from typescript, dart, swift and kotlin.
+#   settings       what an app or the session server reads from its environment: its `name`; its
+#                  `readers`, `app` or `session-server`; `required`, whether a reader cannot do
+#                  its whole part without it; `scopes`, the publishable key's scopes it needs,
+#                  empty where it needs none; and its `use`, one sentence.
+#   steps          what the app does, in the order a developer meets it: an `id`, `trail.` and a
+#                  kebab-case name, and what it `does`, one sentence.
+#   accessibility  the identifiers the journey finds an element by: an `id` of the same form, and
+#                  the element it `marks`, one sentence.
+#   journey        the device test every SDK listed runs on its app: the `settings` it sets; the
+#                  replay speed only a test hands the app, `replayMetersPerSecond`;
+#                  `arrivalSeconds`, the longest the arrival may take after Start; `waypoints`, the
+#                  names of the waypoint instructions the demo's route yields, in travel order; and
+#                  its `checks`, in order, each the accessibility id it acts on (`target`), what it
+#                  does there (`action`: `see`, `press` or `read`) and the sentence it `holds`.
+#   measured       the placeholder each setting an app reads is compiled in with in the build an
+#                  app-size gate measures, so a compiler that folds a setting it can see keeps every
+#                  screen an app with a key shows. A placeholder is never shaped as a key, and an
+#                  address under it names a host under `.invalid`, which never resolves.
+
+version: 2
+
+sdks: [dart, swift, kotlin]
+
+settings:
+  - name: MOUNTAYA_PUBLISHABLE_KEY
+    readers: [app, session-server]
+    required: true
+    scopes: [tiles, publishing, data]
+    use: >-
+      The organization's publishable key, which the client sends with every request and the
+      session server binds each session to: `tiles` draws the map, `publishing` reads the itinerary
+      and `data` searches, and it carries no `management`, since the session minted for it reaches
+      the device; without it the app shows the notice of `trail.no-key`.
+
+  - name: MOUNTAYA_ITINERARY_ID
+    readers: [app]
+    required: false
+    scopes: [publishing]
+    use: >-
+      The id of a published itinerary the key reads, which the app shows and follows in place of the
+      demo itinerary.
+
+  - name: MOUNTAYA_SESSION_URL
+    readers: [app]
+    required: false
+    scopes: [data]
+    use: >-
+      The address the client posts to for a session, answered with the `Session` `postSession`
+      mints, the JSON object it answers under `data`: the session server's,
+      `http://localhost:8787/session` from the iOS simulator and `http://10.0.2.2:8787/session` from
+      the Android emulator, or the developer's own; without it search stays disabled.
+
+  - name: MOUNTAYA_SECRET_KEY
+    readers: [session-server]
+    required: true
+    scopes: []
+    use: >-
+      The organization's secret key, which the session server reads from the shell and
+      authenticates `postSession` with, the one operation it does: it carries no scope, and no app
+      ever reads it.
+
+steps:
+  - id: trail.client
+    does: >-
+      One `Mountaya` client, in the device's language, carries the publishable key, and where
+      `MOUNTAYA_SESSION_URL` is set it runs over a `SessionTokenEngine` whose mint posts to that
+      address and reads the `Session` it answers.
+
+  - id: trail.no-key
+    does: >-
+      With no publishable key, a notice (`trail.notice`) telling the developer to add one, as the
+      README's Examples you can run says, stands in place of the map and the search while every step
+      that needs no network runs on the demo itinerary, and a map the API refuses shows a notice of
+      its own.
+
+  - id: trail.map
+    does: >-
+      A `MapEngine` over the client, with the device's geolocation and the terrain `setTerrain()`
+      sets, is drawn full screen by a `MapView` under `MapControls` with zoom, compass, geolocate,
+      layers, POIs and preferences, its layers panel offering time (`offersTime`) so the panel shows
+      its time slider, and the units the preferences pick drive every figure on screen.
+
+  - id: trail.search
+    does: >-
+      A `SearchControl` over the map searches the visible area, and with no session URL it is
+      disabled under the words "Search needs a session token (MOUNTAYA_SESSION_URL)", since the
+      Data API answers a publishable key only beside a session token.
+
+  - id: trail.itinerary
+    does: >-
+      One `ItineraryResourceCache` reads the itinerary `MOUNTAYA_ITINERARY_ID` names with
+      `getItinerary`, or, where none is set, answers the demo itinerary for its own id, the app's
+      copy of `sdk/trail/itinerary.json` decoded as the `ItineraryWithDetails` it is, and the
+      itinerary it holds is drawn on the map and framed.
+
+  - id: trail.profile
+    does: >-
+      An `ItineraryProfile` (`trail.profile`) with its amenities, tooltip, distance axis and
+      navigator draws the itinerary's elevation from that cache, and the sheet, expanded, adds an
+      `ItinerarySegmentTable` and an `ItineraryWaypointTable`, each cut-off written as its date and
+      its time of day, the date medium and the time short, by `formatDateTime` in the device's time
+      zone.
+
+  - id: trail.navigation
+    does: >-
+      Start (`trail.start`) follows the whole itinerary end to end with one
+      `DeviceNavigationEngine`, whose route source answers the one route `readItineraryRoute` joins
+      from the itinerary's segments and waypoints, so each waypoint passed on the way is said with
+      the `waypoint` or `waypointPlain` key and the traveller arrives only at the end.
+
+  - id: trail.location
+    does: >-
+      Positions come from a `ReplayLocationSource` walking the route at 10 m/s while Replay
+      (`trail.replay`) is on, and otherwise from a `DeviceLocationSource` at the walking rate once
+      the app holds full-accuracy when-in-use access, which it asks for only when Start is pressed
+      with Replay off, and only in the foreground: the README says how to opt into background
+      updates, and the app ships no background mode.
+
+  - id: trail.voice
+    does: >-
+      A `SpeechNavigationVoice` in the device's language, falling back to English, says each prompt
+      as it falls due in the app's own wording, the wording `trail.instruction` shows, which covers
+      every `NavigationInstructionKey` with no default case.
+
+  - id: trail.progress
+    does: >-
+      While navigating, the screen shows the instruction of the maneuver ahead (`trail.instruction`),
+      the departure's before the first position is read, the distance and the time left by
+      `formatDistance` and `formatDuration` and the arrival as its time of day alone, short, by
+      `formatDateTime` in the device's time zone, while the route is drawn in the map's preview
+      slot, the camera follows the traveller and the screen stays awake.
+
+  - id: trail.stop
+    does: >-
+      The arrival at the end of the route stays shown (`trail.arrived`) until Stop (`trail.stop`),
+      and Stop ends the navigation at any point, stopping the engine, the positions and the voice,
+      and shows Start again.
+
+  - id: trail.session
+    does: >-
+      A session server written in the SDK's own server-side code, Dart on the VM with
+      `package:mountaya_admin`, Swift on macOS with `MountayaAdmin` and Kotlin on the JVM with
+      `mountaya-admin`, run with `mise run trail:session`, reads both keys from the shell, listens on
+      `localhost:8787` and answers `POST /session` with the `Session` `postSession` mints for the
+      publishable key without `user_id`, as the JSON object it answers under `data`, so the app's
+      `MOUNTAYA_SESSION_URL` can point at it while the secret key never reaches the device.
+
+accessibility:
+  - id: trail.notice
+    marks: The notice standing in place of the map and the search where no publishable key is set.
+  - id: trail.profile
+    marks: The elevation profile of the itinerary the app holds, the demo's where no id is set.
+  - id: trail.replay
+    marks: The switch that walks the route with the replay in place of the device's positions.
+  - id: trail.start
+    marks: The control that starts following the itinerary, shown while no navigation runs.
+  - id: trail.instruction
+    marks: The text of the instruction of the maneuver ahead, shown while a navigation runs.
+  - id: trail.arrived
+    marks: What the screen shows once the traveller has arrived at the end of the route.
+  - id: trail.stop
+    marks: The control that ends the navigation, shown while one runs and after the arrival.
+
+journey:
+  # None is set: with no key the app shows its notice, and with no itinerary id it holds the demo.
+  settings: []
+  replayMetersPerSecond: 100
+  arrivalSeconds: 30
+  waypoints:
+    - Les Nants
+    - Clairière des Nants
+  checks:
+    - target: trail.notice
+      action: see
+      holds: The notice stands in place of the map and the search, since no publishable key is set.
+    - target: trail.profile
+      action: see
+      holds: The profile draws the demo itinerary's elevation, since no itinerary id is set.
+    - target: trail.replay
+      action: press
+      holds: Replay is switched on, so the route is walked at `replayMetersPerSecond`.
+    - target: trail.start
+      action: press
+      holds: Start begins following the demo itinerary, its segments joined into one route.
+    - target: trail.instruction
+      action: read
+      holds: An instruction is shown, in the wording the voice says it with.
+    - target: trail.instruction
+      action: read
+      holds: >-
+        A waypoint's instruction is shown at least once, said with the `waypoint` key and naming
+        one of `waypoints`.
+    - target: trail.arrived
+      action: see
+      holds: The arrival is shown within `arrivalSeconds` of the press on Start.
+    - target: trail.stop
+      action: press
+      holds: Stop ends the navigation, and Start (`trail.start`) is shown again.
+
+measured:
+  MOUNTAYA_PUBLISHABLE_KEY: pk_size_gate
+  MOUNTAYA_ITINERARY_ID: itin_size_gate
+  MOUNTAYA_SESSION_URL: https://size-gate.invalid/session

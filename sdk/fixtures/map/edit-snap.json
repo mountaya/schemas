@@ -1,6 +1,6 @@
 {
   "capability": "map.edit.snap",
-  "description": "Where an edit's magnet places a point the pointer holds. `cursor` is the pointer's position and `segments` the lines of the itinerary being edited, each a list of positions; positions are written [longitude, latitude] and read through the map's projection to screen pixels, which this fixture states as the identity (a longitude is an x and a latitude a y, one degree one pixel), so every distance below is in pixels. The magnet finds the point nearest the cursor on any edge of any line, measured on the screen and held to the edge's ends, and snaps to it where it lies within `snapThresholdPx`, the threshold itself included. The expectation is the position the point takes and whether it snapped. A line of one position has no edge to snap onto, and no line at all leaves the cursor where it is.",
+  "description": "Where an edit's magnet places a point the pointer holds. `cursor` is the pointer's position and `segments` the lines of the itinerary being edited, each a list of positions; positions are written [longitude, latitude] and read through the renderer's own projection, as the map is drawn when the magnet is asked, to logical pixels, the density-independent unit a CSS pixel, an iOS point and an Android dp each are, so the threshold reaches as far on every screen. This fixture states the projection as the identity (a longitude is an x and a latitude a y, one degree one pixel), so every distance below is in logical pixels. The magnet finds the point nearest the cursor on any edge of any line, measured on the screen and held to the edge's ends, and snaps to it where it lies within `snapThresholdPx`, the threshold itself included. The edges are read line by line, in the order the lines are listed and each line's edges in its own order, and of two at one distance the first read takes the point. A position missing a coordinate reads it as 0. A cursor or a vertex that names no place measures a distance that is no number, which is never the nearest, so such a cursor is left where it is. An edge of no length snaps to its start. The expectation is the position the point takes and whether it snapped: a point left is the cursor as given, an altitude included, and a point moved is the projection's `[longitude, latitude]` alone. A line of one position has no edge to snap onto, and no line at all leaves the cursor where it is.",
   "constants": {
     "snapThresholdPx": 40
   },
@@ -194,6 +194,270 @@
           12
         ],
         "snapped": false
+      }
+    },
+    {
+      "name": "of-two-lines-at-one-distance-the-first-listed-takes-the-point",
+      "input": {
+        "cursor": [
+          50,
+          20
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ],
+          [
+            [
+              0,
+              30
+            ],
+            [
+              100,
+              30
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          10
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "of-two-edges-at-one-distance-the-first-along-the-line-takes-the-point",
+      "input": {
+        "cursor": [
+          50,
+          20
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ],
+            [
+              100,
+              30
+            ],
+            [
+              0,
+              30
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          10
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "a-coordinate-a-vertex-leaves-out-reads-zero",
+      "input": {
+        "cursor": [
+          50,
+          5
+        ],
+        "segments": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              100
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          0
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "a-cursor-that-names-no-place-is-left-where-it-is",
+      "input": {
+        "cursor": [
+          {
+            "$number": "NaN"
+          },
+          10
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              100,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          {
+            "$number": "NaN"
+          },
+          10
+        ],
+        "snapped": false
+      }
+    },
+    {
+      "name": "an-edge-from-a-vertex-that-names-no-place-is-never-the-nearest",
+      "input": {
+        "cursor": [
+          50,
+          12
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10
+            ],
+            [
+              {
+                "$number": "NaN"
+              },
+              10
+            ]
+          ],
+          [
+            [
+              0,
+              30
+            ],
+            [
+              100,
+              30
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          30
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "an-edge-of-no-length-snaps-to-its-start",
+      "input": {
+        "cursor": [
+          53,
+          14
+        ],
+        "segments": [
+          [
+            [
+              50,
+              10
+            ],
+            [
+              50,
+              10
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          10
+        ],
+        "snapped": true
+      }
+    },
+    {
+      "name": "a-point-left-keeps-the-cursor-as-given-its-altitude-included",
+      "input": {
+        "cursor": [
+          50,
+          60,
+          1234
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10,
+              900
+            ],
+            [
+              100,
+              10,
+              900
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          60,
+          1234
+        ],
+        "snapped": false
+      }
+    },
+    {
+      "name": "a-point-moved-is-written-in-longitude-and-latitude-alone",
+      "input": {
+        "cursor": [
+          50,
+          40,
+          1234
+        ],
+        "segments": [
+          [
+            [
+              0,
+              10,
+              900
+            ],
+            [
+              100,
+              10,
+              900
+            ]
+          ]
+        ]
+      },
+      "expect": {
+        "lngLat": [
+          50,
+          10
+        ],
+        "snapped": true
       }
     }
   ]

@@ -1,6 +1,6 @@
 {
   "capability": "geo.camera.normalize-bounding-box",
-  "description": "A box [west, south, east, north] in canonical form: each axis ordered low to high, so a west edge greater than the east one is a box drawn from its east corner and never one crossing the antimeridian; the west edge brought within [-180, 180] by whole turns with the east edge following it, past 180 where the box crosses the antimeridian; a box a turn or more wide written as the whole world, [-180, 180]; and each latitude clamped to the Web Mercator limit.",
+  "description": "A box [west, south, east, north] in canonical form: each axis ordered low to high, so a west edge greater than the east one is a box drawn from its east corner and never one crossing the antimeridian; the west edge brought within [-180, 180] by whole turns with the east edge following it, past 180 where the box crosses the antimeridian; a box a turn or more wide written as the whole world, [-180, 180]; and each latitude clamped to the Web Mercator limit. A box that is not four numbers, such as the six of a box that states altitudes, is no box, and each of the four edges is NaN.",
   "constants": {
     "webMercatorMaxLatitude": 85.051129
   },
@@ -109,6 +109,33 @@
         0,
         180,
         10
+      ]
+    },
+    {
+      "name": "a-box-that-is-not-four-numbers-has-every-edge-at-no-number",
+      "input": {
+        "bounds": [
+          6.86,
+          45.8,
+          1000,
+          6.9,
+          45.92,
+          2500
+        ]
+      },
+      "expect": [
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        }
       ]
     }
   ]

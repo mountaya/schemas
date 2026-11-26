@@ -1,6 +1,6 @@
 {
   "capability": "geo.navigation.instruction-keys",
-  "description": "The copy key a step's instruction is said with, and the arguments that key takes, never the sentence: an SDK's strings hold the words for each key in each language, so a language can put the way's name where English does not. `maneuver` is a member of the steps vocabulary, `name` the way's name or null, and `exitNumber` the roundabout exit or null. A way is named where `name` is a string other than the empty one and `-`. Each maneuver has two keys: its own member, which takes the `name`, and the member followed by `Plain`, which takes nothing and is said where no way is named. A roundabout entered or left, `enter-roundabout` or `exit-roundabout`, with an exit greater than 0 is said with the shared pair instead: `roundaboutExit`, which takes the `exit` and the `name`, and `roundaboutExitPlain`, which takes the `exit` alone. An exit on any other maneuver, and one of 0 or less, names nothing. A maneuver outside the vocabulary is said as `unknown`. `keys` is every key there is, each with the arguments it takes, in the order it takes them. The expectation is the `key` and its `arguments`, by name.",
+  "description": "The copy key a step's instruction is said with, and the arguments that key takes, never the sentence: an SDK's strings hold the words for each key in each language, so a language can put the way's name where English does not. `maneuver` is a member of the steps vocabulary, `name` the way's name, or the waypoint's for a `waypoint`, or null, and `exitNumber` the roundabout exit or null. A way is named where `name` is a string other than the empty one and `-`. Each maneuver has two keys: its own member, which takes the `name`, and the member followed by `Plain`, which takes nothing and is said where no way is named. A roundabout entered or left, `enter-roundabout` or `exit-roundabout`, with an exit greater than 0 is said with the shared pair instead: `roundaboutExit`, which takes the `exit` and the `name`, and `roundaboutExitPlain`, which takes the `exit` alone. An exit on any other maneuver, and one of 0 or less, names nothing. `waypoint`, the one member of the vocabulary no surface writes, which `geo.navigation.itinerary-route` writes for a waypoint an itinerary's route passes before its end, is said by the same rule, its `name` the waypoint's: `waypoint` takes it, and `waypointPlain` is said where the waypoint has none, so a traveller is told an arrival only where the route ends. A maneuver outside the vocabulary is said as `unknown`. `keys` is every key there is, each with the arguments it takes, in the order it takes them. The expectation is the `key` and its `arguments`, by name.",
   "constants": {
     "keys": {
       "continue": [
@@ -69,7 +69,11 @@
       "uturn": [
         "name"
       ],
-      "uturnPlain": []
+      "uturnPlain": [],
+      "waypoint": [
+        "name"
+      ],
+      "waypointPlain": []
     }
   },
   "cases": [
@@ -585,6 +589,32 @@
           "name": "Rue du Docteur Paccard"
         },
         "key": "unknown"
+      }
+    },
+    {
+      "name": "a-waypoint-passed-on-the-way-is-said-by-its-name",
+      "input": {
+        "exitNumber": null,
+        "maneuver": "waypoint",
+        "name": "Refuge de Bellachat"
+      },
+      "expect": {
+        "arguments": {
+          "name": "Refuge de Bellachat"
+        },
+        "key": "waypoint"
+      }
+    },
+    {
+      "name": "a-waypoint-with-no-name-is-said-plain",
+      "input": {
+        "exitNumber": null,
+        "maneuver": "waypoint",
+        "name": null
+      },
+      "expect": {
+        "arguments": {},
+        "key": "waypointPlain"
       }
     }
   ]

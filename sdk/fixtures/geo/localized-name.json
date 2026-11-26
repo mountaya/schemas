@@ -1,6 +1,6 @@
 {
   "capability": "geo.i18n.localized-name",
-  "description": "The display name of a catalogue entry (an activity, an overlay, a terrain) in a language: its name in that language, else its English name, else its slug. The language is read by its primary subtag, as a label language is, so a regional tag reads its language and one the entry's locales are not keyed by reads English. An empty name falls through as a missing one does. The expectation is the name.",
+  "description": "The display name of a catalogue entry (an activity, an overlay, a terrain) in a language: its name in that language, else its English name, else its slug. The language is read by its primary subtag, as a label language is, so a regional tag reads its language and one the entry's locales are not keyed by reads English. An empty name falls through as a missing one does, and a name of white space is a name. The expectation is the name.",
   "cases": [
     {
       "expect": "Hauteur de neige",
@@ -221,6 +221,29 @@
         "language": "pt"
       },
       "name": "a-language-the-catalogue-does-not-carry-reads-english"
+    },
+    {
+      "expect": " ",
+      "input": {
+        "entry": {
+          "locales": {
+            "de": null,
+            "en": {
+              "name": "Snow depth"
+            },
+            "es": null,
+            "fr": {
+              "name": " "
+            },
+            "it": null,
+            "ja": null,
+            "zh": null
+          },
+          "slug": "snow-depth"
+        },
+        "language": "fr"
+      },
+      "name": "a-name-of-white-space-is-a-name"
     }
   ]
 }

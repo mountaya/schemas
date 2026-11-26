@@ -17,8 +17,9 @@ description: |-
 
   These are the organization's own settings, with three exceptions that are
   Mountaya's: `with_overlays` and `with_overlays_control`, on every
-  organization, and `domains`, on an organization covered by an agreement. An
-  owner or an admin writes the rest through
+  organization, and the sites of `domains`, on an organization covered by an
+  agreement, whose owners and admins still add and remove its loopback
+  entries. An owner or an admin writes the rest through
   `PATCH /v1/organizations/{organization_id}/settings`, under `safety_rules`,
   and sends those three as they stand. What a
   *visitor* of an embed cannot do is raise them, which is the guarantee this
@@ -61,9 +62,10 @@ properties:
       The pages allowed to call the API from a browser with the organization's
       publishable keys, and the sites allowed to frame Mountaya's hosted embed.
       A request is compared by its `Origin`, falling back to `Referer`, after
-      normalization, which ignores letter case and a leading `www.`; a match
-      also decides the `Access-Control-Allow-Origin` header that is echoed
-      back. Mountaya's own root domain is always allowed. The list is checked
+      normalization, which ignores letter case and a leading `www.`. Mountaya's
+      own pages are always allowed, whatever the list holds: its web
+      application, and for the API alone its documentation, whose explorer
+      runs the queries a reader sends with their own key. The list is checked
       against the page a browser names, and only then: a request naming no page,
       as a server sends, or as a page sends under a `no-referrer` policy that
       strips `Referer` from a request that carries no `Origin`, such as an
@@ -72,13 +74,15 @@ properties:
       key from a browser that names them, while the publishable key and, when
       required, the session token are what gate a request.
 
-      The API and the hosted embed read an empty list differently. **On the
-      API, an EMPTY array means every origin is allowed**, so a freshly created
-      organization's keys answer from any page before it configures anything;
-      a non-empty list is strictly enforced and every unlisted origin is
-      refused with a `403`. **The hosted embed is framed only by a site this
-      list names**, so an empty array lets no site but Mountaya's own frame
-      it: an organization that embeds lists the sites it embeds on.
+      **An EMPTY array allows no page but Mountaya's own**, on the API and for
+      the hosted embed alike: a browser on any other page is refused with a
+      `403`, and no other site can frame the embed. An organization lists
+      every site that uses its keys or shows its embed, and `localhost` with
+      the port of its development server while it builds; a request naming no
+      page, from its own servers, a command line or a native app, keeps
+      working with an empty list. A page that names the `null` origin, a
+      sandboxed frame, a `data:` URL or a `file:` page, is refused, whatever
+      the list holds.
 
       An entry is `host[:port]`: a host name, `localhost`, an IPv4 address or
       an IPv6 address in brackets, optionally followed by a port, such as
@@ -94,22 +98,30 @@ properties:
 
       It holds as many entries as the organization's agreement allows, 1 by
       default: the `allowed-domains` limit, which an agreement may raise, lower
-      or make unlimited. A write that would leave more entries than that limit,
-      and more than the list holds now, is a `429` coded `LIMIT_REACHED` at
-      `allowed-domains`, and nothing is changed. A list holding more than a
-      lowered limit is kept as it is: its entries may be edited or removed, and
-      none added until it holds fewer than the limit.
+      or make unlimited. An entry naming the loopback, `localhost`, a name
+      under `.localhost`, an address in `127.0.0.0/8` or `[::1]`, with or
+      without a port, is not counted toward it: a page on a developer's own
+      machine is no site of the organization's. A write that would leave more
+      counted entries than that limit, and more than the list counts now, is a
+      `429` coded `LIMIT_REACHED` at `allowed-domains`, and nothing is changed.
+      A list counting more than a lowered limit is kept as it is: its entries
+      may be edited or removed, and no counted entry added until it counts
+      fewer than the limit.
 
-      Apart from that limit, the list holds 100 entries at most, whatever the
-      agreement allows, since it is walked on every publishable-key request and
+      Apart from that limit, the list holds 100 entries at most, loopback ones
+      included, whatever the agreement allows, since it is walked on every
+      publishable-key request and
       sent whole in the policy that names the sites allowed to frame the hosted
       embed. More is a `400` naming the list.
 
       Who sets it depends on how the organization is covered. On a self-serve
       organization, whose keys serve the Data API, it is its administrators',
       written with `patchOrganizationSettings`. On an organization covered by
-      an agreement it is set by Mountaya, as the agreement states, and a
-      `patchOrganizationSettings` that changes it is a `403`.
+      an agreement its sites are set by Mountaya, as the agreement states, and
+      a `patchOrganizationSettings` that adds, removes or changes a counted
+      entry is a `403`; its administrators still add and remove its loopback
+      entries themselves, so a developer lists `localhost:5173` without asking
+      Mountaya.
     type: array
     maxItems: 100
     items:
@@ -124,15 +136,17 @@ properties:
       where that form is read: every Tile API and Data API request. When true,
       a request carrying only the key is
       refused with a `401`; when false, a valid publishable key plus an allowed
-      origin is enough. A new organization starts with it off, so an
-      organization with no backend can embed, which makes the domain allowlist
-      the only visitor gate in that configuration.
+      page, or no page named at all, is enough. A new organization starts with
+      it off, so an organization with no backend can embed once it lists its
+      sites, which makes the domain allowlist the only visitor gate in that
+      configuration.
 
       It decides whether a request may be made, not what it reads. A token
-      naming nobody, which is what a backend mints for a visitor nobody signed
-      in, satisfies it and is served exactly what the key alone would be: the
-      published snapshot, public-only listings and tiles cut from published
-      content. Only a token naming a member reads the organization's drafts.
+      minted without `user_id`, which is what a backend mints for a visitor
+      nobody signed in, satisfies it and is served exactly what the key alone
+      would be: the published snapshot, public-only listings and tiles cut
+      from published content. Only a token naming a member reads the
+      organization's drafts.
 
       Required on every write, with no default: a settings write that left it
       out would otherwise be read as turning enforcement off.
@@ -166,8 +180,9 @@ properties:
   with_overlays:
     description: |-
       Slugs of the terrain overlays an embed may request. **An EMPTY array
-      denies every overlay**, which is the deliberate secure default and the
-      opposite of how `domains` and `boundaries` read an empty list. An entry
+      denies every overlay**, which is the deliberate secure default, as
+      `domains` reads an empty list and the opposite of how `boundaries` reads
+      one. An entry
       `"*"`, anywhere in the list, allows all of them. Any other list is an
       exact-slug allowlist, and an overlay tile for an unlisted slug is refused
       to a publishable key and to a share link of the organization alike. Note

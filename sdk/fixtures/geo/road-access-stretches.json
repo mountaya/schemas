@@ -1,0 +1,793 @@
+{
+  "capability": "geo.data.road-access-stretches",
+  "description": "How a segment's restricted stretches are cut from its geometry. `geometry` is the segment's geometry, whose lines (a line string, each line of a multi-line string, and the lines a geometry collection holds, in order) are laid end to end, a geometry that is no line counting for nothing, a polygon among them, and a line read at any depth of a collection; `info` lists the stretches the segment states, or is null, each from `from_index` to `to_index` along the lines laid end to end, both included, with the access `values` it carries. A stretch reads as the kind `geo.data.road-access-kinds` gives its values, and a stretch of no kind is left out. It is cut into one piece per line it touches, never across the gap between two lines, each clamped to its line, a range starting below zero as one running past the end, and a piece of fewer than two positions is left out, so a range whose `to_index` is below its `from_index` cuts nothing. Each position is kept as written, an altitude included. The expectation is the pieces, the stretches in order and each stretch's pieces in order, each with its `geometry` as a line string and its `kind`.",
+  "cases": [
+    {
+      "name": "a-stretch-is-cut-between-its-two-indexes-inclusive",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ],
+            [
+              6.02,
+              45
+            ],
+            [
+              6.03,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": 0,
+            "to_index": 1,
+            "values": [
+              "private"
+            ]
+          },
+          {
+            "from_index": 2,
+            "to_index": 3,
+            "values": [
+              "destination",
+              "permissive"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.01,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "private"
+        },
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.02,
+                45
+              ],
+              [
+                6.03,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "local-access"
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-across-two-lines-is-cut-where-one-ends",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                6,
+                45
+              ],
+              [
+                6.01,
+                45
+              ],
+              [
+                6.02,
+                45
+              ]
+            ],
+            [
+              [
+                7,
+                46
+              ],
+              [
+                7.01,
+                46
+              ],
+              [
+                7.02,
+                46
+              ]
+            ]
+          ],
+          "type": "MultiLineString"
+        },
+        "info": [
+          {
+            "from_index": 1,
+            "to_index": 4,
+            "values": [
+              "no"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.01,
+                45
+              ],
+              [
+                6.02,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "forbidden"
+        },
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                7,
+                46
+              ],
+              [
+                7.01,
+                46
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "forbidden"
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-past-the-geometry-is-clamped-to-it",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ],
+            [
+              6.02,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": 1,
+            "to_index": 9,
+            "values": [
+              "permit"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.01,
+                45
+              ],
+              [
+                6.02,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "permit"
+        }
+      ]
+    },
+    {
+      "name": "a-piece-of-fewer-than-two-positions-is-left-out",
+      "input": {
+        "geometry": {
+          "geometries": [
+            {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.01,
+                  45
+                ],
+                [
+                  6.02,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            {
+              "coordinates": [
+                [
+                  6.5,
+                  45.5
+                ]
+              ],
+              "type": "MultiPoint"
+            },
+            {
+              "coordinates": [
+                [
+                  [
+                    7,
+                    46
+                  ],
+                  [
+                    7.01,
+                    46
+                  ]
+                ],
+                [
+                  [
+                    8,
+                    47
+                  ],
+                  [
+                    8.01,
+                    47
+                  ],
+                  [
+                    8.02,
+                    47
+                  ]
+                ]
+              ],
+              "type": "MultiLineString"
+            }
+          ],
+          "type": "GeometryCollection"
+        },
+        "info": [
+          {
+            "from_index": 1,
+            "to_index": 5,
+            "values": [
+              "service"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.01,
+                45
+              ],
+              [
+                6.02,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "service"
+        },
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                7,
+                46
+              ],
+              [
+                7.01,
+                46
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "service"
+        }
+      ]
+    },
+    {
+      "name": "a-stretch-of-no-kind-is-left-out",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ],
+            [
+              6.02,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": 0,
+            "to_index": 2,
+            "values": [
+              "permissive",
+              "agricultural"
+            ]
+          },
+          {
+            "from_index": 0,
+            "to_index": 1,
+            "values": [
+              "customers"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.01,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "local-access"
+        }
+      ]
+    },
+    {
+      "name": "a-value-the-table-does-not-name-reads-as-restricted",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ],
+            [
+              6.02,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": 0,
+            "to_index": 2,
+            "values": [
+              "tolled",
+              "forestry"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.01,
+                45
+              ],
+              [
+                6.02,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "restricted"
+        }
+      ]
+    },
+    {
+      "name": "a-segment-stating-no-stretch-has-none",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": null
+      },
+      "expect": []
+    },
+    {
+      "name": "lines-at-any-depth-of-a-collection-are-laid-end-to-end",
+      "input": {
+        "geometry": {
+          "geometries": [
+            {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.01,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      7,
+                      46
+                    ],
+                    [
+                      7.01,
+                      46
+                    ],
+                    [
+                      7.02,
+                      46
+                    ]
+                  ],
+                  "type": "LineString"
+                }
+              ],
+              "type": "GeometryCollection"
+            }
+          ],
+          "type": "GeometryCollection"
+        },
+        "info": [
+          {
+            "from_index": 0,
+            "to_index": 3,
+            "values": [
+              "private"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.01,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "private"
+        },
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                7,
+                46
+              ],
+              [
+                7.01,
+                46
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "private"
+        }
+      ]
+    },
+    {
+      "name": "a-polygon-counts-no-position",
+      "input": {
+        "geometry": {
+          "geometries": [
+            {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.01,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            {
+              "coordinates": [
+                [
+                  [
+                    6.5,
+                    45.5
+                  ],
+                  [
+                    6.6,
+                    45.5
+                  ],
+                  [
+                    6.6,
+                    45.6
+                  ],
+                  [
+                    6.5,
+                    45.5
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            {
+              "coordinates": [
+                [
+                  7,
+                  46
+                ],
+                [
+                  7.01,
+                  46
+                ],
+                [
+                  7.02,
+                  46
+                ]
+              ],
+              "type": "LineString"
+            }
+          ],
+          "type": "GeometryCollection"
+        },
+        "info": [
+          {
+            "from_index": 2,
+            "to_index": 4,
+            "values": [
+              "service"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                7,
+                46
+              ],
+              [
+                7.01,
+                46
+              ],
+              [
+                7.02,
+                46
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "service"
+        }
+      ]
+    },
+    {
+      "name": "a-range-starting-below-zero-is-clamped-to-the-first-position",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ],
+            [
+              6.02,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": -2,
+            "to_index": 1,
+            "values": [
+              "private"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45
+              ],
+              [
+                6.01,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "private"
+        }
+      ]
+    },
+    {
+      "name": "a-reversed-range-cuts-nothing",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45
+            ],
+            [
+              6.01,
+              45
+            ],
+            [
+              6.02,
+              45
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": 2,
+            "to_index": 0,
+            "values": [
+              "no"
+            ]
+          },
+          {
+            "from_index": 1,
+            "to_index": 2,
+            "values": [
+              "permit"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6.01,
+                45
+              ],
+              [
+                6.02,
+                45
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "permit"
+        }
+      ]
+    },
+    {
+      "name": "positions-are-kept-as-written-an-altitude-included",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              6,
+              45,
+              1000
+            ],
+            [
+              6.01,
+              45,
+              1010
+            ],
+            [
+              6.02,
+              45,
+              1020
+            ]
+          ],
+          "type": "LineString"
+        },
+        "info": [
+          {
+            "from_index": 0,
+            "to_index": 1,
+            "values": [
+              "private"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "geometry": {
+            "coordinates": [
+              [
+                6,
+                45,
+                1000
+              ],
+              [
+                6.01,
+                45,
+                1010
+              ]
+            ],
+            "type": "LineString"
+          },
+          "kind": "private"
+        }
+      ]
+    }
+  ]
+}

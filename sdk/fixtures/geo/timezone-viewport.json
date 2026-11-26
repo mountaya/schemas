@@ -1,6 +1,2896 @@
 {
   "capability": "geo.timezone.viewport",
-  "description": "The map viewport an IANA time zone opens on. The zone is an ARGUMENT rather than a read of the environment: a probe of the environment is not a geographic fact, and a table this large is only worth having if it can be checked without one. A zone is also answered under the name a runtime reports for it: an older spelling the tz database keeps as a link (`Asia/Calcutta` for `Asia/Kolkata`), and a zone the database merged into a neighbour, which answers the zone that holds it today. A link no runtime reports (`US/Pacific`), a zone of no country (`Etc/UTC`, an Antarctic station) and a name that is no zone answer null; Macquarie Island, filed under Antarctica, answers Australia.",
+  "description": "The map viewport an IANA time zone opens on. The zone is an ARGUMENT rather than a read of the environment: a probe of the environment is not a geographic fact, and a table this large is only worth having if it can be checked without one. `constants.zoneViewports` is the table: the viewport each zone opens on, by the name the tz database gives it, its `center` written [longitude, latitude] and its `zoom`. A zone is also answered under the name a runtime reports for it, which `constants.reportedZoneNames` maps to the zone it answers as: an older spelling the tz database keeps as a link (`Asia/Calcutta` for `Asia/Kolkata`), and a zone the database merged into a neighbour, which answers the zone that holds it today. Every other name answers null: a link no runtime reports (`US/Pacific`), a zone of no country (`Etc/UTC`, an Antarctic station) and a name that is no zone. Macquarie Island, filed under Antarctica, answers Australia.",
+  "constants": {
+    "reportedZoneNames": {
+      "Africa/Asmera": "Africa/Asmara",
+      "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+      "America/Catamarca": "America/Argentina/Catamarca",
+      "America/Coral_Harbour": "America/Atikokan",
+      "America/Cordoba": "America/Argentina/Cordoba",
+      "America/Godthab": "America/Nuuk",
+      "America/Indianapolis": "America/Indiana/Indianapolis",
+      "America/Jujuy": "America/Argentina/Jujuy",
+      "America/Louisville": "America/Kentucky/Louisville",
+      "America/Mendoza": "America/Argentina/Mendoza",
+      "America/Montreal": "America/Toronto",
+      "America/Nipigon": "America/Toronto",
+      "America/Pangnirtung": "America/Iqaluit",
+      "America/Rainy_River": "America/Winnipeg",
+      "America/Thunder_Bay": "America/Toronto",
+      "America/Yellowknife": "America/Edmonton",
+      "Asia/Calcutta": "Asia/Kolkata",
+      "Asia/Katmandu": "Asia/Kathmandu",
+      "Asia/Rangoon": "Asia/Yangon",
+      "Asia/Saigon": "Asia/Ho_Chi_Minh",
+      "Atlantic/Faeroe": "Atlantic/Faroe",
+      "Australia/Currie": "Australia/Hobart",
+      "Europe/Kiev": "Europe/Kyiv",
+      "Europe/Uzhgorod": "Europe/Kyiv",
+      "Europe/Zaporozhye": "Europe/Kyiv",
+      "Pacific/Enderbury": "Pacific/Kanton",
+      "Pacific/Ponape": "Pacific/Pohnpei",
+      "Pacific/Truk": "Pacific/Chuuk"
+    },
+    "zoneViewports": {
+      "Africa/Abidjan": {
+        "center": [
+          -5.5471,
+          7.54
+        ],
+        "zoom": 5
+      },
+      "Africa/Accra": {
+        "center": [
+          -1.0232,
+          7.9465
+        ],
+        "zoom": 6
+      },
+      "Africa/Addis_Ababa": {
+        "center": [
+          40.4897,
+          9.145
+        ],
+        "zoom": 4
+      },
+      "Africa/Algiers": {
+        "center": [
+          1.6596,
+          28.0339
+        ],
+        "zoom": 4
+      },
+      "Africa/Asmara": {
+        "center": [
+          39.7823,
+          15.1794
+        ],
+        "zoom": 5
+      },
+      "Africa/Bamako": {
+        "center": [
+          -3.9962,
+          17.5707
+        ],
+        "zoom": 4
+      },
+      "Africa/Bangui": {
+        "center": [
+          20.9394,
+          6.6111
+        ],
+        "zoom": 5
+      },
+      "Africa/Banjul": {
+        "center": [
+          -15.3101,
+          13.4432
+        ],
+        "zoom": 7
+      },
+      "Africa/Bissau": {
+        "center": [
+          -15.1804,
+          11.8037
+        ],
+        "zoom": 7
+      },
+      "Africa/Blantyre": {
+        "center": [
+          34.3015,
+          -13.2543
+        ],
+        "zoom": 6
+      },
+      "Africa/Brazzaville": {
+        "center": [
+          15.8277,
+          -0.228
+        ],
+        "zoom": 5
+      },
+      "Africa/Bujumbura": {
+        "center": [
+          29.9189,
+          -3.3731
+        ],
+        "zoom": 7
+      },
+      "Africa/Cairo": {
+        "center": [
+          30.8025,
+          26.8206
+        ],
+        "zoom": 5
+      },
+      "Africa/Casablanca": {
+        "center": [
+          -7.0926,
+          31.7917
+        ],
+        "zoom": 5
+      },
+      "Africa/Ceuta": {
+        "center": [
+          -3.7492,
+          40.4637
+        ],
+        "zoom": 5
+      },
+      "Africa/Conakry": {
+        "center": [
+          -9.6966,
+          9.9456
+        ],
+        "zoom": 6
+      },
+      "Africa/Dakar": {
+        "center": [
+          -14.4524,
+          14.4974
+        ],
+        "zoom": 6
+      },
+      "Africa/Dar_es_Salaam": {
+        "center": [
+          34.8888,
+          -6.369
+        ],
+        "zoom": 5
+      },
+      "Africa/Djibouti": {
+        "center": [
+          42.5903,
+          11.8251
+        ],
+        "zoom": 7
+      },
+      "Africa/Douala": {
+        "center": [
+          12.3547,
+          7.3697
+        ],
+        "zoom": 5
+      },
+      "Africa/El_Aaiun": {
+        "center": [
+          -12.8858,
+          24.2155
+        ],
+        "zoom": 5
+      },
+      "Africa/Freetown": {
+        "center": [
+          -11.7799,
+          8.4606
+        ],
+        "zoom": 7
+      },
+      "Africa/Gaborone": {
+        "center": [
+          24.6849,
+          -22.3285
+        ],
+        "zoom": 4
+      },
+      "Africa/Harare": {
+        "center": [
+          29.1549,
+          -19.0154
+        ],
+        "zoom": 5
+      },
+      "Africa/Johannesburg": {
+        "center": [
+          22.9375,
+          -30.5595
+        ],
+        "zoom": 4
+      },
+      "Africa/Juba": {
+        "center": [
+          31.307,
+          6.877
+        ],
+        "zoom": 5
+      },
+      "Africa/Kampala": {
+        "center": [
+          32.2903,
+          1.3733
+        ],
+        "zoom": 6
+      },
+      "Africa/Khartoum": {
+        "center": [
+          30.2176,
+          12.8628
+        ],
+        "zoom": 4
+      },
+      "Africa/Kigali": {
+        "center": [
+          29.8739,
+          -1.9403
+        ],
+        "zoom": 7
+      },
+      "Africa/Kinshasa": {
+        "center": [
+          21.7587,
+          -4.0383
+        ],
+        "zoom": 4
+      },
+      "Africa/Lagos": {
+        "center": [
+          8.6753,
+          9.082
+        ],
+        "zoom": 5
+      },
+      "Africa/Libreville": {
+        "center": [
+          11.6094,
+          -0.8037
+        ],
+        "zoom": 5
+      },
+      "Africa/Lome": {
+        "center": [
+          0.8248,
+          8.6195
+        ],
+        "zoom": 6
+      },
+      "Africa/Luanda": {
+        "center": [
+          17.8739,
+          -11.2027
+        ],
+        "zoom": 4
+      },
+      "Africa/Lubumbashi": {
+        "center": [
+          21.7587,
+          -4.0383
+        ],
+        "zoom": 4
+      },
+      "Africa/Lusaka": {
+        "center": [
+          27.8493,
+          -13.1339
+        ],
+        "zoom": 5
+      },
+      "Africa/Malabo": {
+        "center": [
+          10.2679,
+          1.6508
+        ],
+        "zoom": 6
+      },
+      "Africa/Maputo": {
+        "center": [
+          35.5296,
+          -18.6657
+        ],
+        "zoom": 4
+      },
+      "Africa/Maseru": {
+        "center": [
+          28.2336,
+          -29.6099
+        ],
+        "zoom": 7
+      },
+      "Africa/Mbabane": {
+        "center": [
+          31.4659,
+          -26.5225
+        ],
+        "zoom": 7
+      },
+      "Africa/Mogadishu": {
+        "center": [
+          46.1996,
+          5.1521
+        ],
+        "zoom": 5
+      },
+      "Africa/Monrovia": {
+        "center": [
+          -9.4295,
+          6.4281
+        ],
+        "zoom": 6
+      },
+      "Africa/Nairobi": {
+        "center": [
+          37.9062,
+          -0.0236
+        ],
+        "zoom": 5
+      },
+      "Africa/Ndjamena": {
+        "center": [
+          18.7322,
+          15.4542
+        ],
+        "zoom": 4
+      },
+      "Africa/Niamey": {
+        "center": [
+          8.0817,
+          17.6078
+        ],
+        "zoom": 5
+      },
+      "Africa/Nouakchott": {
+        "center": [
+          -10.9408,
+          21.0079
+        ],
+        "zoom": 5
+      },
+      "Africa/Ouagadougou": {
+        "center": [
+          -1.5616,
+          12.2383
+        ],
+        "zoom": 5
+      },
+      "Africa/Porto-Novo": {
+        "center": [
+          2.3158,
+          9.3077
+        ],
+        "zoom": 5
+      },
+      "Africa/Sao_Tome": {
+        "center": [
+          6.6131,
+          0.1864
+        ],
+        "zoom": 9
+      },
+      "Africa/Tripoli": {
+        "center": [
+          17.2283,
+          26.3351
+        ],
+        "zoom": 4
+      },
+      "Africa/Tunis": {
+        "center": [
+          9.5375,
+          33.8869
+        ],
+        "zoom": 5
+      },
+      "Africa/Windhoek": {
+        "center": [
+          18.4904,
+          -22.9576
+        ],
+        "zoom": 4
+      },
+      "America/Adak": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Anchorage": {
+        "center": [
+          -149.9003,
+          61.2181
+        ],
+        "zoom": 4
+      },
+      "America/Anguilla": {
+        "center": [
+          -63.0686,
+          18.2206
+        ],
+        "zoom": 10
+      },
+      "America/Antigua": {
+        "center": [
+          -61.7964,
+          17.0608
+        ],
+        "zoom": 10
+      },
+      "America/Araguaina": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Buenos_Aires": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Catamarca": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Cordoba": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Jujuy": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/La_Rioja": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Mendoza": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Rio_Gallegos": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Salta": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/San_Juan": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/San_Luis": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Tucuman": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Argentina/Ushuaia": {
+        "center": [
+          -63.6167,
+          -38.4161
+        ],
+        "zoom": 3
+      },
+      "America/Aruba": {
+        "center": [
+          -69.9683,
+          12.5211
+        ],
+        "zoom": 10
+      },
+      "America/Asuncion": {
+        "center": [
+          -58.4438,
+          -23.4425
+        ],
+        "zoom": 5
+      },
+      "America/Atikokan": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Bahia": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Bahia_Banderas": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Barbados": {
+        "center": [
+          -59.5432,
+          13.1939
+        ],
+        "zoom": 10
+      },
+      "America/Belem": {
+        "center": [
+          -48.4898,
+          -1.4558
+        ],
+        "zoom": 4
+      },
+      "America/Belize": {
+        "center": [
+          -88.4976,
+          17.1899
+        ],
+        "zoom": 7
+      },
+      "America/Blanc-Sablon": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Boa_Vista": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Bogota": {
+        "center": [
+          -74.2973,
+          4.5709
+        ],
+        "zoom": 4
+      },
+      "America/Boise": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Cambridge_Bay": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Campo_Grande": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Cancun": {
+        "center": [
+          -86.8515,
+          21.1619
+        ],
+        "zoom": 7
+      },
+      "America/Caracas": {
+        "center": [
+          -66.5897,
+          6.4238
+        ],
+        "zoom": 5
+      },
+      "America/Cayenne": {
+        "center": [
+          -53.1258,
+          3.9339
+        ],
+        "zoom": 5
+      },
+      "America/Cayman": {
+        "center": [
+          -81.2546,
+          19.3133
+        ],
+        "zoom": 9
+      },
+      "America/Chicago": {
+        "center": [
+          -87.6298,
+          41.8781
+        ],
+        "zoom": 5
+      },
+      "America/Chihuahua": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Ciudad_Juarez": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Costa_Rica": {
+        "center": [
+          -83.7534,
+          9.7489
+        ],
+        "zoom": 7
+      },
+      "America/Coyhaique": {
+        "center": [
+          -71.5429,
+          -35.6751
+        ],
+        "zoom": 3
+      },
+      "America/Creston": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Cuiaba": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Curacao": {
+        "center": [
+          -68.99,
+          12.1696
+        ],
+        "zoom": 10
+      },
+      "America/Danmarkshavn": {
+        "center": [
+          -18.6667,
+          76.7667
+        ],
+        "zoom": 4
+      },
+      "America/Dawson": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Dawson_Creek": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Denver": {
+        "center": [
+          -104.9903,
+          39.7392
+        ],
+        "zoom": 5
+      },
+      "America/Detroit": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Dominica": {
+        "center": [
+          -61.371,
+          15.415
+        ],
+        "zoom": 9
+      },
+      "America/Edmonton": {
+        "center": [
+          -113.4938,
+          53.5461
+        ],
+        "zoom": 4
+      },
+      "America/Eirunepe": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/El_Salvador": {
+        "center": [
+          -88.8965,
+          13.7942
+        ],
+        "zoom": 7
+      },
+      "America/Fort_Nelson": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Fortaleza": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Glace_Bay": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Goose_Bay": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Grand_Turk": {
+        "center": [
+          -71.7979,
+          21.694
+        ],
+        "zoom": 8
+      },
+      "America/Grenada": {
+        "center": [
+          -61.679,
+          12.1165
+        ],
+        "zoom": 10
+      },
+      "America/Guadeloupe": {
+        "center": [
+          -61.551,
+          16.265
+        ],
+        "zoom": 9
+      },
+      "America/Guatemala": {
+        "center": [
+          -90.2308,
+          15.7835
+        ],
+        "zoom": 6
+      },
+      "America/Guayaquil": {
+        "center": [
+          -78.1834,
+          -1.8312
+        ],
+        "zoom": 5
+      },
+      "America/Guyana": {
+        "center": [
+          -58.9302,
+          4.8604
+        ],
+        "zoom": 5
+      },
+      "America/Halifax": {
+        "center": [
+          -63.5752,
+          44.6488
+        ],
+        "zoom": 5
+      },
+      "America/Havana": {
+        "center": [
+          -77.7812,
+          21.5218
+        ],
+        "zoom": 6
+      },
+      "America/Hermosillo": {
+        "center": [
+          -110.9559,
+          29.0729
+        ],
+        "zoom": 6
+      },
+      "America/Indiana/Indianapolis": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Knox": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Marengo": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Petersburg": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Tell_City": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Vevay": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Vincennes": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Indiana/Winamac": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Inuvik": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Iqaluit": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Jamaica": {
+        "center": [
+          -77.2975,
+          18.1096
+        ],
+        "zoom": 8
+      },
+      "America/Juneau": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Kentucky/Louisville": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Kentucky/Monticello": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Kralendijk": {
+        "center": [
+          -68.2624,
+          12.1784
+        ],
+        "zoom": 10
+      },
+      "America/La_Paz": {
+        "center": [
+          -63.5887,
+          -16.2902
+        ],
+        "zoom": 4
+      },
+      "America/Lima": {
+        "center": [
+          -75.0152,
+          -9.19
+        ],
+        "zoom": 4
+      },
+      "America/Los_Angeles": {
+        "center": [
+          -118.2437,
+          34.0522
+        ],
+        "zoom": 5
+      },
+      "America/Lower_Princes": {
+        "center": [
+          -63.0548,
+          18.0425
+        ],
+        "zoom": 11
+      },
+      "America/Maceio": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Managua": {
+        "center": [
+          -85.2072,
+          12.8654
+        ],
+        "zoom": 6
+      },
+      "America/Manaus": {
+        "center": [
+          -60.025,
+          -3.119
+        ],
+        "zoom": 4
+      },
+      "America/Marigot": {
+        "center": [
+          -63.0824,
+          18.0708
+        ],
+        "zoom": 11
+      },
+      "America/Martinique": {
+        "center": [
+          -61.0242,
+          14.6415
+        ],
+        "zoom": 9
+      },
+      "America/Matamoros": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Mazatlan": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Menominee": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Merida": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Metlakatla": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Mexico_City": {
+        "center": [
+          -99.1332,
+          19.4326
+        ],
+        "zoom": 5
+      },
+      "America/Miquelon": {
+        "center": [
+          -56.3037,
+          46.9419
+        ],
+        "zoom": 8
+      },
+      "America/Moncton": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Monterrey": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Montevideo": {
+        "center": [
+          -55.7658,
+          -32.5228
+        ],
+        "zoom": 5
+      },
+      "America/Montserrat": {
+        "center": [
+          -62.1874,
+          16.7425
+        ],
+        "zoom": 10
+      },
+      "America/Nassau": {
+        "center": [
+          -77.3963,
+          25.0343
+        ],
+        "zoom": 6
+      },
+      "America/New_York": {
+        "center": [
+          -74.006,
+          40.7128
+        ],
+        "zoom": 5
+      },
+      "America/Nome": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Noronha": {
+        "center": [
+          -32.4278,
+          -3.8536
+        ],
+        "zoom": 7
+      },
+      "America/North_Dakota/Beulah": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/North_Dakota/Center": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/North_Dakota/New_Salem": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/Nuuk": {
+        "center": [
+          -51.7216,
+          64.1814
+        ],
+        "zoom": 5
+      },
+      "America/Ojinaga": {
+        "center": [
+          -102.5528,
+          23.6345
+        ],
+        "zoom": 4
+      },
+      "America/Panama": {
+        "center": [
+          -80.7821,
+          8.538
+        ],
+        "zoom": 6
+      },
+      "America/Paramaribo": {
+        "center": [
+          -56.0278,
+          3.9193
+        ],
+        "zoom": 6
+      },
+      "America/Phoenix": {
+        "center": [
+          -112.074,
+          33.4484
+        ],
+        "zoom": 5
+      },
+      "America/Port-au-Prince": {
+        "center": [
+          -72.2852,
+          18.9712
+        ],
+        "zoom": 7
+      },
+      "America/Port_of_Spain": {
+        "center": [
+          -61.2225,
+          10.6918
+        ],
+        "zoom": 8
+      },
+      "America/Porto_Velho": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Puerto_Rico": {
+        "center": [
+          -66.5901,
+          18.2208
+        ],
+        "zoom": 8
+      },
+      "America/Punta_Arenas": {
+        "center": [
+          -70.9,
+          -53.15
+        ],
+        "zoom": 5
+      },
+      "America/Rankin_Inlet": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Recife": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Regina": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Resolute": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Rio_Branco": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Santarem": {
+        "center": [
+          -51.9253,
+          -14.235
+        ],
+        "zoom": 3
+      },
+      "America/Santiago": {
+        "center": [
+          -70.6483,
+          -33.4569
+        ],
+        "zoom": 4
+      },
+      "America/Santo_Domingo": {
+        "center": [
+          -70.1627,
+          18.7357
+        ],
+        "zoom": 7
+      },
+      "America/Sao_Paulo": {
+        "center": [
+          -46.6333,
+          -23.5505
+        ],
+        "zoom": 4
+      },
+      "America/Scoresbysund": {
+        "center": [
+          -21.9706,
+          70.4847
+        ],
+        "zoom": 5
+      },
+      "America/Sitka": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "America/St_Barthelemy": {
+        "center": [
+          -62.8333,
+          17.9
+        ],
+        "zoom": 11
+      },
+      "America/St_Johns": {
+        "center": [
+          -52.7126,
+          47.5615
+        ],
+        "zoom": 6
+      },
+      "America/St_Kitts": {
+        "center": [
+          -62.783,
+          17.357
+        ],
+        "zoom": 10
+      },
+      "America/St_Lucia": {
+        "center": [
+          -60.9789,
+          13.9094
+        ],
+        "zoom": 10
+      },
+      "America/St_Thomas": {
+        "center": [
+          -64.8963,
+          18.3358
+        ],
+        "zoom": 9
+      },
+      "America/St_Vincent": {
+        "center": [
+          -61.2872,
+          12.9843
+        ],
+        "zoom": 9
+      },
+      "America/Swift_Current": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Tegucigalpa": {
+        "center": [
+          -86.2419,
+          15.2
+        ],
+        "zoom": 6
+      },
+      "America/Thule": {
+        "center": [
+          -68.7034,
+          76.5377
+        ],
+        "zoom": 4
+      },
+      "America/Tijuana": {
+        "center": [
+          -117.0382,
+          32.5149
+        ],
+        "zoom": 6
+      },
+      "America/Toronto": {
+        "center": [
+          -79.3832,
+          43.6532
+        ],
+        "zoom": 5
+      },
+      "America/Tortola": {
+        "center": [
+          -64.64,
+          18.4207
+        ],
+        "zoom": 9
+      },
+      "America/Vancouver": {
+        "center": [
+          -123.1207,
+          49.2827
+        ],
+        "zoom": 5
+      },
+      "America/Whitehorse": {
+        "center": [
+          -106.3468,
+          56.1304
+        ],
+        "zoom": 3
+      },
+      "America/Winnipeg": {
+        "center": [
+          -97.1384,
+          49.8951
+        ],
+        "zoom": 4
+      },
+      "America/Yakutat": {
+        "center": [
+          -98.5795,
+          39.8283
+        ],
+        "zoom": 3
+      },
+      "Antarctica/Macquarie": {
+        "center": [
+          133.7751,
+          -25.2744
+        ],
+        "zoom": 3
+      },
+      "Arctic/Longyearbyen": {
+        "center": [
+          23.6705,
+          77.5536
+        ],
+        "zoom": 4
+      },
+      "Asia/Aden": {
+        "center": [
+          48.5164,
+          15.5527
+        ],
+        "zoom": 5
+      },
+      "Asia/Almaty": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Amman": {
+        "center": [
+          36.2384,
+          30.5852
+        ],
+        "zoom": 6
+      },
+      "Asia/Anadyr": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Aqtau": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Aqtobe": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Ashgabat": {
+        "center": [
+          59.5563,
+          38.9697
+        ],
+        "zoom": 5
+      },
+      "Asia/Atyrau": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Baghdad": {
+        "center": [
+          43.6793,
+          33.2232
+        ],
+        "zoom": 5
+      },
+      "Asia/Bahrain": {
+        "center": [
+          50.5577,
+          25.9304
+        ],
+        "zoom": 10
+      },
+      "Asia/Baku": {
+        "center": [
+          47.5769,
+          40.1431
+        ],
+        "zoom": 6
+      },
+      "Asia/Bangkok": {
+        "center": [
+          100.9925,
+          15.87
+        ],
+        "zoom": 4
+      },
+      "Asia/Barnaul": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Beirut": {
+        "center": [
+          35.8623,
+          33.8547
+        ],
+        "zoom": 8
+      },
+      "Asia/Bishkek": {
+        "center": [
+          74.7661,
+          41.2044
+        ],
+        "zoom": 5
+      },
+      "Asia/Brunei": {
+        "center": [
+          114.7277,
+          4.5353
+        ],
+        "zoom": 8
+      },
+      "Asia/Chita": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Colombo": {
+        "center": [
+          80.7718,
+          7.8731
+        ],
+        "zoom": 6
+      },
+      "Asia/Damascus": {
+        "center": [
+          38.9968,
+          34.8021
+        ],
+        "zoom": 5
+      },
+      "Asia/Dhaka": {
+        "center": [
+          90.3563,
+          23.685
+        ],
+        "zoom": 6
+      },
+      "Asia/Dili": {
+        "center": [
+          125.7275,
+          -8.8742
+        ],
+        "zoom": 7
+      },
+      "Asia/Dubai": {
+        "center": [
+          53.8478,
+          23.4241
+        ],
+        "zoom": 6
+      },
+      "Asia/Dushanbe": {
+        "center": [
+          71.2761,
+          38.861
+        ],
+        "zoom": 6
+      },
+      "Asia/Famagusta": {
+        "center": [
+          33.4299,
+          35.1264
+        ],
+        "zoom": 8
+      },
+      "Asia/Gaza": {
+        "center": [
+          35.2332,
+          31.9522
+        ],
+        "zoom": 8
+      },
+      "Asia/Hebron": {
+        "center": [
+          35.2332,
+          31.9522
+        ],
+        "zoom": 8
+      },
+      "Asia/Ho_Chi_Minh": {
+        "center": [
+          108.2772,
+          14.0583
+        ],
+        "zoom": 4
+      },
+      "Asia/Hong_Kong": {
+        "center": [
+          114.1095,
+          22.3964
+        ],
+        "zoom": 9
+      },
+      "Asia/Hovd": {
+        "center": [
+          103.8467,
+          46.8625
+        ],
+        "zoom": 4
+      },
+      "Asia/Irkutsk": {
+        "center": [
+          104.289,
+          52.287
+        ],
+        "zoom": 4
+      },
+      "Asia/Jakarta": {
+        "center": [
+          106.8456,
+          -6.2088
+        ],
+        "zoom": 4
+      },
+      "Asia/Jayapura": {
+        "center": [
+          140.7167,
+          -2.5337
+        ],
+        "zoom": 4
+      },
+      "Asia/Jerusalem": {
+        "center": [
+          34.8516,
+          31.0461
+        ],
+        "zoom": 7
+      },
+      "Asia/Kabul": {
+        "center": [
+          67.71,
+          33.9391
+        ],
+        "zoom": 5
+      },
+      "Asia/Kamchatka": {
+        "center": [
+          158.6502,
+          53.0445
+        ],
+        "zoom": 4
+      },
+      "Asia/Karachi": {
+        "center": [
+          69.3451,
+          30.3753
+        ],
+        "zoom": 4
+      },
+      "Asia/Kathmandu": {
+        "center": [
+          84.124,
+          28.3949
+        ],
+        "zoom": 6
+      },
+      "Asia/Khandyga": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Kolkata": {
+        "center": [
+          78.9629,
+          20.5937
+        ],
+        "zoom": 4
+      },
+      "Asia/Krasnoyarsk": {
+        "center": [
+          92.8932,
+          56.0184
+        ],
+        "zoom": 4
+      },
+      "Asia/Kuala_Lumpur": {
+        "center": [
+          101.9758,
+          4.2105
+        ],
+        "zoom": 5
+      },
+      "Asia/Kuching": {
+        "center": [
+          101.9758,
+          4.2105
+        ],
+        "zoom": 5
+      },
+      "Asia/Kuwait": {
+        "center": [
+          47.4818,
+          29.3117
+        ],
+        "zoom": 8
+      },
+      "Asia/Macau": {
+        "center": [
+          113.5439,
+          22.1987
+        ],
+        "zoom": 11
+      },
+      "Asia/Magadan": {
+        "center": [
+          150.8085,
+          59.5613
+        ],
+        "zoom": 3
+      },
+      "Asia/Makassar": {
+        "center": [
+          119.4327,
+          -5.1477
+        ],
+        "zoom": 4
+      },
+      "Asia/Manila": {
+        "center": [
+          121.774,
+          12.8797
+        ],
+        "zoom": 4
+      },
+      "Asia/Muscat": {
+        "center": [
+          55.9233,
+          21.4735
+        ],
+        "zoom": 5
+      },
+      "Asia/Nicosia": {
+        "center": [
+          33.4299,
+          35.1264
+        ],
+        "zoom": 8
+      },
+      "Asia/Novokuznetsk": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Novosibirsk": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Omsk": {
+        "center": [
+          73.3686,
+          54.9885
+        ],
+        "zoom": 4
+      },
+      "Asia/Oral": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Phnom_Penh": {
+        "center": [
+          104.9909,
+          12.5657
+        ],
+        "zoom": 6
+      },
+      "Asia/Pontianak": {
+        "center": [
+          113.9213,
+          -0.7893
+        ],
+        "zoom": 3
+      },
+      "Asia/Pyongyang": {
+        "center": [
+          127.5101,
+          40.3399
+        ],
+        "zoom": 6
+      },
+      "Asia/Qatar": {
+        "center": [
+          51.1839,
+          25.3548
+        ],
+        "zoom": 8
+      },
+      "Asia/Qostanay": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Qyzylorda": {
+        "center": [
+          66.9237,
+          48.0196
+        ],
+        "zoom": 3
+      },
+      "Asia/Riyadh": {
+        "center": [
+          45.0792,
+          23.8859
+        ],
+        "zoom": 4
+      },
+      "Asia/Sakhalin": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Samarkand": {
+        "center": [
+          64.5853,
+          41.3775
+        ],
+        "zoom": 5
+      },
+      "Asia/Seoul": {
+        "center": [
+          127.7669,
+          35.9078
+        ],
+        "zoom": 6
+      },
+      "Asia/Shanghai": {
+        "center": [
+          104.1954,
+          35.8617
+        ],
+        "zoom": 3
+      },
+      "Asia/Singapore": {
+        "center": [
+          103.8198,
+          1.3521
+        ],
+        "zoom": 10
+      },
+      "Asia/Srednekolymsk": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Taipei": {
+        "center": [
+          120.9605,
+          23.6978
+        ],
+        "zoom": 6
+      },
+      "Asia/Tashkent": {
+        "center": [
+          64.5853,
+          41.3775
+        ],
+        "zoom": 5
+      },
+      "Asia/Tbilisi": {
+        "center": [
+          43.3569,
+          42.3154
+        ],
+        "zoom": 6
+      },
+      "Asia/Tehran": {
+        "center": [
+          53.688,
+          32.4279
+        ],
+        "zoom": 4
+      },
+      "Asia/Thimphu": {
+        "center": [
+          90.4336,
+          27.5142
+        ],
+        "zoom": 7
+      },
+      "Asia/Tokyo": {
+        "center": [
+          138.2529,
+          36.2048
+        ],
+        "zoom": 4
+      },
+      "Asia/Tomsk": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Ulaanbaatar": {
+        "center": [
+          103.8467,
+          46.8625
+        ],
+        "zoom": 4
+      },
+      "Asia/Urumqi": {
+        "center": [
+          104.1954,
+          35.8617
+        ],
+        "zoom": 3
+      },
+      "Asia/Ust-Nera": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Asia/Vientiane": {
+        "center": [
+          102.4955,
+          19.8563
+        ],
+        "zoom": 5
+      },
+      "Asia/Vladivostok": {
+        "center": [
+          131.8855,
+          43.1198
+        ],
+        "zoom": 4
+      },
+      "Asia/Yakutsk": {
+        "center": [
+          129.73,
+          62.0339
+        ],
+        "zoom": 3
+      },
+      "Asia/Yangon": {
+        "center": [
+          95.9562,
+          21.9162
+        ],
+        "zoom": 4
+      },
+      "Asia/Yekaterinburg": {
+        "center": [
+          60.6057,
+          56.8389
+        ],
+        "zoom": 4
+      },
+      "Asia/Yerevan": {
+        "center": [
+          45.0382,
+          40.0691
+        ],
+        "zoom": 7
+      },
+      "Atlantic/Azores": {
+        "center": [
+          -8.2245,
+          39.3999
+        ],
+        "zoom": 5
+      },
+      "Atlantic/Bermuda": {
+        "center": [
+          -64.7505,
+          32.3078
+        ],
+        "zoom": 10
+      },
+      "Atlantic/Canary": {
+        "center": [
+          -3.7492,
+          40.4637
+        ],
+        "zoom": 5
+      },
+      "Atlantic/Cape_Verde": {
+        "center": [
+          -23.6052,
+          16.5388
+        ],
+        "zoom": 7
+      },
+      "Atlantic/Faroe": {
+        "center": [
+          -6.9118,
+          61.8926
+        ],
+        "zoom": 7
+      },
+      "Atlantic/Madeira": {
+        "center": [
+          -8.2245,
+          39.3999
+        ],
+        "zoom": 5
+      },
+      "Atlantic/Reykjavik": {
+        "center": [
+          -19.0208,
+          64.9631
+        ],
+        "zoom": 5
+      },
+      "Atlantic/South_Georgia": {
+        "center": [
+          -36.5879,
+          -54.4296
+        ],
+        "zoom": 5
+      },
+      "Atlantic/St_Helena": {
+        "center": [
+          -10.0307,
+          -24.1435
+        ],
+        "zoom": 4
+      },
+      "Atlantic/Stanley": {
+        "center": [
+          -59.5236,
+          -51.7963
+        ],
+        "zoom": 6
+      },
+      "Australia/Adelaide": {
+        "center": [
+          138.6007,
+          -34.9285
+        ],
+        "zoom": 4
+      },
+      "Australia/Brisbane": {
+        "center": [
+          153.0251,
+          -27.4698
+        ],
+        "zoom": 4
+      },
+      "Australia/Broken_Hill": {
+        "center": [
+          133.7751,
+          -25.2744
+        ],
+        "zoom": 3
+      },
+      "Australia/Darwin": {
+        "center": [
+          130.8456,
+          -12.4634
+        ],
+        "zoom": 4
+      },
+      "Australia/Eucla": {
+        "center": [
+          133.7751,
+          -25.2744
+        ],
+        "zoom": 3
+      },
+      "Australia/Hobart": {
+        "center": [
+          147.3257,
+          -42.8826
+        ],
+        "zoom": 5
+      },
+      "Australia/Lindeman": {
+        "center": [
+          133.7751,
+          -25.2744
+        ],
+        "zoom": 3
+      },
+      "Australia/Lord_Howe": {
+        "center": [
+          133.7751,
+          -25.2744
+        ],
+        "zoom": 3
+      },
+      "Australia/Melbourne": {
+        "center": [
+          144.9631,
+          -37.8136
+        ],
+        "zoom": 4
+      },
+      "Australia/Perth": {
+        "center": [
+          115.8605,
+          -31.9505
+        ],
+        "zoom": 4
+      },
+      "Australia/Sydney": {
+        "center": [
+          151.2093,
+          -33.8688
+        ],
+        "zoom": 4
+      },
+      "Europe/Amsterdam": {
+        "center": [
+          5.2913,
+          52.1326
+        ],
+        "zoom": 6
+      },
+      "Europe/Andorra": {
+        "center": [
+          1.5218,
+          42.5063
+        ],
+        "zoom": 10
+      },
+      "Europe/Astrakhan": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Europe/Athens": {
+        "center": [
+          21.8243,
+          39.0742
+        ],
+        "zoom": 5
+      },
+      "Europe/Belgrade": {
+        "center": [
+          21.0059,
+          44.0165
+        ],
+        "zoom": 6
+      },
+      "Europe/Berlin": {
+        "center": [
+          10.4515,
+          51.1657
+        ],
+        "zoom": 5
+      },
+      "Europe/Bratislava": {
+        "center": [
+          19.699,
+          48.669
+        ],
+        "zoom": 6
+      },
+      "Europe/Brussels": {
+        "center": [
+          4.4699,
+          50.5039
+        ],
+        "zoom": 7
+      },
+      "Europe/Bucharest": {
+        "center": [
+          24.9668,
+          45.9432
+        ],
+        "zoom": 5
+      },
+      "Europe/Budapest": {
+        "center": [
+          19.5033,
+          47.1625
+        ],
+        "zoom": 6
+      },
+      "Europe/Busingen": {
+        "center": [
+          10.4515,
+          51.1657
+        ],
+        "zoom": 5
+      },
+      "Europe/Chisinau": {
+        "center": [
+          28.3699,
+          47.4116
+        ],
+        "zoom": 6
+      },
+      "Europe/Copenhagen": {
+        "center": [
+          9.5018,
+          56.2639
+        ],
+        "zoom": 6
+      },
+      "Europe/Dublin": {
+        "center": [
+          -8.2439,
+          53.4129
+        ],
+        "zoom": 6
+      },
+      "Europe/Gibraltar": {
+        "center": [
+          -5.3536,
+          36.1408
+        ],
+        "zoom": 12
+      },
+      "Europe/Guernsey": {
+        "center": [
+          -2.5853,
+          49.4657
+        ],
+        "zoom": 10
+      },
+      "Europe/Helsinki": {
+        "center": [
+          25.7482,
+          61.9241
+        ],
+        "zoom": 4
+      },
+      "Europe/Isle_of_Man": {
+        "center": [
+          -4.5481,
+          54.2361
+        ],
+        "zoom": 9
+      },
+      "Europe/Istanbul": {
+        "center": [
+          35.2433,
+          38.9637
+        ],
+        "zoom": 4
+      },
+      "Europe/Jersey": {
+        "center": [
+          -2.1313,
+          49.2144
+        ],
+        "zoom": 10
+      },
+      "Europe/Kaliningrad": {
+        "center": [
+          20.4522,
+          54.7104
+        ],
+        "zoom": 6
+      },
+      "Europe/Kirov": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Europe/Kyiv": {
+        "center": [
+          31.1656,
+          48.3794
+        ],
+        "zoom": 4
+      },
+      "Europe/Lisbon": {
+        "center": [
+          -8.2245,
+          39.3999
+        ],
+        "zoom": 5
+      },
+      "Europe/Ljubljana": {
+        "center": [
+          14.9955,
+          46.1512
+        ],
+        "zoom": 7
+      },
+      "Europe/London": {
+        "center": [
+          -3.436,
+          55.3781
+        ],
+        "zoom": 5
+      },
+      "Europe/Luxembourg": {
+        "center": [
+          6.1296,
+          49.8153
+        ],
+        "zoom": 8
+      },
+      "Europe/Madrid": {
+        "center": [
+          -3.7492,
+          40.4637
+        ],
+        "zoom": 5
+      },
+      "Europe/Malta": {
+        "center": [
+          14.3754,
+          35.9375
+        ],
+        "zoom": 9
+      },
+      "Europe/Mariehamn": {
+        "center": [
+          19.9156,
+          60.1785
+        ],
+        "zoom": 8
+      },
+      "Europe/Minsk": {
+        "center": [
+          27.9534,
+          53.7098
+        ],
+        "zoom": 5
+      },
+      "Europe/Monaco": {
+        "center": [
+          7.4128,
+          43.7384
+        ],
+        "zoom": 12
+      },
+      "Europe/Moscow": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 4
+      },
+      "Europe/Oslo": {
+        "center": [
+          8.4689,
+          60.472
+        ],
+        "zoom": 4
+      },
+      "Europe/Paris": {
+        "center": [
+          2.3522,
+          46.2276
+        ],
+        "zoom": 5
+      },
+      "Europe/Podgorica": {
+        "center": [
+          19.3744,
+          42.7087
+        ],
+        "zoom": 7
+      },
+      "Europe/Prague": {
+        "center": [
+          15.473,
+          49.8175
+        ],
+        "zoom": 6
+      },
+      "Europe/Riga": {
+        "center": [
+          24.6032,
+          56.8796
+        ],
+        "zoom": 6
+      },
+      "Europe/Rome": {
+        "center": [
+          12.5674,
+          41.8719
+        ],
+        "zoom": 5
+      },
+      "Europe/Samara": {
+        "center": [
+          50.1606,
+          53.2415
+        ],
+        "zoom": 5
+      },
+      "Europe/San_Marino": {
+        "center": [
+          12.4578,
+          43.9424
+        ],
+        "zoom": 11
+      },
+      "Europe/Sarajevo": {
+        "center": [
+          17.6791,
+          43.9159
+        ],
+        "zoom": 6
+      },
+      "Europe/Saratov": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Europe/Simferopol": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Europe/Skopje": {
+        "center": [
+          21.7453,
+          41.6086
+        ],
+        "zoom": 7
+      },
+      "Europe/Sofia": {
+        "center": [
+          25.4858,
+          42.7339
+        ],
+        "zoom": 6
+      },
+      "Europe/Stockholm": {
+        "center": [
+          18.6435,
+          60.1282
+        ],
+        "zoom": 4
+      },
+      "Europe/Tallinn": {
+        "center": [
+          25.0136,
+          58.5953
+        ],
+        "zoom": 6
+      },
+      "Europe/Tirane": {
+        "center": [
+          19.8189,
+          41.3275
+        ],
+        "zoom": 6
+      },
+      "Europe/Ulyanovsk": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Europe/Vaduz": {
+        "center": [
+          9.5554,
+          47.166
+        ],
+        "zoom": 10
+      },
+      "Europe/Vatican": {
+        "center": [
+          12.4534,
+          41.9029
+        ],
+        "zoom": 13
+      },
+      "Europe/Vienna": {
+        "center": [
+          14.5501,
+          47.5162
+        ],
+        "zoom": 6
+      },
+      "Europe/Vilnius": {
+        "center": [
+          23.8813,
+          55.1694
+        ],
+        "zoom": 6
+      },
+      "Europe/Volgograd": {
+        "center": [
+          37.6173,
+          55.7558
+        ],
+        "zoom": 2
+      },
+      "Europe/Warsaw": {
+        "center": [
+          19.1451,
+          51.9194
+        ],
+        "zoom": 5
+      },
+      "Europe/Zagreb": {
+        "center": [
+          15.2,
+          45.1
+        ],
+        "zoom": 6
+      },
+      "Europe/Zurich": {
+        "center": [
+          8.2275,
+          46.8182
+        ],
+        "zoom": 6
+      },
+      "Indian/Antananarivo": {
+        "center": [
+          46.8691,
+          -18.7669
+        ],
+        "zoom": 5
+      },
+      "Indian/Chagos": {
+        "center": [
+          71.8765,
+          -7.3134
+        ],
+        "zoom": 7
+      },
+      "Indian/Christmas": {
+        "center": [
+          105.6904,
+          -10.4475
+        ],
+        "zoom": 10
+      },
+      "Indian/Cocos": {
+        "center": [
+          96.871,
+          -12.1642
+        ],
+        "zoom": 10
+      },
+      "Indian/Comoro": {
+        "center": [
+          43.8722,
+          -11.6455
+        ],
+        "zoom": 8
+      },
+      "Indian/Kerguelen": {
+        "center": [
+          69.3486,
+          -49.2804
+        ],
+        "zoom": 5
+      },
+      "Indian/Mahe": {
+        "center": [
+          55.4915,
+          -4.6796
+        ],
+        "zoom": 9
+      },
+      "Indian/Maldives": {
+        "center": [
+          73.2207,
+          3.2028
+        ],
+        "zoom": 6
+      },
+      "Indian/Mauritius": {
+        "center": [
+          57.5522,
+          -20.3484
+        ],
+        "zoom": 9
+      },
+      "Indian/Mayotte": {
+        "center": [
+          45.1662,
+          -12.8275
+        ],
+        "zoom": 10
+      },
+      "Indian/Reunion": {
+        "center": [
+          55.5364,
+          -21.1151
+        ],
+        "zoom": 9
+      },
+      "Pacific/Apia": {
+        "center": [
+          -172.1046,
+          -13.759
+        ],
+        "zoom": 8
+      },
+      "Pacific/Auckland": {
+        "center": [
+          174.886,
+          -40.9006
+        ],
+        "zoom": 4
+      },
+      "Pacific/Bougainville": {
+        "center": [
+          143.9555,
+          -6.314993
+        ],
+        "zoom": 5
+      },
+      "Pacific/Chatham": {
+        "center": [
+          174.886,
+          -40.9006
+        ],
+        "zoom": 4
+      },
+      "Pacific/Chuuk": {
+        "center": [
+          150.5508,
+          7.4256
+        ],
+        "zoom": 5
+      },
+      "Pacific/Easter": {
+        "center": [
+          -109.3497,
+          -27.1127
+        ],
+        "zoom": 10
+      },
+      "Pacific/Efate": {
+        "center": [
+          166.9592,
+          -15.3767
+        ],
+        "zoom": 6
+      },
+      "Pacific/Fakaofo": {
+        "center": [
+          -171.8484,
+          -9.2002
+        ],
+        "zoom": 10
+      },
+      "Pacific/Fiji": {
+        "center": [
+          178.065,
+          -16.5786
+        ],
+        "zoom": 6
+      },
+      "Pacific/Funafuti": {
+        "center": [
+          177.6493,
+          -7.1095
+        ],
+        "zoom": 8
+      },
+      "Pacific/Galapagos": {
+        "center": [
+          -78.1834,
+          -1.8312
+        ],
+        "zoom": 5
+      },
+      "Pacific/Gambier": {
+        "center": [
+          -149.4068,
+          -17.6797
+        ],
+        "zoom": 5
+      },
+      "Pacific/Guadalcanal": {
+        "center": [
+          160.1562,
+          -9.6457
+        ],
+        "zoom": 6
+      },
+      "Pacific/Guam": {
+        "center": [
+          144.7937,
+          13.4443
+        ],
+        "zoom": 9
+      },
+      "Pacific/Honolulu": {
+        "center": [
+          -157.8583,
+          21.3099
+        ],
+        "zoom": 6
+      },
+      "Pacific/Kanton": {
+        "center": [
+          -168.7345,
+          -3.3704
+        ],
+        "zoom": 4
+      },
+      "Pacific/Kiritimati": {
+        "center": [
+          -168.7345,
+          -3.3704
+        ],
+        "zoom": 4
+      },
+      "Pacific/Kosrae": {
+        "center": [
+          150.5508,
+          7.4256
+        ],
+        "zoom": 5
+      },
+      "Pacific/Kwajalein": {
+        "center": [
+          171.1845,
+          7.1315
+        ],
+        "zoom": 6
+      },
+      "Pacific/Majuro": {
+        "center": [
+          171.1845,
+          7.1315
+        ],
+        "zoom": 6
+      },
+      "Pacific/Marquesas": {
+        "center": [
+          -149.4068,
+          -17.6797
+        ],
+        "zoom": 5
+      },
+      "Pacific/Midway": {
+        "center": [
+          -176.6363,
+          19.2823
+        ],
+        "zoom": 4
+      },
+      "Pacific/Nauru": {
+        "center": [
+          166.9315,
+          -0.5228
+        ],
+        "zoom": 12
+      },
+      "Pacific/Niue": {
+        "center": [
+          -169.8672,
+          -19.0544
+        ],
+        "zoom": 10
+      },
+      "Pacific/Norfolk": {
+        "center": [
+          167.9543,
+          -29.0408
+        ],
+        "zoom": 10
+      },
+      "Pacific/Noumea": {
+        "center": [
+          165.618,
+          -20.9043
+        ],
+        "zoom": 6
+      },
+      "Pacific/Pago_Pago": {
+        "center": [
+          -170.1322,
+          -14.271
+        ],
+        "zoom": 9
+      },
+      "Pacific/Palau": {
+        "center": [
+          134.5825,
+          7.5149
+        ],
+        "zoom": 8
+      },
+      "Pacific/Pitcairn": {
+        "center": [
+          -130.1029,
+          -24.7036
+        ],
+        "zoom": 10
+      },
+      "Pacific/Pohnpei": {
+        "center": [
+          150.5508,
+          7.4256
+        ],
+        "zoom": 5
+      },
+      "Pacific/Port_Moresby": {
+        "center": [
+          143.9555,
+          -6.314993
+        ],
+        "zoom": 5
+      },
+      "Pacific/Rarotonga": {
+        "center": [
+          -159.7777,
+          -21.2367
+        ],
+        "zoom": 9
+      },
+      "Pacific/Saipan": {
+        "center": [
+          145.6739,
+          15.0979
+        ],
+        "zoom": 7
+      },
+      "Pacific/Tahiti": {
+        "center": [
+          -149.4068,
+          -17.6797
+        ],
+        "zoom": 5
+      },
+      "Pacific/Tarawa": {
+        "center": [
+          -168.7345,
+          -3.3704
+        ],
+        "zoom": 4
+      },
+      "Pacific/Tongatapu": {
+        "center": [
+          -175.1982,
+          -21.1789
+        ],
+        "zoom": 8
+      },
+      "Pacific/Wake": {
+        "center": [
+          -176.6363,
+          19.2823
+        ],
+        "zoom": 4
+      },
+      "Pacific/Wallis": {
+        "center": [
+          -177.1562,
+          -13.7687
+        ],
+        "zoom": 10
+      }
+    }
+  },
   "cases": [
     {
       "name": "Europe/Zurich",

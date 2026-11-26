@@ -1,0 +1,441 @@
+{
+  "capability": "map.geometry.layers",
+  "description": "How a map draws its preview, its highlight and its emphasis. `slot` is the slot drawn, `color` the colour its call names, the slot's own where absent, and `paint` a patch of the map's paint (`geo.style.map-paint`), the shipped paint where absent. `constants.slots` names each slot's source, its `rank` and its own `color`: the highlight draws at the chrome band, above every content band, and the preview and the emphasis in a band of their own just above the itinerary line. Each draws its one geometry from its source as the itinerary's cased line (`geo.style.itinerary-stroke`), a `-casing` then a `-line` in its colour, and the highlight alone adds a `-point` circle drawn only for a point or a multi-point, of `constants.point`, in its colour and stroked in the paint's casing colour. The expectation is the slot's `sourceId`, its `rank`, and its `layers` in the order they stack, as MapLibre's style specification writes them.",
+  "constants": {
+    "point": {
+      "radius": 6,
+      "strokeWidth": 2
+    },
+    "slots": {
+      "emphasis": {
+        "color": "#e9501e",
+        "rank": 52,
+        "sourceId": "mountaya-emphasis"
+      },
+      "highlight": {
+        "color": "#f59f00",
+        "rank": 100,
+        "sourceId": "mountaya-highlight"
+      },
+      "preview": {
+        "color": "#2b8a3e",
+        "rank": 52,
+        "sourceId": "mountaya-preview"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the-highlight-draws-a-cased-line-and-a-point-at-the-chrome-band",
+      "input": {
+        "slot": "highlight"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-highlight-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#ffffff",
+              "line-opacity": 0.9,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "mountaya-highlight",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-highlight-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#f59f00",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "mountaya-highlight",
+            "type": "line"
+          },
+          {
+            "filter": [
+              "in",
+              [
+                "geometry-type"
+              ],
+              [
+                "literal",
+                [
+                  "Point",
+                  "MultiPoint"
+                ]
+              ]
+            ],
+            "id": "mountaya-highlight-point",
+            "paint": {
+              "circle-color": "#f59f00",
+              "circle-radius": 6,
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 2
+            },
+            "source": "mountaya-highlight",
+            "type": "circle"
+          }
+        ],
+        "rank": 100,
+        "sourceId": "mountaya-highlight"
+      }
+    },
+    {
+      "name": "the-preview-draws-a-cased-line-just-above-the-itinerary",
+      "input": {
+        "slot": "preview"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-preview-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#ffffff",
+              "line-opacity": 0.9,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "mountaya-preview",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-preview-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#2b8a3e",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "mountaya-preview",
+            "type": "line"
+          }
+        ],
+        "rank": 52,
+        "sourceId": "mountaya-preview"
+      }
+    },
+    {
+      "name": "the-emphasis-draws-a-cased-line-just-above-the-itinerary",
+      "input": {
+        "slot": "emphasis"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-emphasis-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#ffffff",
+              "line-opacity": 0.9,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "mountaya-emphasis",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-emphasis-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#e9501e",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "mountaya-emphasis",
+            "type": "line"
+          }
+        ],
+        "rank": 52,
+        "sourceId": "mountaya-emphasis"
+      }
+    },
+    {
+      "name": "a-colour-the-call-names-replaces-the-slots-own",
+      "input": {
+        "color": "#123456",
+        "slot": "highlight"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-highlight-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#ffffff",
+              "line-opacity": 0.9,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "mountaya-highlight",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-highlight-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#123456",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "mountaya-highlight",
+            "type": "line"
+          },
+          {
+            "filter": [
+              "in",
+              [
+                "geometry-type"
+              ],
+              [
+                "literal",
+                [
+                  "Point",
+                  "MultiPoint"
+                ]
+              ]
+            ],
+            "id": "mountaya-highlight-point",
+            "paint": {
+              "circle-color": "#123456",
+              "circle-radius": 6,
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 2
+            },
+            "source": "mountaya-highlight",
+            "type": "circle"
+          }
+        ],
+        "rank": 100,
+        "sourceId": "mountaya-highlight"
+      }
+    },
+    {
+      "name": "the-emphasis-takes-the-maps-paint",
+      "input": {
+        "color": "#7048e8",
+        "paint": {
+          "itinerary": {
+            "casingColor": "#1b1b1b",
+            "lineWidthStops": [
+              7,
+              3,
+              16,
+              6
+            ]
+          }
+        },
+        "slot": "emphasis"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "mountaya-emphasis-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#1b1b1b",
+              "line-opacity": 0.9,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "mountaya-emphasis",
+            "type": "line"
+          },
+          {
+            "id": "mountaya-emphasis-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#7048e8",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                3,
+                16,
+                6
+              ]
+            },
+            "source": "mountaya-emphasis",
+            "type": "line"
+          }
+        ],
+        "rank": 52,
+        "sourceId": "mountaya-emphasis"
+      }
+    }
+  ]
+}

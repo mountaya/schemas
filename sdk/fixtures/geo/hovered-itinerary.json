@@ -1,0 +1,136 @@
+{
+  "capability": "geo.layers.hovered-itinerary",
+  "description": "What a pointer over a drawn itinerary is over, read from the features a hover tells (`map.events.feature-hover`). `features` lists them topmost first, each with its `properties` and, where its source gives one, its `id`. The answer is the first leg and the first place the features name, topmost first: a leg's id is read from the property `constants.segmentProperty` and a place's from `constants.waypointProperty`, each as a string that is not empty, and never from the feature's own id, which the itinerary's tiles leave unset. A feature naming neither, or naming one by a value that is no id, gives way to the next, and a feature naming both answers both. The expectation is `{ segmentId, waypointId }`, each null where no feature names one.",
+  "constants": {
+    "segmentProperty": "segment_id",
+    "waypointProperty": "waypoint_id"
+  },
+  "cases": [
+    {
+      "name": "the-first-leg-and-the-first-place-named-topmost-first",
+      "input": {
+        "features": [
+          {
+            "properties": {
+              "waypoint_id": "hut"
+            }
+          },
+          {
+            "properties": {
+              "segment_id": "climb"
+            }
+          },
+          {
+            "properties": {
+              "segment_id": "descent"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "segmentId": "climb",
+        "waypointId": "hut"
+      }
+    },
+    {
+      "name": "a-feature-naming-both-answers-both",
+      "input": {
+        "features": [
+          {
+            "properties": {
+              "segment_id": "climb",
+              "waypoint_id": "col"
+            }
+          },
+          {
+            "properties": {
+              "segment_id": "descent"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "segmentId": "climb",
+        "waypointId": "col"
+      }
+    },
+    {
+      "name": "a-value-that-is-no-id-names-nothing",
+      "input": {
+        "features": [
+          {
+            "properties": {
+              "segment_id": ""
+            }
+          },
+          {
+            "properties": {
+              "segment_id": 7
+            }
+          }
+        ]
+      },
+      "expect": {
+        "segmentId": null,
+        "waypointId": null
+      }
+    },
+    {
+      "name": "a-feature-naming-nothing-gives-way-to-the-next",
+      "input": {
+        "features": [
+          {
+            "properties": {
+              "zone_id": "z-1"
+            }
+          },
+          {
+            "properties": null
+          },
+          {
+            "properties": {
+              "segment_id": "descent",
+              "waypoint_id": ""
+            }
+          },
+          {
+            "properties": {
+              "waypoint_id": "lake"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "segmentId": "descent",
+        "waypointId": "lake"
+      }
+    },
+    {
+      "name": "a-features-own-id-is-never-read",
+      "input": {
+        "features": [
+          {
+            "id": "climb",
+            "properties": {
+              "name": "Climb"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "segmentId": null,
+        "waypointId": null
+      }
+    },
+    {
+      "name": "no-feature-names-nothing",
+      "input": {
+        "features": []
+      },
+      "expect": {
+        "segmentId": null,
+        "waypointId": null
+      }
+    }
+  ]
+}

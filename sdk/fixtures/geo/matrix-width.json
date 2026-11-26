@@ -1,0 +1,124 @@
+{
+  "capability": "geo.layers.matrix-width",
+  "description": "How wide a matrix connector is drawn. `value` is the cost the connector stands for, and `min` and `max` are the cheapest and the dearest cost of its grid. The width scales the cost between them onto the range from `constants.minWidth` to `constants.maxWidth` pixels, linearly, and is held within it; it is the least where the grid has no spread (`max` not above `min`) or where the value or a bound is no finite number. Otherwise the quotient is IEEE arithmetic's: bounds further apart than a double holds have a spread of infinity, so a cost whose distance from the cheapest overflows as well answers no number (the expectation is NaN), and one whose distance does not answers the least. The expectation is the width in pixels.",
+  "constants": {
+    "maxWidth": 6,
+    "minWidth": 1
+  },
+  "cases": [
+    {
+      "name": "a-cost-halfway-is-halfway-between-the-widths",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": 50
+      },
+      "expect": 3.5
+    },
+    {
+      "name": "a-quarter-of-the-spread-is-a-quarter-of-the-way",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": 25
+      },
+      "expect": 2.25
+    },
+    {
+      "name": "the-cheapest-is-the-least-width",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": 0
+      },
+      "expect": 1
+    },
+    {
+      "name": "the-dearest-is-the-greatest-width",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": 100
+      },
+      "expect": 6
+    },
+    {
+      "name": "a-cost-past-the-dearest-is-held-to-the-greatest",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": 200
+      },
+      "expect": 6
+    },
+    {
+      "name": "a-cost-under-the-cheapest-is-held-to-the-least",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": -1
+      },
+      "expect": 1
+    },
+    {
+      "name": "a-grid-of-no-spread-is-the-least",
+      "input": {
+        "max": 10,
+        "min": 10,
+        "value": 5
+      },
+      "expect": 1
+    },
+    {
+      "name": "bounds-out-of-order-are-no-spread",
+      "input": {
+        "max": 10,
+        "min": 20,
+        "value": 5
+      },
+      "expect": 1
+    },
+    {
+      "name": "a-bound-that-is-no-finite-number-is-the-least",
+      "input": {
+        "max": {
+          "$number": "Infinity"
+        },
+        "min": 0,
+        "value": 5
+      },
+      "expect": 1
+    },
+    {
+      "name": "a-cost-that-is-no-number-is-the-least",
+      "input": {
+        "max": 100,
+        "min": 0,
+        "value": {
+          "$number": "NaN"
+        }
+      },
+      "expect": 1
+    },
+    {
+      "name": "a-cost-and-a-spread-past-the-largest-double-answer-no-number",
+      "input": {
+        "max": 1e+308,
+        "min": -1e+308,
+        "value": 1e+308
+      },
+      "expect": {
+        "$number": "NaN"
+      }
+    },
+    {
+      "name": "a-spread-past-the-largest-double-reads-a-cost-within-reach-as-the-cheapest",
+      "input": {
+        "max": 1e+308,
+        "min": -1e+308,
+        "value": 0
+      },
+      "expect": 1
+    }
+  ]
+}

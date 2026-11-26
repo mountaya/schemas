@@ -1,0 +1,414 @@
+{
+  "capability": "geo.organization.watermark",
+  "description": "Whether a map draws the Mountaya watermark, where, and what it links to. `read` is where the map's read of its organization stands, `postOrganizationLookup` asked with its client's publishable key (`map.organization.read`): `answered`, with the organization's `whiteLabel`; `waiting` for an answer; `failed`; `timed-out`, a read that has gone one attempt's time budget (§2) without an answer, its further attempts going on or not; or `no-key`, a client holding no publishable key, which reads none. `language` is the language the elements' words are in, one of the seven label languages. `page` is the browser document a map is drawn in, its serialized `origin` and whether it is `topLevel`, no frame holding it, or null where the map is drawn in no browser document, as every native SDK's is. While the read's first attempt is waiting, the map draws no mark; once one attempt's budget has passed without an answer it draws the mark, even while further attempts go on, and takes it away only if a later answer says `white_label` true. Once the read answers, the map draws the mark unless `white_label` is true; a read that failed draws it, and so does a client holding no publishable key, at once, since it makes no read. One other case omits it: a browser document that is a top-level page whose origin is one of `constants.firstPartyOrigins`, compared whole, since a visitor there is already on Mountaya; a page another holds in a frame keeps the mark on every origin, because the hosted embed an integrator frames is served from Mountaya's own application, the origin its share page is served from, and every other origin keeps it, a subdomain and plain `http` among them. An integrator's own page cannot be served from those origins, so the case is no way to turn the mark off, and a native SDK, which reads no document's origin, has no such case. Nothing else takes the mark off: no SDK publishes a prop, an option, a parameter or a slot, on any element or engine, that hides, removes or replaces it. It is `constants.drawing`, the artwork of `sdk/elements/glyphs.json`, drawn in a frame `constants.width` logical pixels wide and as tall as its box's proportion makes it, its top-left corner `constants.inset` on both axes from the top-left corner of the map's safe area, the part of the map the device leaves visible, and labelled for assistive technology by the word `constants.label`. It links to `constants.links` by language, and to `constants.root` in every other language. The expectation is null where no mark is drawn, and otherwise its `drawing`, its `frame` in logical pixels from the top-left corner of the map's safe area, its `href` and its `label`.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-09
+  },
+  "constants": {
+    "drawing": "watermark",
+    "firstPartyOrigins": [
+      "https://app.mountaya.com",
+      "https://mountaya.com",
+      "https://www.mountaya.com"
+    ],
+    "inset": -4,
+    "label": "watermark.label",
+    "links": {
+      "en": "https://www.mountaya.com/en/",
+      "fr": "https://www.mountaya.com/fr/"
+    },
+    "root": "https://www.mountaya.com/",
+    "viewBox": [
+      0,
+      0,
+      138,
+      58
+    ],
+    "width": 180
+  },
+  "cases": [
+    {
+      "name": "an-organization-without-white-label-draws-the-mark",
+      "input": {
+        "language": "en",
+        "page": null,
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/en/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "white-label-draws-no-mark",
+      "input": {
+        "language": "en",
+        "page": null,
+        "read": "answered",
+        "whiteLabel": true
+      },
+      "expect": null
+    },
+    {
+      "name": "white-label-draws-no-mark-in-any-language",
+      "input": {
+        "language": "fr",
+        "page": null,
+        "read": "answered",
+        "whiteLabel": true
+      },
+      "expect": null
+    },
+    {
+      "name": "a-read-that-failed-draws-the-mark",
+      "input": {
+        "language": "fr",
+        "page": null,
+        "read": "failed"
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/fr/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "a-read-still-waiting-draws-no-mark-yet",
+      "input": {
+        "language": "de",
+        "page": null,
+        "read": "waiting"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-read-past-the-transports-deadline-draws-the-mark",
+      "input": {
+        "language": "de",
+        "page": null,
+        "read": "timed-out"
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "a-client-holding-no-publishable-key-draws-the-mark",
+      "input": {
+        "language": "es",
+        "page": null,
+        "read": "no-key"
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "french-links-the-french-page",
+      "input": {
+        "language": "fr",
+        "page": null,
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/fr/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "italian-links-the-sites-root",
+      "input": {
+        "language": "it",
+        "page": null,
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "japanese-links-the-sites-root",
+      "input": {
+        "language": "ja",
+        "page": null,
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "chinese-links-the-sites-root",
+      "input": {
+        "language": "zh",
+        "page": null,
+        "read": "failed"
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "a-top-level-page-on-mountayas-own-application-omits-the-mark",
+      "input": {
+        "language": "en",
+        "page": {
+          "origin": "https://app.mountaya.com",
+          "topLevel": true
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": null
+    },
+    {
+      "name": "a-top-level-page-on-mountayas-own-site-omits-the-mark",
+      "input": {
+        "language": "fr",
+        "page": {
+          "origin": "https://www.mountaya.com",
+          "topLevel": true
+        },
+        "read": "failed"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-top-level-page-on-the-bare-domain-omits-the-mark",
+      "input": {
+        "language": "de",
+        "page": {
+          "origin": "https://mountaya.com",
+          "topLevel": true
+        },
+        "read": "failed"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-framed-page-on-mountayas-origin-keeps-the-mark",
+      "input": {
+        "language": "en",
+        "page": {
+          "origin": "https://app.mountaya.com",
+          "topLevel": false
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/en/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "a-framed-page-on-mountayas-own-site-keeps-the-mark",
+      "input": {
+        "language": "en",
+        "page": {
+          "origin": "https://www.mountaya.com",
+          "topLevel": false
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/en/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "a-framed-page-on-the-bare-domain-keeps-the-mark",
+      "input": {
+        "language": "fr",
+        "page": {
+          "origin": "https://mountaya.com",
+          "topLevel": false
+        },
+        "read": "failed"
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/fr/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "a-framed-integrators-page-keeps-the-mark",
+      "input": {
+        "language": "it",
+        "page": {
+          "origin": "https://guides.example.com",
+          "topLevel": false
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "an-integrators-page-keeps-the-mark",
+      "input": {
+        "language": "en",
+        "page": {
+          "origin": "https://guides.example.com",
+          "topLevel": true
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/en/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "another-subdomain-is-not-mountayas-own-origin",
+      "input": {
+        "language": "fr",
+        "page": {
+          "origin": "https://studio.mountaya.com",
+          "topLevel": true
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/fr/",
+        "label": "watermark.label"
+      }
+    },
+    {
+      "name": "plain-http-is-not-mountayas-own-origin",
+      "input": {
+        "language": "en",
+        "page": {
+          "origin": "http://www.mountaya.com",
+          "topLevel": true
+        },
+        "read": "answered",
+        "whiteLabel": false
+      },
+      "expect": {
+        "drawing": "watermark",
+        "frame": {
+          "height": 75.65217391304348,
+          "width": 180,
+          "x": -4,
+          "y": -4
+        },
+        "href": "https://www.mountaya.com/en/",
+        "label": "watermark.label"
+      }
+    }
+  ]
+}

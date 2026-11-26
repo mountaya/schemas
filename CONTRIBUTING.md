@@ -2,7 +2,7 @@
 
 ## What is authored, and what is built
 
-Everything is authored here except three files, and knowing which three saves an edit that gets
+Everything is authored here except four files, and knowing which four saves an edit that gets
 undone:
 
 - **`openapi/api/`, `openapi/shared/`, `openapi/tiles/` and `graphql/data/` are authored
@@ -17,9 +17,16 @@ undone:
   timing, the error ladder, the geodesy, the unit vocabulary, the studio's closed sets. Its own
   `README.md` says how it is put together, and `npm run check:sdk` holds its registry and its
   fixtures to each other in both directions.
-- **`sdk/model.json` is built**, the one file in that directory that is. It restates the two
-  bundles and the SDL as one document for the SDK generators, `scripts/build-sdk-model.mjs`
-  derives it, and it carries its own DO-NOT-EDIT line.
+- **`sdk/model.json` is built**. It restates the two bundles and the SDL as one document for
+  the SDK generators, `scripts/build-sdk-model.mjs` derives it, and it carries its own
+  DO-NOT-EDIT line.
+- **`sdk/elements/glyphs.json` is built** too, the one file of the elements' data that is. It
+  holds the glyph sets every SDK draws its markers and controls with, which
+  `scripts/build-sdk-elements.mjs` reads from Mountaya's names in `sdk/elements/glyph-names.yaml`,
+  Mountaya's own drawings in `sdk/elements/artwork.yaml` and the SVG files it names, the
+  watermark's `watermark.svg` among them, and the icons of the pinned `lucide-static`, and it
+  carries its own DO-NOT-EDIT line. The words and the design tokens
+  beside it are authored.
 
 An edit to a built file is not rejected on the spot. It is overwritten by the next build, which
 is a worse failure than a rejection because it happens later and to someone else. `npm run
@@ -38,8 +45,9 @@ openapi/tiles.yaml        the built Tile API bundle
 graphql/data/*.graphqls   Data API: the schema, split by the domain each part answers
 sdk/                      the behaviour contract every SDK implements, and its fixtures
 sdk/model.json            the built SDK model: the bundles and the SDL as one document
+sdk/elements/             the elements' words, tokens and glyph names, and the built glyph table
 redocly.yaml              bundler configuration, and the decorators it applies
-scripts/                  the two builds and the gates; scripts/redocly/ holds the decorators
+scripts/                  the builds and the gates; scripts/redocly/ holds the decorators
 VERSION                   the contract tag these artifacts belong to
 ```
 
@@ -91,9 +99,10 @@ what it names, every run of the gate installs from the same file, and `check:nod
 
 `mise install` also installs `oasdiff`, the OpenAPI diff the breaking-change gate runs. `npm ci`
 installs [redocly](https://redocly.com/), plus `graphql` and `js-yaml` for the checks that read
-the documents back. There is no service to run and no second repository to
+the documents back, and `lucide-static`, the icons the glyph table is built from. There is no
+service to run and no second repository to
 check out. The build does need internet access, though: the shared response envelope and
-error shapes are `$ref`d from a pinned tag of `mountayaapp/helix.go`, a public repository
+error shapes are `$ref`d from a pinned tag of `mountaya/helix.go`, a public repository
 outside this one, and resolved over HTTPS. They are inlined into the bundles, so a bundle
 itself needs nothing.
 
@@ -101,7 +110,7 @@ itself needs nothing.
 
 ```bash
 # edit openapi/** or graphql/data/**
-npm run build      # rebuild openapi/api.yaml, openapi/tiles.yaml and sdk/model.json
+npm run build      # rebuild both bundles, sdk/model.json and sdk/elements/glyphs.json
 npm run verify     # the gates that read the documents, while iterating
 mise run ci        # every gate, on the Node floor and on the pinned Node, before every push
 ```
@@ -126,7 +135,7 @@ npm run check:fields      # one property name means one thing everywhere it is d
 npm run check:http        # every operation uses HTTP the way the introduction says it does
 npm run check:examples    # every example satisfies the schema it sits on
 npm run check:events      # the writes, the tasks and the webhook events name each other, and the payloads stay lean
-npm run check:sdk         # the SDK registry and its fixtures describe the same capabilities
+npm run check:sdk         # the SDK registry, its fixtures, the reports, the hot paths, Trail and the elements' data agree
 ```
 
 Commit the rebuilt bundles and the rebuilt model alongside the source change. They are generated, but they are
@@ -175,6 +184,8 @@ and every other check passes. The check rebuilds both bundles into a temporary d
 compares bytes, so a stale path file fails as loudly as a stale schema. It then rebuilds
 `sdk/model.json` from those bundles and the SDL and compares it the same way: the model is what
 the native SDKs are generated from, so a stale one is a stale client in every language at once.
+Last, it rebuilds `sdk/elements/glyphs.json` from its names, its drawings and the pinned
+`lucide-static`, so a mapping edited or a pin moved without a rebuild fails the same way.
 
 `mise run ci` is the whole gate, and CI runs it on every push. It runs `npm run ci` twice, each
 from a fresh `npm ci`: first on the floor `engines.node` advertises, through
@@ -237,6 +248,14 @@ The checks past `lint` are there because a document can be well formed and still
   change reaches `main`. A copy of the list never belongs in this tree: one that is pointed at
   here is skipped by the scan and still publishes everything it names the moment it is
   committed.
+
+  The Go-selector rule skips two spans, and only those: the registry's `published:` blocks and
+  the "Published names" section of `sdk/PARITY.md`. Each name there is an SDK's own spelling of
+  a public declaration, which `check:sdk` holds to its SDK's form, and a Swift member of a
+  nested type is written through the type's path, which has a Go selector's shape. Everywhere
+  else in both files the rule reads as it does in any other, and every other rule reads the two
+  spans too; `scripts/check-no-internal-references.test.mjs` proves both, and `check:leaks` runs
+  it.
 - **`check:docs`**: an undescribed parameter generates a bare argument, and a 2xx
   described only as `OK` tells a reader nothing the status line did not. Both lint clean.
 - **`check:surfaces`**: a set of enums exists on both the REST and GraphQL surfaces. A value
@@ -258,6 +277,17 @@ The checks past `lint` are there because a document can be well formed and still
   to say which LineString to take and that its positions are reduced to
   `[longitude, latitude]`: the value may be a collection and its positions may carry an
   altitude, and that query refuses both.
+
+  It also holds every enum member's name to the rule each SDK prints a member by
+  (`sdk/SPEC.md` §9): a member is printed under its words, its `x-enum-varnames` name less its
+  type's name or its Data API name split at each underscore, never under the whole name, which
+  repeats the type at every use. So each `x-enum-varnames` name starts with its type's name and
+  leaves well-formed words after it, no two members of one enum leave the same words once joined
+  and compared without regard to case, which every SDK would print as one name, and an enum both
+  REST and the Data API declare names each member alike on both. It reads the enums of both
+  bundles and of the SDL, as `sdk/model.json` carries them. Every closed set a parameter takes
+  names its members too, which the model carries as `enumNames`, and each key of a listing's `sort`
+  is named by its own words, its snake_case words joined and a leading `-` read as `Descending`.
 - **`check:composition`**: two shapes that lint clean and still mislead every generated
   client: a `$ref` with a sibling `description`, which most generators and tools drop
   without a word, and a
@@ -447,6 +477,62 @@ The checks past `lint` are there because a document can be well formed and still
   fixture at all, and a fixture whose cases all expect the same value, which an
   implementation returning that value unconditionally passes in full.
 
+  It holds each entry's `published` to its shape, owed on every `api: true` entry of the
+  transport, geo and map layers and refused on any other: exactly four columns, `typescript`,
+  `dart`, `swift` and `kotlin`, each `scoped` or a list of that SDK's names, none twice, written
+  as its own API record prints them. TypeScript's are spelled as an entry point exports them,
+  Dart's as `tool/api/*.txt` prints them, Swift's as its API baseline's path, argument labels
+  included, and Kotlin's as the klib dump's path after the package, `Companion` left out;
+  `scripts/lib/sdk-columns.mjs` holds the four forms, and `scripts/generate-parity.mjs` reads
+  the same file. Then it holds every conformance report under `sdk/reports/` written against the
+  current registry to its SDK's column, since a report is the one place this repository can see
+  what an SDK declares: the names a report lists under `published`, those its SDK's gate found
+  declared, must be the column's, exactly. A name the column lists and the report lacks is one
+  the SDK does not declare; a name the report lists and the column lacks is a report written
+  against another column, which that SDK's report run writes again; and a `scoped` column is a
+  capability the report says is `scoped`, listing none of its names. Such a report also carries
+  `modelDigest`, the digest of the model and the elements' data its SDK printed from and ran
+  against (`sdk/SPEC.md` §11, `node scripts/sdk-model-digest.mjs`), and one whose digest is
+  missing or is not the digest of the files on disk fails, so a change that moves the model is
+  finished once every SDK has written its report again. A report keyed on another registry
+  version is skipped, as `sdk/PARITY.md` reads it as no report, and so is an SDK with none on
+  file.
+
+  It holds `sdk/hot-paths.yaml`, the hot paths each SDK keeps a count-based budget test of, to
+  its shape (`scripts/check-sdk-hot-paths.mjs`): a kebab-case id listed once, the SDKs that
+  budget it drawn from the four, a sentence of at least 40 characters ending in a full stop
+  saying what the budget holds, and no other field, since a budget's number lives beside its
+  test in each SDK, where a render, a rebuild, a body and a recomposition are different units.
+
+  It holds `sdk/trail.yaml`, the scenario of Trail, the sample app each native SDK ships, and its
+  demo itinerary `sdk/trail/itinerary.json` (`scripts/check-sdk-trail.mjs`): each step and
+  accessibility id `trail.` and a kebab-case name, listed once, and every one a sentence names
+  declared; each setting's scopes the publishable key's; each placeholder of the measured build
+  shaped as no key, and an address under it naming a host under `.invalid`; the demo an
+  `ItineraryWithDetails` as `sdk/model.json` states the type, every member it requires present,
+  none it does not declare, and every closed set, format and geometry as the type says; the demo
+  the itinerary the API would answer, published, public and one connected chain whose stated
+  distances its lines measure; and the journey to the demo: its segments' steps tile their lines,
+  the waypoint instructions the journey expects are the ones `geo.navigation.itinerary-route` reads
+  off its segments and waypoints, and its route is short enough for the replay to arrive in the
+  time the journey gives it. `scripts/check-sdk-trail.test.mjs` proves the refusals, and
+  `check:sdk` runs it.
+
+  It then asks five questions of `sdk/elements/`, the words, tokens and glyphs every SDK prints,
+  since a defect there is a defect in every language at once and most pass a parse: that each
+  file parses; that every word stands in every language, with the same placeholders; that every
+  glyph a fixture's `constants` name stands in the glyph table; that every design token states a
+  light value; and that `sdk/elements/NOTICE` carries the pinned `lucide-static`'s licence
+  verbatim, at that version.
+
+  And it holds every input a fixture sends the Data API, written `{kind, input}` with `kind`
+  naming the query it goes to, to the members its input type requires, nested inputs included,
+  as `sdk/model.json` states the types (`scripts/check-sdk-inputs.mjs`, whose `INPUT_TYPES` names
+  the type each kind is sent with). A typed SDK builds an input from those types, so one that
+  leaves a required member out is an input no typed SDK can build and the API would refuse; a
+  kind the table does not name is refused as well. `scripts/check-sdk-inputs.test.mjs` proves
+  the refusals, and `check:sdk` runs it.
+
 ## Versioning a change
 
 The tag in `VERSION` versions the contract, and the bump rules are in the
@@ -481,7 +567,8 @@ And before the push:
 
 - `npm run build` ran, and the rebuilt bundles and model are committed with the source
   change. `check` fails without them, but only on a run of the gate.
-- `mise run ci` passes. Nothing runs it after the push.
+- `mise run ci` passes. CI runs it again on every push (`.depot/workflows/ci.yml`), against the commits
+  `siblings.lock` pins, so a red gate shows there too.
 - [CHANGELOG.md](CHANGELOG.md) names what moved.
 - If the change touches the wire, the bump in `VERSION` reflects it. `check:breaking` fails a
   breaking change under a bump too small to carry it, and it cannot tell a MINOR from a PATCH.
@@ -525,7 +612,7 @@ Not in a commit, a public message or anything else a reader of this repository c
 that is public is a disclosure.
 
 <!-- mountaya-ai:contributing:begin -->
-<!-- Generated by mountayaapp/ai (scripts/apply.mjs). Edit .agents/manifest.json instead. -->
+<!-- Generated by mountaya/ai (scripts/apply.mjs). Edit .agents/manifest.json instead. -->
 
 ## Working with an AI agent
 
@@ -538,7 +625,7 @@ Any coding agent is welcome here. `AGENTS.md` is the entry point for all of them
 | Cursor | `AGENTS.md` |
 | Any other | `AGENTS.md` and `.agents/` |
 
-**Getting the code.** Every Mountaya repository lives on Entire. Install the Entire CLI and log in once per machine, clone this repository, and let `.agents/setup` do the rest. It clones what this repository builds against beside it, `mountayaapp/ai` included, installs the git hooks, turns Entire's recording on for every agent, gives your agents the shared conventions, sets Brain up and installs the toolchain. It asks before each step and does only what is missing, so it is also what to run to update; `--check` reports without changing anything.
+**Getting the code.** Every Mountaya repository lives on Entire. Install the Entire CLI and log in once per machine, clone this repository, and let `.agents/setup` do the rest. It clones what this repository builds against beside it, `mountaya/ai` included, installs the git hooks, turns Entire's recording on for every agent, gives your agents the shared conventions, sets Brain up and installs the toolchain. It asks before each step and does only what is missing, so it is also what to run to update; `--check` reports without changing anything.
 
 ```bash
 brew install --cask entireio/tap/entire && entire login   # once per machine (Linux: curl -fsSL https://entire.com/install.sh | bash)

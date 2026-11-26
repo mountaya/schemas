@@ -1,0 +1,283 @@
+{
+  "capability": "map.camera.locate",
+  "description": "What locating does. `fix` is the answer the map's geolocation seam gives when it is asked for one fix: `{ ok: true, position, accuracyMeters }`, a position `[longitude, latitude]` and how far from it the device may stand, or `{ ok: false, reason }`, the reason being `denied`, `no_api` or `unavailable`. `closed` says whether the map was closed before it was asked to locate. A located fix is framed: the camera fits the box its accuracy spans (`geo.camera.accuracy-bounds`), at zoom `constants.maxZoom` at most, as `geo.camera.fit` fits a box. A fix whose accuracy is no finite number from 0 up, negative, endless or no number at all, is framed on its position alone, as a fix of no accuracy is. The device's own geolocation, the seam a map takes where it is handed none, answers a fix the device made `constants.maxFixAgeMs` ago or less at once, and waits `constants.fixWaitMs` at most for one before it answers `unavailable`; a runner holds the two to that seam's own. A fix the seam refuses moves nothing, and the locate is refused as `fix-refused`, naming the seam's reason. A closed map is refused as `closed` without asking the seam: asking a device for a fix may prompt its reader, and nothing would follow the prompt. The expectation is `asked`, whether the seam was asked for a fix; `framed`, the `bounds` `[west, south, east, north]` and the `maxZoom` the camera is fitted to, or null where nothing moves; `refused`, the kind of refusal, or null; and `reason`, the seam's reason for a fix it refused, or null.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "constants": {
+    "fixWaitMs": 10000,
+    "maxFixAgeMs": 60000,
+    "maxZoom": 16
+  },
+  "cases": [
+    {
+      "name": "a-fix-is-framed-by-the-box-its-accuracy-spans",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": 100,
+          "ok": true,
+          "position": [
+            -73.9749,
+            40.7736
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            -73.976086214142,
+            40.772701684716,
+            -73.973713785858,
+            40.774498315284
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-precise-fix-frames-a-narrower-box",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": 25,
+          "ok": true,
+          "position": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            6.859677694945,
+            45.829775421179,
+            6.860322305055,
+            45.830224578821
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-fix-of-no-accuracy-frames-its-position",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": 0,
+          "ok": true,
+          "position": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            6.86,
+            45.83,
+            6.86,
+            45.83
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-fix-by-the-antimeridian-is-framed-across-it",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": 100,
+          "ok": true,
+          "position": [
+            179.9995,
+            -16.5
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            179.998563103051,
+            -16.500898315284,
+            180.000436896949,
+            -16.499101684716
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-denied-fix-moves-nothing-and-names-its-reason",
+      "input": {
+        "closed": false,
+        "fix": {
+          "ok": false,
+          "reason": "denied"
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": null,
+        "reason": "denied",
+        "refused": "fix-refused"
+      }
+    },
+    {
+      "name": "a-seam-with-no-api-moves-nothing",
+      "input": {
+        "closed": false,
+        "fix": {
+          "ok": false,
+          "reason": "no_api"
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": null,
+        "reason": "no_api",
+        "refused": "fix-refused"
+      }
+    },
+    {
+      "name": "an-unavailable-fix-moves-nothing",
+      "input": {
+        "closed": false,
+        "fix": {
+          "ok": false,
+          "reason": "unavailable"
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": null,
+        "reason": "unavailable",
+        "refused": "fix-refused"
+      }
+    },
+    {
+      "name": "a-closed-map-asks-the-seam-nothing",
+      "input": {
+        "closed": true,
+        "fix": {
+          "accuracyMeters": 25,
+          "ok": true,
+          "position": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "asked": false,
+        "framed": null,
+        "reason": null,
+        "refused": "closed"
+      }
+    },
+    {
+      "name": "a-fix-of-a-negative-accuracy-frames-its-position",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": -25,
+          "ok": true,
+          "position": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            6.86,
+            45.83,
+            6.86,
+            45.83
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-fix-whose-accuracy-is-no-number-frames-its-position",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": {
+            "$number": "NaN"
+          },
+          "ok": true,
+          "position": [
+            7.6586,
+            45.9763
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            7.6586,
+            45.9763,
+            7.6586,
+            45.9763
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    },
+    {
+      "name": "a-fix-of-an-endless-accuracy-frames-its-position",
+      "input": {
+        "closed": false,
+        "fix": {
+          "accuracyMeters": {
+            "$number": "Infinity"
+          },
+          "ok": true,
+          "position": [
+            -73.9749,
+            40.7736
+          ]
+        }
+      },
+      "expect": {
+        "asked": true,
+        "framed": {
+          "bounds": [
+            -73.9749,
+            40.7736,
+            -73.9749,
+            40.7736
+          ],
+          "maxZoom": 16
+        },
+        "reason": null,
+        "refused": null
+      }
+    }
+  ]
+}

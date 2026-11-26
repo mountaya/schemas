@@ -1,6 +1,6 @@
 {
   "capability": "geo.icons.resolution",
-  "description": "How a waypoint, an amenity and an activity resolve to a glyph name and a sprite id. The sprite id is a pure function of icon and colour, so the same waypoint always resolves to the same image.",
+  "description": "How a waypoint, an amenity, an activity and a kind of restricted stretch resolve to a glyph name, and a waypoint to its sprite id. A case states one of four inputs. `amenity` resolves to `amenity-` and the amenity. `icon` and `color` resolve to the sprite id: `section-icon-`, the icon, a hyphen and the colour with one leading `#` dropped and its ASCII capitals written small, every other character kept as written, so a hex colour gives its six digits in lowercase. A sprite case that leaves `color` out is a new waypoint's, drawn in `constants.defaultWaypointColor`, and one that leaves `icon` out carries `constants.defaultWaypointIcon`. `activity`, an activity's slug, beside `held`, the glyphs the installed set holds, resolves to `activity-` and the slug where the set holds that glyph, and to null where it does not or the slug is empty: an activity is looked up under its prefix alone, so a glyph the set holds under the bare slug is no activity's. `roadAccessKind`, a kind of restricted stretch (`geo.data.road-access-kinds`), resolves to `road-access-` and the kind. The sprite id is a pure function of icon and colour, so the same waypoint always resolves to the same image. The expectation is the name or the id, or null.",
   "constants": {
     "activityMarkerPrefix": "activity-",
     "defaultWaypointColor": "#3b82f6",
@@ -85,6 +85,97 @@
         "icon": "map-pin"
       },
       "expect": "section-icon-map-pin-3b82f6"
+    },
+    {
+      "name": "an-activity-the-set-holds",
+      "input": {
+        "activity": "hiking",
+        "held": [
+          "activity-hiking"
+        ]
+      },
+      "expect": "activity-hiking"
+    },
+    {
+      "name": "an-empty-activity-names-none-not-the-bare-prefix",
+      "input": {
+        "activity": "",
+        "held": [
+          "activity-",
+          "activity-hiking"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-activity-the-set-holds-only-as-another-glyph",
+      "input": {
+        "activity": "hiking",
+        "held": [
+          "hiking"
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-restricted-stretch-kind",
+      "input": {
+        "roadAccessKind": "permit"
+      },
+      "expect": "road-access-permit"
+    },
+    {
+      "name": "a-restricted-stretch-kind-of-two-words",
+      "input": {
+        "roadAccessKind": "local-access"
+      },
+      "expect": "road-access-local-access"
+    },
+    {
+      "name": "a-new-waypoint-is-drawn-in-the-default-colour",
+      "input": {
+        "icon": "bed"
+      },
+      "expect": "section-icon-bed-3b82f6"
+    },
+    {
+      "name": "a-new-waypoint-carries-the-default-icon",
+      "input": {
+        "color": "#E64980"
+      },
+      "expect": "section-icon-map-pin-e64980"
+    },
+    {
+      "name": "a-number-sign-inside-the-colour-is-kept",
+      "input": {
+        "color": "3b#82f6",
+        "icon": "hut"
+      },
+      "expect": "section-icon-hut-3b#82f6"
+    },
+    {
+      "name": "one-leading-number-sign-is-dropped",
+      "input": {
+        "color": "##3b82f6",
+        "icon": "hut"
+      },
+      "expect": "section-icon-hut-#3b82f6"
+    },
+    {
+      "name": "a-mark-after-the-number-sign-is-kept",
+      "input": {
+        "color": "#́3B82F6",
+        "icon": "hut"
+      },
+      "expect": "section-icon-hut-́3b82f6"
+    },
+    {
+      "name": "a-capital-outside-ascii-is-kept-as-written",
+      "input": {
+        "color": "#ÄBC123",
+        "icon": "hut"
+      },
+      "expect": "section-icon-hut-Äbc123"
     }
   ]
 }

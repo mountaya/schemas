@@ -1,0 +1,227 @@
+{
+  "capability": "geo.profile.axis-label-culling",
+  "description": "Which place names under a profile's distance axis are drawn. `boxes` are the names laid out in itinerary order, each its `key` and the `left` and `right` edges it takes, in pixels. The first and the last are always drawn. Each name between them, read left to right, is drawn only where its left edge stands at least `constants.gutterPixels` past the right edge of the last name drawn and its right edge stands at least that far before the left edge of the last name; any other is left out. The expectation is the keys of the names left out, in itinerary order.",
+  "constants": {
+    "gutterPixels": 8
+  },
+  "cases": [
+    {
+      "name": "every-label-clear-of-its-neighbours-is-drawn",
+      "input": {
+        "boxes": [
+          {
+            "key": "a",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "b",
+            "left": 200,
+            "right": 260
+          },
+          {
+            "key": "c",
+            "left": 400,
+            "right": 460
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a-label-that-would-meet-the-last-is-left-out",
+      "input": {
+        "boxes": [
+          {
+            "key": "a",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "b",
+            "left": 100,
+            "right": 160
+          },
+          {
+            "key": "end",
+            "left": 150,
+            "right": 210
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "a-label-that-meets-the-one-drawn-before-it-is-left-out",
+      "input": {
+        "boxes": [
+          {
+            "key": "a",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "b",
+            "left": 50,
+            "right": 110
+          },
+          {
+            "key": "c",
+            "left": 200,
+            "right": 260
+          },
+          {
+            "key": "end",
+            "left": 400,
+            "right": 460
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "the-gutter-is-measured-from-the-last-label-drawn",
+      "input": {
+        "boxes": [
+          {
+            "key": "a",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "b",
+            "left": 50,
+            "right": 110
+          },
+          {
+            "key": "c",
+            "left": 68,
+            "right": 128
+          },
+          {
+            "key": "end",
+            "left": 400,
+            "right": 460
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "a-label-exactly-a-gutter-away-is-drawn",
+      "input": {
+        "boxes": [
+          {
+            "key": "a",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "b",
+            "left": 68,
+            "right": 128
+          },
+          {
+            "key": "end",
+            "left": 136,
+            "right": 196
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a-label-a-pixel-short-of-the-gutter-is-left-out",
+      "input": {
+        "boxes": [
+          {
+            "key": "a",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "b",
+            "left": 67,
+            "right": 127
+          },
+          {
+            "key": "end",
+            "left": 400,
+            "right": 460
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "both-ends-of-a-loop-are-drawn-and-their-duplicates-left-out",
+      "input": {
+        "boxes": [
+          {
+            "key": "start#0",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "finish#0",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "finish#1",
+            "left": 900,
+            "right": 960
+          },
+          {
+            "key": "start#1",
+            "left": 900,
+            "right": 960
+          }
+        ]
+      },
+      "expect": [
+        "finish#0",
+        "finish#1"
+      ]
+    },
+    {
+      "name": "the-first-and-last-are-drawn-however-they-overlap",
+      "input": {
+        "boxes": [
+          {
+            "key": "start",
+            "left": 0,
+            "right": 60
+          },
+          {
+            "key": "finish",
+            "left": 10,
+            "right": 70
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "one-label-is-drawn",
+      "input": {
+        "boxes": [
+          {
+            "key": "only",
+            "left": 0,
+            "right": 60
+          }
+        ]
+      },
+      "expect": []
+    }
+  ]
+}

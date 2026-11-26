@@ -37,5 +37,5 @@ module.exports = () => ({
       "strip-go-extensions": stripGoExtensions,
     },
   },
-  id: "mountaya",
+  id: "mountaya-go",
 });

@@ -1,0 +1,2226 @@
+{
+  "capability": "geo.search.live-round",
+  "description": "Each case builds one search and plays `steps` against it, in order, on a virtual clock that starts at 0 and moves only on a `wait`. The search is built with `targets`, the branches it asks, every branch where absent; `query`, the query it starts with, already settled, none where absent; `pause`, its typing pause in milliseconds, the default where absent; `limit` and `language`, the cap and the language a round asks with, none where absent; `camera`, the camera it reads, `{center, zoom}`, or null for one with nothing to read yet, and no camera at all where absent; `scoped`, whether a round is confined to the visible area, false where absent, as a search engine starts; `open`, whether its list is being looked at, false where absent; and `handler`, whether it is built with a failure handler, false where absent. Its request is a double that records every request and holds it open until a step settles it, requests numbered from 0 in the order they are sent, a round sending its requests in the order of its branches. The steps are `type`, the reader typing `query` into the box; `wait`, `ms` milliseconds passing; `answer`, the request `request` answering with one result per name of `names`, each titled by its name, for the branch it asks; `fail`, the request failing; `report`, the request answering with the API reporting its branch failed, with the code `code`, `BAD_GATEWAY` where the step states none; `configure`, the round asked from here with the `language`, `limit`, `targets` or `units` the step states, `units` the reader's unit preferences, and every member it does not state as it was; `scope`, the round confined to the visible area or not, as `scoped` says; `open`, the list opened or closed; `retry`, the reader asking for the round again; and `move`, the camera coming to rest at `camera`, which the search is told. Each step is played to rest: every answer it lets land has landed, and every timer due has run. The expectation is `requests`, every request sent, in order, written `{kind, input}`, its input holding the members it sends, `targets` holding the one branch it enables; `cancelled`, the requests abandoned while still open; and `snapshots`, what the list shows once the search is built and after each step: `asked`, the requests sent so far; `query`, the query the rows answer; `searching`, whether a round is in flight; `settled`, whether a round has settled with none in flight; `fallback`, whether the round says it fell back from the visible area to everywhere; and `sections`, in the order they render, each its `id`, its `state`, `loading`, `settled` or `error`, and its `rows`, by title. A case built with a failure handler expects two members more: `failed`, once the last step has played, each section in `error`, in the order they render, its `id` and the `code` its failure holds; and `handed`, every failure the handler was handed, in order, each the code it holds, null where it holds none. The list shows the search's own snapshot where it names the query in the box, trimmed, and otherwise the skeleton of the round that query is owed (`geo.search.typing-pause`). Only the latest round writes. A new query, a changed scope, language, cap, branch list or unit system, or a retry starts a fresh round, every section back to loading, which abandons the round in flight: its open requests are abandoned, and an answer or a failure of one lands nowhere. A configuration that changes none of these asks nothing. A step `together` plays the steps it holds, `steps`, in order as one step, letting nothing rest between them, so a round one of them starts can be abandoned by the next before its requests leave; a round abandoned before its requests leave sends none. Each branch of the live round fills its own section as it answers, and a branch that fails, or that the API reports failed, fills only its own. A section in `error` holds the failure its branch met: what its request failed with, which holds no code here, or the API's code and sentence where the API reported the branch failed. Only a request that fails hands its failure to the failure handler, and a branch the API reports failed hands it nothing.",
+  "cases": [
+    {
+      "name": "a-new-query-abandons-the-round-in-flight-whose-answers-land-nowhere",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "query": "zermatt",
+            "step": "type"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Gornergrat"
+            ],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [
+          0,
+          1
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "zermatt",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "zermatt",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Gornergrat"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Gornergrat"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "each-branch-fills-its-own-section-as-it-answers",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Couloir Nord"
+            ],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failed-branch-fills-only-its-own-section",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "names": [
+              "Couloir Nord"
+            ],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-branch-the-api-reports-failed-fills-only-its-own-section",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "request": 1,
+            "step": "report"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "error"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "error"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-changed-language-starts-a-fresh-round",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "language": "FR",
+            "step": "configure"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [
+          1
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "language": "FR",
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "language": "FR",
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-changed-cap-starts-a-fresh-round",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "limit": 5,
+            "step": "configure"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "limit": 5,
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "limit": 5,
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-round-abandoned-before-its-requests-leave-sends-nothing",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "step": "together",
+            "steps": [
+              {
+                "language": "FR",
+                "step": "configure"
+              },
+              {
+                "limit": 5,
+                "step": "configure"
+              }
+            ]
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [
+          0,
+          1
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "language": "FR",
+              "limit": 5,
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "language": "FR",
+              "limit": 5,
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-changed-branch-list-starts-a-fresh-round-of-the-branches-listed",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "step": "configure",
+            "targets": [
+              "zones"
+            ]
+          },
+          {
+            "names": [
+              "Couloir Nord"
+            ],
+            "request": 2,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [
+          0,
+          1
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 3,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 3,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-changed-scope-starts-a-fresh-round",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "scoped": true,
+            "step": "scope"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 2,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-changed-unit-system-starts-a-fresh-round",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "step": "configure",
+            "units": {
+              "language": "en",
+              "length": "imperial"
+            }
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-retry-starts-a-fresh-round",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "names": [
+              "Couloir Nord"
+            ],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "step": "retry"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Couloir Nord"
+            ],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-configuration-that-changes-nothing-asks-nothing",
+      "input": {
+        "language": "FR",
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "language": "FR",
+            "step": "configure"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "language": "FR",
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "language": "FR",
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failure-of-an-abandoned-round-lands-nowhere",
+      "input": {
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "query": "zermatt",
+            "step": "type"
+          },
+          {
+            "request": 1,
+            "step": "fail"
+          },
+          {
+            "request": 0,
+            "step": "report"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [
+          0,
+          1
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "zermatt",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "zermatt",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-branch-the-api-reports-failed-holds-the-apis-code-and-reaches-no-failure-handler",
+      "input": {
+        "handler": true,
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "code": "INTERNAL_ERROR",
+            "request": 1,
+            "step": "report"
+          },
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "failed": [
+          {
+            "code": "INTERNAL_ERROR",
+            "id": "zones"
+          }
+        ],
+        "handed": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "error"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "error"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failed-request-reaches-the-failure-handler-and-its-section-holds-no-code",
+      "input": {
+        "handler": true,
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "request": 1,
+            "step": "report"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "failed": [
+          {
+            "code": null,
+            "id": "itineraries"
+          },
+          {
+            "code": "BAD_GATEWAY",
+            "id": "zones"
+          }
+        ],
+        "handed": [
+          null
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "error"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    }
+  ]
+}

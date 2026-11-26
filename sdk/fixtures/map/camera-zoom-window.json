@@ -1,0 +1,379 @@
+{
+  "capability": "map.camera.zoom-window",
+  "description": "How a map's zoom window moves, call by call, on a renderer that takes `floor` as the lowest zoom a window may reach and builds a map with `ceiling` as its highest where it is given none: `constants` states MapLibre GL JS's, -2 and 22, and MapLibre Native's, which draws nothing under 0 and builds a map capped at 25.5, and each case names the renderer it plays on. `held` is the window the map holds before the first call, `{ max, min }`, and `calls` each state the limits a call names, `min` the floor and `max` the ceiling: a limit left out keeps the one held, and a limit written null is released, back to the renderer's floor or its default ceiling. A call is refused with nothing applied where a limit it states is not a finite number, as `number-refused`, and where the floor it leaves is under the renderer's floor or above the ceiling, the one stated beside it or the one held where the floor is stated alone, or a ceiling stated alone lies under the floor held, as `window-refused`. The expectation has one entry per call: `window`, the window the map holds once the call is made; `told`, whether the call moved the window, which is told once to whoever listens; and `refused`, the kind of refusal, or null.",
+  "constants": {
+    "maplibreGlJs": {
+      "ceiling": 22,
+      "floor": -2
+    },
+    "maplibreNative": {
+      "ceiling": 25.5,
+      "floor": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "a-window-that-moves-is-told-once",
+      "input": {
+        "calls": [
+          {
+            "max": 12,
+            "min": 8
+          },
+          {
+            "max": 12,
+            "min": 8
+          },
+          {
+            "max": 14
+          }
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": [
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": null,
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 14,
+            "min": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-released-limit-goes-back-to-the-renderers-own",
+      "input": {
+        "calls": [
+          {
+            "max": null,
+            "min": 14
+          },
+          {
+            "min": null
+          }
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 12,
+          "min": 8
+        }
+      },
+      "expect": [
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 22,
+            "min": 14
+          }
+        },
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 22,
+            "min": -2
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-call-stating-no-limit-is-not-told",
+      "input": {
+        "calls": [
+          {}
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 12,
+          "min": 8
+        }
+      },
+      "expect": [
+        {
+          "refused": null,
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-window-above-the-one-held-is-taken-whole",
+      "input": {
+        "calls": [
+          {
+            "max": 14,
+            "min": 10
+          }
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 6,
+          "min": 2
+        }
+      },
+      "expect": [
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 14,
+            "min": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-limit-that-is-no-number-is-refused-with-nothing-applied",
+      "input": {
+        "calls": [
+          {
+            "min": {
+              "$number": "NaN"
+            }
+          },
+          {
+            "max": {
+              "$number": "Infinity"
+            }
+          },
+          {
+            "max": "12"
+          },
+          {
+            "max": 13
+          }
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 12,
+          "min": 8
+        }
+      },
+      "expect": [
+        {
+          "refused": "number-refused",
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": "number-refused",
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": "number-refused",
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 13,
+            "min": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-floor-under-the-renderers-floor-is-refused",
+      "input": {
+        "calls": [
+          {
+            "min": -3
+          },
+          {
+            "min": -2
+          }
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 22,
+          "min": 0
+        }
+      },
+      "expect": [
+        {
+          "refused": "window-refused",
+          "told": false,
+          "window": {
+            "max": 22,
+            "min": 0
+          }
+        },
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 22,
+            "min": -2
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-floor-above-the-ceiling-is-refused",
+      "input": {
+        "calls": [
+          {
+            "min": 13
+          },
+          {
+            "max": 9,
+            "min": 10
+          },
+          {
+            "max": 7
+          },
+          {
+            "min": 12
+          }
+        ],
+        "ceiling": 22,
+        "floor": -2,
+        "held": {
+          "max": 12,
+          "min": 8
+        }
+      },
+      "expect": [
+        {
+          "refused": "window-refused",
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": "window-refused",
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": "window-refused",
+          "told": false,
+          "window": {
+            "max": 12,
+            "min": 8
+          }
+        },
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 12,
+            "min": 12
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-floor-native-maplibre-cannot-draw-is-refused-there",
+      "input": {
+        "calls": [
+          {
+            "min": -1
+          },
+          {
+            "min": 0
+          }
+        ],
+        "ceiling": 25.5,
+        "floor": 0,
+        "held": {
+          "max": 25.5,
+          "min": 3
+        }
+      },
+      "expect": [
+        {
+          "refused": "window-refused",
+          "told": false,
+          "window": {
+            "max": 25.5,
+            "min": 3
+          }
+        },
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 25.5,
+            "min": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-released-window-on-native-maplibre-is-its-own",
+      "input": {
+        "calls": [
+          {
+            "max": null,
+            "min": null
+          }
+        ],
+        "ceiling": 25.5,
+        "floor": 0,
+        "held": {
+          "max": 20,
+          "min": 5
+        }
+      },
+      "expect": [
+        {
+          "refused": null,
+          "told": true,
+          "window": {
+            "max": 25.5,
+            "min": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "capability": "geo.style.segment-colors",
-  "description": "Which colour a segment paints. `segmentColorAt` is positional and wraps the palette; `assignDistinctColors` spreads a batch across the remaining hues and is deterministic, so regenerating a batch that keeps some candidates does not reshuffle the rest. `segmentColorAt` always answers a colour of the palette it reads, `livelyPalette` where the case names none: a position before the first wraps back from the last, a fraction reads the position it is past, a number that is none reads the first, and a palette that lists no colour is read as `livelyPalette`.",
+  "description": "Which colour a segment paints. `segmentColorAt` is positional and wraps the palette; `assignDistinctColors` spreads a batch across the remaining hues and is deterministic, so regenerating a batch that keeps some candidates does not reshuffle the rest. `segmentColorAt` always answers a colour of the palette it reads, `livelyPalette` where the case names none: a position before the first wraps back from the last, a fraction reads the position it is past, a number that is none reads the first, and a palette that lists no colour is read as `livelyPalette`. A batch takes every stride-th colour of those the reserved ones leave, in the palette's order, the stride being the colours left over the count rounded down and at least 1, and wraps past the last, so a batch asking more colours than are left repeats them; where every colour is reserved it reads the whole palette, and a count under one is no colour. A reserved colour matches a palette colour that differs from it in ASCII capitals alone, and no other letter is folded. A batch reads the case's `palette` where it names one, `livelyPalette` otherwise, and answers the palette's own spellings.",
   "constants": {
     "defaultSegmentColor": "#868e96",
     "livelyPalette": [
@@ -159,6 +159,96 @@
         "palette": []
       },
       "expect": "#7950f2"
+    },
+    {
+      "name": "a-batch-asking-more-colours-than-are-left-wraps-over-them",
+      "input": {
+        "count": 4,
+        "reserved": [
+          "#fa5252",
+          "#e64980",
+          "#be4bdb",
+          "#4c6ef5",
+          "#228be6",
+          "#12b886",
+          "#40c057",
+          "#82c91e",
+          "#fd7e14"
+        ]
+      },
+      "expect": [
+        "#7950f2",
+        "#15aabf",
+        "#fab005",
+        "#7950f2"
+      ]
+    },
+    {
+      "name": "every-colour-reserved-reads-the-whole-palette",
+      "input": {
+        "count": 3,
+        "reserved": [
+          "#fa5252",
+          "#e64980",
+          "#be4bdb",
+          "#7950f2",
+          "#4c6ef5",
+          "#228be6",
+          "#15aabf",
+          "#12b886",
+          "#40c057",
+          "#82c91e",
+          "#fab005",
+          "#fd7e14"
+        ]
+      },
+      "expect": [
+        "#fa5252",
+        "#4c6ef5",
+        "#40c057"
+      ]
+    },
+    {
+      "name": "a-count-under-one-is-no-colour",
+      "input": {
+        "count": 0,
+        "reserved": []
+      },
+      "expect": []
+    },
+    {
+      "name": "a-reserved-colour-in-ascii-capitals-is-reserved",
+      "input": {
+        "count": 3,
+        "reserved": [
+          "#FA5252",
+          "#E64980"
+        ]
+      },
+      "expect": [
+        "#be4bdb",
+        "#228be6",
+        "#40c057"
+      ]
+    },
+    {
+      "name": "only-the-ascii-capitals-of-a-reserved-colour-are-folded",
+      "input": {
+        "count": 2,
+        "palette": [
+          "khaki",
+          "olive",
+          "teal",
+          "navy"
+        ],
+        "reserved": [
+          "Khaki"
+        ]
+      },
+      "expect": [
+        "khaki",
+        "teal"
+      ]
     }
   ]
 }

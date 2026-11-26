@@ -1,0 +1,292 @@
+{
+  "capability": "map.basemap.terrain",
+  "description": "Which base map a map shows, played as a script over a layers manifest. `terrains` lists the manifest's terrains in its order, each by its `slug` and the address of its `light` and its `dark` style, which may be one document. The map starts on a style of the host's own and `steps` are played in order: `terrain` asks for the terrain `slug`, null for the manifest's first, and `variant` asks for the `variant`, `light` or `dark`. The base map is the terrain the slug names, drawn in the variant asked for last and light until dark is asked: a variant asked for while the map shows a terrain switches it to that variant, one asked for while it shows none is the one the next terrain is drawn in, and one whose document is the one drawn asks the renderer for nothing. A slug the manifest does not hold, or a manifest of no terrain, is refused as `not-found` with the base map left as it was. The expectation has one entry per step: `style`, the address of the style the map last asked its renderer for, or null where it asked for none; `terrain`, the slug of the terrain the map shows, or null; `variant`, the variant it draws terrains in; and `refused`, the step's refusal, or null.",
+  "cases": [
+    {
+      "name": "a-slug-names-the-terrain-drawn-light-until-dark-is-asked",
+      "input": {
+        "steps": [
+          {
+            "slug": "outdoors",
+            "step": "terrain"
+          }
+        ],
+        "terrains": [
+          {
+            "dark": "https://tiles.test/outdoors-dark.json",
+            "light": "https://tiles.test/outdoors.json",
+            "slug": "outdoors"
+          },
+          {
+            "dark": "https://tiles.test/satellite.json",
+            "light": "https://tiles.test/satellite.json",
+            "slug": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors.json",
+          "terrain": "outdoors",
+          "variant": "light"
+        }
+      ]
+    },
+    {
+      "name": "dark-asked-draws-the-terrain-in-its-dark-document",
+      "input": {
+        "steps": [
+          {
+            "slug": "outdoors",
+            "step": "terrain"
+          },
+          {
+            "step": "variant",
+            "variant": "dark"
+          },
+          {
+            "step": "variant",
+            "variant": "light"
+          }
+        ],
+        "terrains": [
+          {
+            "dark": "https://tiles.test/outdoors-dark.json",
+            "light": "https://tiles.test/outdoors.json",
+            "slug": "outdoors"
+          },
+          {
+            "dark": "https://tiles.test/satellite.json",
+            "light": "https://tiles.test/satellite.json",
+            "slug": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors.json",
+          "terrain": "outdoors",
+          "variant": "light"
+        },
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors-dark.json",
+          "terrain": "outdoors",
+          "variant": "dark"
+        },
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors.json",
+          "terrain": "outdoors",
+          "variant": "light"
+        }
+      ]
+    },
+    {
+      "name": "a-variant-asked-before-any-terrain-is-the-one-it-is-drawn-in",
+      "input": {
+        "steps": [
+          {
+            "step": "variant",
+            "variant": "dark"
+          },
+          {
+            "slug": "outdoors",
+            "step": "terrain"
+          }
+        ],
+        "terrains": [
+          {
+            "dark": "https://tiles.test/outdoors-dark.json",
+            "light": "https://tiles.test/outdoors.json",
+            "slug": "outdoors"
+          },
+          {
+            "dark": "https://tiles.test/satellite.json",
+            "light": "https://tiles.test/satellite.json",
+            "slug": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "refused": null,
+          "style": null,
+          "terrain": null,
+          "variant": "dark"
+        },
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors-dark.json",
+          "terrain": "outdoors",
+          "variant": "dark"
+        }
+      ]
+    },
+    {
+      "name": "a-terrain-whose-variants-are-one-document-draws-it-in-either",
+      "input": {
+        "steps": [
+          {
+            "slug": "satellite",
+            "step": "terrain"
+          },
+          {
+            "step": "variant",
+            "variant": "dark"
+          },
+          {
+            "slug": "outdoors",
+            "step": "terrain"
+          }
+        ],
+        "terrains": [
+          {
+            "dark": "https://tiles.test/outdoors-dark.json",
+            "light": "https://tiles.test/outdoors.json",
+            "slug": "outdoors"
+          },
+          {
+            "dark": "https://tiles.test/satellite.json",
+            "light": "https://tiles.test/satellite.json",
+            "slug": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "refused": null,
+          "style": "https://tiles.test/satellite.json",
+          "terrain": "satellite",
+          "variant": "light"
+        },
+        {
+          "refused": null,
+          "style": "https://tiles.test/satellite.json",
+          "terrain": "satellite",
+          "variant": "dark"
+        },
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors-dark.json",
+          "terrain": "outdoors",
+          "variant": "dark"
+        }
+      ]
+    },
+    {
+      "name": "no-slug-names-the-first-terrain",
+      "input": {
+        "steps": [
+          {
+            "slug": "satellite",
+            "step": "terrain"
+          },
+          {
+            "slug": null,
+            "step": "terrain"
+          }
+        ],
+        "terrains": [
+          {
+            "dark": "https://tiles.test/outdoors-dark.json",
+            "light": "https://tiles.test/outdoors.json",
+            "slug": "outdoors"
+          },
+          {
+            "dark": "https://tiles.test/satellite.json",
+            "light": "https://tiles.test/satellite.json",
+            "slug": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "refused": null,
+          "style": "https://tiles.test/satellite.json",
+          "terrain": "satellite",
+          "variant": "light"
+        },
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors.json",
+          "terrain": "outdoors",
+          "variant": "light"
+        }
+      ]
+    },
+    {
+      "name": "a-slug-the-manifest-does-not-hold-is-refused-and-the-base-map-stays",
+      "input": {
+        "steps": [
+          {
+            "slug": "outdoors",
+            "step": "terrain"
+          },
+          {
+            "slug": "topo",
+            "step": "terrain"
+          }
+        ],
+        "terrains": [
+          {
+            "dark": "https://tiles.test/outdoors-dark.json",
+            "light": "https://tiles.test/outdoors.json",
+            "slug": "outdoors"
+          },
+          {
+            "dark": "https://tiles.test/satellite.json",
+            "light": "https://tiles.test/satellite.json",
+            "slug": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "refused": null,
+          "style": "https://tiles.test/outdoors.json",
+          "terrain": "outdoors",
+          "variant": "light"
+        },
+        {
+          "refused": "not-found",
+          "style": "https://tiles.test/outdoors.json",
+          "terrain": "outdoors",
+          "variant": "light"
+        }
+      ]
+    },
+    {
+      "name": "a-manifest-of-no-terrain-is-refused",
+      "input": {
+        "steps": [
+          {
+            "slug": null,
+            "step": "terrain"
+          },
+          {
+            "step": "variant",
+            "variant": "dark"
+          }
+        ],
+        "terrains": []
+      },
+      "expect": [
+        {
+          "refused": "not-found",
+          "style": null,
+          "terrain": null,
+          "variant": "light"
+        },
+        {
+          "refused": null,
+          "style": null,
+          "terrain": null,
+          "variant": "dark"
+        }
+      ]
+    }
+  ]
+}

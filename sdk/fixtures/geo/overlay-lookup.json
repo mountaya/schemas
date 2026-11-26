@@ -1,6 +1,6 @@
 {
   "capability": "geo.layers.overlay-lookup",
-  "description": "Which entry of the layers manifest an overlay slug names. The categories are read in the manifest's order and the first overlay carrying the slug is the answer. A category keyed `enrichment` holds overlays that stack and every other category holds classic overlays, which replace one another; a lookup that names a kind reads only the categories of that kind. The expectation is the manifest's entry, or null where it holds none.",
+  "description": "Which entry of the layers manifest an overlay slug names. `layers` is the layers catalogue as `getTileLayers` answers it, `Layers`, which `getLayers` answers in the same shape, written as `geo.layers.picker-rows` writes it, with the members the rule reads alone: its `overlays`, each category's `slug` and `children` and each overlay's `slug`. A runner whose types hold the whole of `Layers` fills every other member with a value the rule never reads, each overlay an `id` of its own, and answers the entry it found as the case writes it. The categories are read in the manifest's order and the first overlay carrying the slug is the answer. A category keyed `enrichment` holds overlays that stack and every other category holds classic overlays, which replace one another; a lookup that names a kind reads only the categories of that kind. The expectation is the manifest's entry, or null where it holds none.",
   "cases": [
     {
       "expect": {

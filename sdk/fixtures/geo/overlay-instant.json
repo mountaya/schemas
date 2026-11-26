@@ -1,6 +1,6 @@
 {
-  "capability": "studio.map.overlay-instant",
-  "description": "The moment a studio's time-dependent surfaces show: the tiles a server stamps with an instant, the light a hillshade is drawn under, and the line a surface states the moment on. `pinned` is the instant a reader pinned, as an ISO 8601 instant, or null with none pinned, and `nowMs` is the clock's reading in epoch milliseconds, or NaN for a clock that reads no instant, written `{ \"$number\": \"NaN\" }` as SPEC.md §10 spells a number JSON cannot carry. `expect` is the instant in epoch milliseconds, or null where there is no moment to show. A pinned instant answers itself, to the millisecond, whatever the clock reads, behind the pin or ahead of it, and under a clock that reads none. A pinned instant may state an offset, and answers the instant it names. With none pinned the answer is the start of the minute the clock's reading falls in, which is the instant the zone layers are read against (`studio.map.zone-time-reference`) written in milliseconds, so the tiles, the light and the zones show one moment. A pinned string that names no instant, the empty string among them, is read as none pinned. With none pinned under a clock that reads no instant, the answer is null, and a surface draws nothing for it.",
+  "capability": "geo.layers.overlay-instant",
+  "description": "The moment a map's time-dependent surfaces show: in a studio, the tiles a server stamps with an instant (`geo.layers.tile-timestamp`), the light its hillshade is drawn under, the time its zones are read against and the line a surface states the moment on, and in an application, any surface that states the moment it shows. `pinned` is the instant a reader pinned, as an RFC 3339 instant, or null with none pinned, and `nowMs` is the clock's reading in epoch milliseconds, or NaN for a clock that reads no instant, written `{ \"$number\": \"NaN\" }` as SPEC.md §10 spells a number JSON cannot carry. `expect` is the instant in epoch milliseconds, or null where there is no moment to show. A pinned instant answers itself, to the millisecond, whatever the clock reads, behind the pin or ahead of it, and under a clock that reads none. A pinned instant may state an offset, and answers the instant it names. With none pinned the answer is the start of the minute the clock's reading falls in, the reading floored to a whole minute from the epoch, so a reading before the epoch falls in the minute before it; that is the instant a studio's zone layers are read against, written in milliseconds, so every surface shows one moment. A pinned string that names no instant, the empty string among them, is read as none pinned, and an SDK whose instant type cannot hold such a pin, or whose clock cannot read NaN, refuses it by its type (SPEC.md §10), its runner passing no pin. With none pinned under a clock that reads no instant, the answer is null, and a surface draws nothing for it.",
   "cases": [
     {
       "name": "a-pinned-instant-is-itself-to-the-millisecond",
@@ -103,6 +103,22 @@
         }
       },
       "expect": 1773480413900
+    },
+    {
+      "name": "a-clock-before-the-epoch-falls-in-the-minute-before-it",
+      "input": {
+        "pinned": null,
+        "nowMs": -30000
+      },
+      "expect": -60000
+    },
+    {
+      "name": "a-pinned-instant-before-the-epoch-is-itself",
+      "input": {
+        "pinned": "1969-12-31T23:59:30.250Z",
+        "nowMs": 1773489600000
+      },
+      "expect": -29750
     }
   ]
 }

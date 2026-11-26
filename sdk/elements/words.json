@@ -1,0 +1,544 @@
+{
+  "//": "Authored. The words the elements put on screen, by language and by section, which every SDK prints. A word is a string; a template, a string holding `{name}` placeholders the element fills with values the locale services wrote; or a counted word, an object of the forms CLDR plural rules name, `one` and `other`, from which the element takes the form its language names for the count, `other` where the language names one the word does not state. `endonyms` names each label language in itself, and no language translates it. Units are no words: the locale services write a number with its unit.",
+  "endonyms": {
+    "de": "Deutsch",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "it": "Italiano",
+    "ja": "日本語",
+    "zh": "中文"
+  },
+  "languages": {
+    "en": {
+      "amenities": {
+        "accommodation": "Accommodation",
+        "assistance": "Personal assistance",
+        "cable-car": "Cable car",
+        "camping": "Camping",
+        "drinks": "Drinks",
+        "drop-bag": "Drop bag",
+        "first-aid": "First aid",
+        "food": "Food",
+        "hot-meal": "Hot meal",
+        "luggage-storage": "Luggage storage",
+        "medical": "Medical post",
+        "mobile-signal": "Mobile signal",
+        "parking": "Parking",
+        "pet-friendly": "Pets allowed",
+        "picnic": "Picnic area",
+        "power-charging": "Charging point",
+        "public-transport": "Public transport",
+        "rest-area": "Rest area",
+        "shelter": "Shelter",
+        "shop": "Shop",
+        "showers": "Showers",
+        "shuttle": "Shuttle",
+        "snacks": "Snacks",
+        "timing-checkpoint": "Timing checkpoint",
+        "toilets": "Toilets",
+        "viewpoint": "Viewpoint",
+        "waste": "Waste disposal",
+        "water": "Water",
+        "wheelchair-access": "Wheelchair access",
+        "wifi": "Wi-Fi"
+      },
+      "controls": {
+        "close": "Close",
+        "compass": "Reset bearing to north",
+        "directions": "Directions",
+        "download": "Download",
+        "geolocate": "Show my location",
+        "layers": "Layers",
+        "pois": "Points of interest",
+        "preferences": "Preferences",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out"
+      },
+      "layers": {
+        "enrichment": "Enrichment",
+        "locked": "Locked",
+        "none": "None",
+        "overlays": "Overlays",
+        "terrain": "Base map",
+        "time": "Time",
+        "timeDaysAgo": {
+          "one": "{count} day ago",
+          "other": "{count} days ago"
+        },
+        "timeDaysAhead": {
+          "one": "in {count} day",
+          "other": "in {count} days"
+        },
+        "timeHint": "Choose the time for time-aware layers.",
+        "timeHoursAgo": {
+          "one": "{count} hour ago",
+          "other": "{count} hours ago"
+        },
+        "timeHoursAhead": {
+          "one": "in {count} hour",
+          "other": "in {count} hours"
+        },
+        "timeKeyboard": "Use ← → to adjust by the hour.",
+        "timeMinus2d": "-2d",
+        "timeNote": "Times shown in your local time zone.",
+        "timeNow": "Now",
+        "timePlus2d": "+2d",
+        "timePlus5d": "+5d",
+        "timeUnavailable": "The current time could not be read, so the time can't be changed."
+      },
+      "pois": {
+        "categories": "Categories",
+        "displayOnMap": "Show on the map",
+        "zoomWarning": "Zoom in to see points of interest."
+      },
+      "preferences": {
+        "celsius": "Celsius",
+        "degrees": "Degrees",
+        "fahrenheit": "Fahrenheit",
+        "imperial": "Imperial",
+        "language": "Language",
+        "length": "Distance",
+        "metric": "Metric",
+        "pace": "Travel rate",
+        "perDistance": "Pace",
+        "perTime": "Speed",
+        "percentage": "Percent",
+        "slope": "Slope",
+        "temperature": "Temperature"
+      },
+      "profile": {
+        "amenities": "Services along the itinerary",
+        "ascent": "Ascent",
+        "bands": "Along the itinerary",
+        "chart": "Elevation along the itinerary",
+        "cutoff": "Cut-off",
+        "cutoffs": "Cut-off times",
+        "descent": "Descent",
+        "difficulty": "Difficulty",
+        "distance": "Distance",
+        "duration": "Duration",
+        "elevation": "Elevation",
+        "empty": "This itinerary carries no elevation data.",
+        "grade": "Grade",
+        "navigator": "Itinerary overview",
+        "rangeEnd": "End of the range shown",
+        "rangeStart": "Start of the range shown",
+        "sections": "Sections",
+        "slope": {
+          "ascent": "Climb",
+          "descent": "Descent",
+          "flat": "Flat",
+          "steepAscent": "Steep climb",
+          "steepDescent": "Steep descent"
+        },
+        "title": "Elevation profile",
+        "unlabelledBand": "Unnamed section",
+        "unlabelledWaypoint": "Unnamed waypoint",
+        "waypoints": "Waypoints"
+      },
+      "readout": {
+        "altitude": "Altitude",
+        "aspect": "Aspect",
+        "aspects": {
+          "E": "East",
+          "N": "North",
+          "NE": "North-East",
+          "NW": "North-West",
+          "S": "South",
+          "SE": "South-East",
+          "SW": "South-West",
+          "W": "West"
+        },
+        "coordinates": "Coordinates",
+        "copied": "Copied",
+        "copyCoordinates": "Copy coordinates",
+        "overlayRange": "Between {min} and {max}",
+        "overlayTime": "As of {moment}",
+        "slope": "Slope",
+        "zone": "Zone",
+        "zoneLevels": {
+          "danger": "Danger",
+          "info": "Info",
+          "resolved": "Resolved",
+          "warning": "Warning"
+        },
+        "zoneWindowFrom": "Active from {start}",
+        "zoneWindowRange": "Active {start} to {end}",
+        "zoneWindowUntil": "Active until {end}",
+        "zoomInForDetails": "Zoom in to see more details."
+      },
+      "search": {
+        "categoryAll": "All",
+        "categoryItineraries": "Itineraries",
+        "categoryPlaces": "Places",
+        "categoryZones": "Zones",
+        "clear": "Clear the search",
+        "emptyDescription": "Try a different name, or move the map.",
+        "emptyTitle": "Nothing found",
+        "error": "The search could not be completed.",
+        "label": "Search",
+        "placeholder": "Search for a place or an itinerary",
+        "resultCount": {
+          "one": "{count} result",
+          "other": "{count} results"
+        },
+        "retry": "Try again",
+        "viewportFallback": "No results here, so we searched everywhere.",
+        "viewportScope": "Search this area only"
+      },
+      "table": {
+        "altitude": "Altitude",
+        "amenities": "Services",
+        "amenityFilter": "Filter by service",
+        "ascent": "Climbed",
+        "cutoff": "Cut-off",
+        "descent": "Lost",
+        "difficulty": "Difficulty",
+        "distance": "Distance",
+        "duration": "Duration",
+        "elevation": "Elevation",
+        "empty": "This itinerary has no segments to state.",
+        "loading": "Reading the itinerary…",
+        "profile": "Itinerary profile",
+        "properties": "Custom",
+        "segment": "Segment",
+        "title": "Itinerary table",
+        "total": "Total",
+        "waypoint": "Waypoint",
+        "waypointEmpty": "This itinerary has no waypoints to state.",
+        "waypointFilterEmpty": "No waypoint offers every service you picked.",
+        "waypointTitle": "Waypoints along the itinerary"
+      },
+      "tooltips": {
+        "compass": {
+          "description": "Point the map north again.",
+          "title": "Compass"
+        },
+        "directions": {
+          "description": "Open turn-by-turn directions for this itinerary.",
+          "title": "Directions"
+        },
+        "download": {
+          "description": "Export this itinerary as a file.",
+          "title": "Download"
+        },
+        "geolocate": {
+          "deniedDescription": "Location is blocked. Allow it in your settings.",
+          "description": "Centre the map on where you are.",
+          "title": "My location"
+        },
+        "layers": {
+          "description": "Choose a base map and overlays.",
+          "title": "Layers"
+        },
+        "pois": {
+          "description": "Show huts, water, shelter and more.",
+          "title": "Points of interest"
+        },
+        "preferences": {
+          "description": "Units, language and appearance.",
+          "title": "Preferences"
+        },
+        "zoomIn": {
+          "description": "See more detail.",
+          "title": "Zoom in"
+        },
+        "zoomOut": {
+          "description": "See more ground.",
+          "title": "Zoom out"
+        }
+      },
+      "watermark": {
+        "label": "Visit Mountaya"
+      },
+      "waypointCard": {
+        "address": "Address",
+        "amenities": "Services",
+        "booking": "Booking page",
+        "contact": "Contact",
+        "cutoff": "Cut-off time",
+        "email": "Email",
+        "empty": "Nothing recorded yet",
+        "emptyHint": "Services, opening hours, photos and your own fields all show here.",
+        "media": "Photos and links",
+        "openingHours": "Opening hours",
+        "phone": "Phone",
+        "properties": "Custom",
+        "stop": "Planned stop",
+        "summary": {
+          "cutoffAt": "Cut-off {moment}",
+          "openingHours": "Open {hours}",
+          "stop": "{elapsed} stop"
+        },
+        "timing": "Timing",
+        "website": "Website"
+      }
+    },
+    "fr": {
+      "amenities": {
+        "accommodation": "Hébergement",
+        "assistance": "Assistance personnelle",
+        "cable-car": "Remontée mécanique",
+        "camping": "Camping",
+        "drinks": "Boissons",
+        "drop-bag": "Sac de délestage",
+        "first-aid": "Premiers secours",
+        "food": "Nourriture",
+        "hot-meal": "Repas chaud",
+        "luggage-storage": "Consigne",
+        "medical": "Poste médical",
+        "mobile-signal": "Réseau mobile",
+        "parking": "Stationnement",
+        "pet-friendly": "Animaux acceptés",
+        "picnic": "Aire de pique-nique",
+        "power-charging": "Borne de recharge",
+        "public-transport": "Transports en commun",
+        "rest-area": "Aire de repos",
+        "shelter": "Abri",
+        "shop": "Commerce",
+        "showers": "Douches",
+        "shuttle": "Navette",
+        "snacks": "En-cas",
+        "timing-checkpoint": "Point de chronométrage",
+        "toilets": "Toilettes",
+        "viewpoint": "Point de vue",
+        "waste": "Poubelles",
+        "water": "Eau",
+        "wheelchair-access": "Accès fauteuil roulant",
+        "wifi": "Wi-Fi"
+      },
+      "controls": {
+        "close": "Fermer",
+        "compass": "Réorienter vers le nord",
+        "directions": "Indications",
+        "download": "Télécharger",
+        "geolocate": "Afficher ma position",
+        "layers": "Calques",
+        "pois": "Points d'intérêt",
+        "preferences": "Préférences",
+        "zoomIn": "Zoom avant",
+        "zoomOut": "Zoom arrière"
+      },
+      "layers": {
+        "enrichment": "Enrichissement",
+        "locked": "Verrouillé",
+        "none": "Aucun",
+        "overlays": "Surcouches",
+        "terrain": "Terrain",
+        "time": "Heure",
+        "timeDaysAgo": {
+          "one": "il y a {count} jour",
+          "other": "il y a {count} jours"
+        },
+        "timeDaysAhead": {
+          "one": "dans {count} jour",
+          "other": "dans {count} jours"
+        },
+        "timeHint": "Choisissez l'heure des calques temporels.",
+        "timeHoursAgo": {
+          "one": "il y a {count} heure",
+          "other": "il y a {count} heures"
+        },
+        "timeHoursAhead": {
+          "one": "dans {count} heure",
+          "other": "dans {count} heures"
+        },
+        "timeKeyboard": "Utilisez ← → pour ajuster heure par heure.",
+        "timeMinus2d": "-2 j",
+        "timeNote": "Heures dans votre fuseau horaire local.",
+        "timeNow": "Maintenant",
+        "timePlus2d": "+2 j",
+        "timePlus5d": "+5 j",
+        "timeUnavailable": "L'heure actuelle n'a pas pu être lue, l'heure ne peut donc pas être modifiée."
+      },
+      "pois": {
+        "categories": "Catégories",
+        "displayOnMap": "Afficher sur la carte",
+        "zoomWarning": "Zoomez pour voir les points d'intérêt."
+      },
+      "preferences": {
+        "celsius": "Celsius",
+        "degrees": "Degrés",
+        "fahrenheit": "Fahrenheit",
+        "imperial": "Impérial",
+        "language": "Langue",
+        "length": "Distance",
+        "metric": "Métrique",
+        "pace": "Rythme de déplacement",
+        "perDistance": "Allure",
+        "perTime": "Vitesse",
+        "percentage": "Pourcentage",
+        "slope": "Pente",
+        "temperature": "Température"
+      },
+      "profile": {
+        "amenities": "Services le long de l'itinéraire",
+        "ascent": "Dénivelé +",
+        "bands": "Conditions du parcours",
+        "chart": "Courbe altimétrique",
+        "cutoff": "Barrière",
+        "cutoffs": "Barrières horaires",
+        "descent": "Dénivelé -",
+        "difficulty": "Difficulté",
+        "distance": "Distance",
+        "duration": "Durée",
+        "elevation": "Altitude",
+        "empty": "Ce parcours ne comporte pas de données d'altitude.",
+        "grade": "Pente",
+        "navigator": "Vue d'ensemble du parcours",
+        "rangeEnd": "Fin de la plage affichée",
+        "rangeStart": "Début de la plage affichée",
+        "sections": "Sections",
+        "slope": {
+          "ascent": "Montée",
+          "descent": "Descente",
+          "flat": "Plat",
+          "steepAscent": "Montée raide",
+          "steepDescent": "Descente raide"
+        },
+        "title": "Profil altimétrique",
+        "unlabelledBand": "Section sans nom",
+        "unlabelledWaypoint": "Emplacement sans nom",
+        "waypoints": "Emplacements"
+      },
+      "readout": {
+        "altitude": "Altitude",
+        "aspect": "Orientation",
+        "aspects": {
+          "E": "Est",
+          "N": "Nord",
+          "NE": "Nord-Est",
+          "NW": "Nord-Ouest",
+          "S": "Sud",
+          "SE": "Sud-Est",
+          "SW": "Sud-Ouest",
+          "W": "Ouest"
+        },
+        "coordinates": "Coordonnées",
+        "copied": "Copié",
+        "copyCoordinates": "Copier les coordonnées",
+        "overlayRange": "Entre {min} et {max}",
+        "overlayTime": "Au {moment}",
+        "slope": "Pente",
+        "zone": "Zone",
+        "zoneLevels": {
+          "danger": "Danger",
+          "info": "Info",
+          "resolved": "Résolu",
+          "warning": "Avertissement"
+        },
+        "zoneWindowFrom": "Active à partir du {start}",
+        "zoneWindowRange": "Active du {start} au {end}",
+        "zoneWindowUntil": "Active jusqu’au {end}",
+        "zoomInForDetails": "Zoomez pour voir plus de détails."
+      },
+      "search": {
+        "categoryAll": "Tout",
+        "categoryItineraries": "Itinéraires",
+        "categoryPlaces": "Lieux",
+        "categoryZones": "Zones",
+        "clear": "Effacer la recherche",
+        "emptyDescription": "Essayez un autre mot-clé ou élargissez la zone.",
+        "emptyTitle": "Aucun résultat",
+        "error": "Service de recherche injoignable. Réessayez.",
+        "label": "Rechercher",
+        "placeholder": "Cherchez un sentier, un itinéraire, un lieu…",
+        "resultCount": {
+          "one": "{count} résultat",
+          "other": "{count} résultats"
+        },
+        "retry": "Réessayer",
+        "viewportFallback": "Aucun résultat dans la vue, voici les plus proches.",
+        "viewportScope": "Chercher dans cette zone"
+      },
+      "table": {
+        "altitude": "Altitude",
+        "amenities": "Services",
+        "amenityFilter": "Filtrer par service",
+        "ascent": "Dénivelé positif",
+        "cutoff": "Barrière horaire",
+        "descent": "Dénivelé négatif",
+        "difficulty": "Difficulté",
+        "distance": "Distance",
+        "duration": "Durée",
+        "elevation": "Dénivelé",
+        "empty": "Cet itinéraire n'a aucun segment à présenter.",
+        "loading": "Lecture de l'itinéraire…",
+        "profile": "Profil de l’itinéraire",
+        "properties": "Personnalisé",
+        "segment": "Segment",
+        "title": "Tableau de l'itinéraire",
+        "total": "Total",
+        "waypoint": "Emplacement",
+        "waypointEmpty": "Cet itinéraire n'a aucun emplacement à présenter.",
+        "waypointFilterEmpty": "Aucun emplacement ne propose tous les services choisis.",
+        "waypointTitle": "Emplacements le long de l'itinéraire"
+      },
+      "tooltips": {
+        "compass": {
+          "description": "Cliquez pour réorienter vers le nord.",
+          "title": "Boussole"
+        },
+        "directions": {
+          "description": "Ouvrir les indications détaillées de cet itinéraire.",
+          "title": "Indications"
+        },
+        "download": {
+          "description": "Exporter cet itinéraire dans un fichier.",
+          "title": "Télécharger"
+        },
+        "geolocate": {
+          "deniedDescription": "Localisation bloquée : autorisez-la dans vos réglages.",
+          "description": "Centrer la carte sur votre position.",
+          "title": "Ma position"
+        },
+        "layers": {
+          "description": "Choisir un terrain et des surcouches.",
+          "title": "Calques"
+        },
+        "pois": {
+          "description": "Afficher refuges, points d'eau, abris et plus.",
+          "title": "Points d'intérêt publics"
+        },
+        "preferences": {
+          "description": "Unités, langue et affichage.",
+          "title": "Préférences"
+        },
+        "zoomIn": {
+          "description": "Se rapprocher de la carte.",
+          "title": "Zoom avant"
+        },
+        "zoomOut": {
+          "description": "S'éloigner de la carte.",
+          "title": "Zoom arrière"
+        }
+      },
+      "watermark": {
+        "label": "Découvrir Mountaya"
+      },
+      "waypointCard": {
+        "address": "Adresse",
+        "amenities": "Services",
+        "booking": "Page de réservation",
+        "contact": "Contact",
+        "cutoff": "Heure de barrière",
+        "email": "E-mail",
+        "empty": "Rien d’enregistré pour l’instant",
+        "emptyHint": "Services, horaires, photos et vos propres champs s’affichent ici.",
+        "media": "Photos et liens",
+        "openingHours": "Horaires d’ouverture",
+        "phone": "Téléphone",
+        "properties": "Personnalisé",
+        "stop": "Arrêt prévu",
+        "summary": {
+          "cutoffAt": "Barrière {moment}",
+          "openingHours": "Ouvert {hours}",
+          "stop": "{elapsed} d’arrêt"
+        },
+        "timing": "Horaires",
+        "website": "Site web"
+      }
+    }
+  }
+}

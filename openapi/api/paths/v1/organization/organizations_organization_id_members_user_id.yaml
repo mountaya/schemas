@@ -27,8 +27,8 @@ patch:
       is a 409. Ownership moves only in Mountaya's web application, where the
       owner hands it to another member and becomes an admin. `owner` is not a
       value this takes, so asking for it is a 400.
-    - A `user_id` naming nobody who has joined the organization is a 404,
-      whether or not an account carries it, and whether or not an invitation
+    - A `user_id` that matches no member who has joined the organization is a
+      404, whether or not an account carries it, and whether or not an invitation
       to that person is waiting. An invitation's role is not changed here:
       withdraw it with `deleteOrganizationInvitation` and invite again.
     - Sending the role the member already holds changes nothing and answers the
@@ -39,7 +39,7 @@ patch:
 
     Requires a publishable key with the `management` scope AND a session token
     naming a user, a member with the owner or admin role, whom the request acts
-    as. A session token naming no user is refused with **401**, and a
+    as. A session token minted without `user_id` is refused with **401**, and a
     publishable key without a session token is not accepted here: a key written
     to be shipped in a browser cannot be sufficient on its own to read or change
     an organization's account.
@@ -102,7 +102,7 @@ patch:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -110,9 +110,9 @@ patch:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -130,18 +130,18 @@ patch:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Nobody with that identifier has joined the organization. An identifier
-        an account carries and one naming nobody answer alike, and so does a
-        person whose invitation is still waiting, so this status cannot be used
-        to learn which user ids exist. The path names the key's own
+        an account carries and one that matches no user answer alike, and so
+        does a person whose invitation is still waiting, so this status cannot
+        be used to learn which user ids exist. The path names the key's own
         organization: another organization is a `403`.
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
         The member in the path is the organization's owner, whose role cannot
@@ -168,7 +168,7 @@ patch:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
             - type: object
               properties:
                 extensions:
@@ -182,13 +182,13 @@ patch:
                     metadata:
                       $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 delete:
   operationId: deleteOrganizationMember
   x-idempotent: true
@@ -217,7 +217,7 @@ delete:
       to another member there first; the former owner is then an admin, who
       leaves or is removed there.
     - Removing is an act on a membership rather than on a resource: for an
-      owner or admin, a `user_id` naming nobody who has joined the
+      owner or admin, a `user_id` that matches no member who has joined the
       organization answers 200 and changes nothing, whether or not an account
       carries it, so a removal sent again, or racing another, is not an error.
       An invitation is not a membership and is not withdrawn here:
@@ -257,10 +257,10 @@ delete:
 
     Requires a publishable key with the `management` scope AND a session token
     naming a user, a member of any role, whom the request acts as. A session
-    token naming no user is refused with **401**, and a publishable key without
-    a session token is not accepted here: a key written to be shipped in a
-    browser cannot be sufficient on its own to read or change an organization's
-    account.
+    token minted without `user_id` is refused with **401**, and a publishable
+    key without a session token is not accepted here: a key written to be
+    shipped in a browser cannot be sufficient on its own to read or change an
+    organization's account.
   x-codeSamples:
   - lang: curl
     label: Remove a member
@@ -313,7 +313,7 @@ delete:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -323,9 +323,9 @@ delete:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -344,7 +344,7 @@ delete:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: the path names an
@@ -352,13 +352,13 @@ delete:
         The two answer alike, so the path cannot be used to learn which
         organizations exist. Under a publishable key an identifier other than
         the key's organization is a `403` instead, whether or not it exists.
-        Never for the member in the path: a `user_id` naming nobody who has
-        joined the organization answers `200`, since there is no membership left
-        to remove.
+        Never for the member in the path: a `user_id` that matches no member who
+        has joined the organization answers `200`, since there is no membership
+        left to remove.
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
         The member in the path is the organization's owner, who cannot be
@@ -385,7 +385,7 @@ delete:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
             - type: object
               properties:
                 extensions:
@@ -401,6 +401,6 @@ delete:
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

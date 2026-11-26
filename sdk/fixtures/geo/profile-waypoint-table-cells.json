@@ -1,0 +1,602 @@
+{
+  "capability": "geo.profile.waypoint-table-cells",
+  "description": "What each cell of a waypoint table states about its place, as a model before any of it is written. `row` is the place's row as `geo.profile.waypoint-rows` states one, with the place's `details`: its `amenities`, `timing` and `properties`. `columns` are the columns asked for, in order, `constants.defaultColumns` where absent. `held` lists the glyphs the set the table marks places with can draw; `cutoffMoment`, where a case states one, is what the caller's formatter answers for the place's cut-off instant, and with none the caller has no formatter; `units` are the reader's `language` and `length` system. Each cell is its `column` and: for `waypoint`, the `glyph` the place is marked with, its own where the set draws it and `constants.fallbackGlyph` otherwise, and its `label`, `{ name }` or, for a place with no name, `{ word }` naming the word it is listed under; for `profile`, the stretch reaching the place `lit` on the whole itinerary's sparkline; for `distance`, the running `total`; for `elevation`, the `ascent` and `descent` since the previous place; for `altitude`, the place's `altitude`; for `amenities`, its `services` in the order it states them; for `cutoff`, the `moment` the caller's formatter writes, null with no formatter or no cut-off; and for `properties`, its `fields`, each its `key`, its author's `label` and its `value` written by its declared format (`geo.profile.waypoint-property-value`). The expectation is the cells in the order asked.",
+  "constants": {
+    "defaultColumns": [
+      "waypoint",
+      "profile",
+      "distance",
+      "elevation",
+      "amenities"
+    ],
+    "fallbackGlyph": "map-pin"
+  },
+  "cases": [
+    {
+      "name": "the-default-columns",
+      "input": {
+        "held": [
+          "hut"
+        ],
+        "row": {
+          "details": {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets"
+            ],
+            "properties": [
+              {
+                "format": "distance",
+                "key": "next-water",
+                "label": "Next water",
+                "value": "3600"
+              },
+              {
+                "format": "duration",
+                "key": "closes-in",
+                "label": "Closes in",
+                "value": "5400"
+              },
+              {
+                "format": "number",
+                "key": "beds",
+                "label": "Beds",
+                "value": "42"
+              },
+              {
+                "key": "warden",
+                "label": "Warden",
+                "value": "Marie"
+              }
+            ],
+            "timing": {
+              "cutoffAt": "2026-08-29T10:30:00Z"
+            }
+          },
+          "from": 9400,
+          "glyph": "hut",
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": 2102,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "name": "Refuge Elisabetta",
+          "to": 14600
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "waypoint",
+          "glyph": "hut",
+          "label": {
+            "name": "Refuge Elisabetta"
+          }
+        },
+        {
+          "column": "profile",
+          "lit": {
+            "from": 9400,
+            "to": 14600
+          }
+        },
+        {
+          "column": "distance",
+          "total": 14600
+        },
+        {
+          "ascent": 640,
+          "column": "elevation",
+          "descent": 25
+        },
+        {
+          "column": "amenities",
+          "services": [
+            "water",
+            "hot-meal",
+            "toilets"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "every-column-with-a-formatter-for-the-cut-off",
+      "input": {
+        "columns": [
+          "waypoint",
+          "profile",
+          "distance",
+          "elevation",
+          "altitude",
+          "amenities",
+          "cutoff",
+          "properties"
+        ],
+        "cutoffMoment": "12:30",
+        "held": [
+          "hut"
+        ],
+        "row": {
+          "details": {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets"
+            ],
+            "properties": [
+              {
+                "format": "distance",
+                "key": "next-water",
+                "label": "Next water",
+                "value": "3600"
+              },
+              {
+                "format": "duration",
+                "key": "closes-in",
+                "label": "Closes in",
+                "value": "5400"
+              },
+              {
+                "format": "number",
+                "key": "beds",
+                "label": "Beds",
+                "value": "42"
+              },
+              {
+                "key": "warden",
+                "label": "Warden",
+                "value": "Marie"
+              }
+            ],
+            "timing": {
+              "cutoffAt": "2026-08-29T10:30:00Z"
+            }
+          },
+          "from": 9400,
+          "glyph": "hut",
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": 2102,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "name": "Refuge Elisabetta",
+          "to": 14600
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "waypoint",
+          "glyph": "hut",
+          "label": {
+            "name": "Refuge Elisabetta"
+          }
+        },
+        {
+          "column": "profile",
+          "lit": {
+            "from": 9400,
+            "to": 14600
+          }
+        },
+        {
+          "column": "distance",
+          "total": 14600
+        },
+        {
+          "ascent": 640,
+          "column": "elevation",
+          "descent": 25
+        },
+        {
+          "altitude": 2102,
+          "column": "altitude"
+        },
+        {
+          "column": "amenities",
+          "services": [
+            "water",
+            "hot-meal",
+            "toilets"
+          ]
+        },
+        {
+          "column": "cutoff",
+          "moment": "12:30"
+        },
+        {
+          "column": "properties",
+          "fields": [
+            {
+              "key": "next-water",
+              "label": "Next water",
+              "value": "3.6 km"
+            },
+            {
+              "key": "closes-in",
+              "label": "Closes in",
+              "value": "1h 30m"
+            },
+            {
+              "key": "beds",
+              "label": "Beds",
+              "value": "42"
+            },
+            {
+              "key": "warden",
+              "label": "Warden",
+              "value": "Marie"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-cut-off-with-no-formatter-is-stated-as-none",
+      "input": {
+        "columns": [
+          "cutoff"
+        ],
+        "held": [
+          "hut"
+        ],
+        "row": {
+          "details": {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets"
+            ],
+            "properties": [
+              {
+                "format": "distance",
+                "key": "next-water",
+                "label": "Next water",
+                "value": "3600"
+              },
+              {
+                "format": "duration",
+                "key": "closes-in",
+                "label": "Closes in",
+                "value": "5400"
+              },
+              {
+                "format": "number",
+                "key": "beds",
+                "label": "Beds",
+                "value": "42"
+              },
+              {
+                "key": "warden",
+                "label": "Warden",
+                "value": "Marie"
+              }
+            ],
+            "timing": {
+              "cutoffAt": "2026-08-29T10:30:00Z"
+            }
+          },
+          "from": 9400,
+          "glyph": "hut",
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": 2102,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "name": "Refuge Elisabetta",
+          "to": 14600
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "cutoff",
+          "moment": null
+        }
+      ]
+    },
+    {
+      "name": "an-unnamed-place-whose-glyph-the-set-cannot-draw",
+      "input": {
+        "columns": [
+          "waypoint"
+        ],
+        "held": [],
+        "row": {
+          "details": {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets"
+            ],
+            "properties": [
+              {
+                "format": "distance",
+                "key": "next-water",
+                "label": "Next water",
+                "value": "3600"
+              },
+              {
+                "format": "duration",
+                "key": "closes-in",
+                "label": "Closes in",
+                "value": "5400"
+              },
+              {
+                "format": "number",
+                "key": "beds",
+                "label": "Beds",
+                "value": "42"
+              },
+              {
+                "key": "warden",
+                "label": "Warden",
+                "value": "Marie"
+              }
+            ],
+            "timing": {
+              "cutoffAt": "2026-08-29T10:30:00Z"
+            }
+          },
+          "from": 9400,
+          "glyph": "hut",
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": 2102,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "to": 14600
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "waypoint",
+          "glyph": "map-pin",
+          "label": {
+            "word": "profile.unlabelledWaypoint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-place-that-names-no-glyph-is-marked-with-the-pin",
+      "input": {
+        "columns": [
+          "waypoint"
+        ],
+        "held": [
+          "hut",
+          "map-pin"
+        ],
+        "row": {
+          "details": {
+            "amenities": [
+              "water",
+              "hot-meal",
+              "toilets"
+            ],
+            "properties": [
+              {
+                "format": "distance",
+                "key": "next-water",
+                "label": "Next water",
+                "value": "3600"
+              },
+              {
+                "format": "duration",
+                "key": "closes-in",
+                "label": "Closes in",
+                "value": "5400"
+              },
+              {
+                "format": "number",
+                "key": "beds",
+                "label": "Beds",
+                "value": "42"
+              },
+              {
+                "key": "warden",
+                "label": "Warden",
+                "value": "Marie"
+              }
+            ],
+            "timing": {
+              "cutoffAt": "2026-08-29T10:30:00Z"
+            }
+          },
+          "from": 9400,
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": 2102,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "name": "Refuge Elisabetta",
+          "to": 14600
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "waypoint",
+          "glyph": "map-pin",
+          "label": {
+            "name": "Refuge Elisabetta"
+          }
+        }
+      ]
+    },
+    {
+      "name": "custom-fields-written-in-french",
+      "input": {
+        "columns": [
+          "properties"
+        ],
+        "held": [
+          "hut"
+        ],
+        "row": {
+          "details": {
+            "properties": [
+              {
+                "format": "distance",
+                "key": "next-water",
+                "label": "Next water",
+                "value": "3600"
+              },
+              {
+                "format": "number",
+                "key": "fee",
+                "label": "Fee",
+                "value": "1234.5"
+              }
+            ]
+          },
+          "from": 9400,
+          "glyph": "hut",
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": 2102,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "name": "Refuge Elisabetta",
+          "to": 14600
+        },
+        "units": {
+          "language": "fr",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "properties",
+          "fields": [
+            {
+              "key": "next-water",
+              "label": "Next water",
+              "value": "3,6 km"
+            },
+            {
+              "key": "fee",
+              "label": "Fee",
+              "value": "1 234,5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-place-that-states-nothing",
+      "input": {
+        "columns": [
+          "amenities",
+          "cutoff",
+          "properties",
+          "altitude"
+        ],
+        "cutoffMoment": "12:30",
+        "held": [
+          "hut"
+        ],
+        "row": {
+          "from": 9400,
+          "glyph": "hut",
+          "id": "refuge",
+          "index": 3,
+          "key": "refuge#0",
+          "metrics": {
+            "altitude": null,
+            "ascent": 1250,
+            "descent": 310,
+            "distance": 14600,
+            "sectionAscent": 640,
+            "sectionDescent": 25,
+            "sectionDistance": 5200
+          },
+          "name": "Refuge Elisabetta",
+          "to": 14600
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": [
+        {
+          "column": "amenities",
+          "services": []
+        },
+        {
+          "column": "cutoff",
+          "moment": null
+        },
+        {
+          "column": "properties",
+          "fields": []
+        },
+        {
+          "altitude": null,
+          "column": "altitude"
+        }
+      ]
+    }
+  ]
+}

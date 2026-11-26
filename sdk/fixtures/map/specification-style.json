@@ -1,0 +1,696 @@
+{
+  "capability": "map.specification.style",
+  "description": "How a tile specification is drawn: the sources and layers a renderer is handed, as MapLibre's style specification writes them. `specification` is what the Tile API answers: its `sources`, each with its `id`, `type`, `tiles`, `zoom_min` and `zoom_max`, its `size` and `attribution` where it states them, and its `layers`, each with its `id`, `key`, `type`, `source_layer`, `zoom_min`, `zoom_max`, `paint` and `layout` (either may be null), and its `source` and `filter` where it states them. `hidden` lists the ids of the layers the caller hid. Each source is drawn under its id as `{type, tiles, minzoom, maxzoom}`, with `tileSize` from its `size` for every type but `vector`, and its `attribution` as stated. Each layer is drawn in the order the specification lists it, as `{id, type, source, source-layer, filter, layout, paint, minzoom, maxzoom}`: `source` its own where it names one and its parent's otherwise; `source-layer` and `filter` only for a layer that is no `raster` and no `hillshade`, and `source-layer` only where it is not empty; `paint` and `layout` left out where null; and a hidden layer born hidden, its `layout` holding `\"visibility\": \"none\"` beside what the specification lays out. A source of a type the contract does not declare (it declares `vector`, `raster` and `raster-dem`) is refused as `type-refused`, with nothing of the specification drawn. The expectation is `sources`, each drawn source by its id, `layers`, the drawn layers in order, and `refused`, the refusal's kind or null.",
+  "cases": [
+    {
+      "name": "a-vector-source-and-its-layers-in-the-order-listed",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "id": "itinerary",
+              "layers": [
+                {
+                  "filter": [
+                    "!=",
+                    [
+                      "get",
+                      "dashed"
+                    ],
+                    true
+                  ],
+                  "id": "itinerary-line",
+                  "key": "itinerary",
+                  "layout": {
+                    "line-cap": "round",
+                    "line-join": "round"
+                  },
+                  "paint": {
+                    "line-color": [
+                      "coalesce",
+                      [
+                        "get",
+                        "color"
+                      ],
+                      "#1c7ed6"
+                    ],
+                    "line-width": [
+                      "interpolate",
+                      [
+                        "linear"
+                      ],
+                      [
+                        "zoom"
+                      ],
+                      7,
+                      2,
+                      10,
+                      2,
+                      13,
+                      3,
+                      16,
+                      5
+                    ]
+                  },
+                  "source_layer": "itinerary_lines",
+                  "type": "line",
+                  "zoom_max": 18,
+                  "zoom_min": 5
+                },
+                {
+                  "id": "itinerary-point",
+                  "key": "waypoints",
+                  "layout": {
+                    "icon-image": [
+                      "get",
+                      "icon"
+                    ]
+                  },
+                  "paint": null,
+                  "source_layer": "itinerary_points",
+                  "type": "symbol",
+                  "zoom_max": 22,
+                  "zoom_min": 11
+                }
+              ],
+              "tiles": [
+                "https://tiles.test/itinerary/{z}/{x}/{y}"
+              ],
+              "type": "vector",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "filter": [
+              "!=",
+              [
+                "get",
+                "dashed"
+              ],
+              true
+            ],
+            "id": "itinerary-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "maxzoom": 18,
+            "minzoom": 5,
+            "paint": {
+              "line-color": [
+                "coalesce",
+                [
+                  "get",
+                  "color"
+                ],
+                "#1c7ed6"
+              ],
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "itinerary",
+            "source-layer": "itinerary_lines",
+            "type": "line"
+          },
+          {
+            "id": "itinerary-point",
+            "layout": {
+              "icon-image": [
+                "get",
+                "icon"
+              ]
+            },
+            "maxzoom": 22,
+            "minzoom": 11,
+            "source": "itinerary",
+            "source-layer": "itinerary_points",
+            "type": "symbol"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "itinerary": {
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tiles": [
+              "https://tiles.test/itinerary/{z}/{x}/{y}"
+            ],
+            "type": "vector"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-raster-layer-carries-no-source-layer-and-no-filter",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "id": "s",
+              "layers": [
+                {
+                  "filter": [
+                    "==",
+                    [
+                      "get",
+                      "kind"
+                    ],
+                    "photo"
+                  ],
+                  "id": "sat",
+                  "key": "sat",
+                  "layout": null,
+                  "paint": {
+                    "raster-opacity": 0.6
+                  },
+                  "source_layer": "imagery",
+                  "type": "raster",
+                  "zoom_max": 22,
+                  "zoom_min": 8
+                }
+              ],
+              "size": 256,
+              "tiles": [
+                "https://tiles.test/s/{z}/{x}/{y}"
+              ],
+              "type": "raster",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "sat",
+            "maxzoom": 22,
+            "minzoom": 8,
+            "paint": {
+              "raster-opacity": 0.6
+            },
+            "source": "s",
+            "type": "raster"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "s": {
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tileSize": 256,
+            "tiles": [
+              "https://tiles.test/s/{z}/{x}/{y}"
+            ],
+            "type": "raster"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-hillshade-over-an-elevation-source-states-its-tile-size",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "id": "relief",
+              "layers": [
+                {
+                  "id": "relief-shade",
+                  "key": "relief-shade",
+                  "layout": null,
+                  "paint": {
+                    "hillshade-exaggeration": 0.4
+                  },
+                  "source_layer": "hillshade",
+                  "type": "hillshade",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "size": 512,
+              "tiles": [
+                "https://tiles.test/relief/{z}/{x}/{y}"
+              ],
+              "type": "raster-dem",
+              "zoom_max": 12,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "relief-shade",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "hillshade-exaggeration": 0.4
+            },
+            "source": "relief",
+            "type": "hillshade"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "relief": {
+            "maxzoom": 12,
+            "minzoom": 0,
+            "tileSize": 512,
+            "tiles": [
+              "https://tiles.test/relief/{z}/{x}/{y}"
+            ],
+            "type": "raster-dem"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-null-paint-or-layout-and-an-empty-source-layer-are-left-out",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "id": "zones",
+              "layers": [
+                {
+                  "id": "zone-fill",
+                  "key": "zone-fill",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "",
+                  "type": "fill",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                },
+                {
+                  "id": "zone-outline",
+                  "key": "zone-outline",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "fills",
+                  "type": "line",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "tiles": [
+                "https://tiles.test/zones/{z}/{x}/{y}"
+              ],
+              "type": "vector",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "zone-fill",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "zones",
+            "type": "fill"
+          },
+          {
+            "id": "zone-outline",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "zones",
+            "source-layer": "fills",
+            "type": "line"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "zones": {
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tiles": [
+              "https://tiles.test/zones/{z}/{x}/{y}"
+            ],
+            "type": "vector"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-layer-the-caller-hid-is-born-hidden",
+      "input": {
+        "hidden": [
+          "food",
+          "parking"
+        ],
+        "specification": {
+          "sources": [
+            {
+              "id": "pois",
+              "layers": [
+                {
+                  "id": "food",
+                  "key": "food",
+                  "layout": {
+                    "icon-image": "poi-icon-food-f76707"
+                  },
+                  "paint": null,
+                  "source_layer": "poi_food",
+                  "type": "symbol",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                },
+                {
+                  "id": "parking",
+                  "key": "parking",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "parking",
+                  "type": "symbol",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                },
+                {
+                  "id": "benches",
+                  "key": "benches",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "street_furniture",
+                  "type": "symbol",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "tiles": [
+                "https://tiles.test/pois/{z}/{x}/{y}"
+              ],
+              "type": "vector",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "food",
+            "layout": {
+              "icon-image": "poi-icon-food-f76707",
+              "visibility": "none"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "pois",
+            "source-layer": "poi_food",
+            "type": "symbol"
+          },
+          {
+            "id": "parking",
+            "layout": {
+              "visibility": "none"
+            },
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "pois",
+            "source-layer": "parking",
+            "type": "symbol"
+          },
+          {
+            "id": "benches",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "pois",
+            "source-layer": "street_furniture",
+            "type": "symbol"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "pois": {
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tiles": [
+              "https://tiles.test/pois/{z}/{x}/{y}"
+            ],
+            "type": "vector"
+          }
+        }
+      }
+    },
+    {
+      "name": "sources-in-order-a-layer-of-another-source-and-an-attribution",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "attribution": "Slope data: example survey",
+              "id": "slope",
+              "layers": [
+                {
+                  "id": "slope-fill",
+                  "key": "slope-fill",
+                  "layout": null,
+                  "paint": {
+                    "raster-opacity": 0.5
+                  },
+                  "source_layer": "slope",
+                  "type": "raster",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "size": 512,
+              "tiles": [
+                "https://tiles.test/slope/{z}/{x}/{y}"
+              ],
+              "type": "raster",
+              "zoom_max": 14,
+              "zoom_min": 0
+            },
+            {
+              "id": "weather",
+              "layers": [
+                {
+                  "id": "rain",
+                  "key": "rain",
+                  "layout": null,
+                  "paint": null,
+                  "source": "weather-live",
+                  "source_layer": "precipitation",
+                  "type": "fill",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                },
+                {
+                  "id": "rain-label",
+                  "key": "rain-label",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "precipitation",
+                  "type": "symbol",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "size": 512,
+              "tiles": [
+                "https://tiles.test/weather/{z}/{x}/{y}"
+              ],
+              "type": "vector",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "slope-fill",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "paint": {
+              "raster-opacity": 0.5
+            },
+            "source": "slope",
+            "type": "raster"
+          },
+          {
+            "id": "rain",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "weather-live",
+            "source-layer": "precipitation",
+            "type": "fill"
+          },
+          {
+            "id": "rain-label",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "weather",
+            "source-layer": "precipitation",
+            "type": "symbol"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "slope": {
+            "attribution": "Slope data: example survey",
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tileSize": 512,
+            "tiles": [
+              "https://tiles.test/slope/{z}/{x}/{y}"
+            ],
+            "type": "raster"
+          },
+          "weather": {
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tiles": [
+              "https://tiles.test/weather/{z}/{x}/{y}"
+            ],
+            "type": "vector"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-raster-source-stating-no-size-states-no-tile-size",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "id": "shade",
+              "layers": [
+                {
+                  "id": "shade",
+                  "key": "shade",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "",
+                  "type": "hillshade",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "tiles": [
+                "https://tiles.test/shade/{z}/{x}/{y}"
+              ],
+              "type": "raster-dem",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "shade",
+            "maxzoom": 22,
+            "minzoom": 0,
+            "source": "shade",
+            "type": "hillshade"
+          }
+        ],
+        "refused": null,
+        "sources": {
+          "shade": {
+            "maxzoom": 14,
+            "minzoom": 0,
+            "tiles": [
+              "https://tiles.test/shade/{z}/{x}/{y}"
+            ],
+            "type": "raster-dem"
+          }
+        }
+      }
+    },
+    {
+      "name": "a-source-of-a-type-the-contract-does-not-declare-is-refused",
+      "input": {
+        "hidden": [],
+        "specification": {
+          "sources": [
+            {
+              "id": "slope",
+              "layers": [
+                {
+                  "id": "slope-fill",
+                  "key": "slope-fill",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "slope",
+                  "type": "raster",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "size": 512,
+              "tiles": [
+                "https://tiles.test/slope/{z}/{x}/{y}"
+              ],
+              "type": "raster",
+              "zoom_max": 14,
+              "zoom_min": 0
+            },
+            {
+              "id": "contours",
+              "layers": [
+                {
+                  "id": "contour-line",
+                  "key": "contour-line",
+                  "layout": null,
+                  "paint": null,
+                  "source_layer": "contours",
+                  "type": "line",
+                  "zoom_max": 22,
+                  "zoom_min": 0
+                }
+              ],
+              "tiles": [
+                "https://tiles.test/contours/{z}/{x}/{y}"
+              ],
+              "type": "geojson",
+              "zoom_max": 14,
+              "zoom_min": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "layers": [],
+        "refused": "type-refused",
+        "sources": {}
+      }
+    }
+  ]
+}

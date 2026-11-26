@@ -1,0 +1,371 @@
+{
+  "capability": "geo.camera.content-bounds",
+  "description": "The box a drawing call frames its content on, where its `fit` asks for one. An `itinerary` is framed on the box its segments' stored geometries span: `segments` hold each segment's `position` in the chain and its `geojson`, the GeometryCollection the API stores, null for a segment with none yet and holding a directions segment's vias among its geometries, and `waypoints` hold the itinerary's places, which the box leaves out. The box is the one `geo.camera.bounds-of` draws around every position of every segment's geometry, a segment with no geometry adding nothing, so a chain straddling the antimeridian is framed across it with its east edge past 180. A `collection` is framed on the box its specification states, `bbox`, whose west edge lies east of its east edge where the box crosses the antimeridian, read as `[west, south, east + 360, north]`. The expectation is the box `[west, south, east, north]`, or null where the content states no geometry or no box, which frames nothing.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "one-segments-line",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 0
+            }
+          ],
+          "waypoints": []
+        }
+      },
+      "expect": [
+        6.86,
+        45.83,
+        6.92,
+        45.88
+      ]
+    },
+    {
+      "name": "a-directions-segments-vias-are-framed",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  },
+                  {
+                    "coordinates": [
+                      [
+                        6.95,
+                        45.79
+                      ]
+                    ],
+                    "type": "MultiPoint"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 0
+            }
+          ],
+          "waypoints": []
+        }
+      },
+      "expect": [
+        6.86,
+        45.79,
+        6.95,
+        45.88
+      ]
+    },
+    {
+      "name": "the-itinerarys-places-are-left-out",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 0
+            }
+          ],
+          "waypoints": [
+            {
+              "geojson": {
+                "coordinates": [
+                  7.5,
+                  46.5
+                ],
+                "type": "Point"
+              },
+              "id": "hut"
+            }
+          ]
+        }
+      },
+      "expect": [
+        6.86,
+        45.83,
+        6.92,
+        45.88
+      ]
+    },
+    {
+      "name": "every-segment-is-framed-whatever-its-place-in-the-chain",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        7.02,
+                        45.9
+                      ],
+                      [
+                        7.1,
+                        45.95
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 1
+            },
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 0
+            }
+          ],
+          "waypoints": []
+        }
+      },
+      "expect": [
+        6.86,
+        45.83,
+        7.1,
+        45.95
+      ]
+    },
+    {
+      "name": "a-segment-with-no-geometry-adds-nothing",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": null,
+              "position": 0
+            },
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        6.86,
+                        45.83
+                      ],
+                      [
+                        6.92,
+                        45.88
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 1
+            }
+          ],
+          "waypoints": []
+        }
+      },
+      "expect": [
+        6.86,
+        45.83,
+        6.92,
+        45.88
+      ]
+    },
+    {
+      "name": "an-itinerary-with-no-geometry-frames-nothing",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": null,
+              "position": 0
+            },
+            {
+              "geojson": null,
+              "position": 1
+            }
+          ],
+          "waypoints": []
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "a-chain-straddling-the-antimeridian-is-framed-across-it",
+      "input": {
+        "itinerary": {
+          "segments": [
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        179.5,
+                        -16
+                      ],
+                      [
+                        179.9,
+                        -16.5
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 0
+            },
+            {
+              "geojson": {
+                "geometries": [
+                  {
+                    "coordinates": [
+                      [
+                        -179.9,
+                        -16.7
+                      ],
+                      [
+                        -179.5,
+                        -17
+                      ]
+                    ],
+                    "type": "LineString"
+                  }
+                ],
+                "type": "GeometryCollection"
+              },
+              "position": 1
+            }
+          ],
+          "waypoints": []
+        }
+      },
+      "expect": [
+        179.5,
+        -17,
+        180.5,
+        -16
+      ]
+    },
+    {
+      "name": "a-collection-box-as-written",
+      "input": {
+        "collection": {
+          "bbox": [
+            5.9,
+            45.8,
+            10.5,
+            47.8
+          ]
+        }
+      },
+      "expect": [
+        5.9,
+        45.8,
+        10.5,
+        47.8
+      ]
+    },
+    {
+      "name": "a-collection-box-across-the-antimeridian",
+      "input": {
+        "collection": {
+          "bbox": [
+            179.8,
+            -17,
+            -179.9,
+            -16
+          ]
+        }
+      },
+      "expect": [
+        179.8,
+        -17,
+        180.1,
+        -16
+      ]
+    },
+    {
+      "name": "a-collection-stating-no-box-frames-nothing",
+      "input": {
+        "collection": {
+          "bbox": null
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "a-collection-leaving-its-box-out-frames-nothing",
+      "input": {
+        "collection": {}
+      },
+      "expect": null
+    }
+  ]
+}

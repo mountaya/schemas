@@ -1,0 +1,529 @@
+{
+  "capability": "geo.search.list-state",
+  "description": "What a result list shows of a search under a filter, before any of it is worded or drawn. `snapshot` is the search as the list shows it, in the terms the search engine's fixtures state a snapshot in (`geo.search.live-round`): `searching`, whether a round is in flight; `settled`, whether a round has settled with none in flight; `fallback`, whether the round fell back from the visible area to everywhere; and `sections`, in the order they render, each its `id`, its `state`, `loading`, `settled` or `error`, and its `rows`, by title. `filter` is the filter the reader put on the list (`geo.search.filters`). The expectation is `rows`, the rows of the sections the filter shows, in the order they render, by title; `failed`, those sections whose branch failed, each given a line of its own with a retry; `nothingFound`, whether the list says nothing was found, which it says only once a round has settled with none in flight, no row under the filter and no failed branch under it; `fallbackNote`, whether it notes the round fell back from the visible area; and `status`, what its status line announces, by the key of the words it reads in the `search` section of the elements' words: `error` where a branch under the filter failed, else `emptyTitle` where nothing was found, else `resultCount` with the `count` of rows where a row is shown and no round is in flight, and null where it announces nothing.",
+  "cases": [
+    {
+      "name": "a-failed-branch-under-the-filter-is-announced-as-a-failure",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "places",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "error"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [
+          "zones"
+        ],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [],
+        "status": {
+          "key": "error"
+        }
+      }
+    },
+    {
+      "name": "the-same-round-under-a-filter-that-hides-the-failure-found-nothing",
+      "input": {
+        "filter": "places",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "places",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "error"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": true,
+        "rows": [],
+        "status": {
+          "key": "emptyTitle"
+        }
+      }
+    },
+    {
+      "name": "a-settled-round-announces-how-many-rows-it-shows",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [
+                "Tour du Mont Blanc",
+                "Haute Route"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "places",
+              "rows": [
+                "Chamonix"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "settled"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [
+          "Tour du Mont Blanc",
+          "Haute Route",
+          "Chamonix"
+        ],
+        "status": {
+          "count": 3,
+          "key": "resultCount"
+        }
+      }
+    },
+    {
+      "name": "one-row-is-announced-as-one",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [
+                "Couloir Nord"
+              ],
+              "state": "settled"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [
+          "Couloir Nord"
+        ],
+        "status": {
+          "count": 1,
+          "key": "resultCount"
+        }
+      }
+    },
+    {
+      "name": "a-filter-shows-and-counts-the-rows-of-its-own-sections",
+      "input": {
+        "filter": "itineraries",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [
+                "Tour du Mont Blanc",
+                "Haute Route"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "places",
+              "rows": [
+                "Chamonix"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "collections",
+              "rows": [
+                "Alpine Classics"
+              ],
+              "state": "settled"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [
+          "Tour du Mont Blanc",
+          "Haute Route",
+          "Alpine Classics"
+        ],
+        "status": {
+          "count": 3,
+          "key": "resultCount"
+        }
+      }
+    },
+    {
+      "name": "nothing-is-announced-while-a-round-is-in-flight",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": true,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "loading"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "loading"
+            }
+          ],
+          "settled": false
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [],
+        "status": null
+      }
+    },
+    {
+      "name": "rows-kept-while-a-round-is-in-flight-are-shown-and-not-counted",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": true,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [
+                "Lac Blanc"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "settled"
+            }
+          ],
+          "settled": false
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [
+          "Lac Blanc"
+        ],
+        "status": null
+      }
+    },
+    {
+      "name": "a-search-that-asked-nothing-says-nothing",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "settled"
+            }
+          ],
+          "settled": false
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [],
+        "status": null
+      }
+    },
+    {
+      "name": "a-fall-back-is-noted-beside-its-rows",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": true,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [
+                "Aiguillette des Posettes"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "settled"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": true,
+        "nothingFound": false,
+        "rows": [
+          "Aiguillette des Posettes"
+        ],
+        "status": {
+          "count": 1,
+          "key": "resultCount"
+        }
+      }
+    },
+    {
+      "name": "a-fall-back-that-found-nothing-says-both",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": true,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "settled"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": true,
+        "nothingFound": true,
+        "rows": [],
+        "status": {
+          "key": "emptyTitle"
+        }
+      }
+    },
+    {
+      "name": "each-failed-branch-has-a-line-of-its-own",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "error"
+            },
+            {
+              "id": "places",
+              "rows": [
+                "Chamonix"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "error"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [
+          "itineraries",
+          "zones"
+        ],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [
+          "Chamonix"
+        ],
+        "status": {
+          "key": "error"
+        }
+      }
+    },
+    {
+      "name": "a-failure-outside-the-filter-is-not-announced",
+      "input": {
+        "filter": "places",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "places",
+              "rows": [
+                "Chamonix"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "error"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [
+          "Chamonix"
+        ],
+        "status": {
+          "count": 1,
+          "key": "resultCount"
+        }
+      }
+    },
+    {
+      "name": "a-failure-is-announced-while-other-branches-are-in-flight",
+      "input": {
+        "filter": "all",
+        "snapshot": {
+          "fallback": false,
+          "searching": true,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [],
+              "state": "loading"
+            },
+            {
+              "id": "zones",
+              "rows": [],
+              "state": "error"
+            }
+          ],
+          "settled": false
+        }
+      },
+      "expect": {
+        "failed": [
+          "zones"
+        ],
+        "fallbackNote": false,
+        "nothingFound": false,
+        "rows": [],
+        "status": {
+          "key": "error"
+        }
+      }
+    },
+    {
+      "name": "a-filter-showing-no-section-the-round-holds-found-nothing",
+      "input": {
+        "filter": "zones",
+        "snapshot": {
+          "fallback": false,
+          "searching": false,
+          "sections": [
+            {
+              "id": "itineraries",
+              "rows": [
+                "Tour du Mont Blanc"
+              ],
+              "state": "settled"
+            },
+            {
+              "id": "places",
+              "rows": [
+                "Chamonix"
+              ],
+              "state": "settled"
+            }
+          ],
+          "settled": true
+        }
+      },
+      "expect": {
+        "failed": [],
+        "fallbackNote": false,
+        "nothingFound": true,
+        "rows": [],
+        "status": {
+          "key": "emptyTitle"
+        }
+      }
+    }
+  ]
+}

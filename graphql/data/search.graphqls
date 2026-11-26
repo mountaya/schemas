@@ -12,10 +12,10 @@ extend type Query {
   The entity targets list your key's own organization's entities only, never
   another organization's or a personal one. A session token naming a member
   lists them public and private, an itinerary or a zone as its draft. A
-  session token naming nobody lists what a bare publishable key lists: public
-  itineraries and zones currently published, each as last published, and
-  public collections. The token Mountaya's MCP server holds lists as a
-  member's does.
+  session token minted without `user_id` lists what a bare publishable key
+  lists: public itineraries and zones currently published, each as last
+  published, and public collections. The token Mountaya's MCP server holds
+  lists as a member's does.
 
   Requires a publishable key with the DATA scope, or with the MCP scope through
   Mountaya's MCP server, and a session token.
@@ -466,8 +466,8 @@ type CollectionSearchResult {
   measured as the caller sees them: the same box as the `bbox` of the
   collection's tile specification, so one across the antimeridian has west
   greater than east. It covers itineraries only, never a zone. Under a session
-  token naming nobody, the public itineraries as last published, of owners
-  whose agreement includes Map Publishing; under one naming a member,
+  token minted without `user_id`, the public itineraries as last published, of
+  owners whose agreement includes Map Publishing; under one naming a member,
   the drafts of the itineraries that member reaches. Null when none is drawn
   for the caller.
   """

@@ -1,0 +1,1120 @@
+{
+  "capability": "geo.controls.geolocate-state",
+  "description": "What a locate control shows, played as a script over one control. Maps are named, and the permission reads and the fixes a map is asked for are held open until a step settles them, each numbered from 0 in the order the control sends it, across maps. `steps` are played in order: `map` stands the control over the map named `map`, or over none where it is null; `press` presses the control; `fix` settles the fix `fix` with `answer`, `located`, or the reason the map refused it, `denied`, `no_api` or `unavailable`; and `permission` answers the read `read` with `answer`, the standing permission `denied`, `granted`, `prompt` or `unknown`, or `fails` for a read that throws or rejects. A press asks the map the control stands over for one fix, and nothing with no map. The control is busy from a press until its fix settles, whatever map it stands over meanwhile, and live while it stands over a map, a refusal changing nothing of that. It reads the standing permission without prompting when it comes to stand over a map, and again once each fix settles while it still stands over the map that fix was asked of, and says location is blocked only while the latest read answers `denied`: a read that fails says nothing is refused, one that never answers leaves what was said as it stood, an answer from an earlier read or from a map the control no longer stands over lands nowhere, and a control standing over another map, or none, says nothing is blocked until a read of it answers. Each fix that fails is reported once it settles. A device whose permission was never asked reads it as `prompt`, and a fix it refuses without prompting leaves it so. The expectation is `reads`, the map each permission read was sent to, in order; `fixes`, the map each fix was asked of, in order; and `snapshots`, what the control shows after each step: `busy`, `blocked`, `live`, and `reported`, the failed fixes reported so far.",
+  "cases": [
+    {
+      "name": "a-mount-reads-the-permission-and-asks-for-no-fix",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "granted",
+            "read": 0,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [],
+        "reads": [
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-permission-refused-before-the-mount-reads-as-blocked",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [],
+        "reads": [
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-is-busy-until-its-fix-settles",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "granted",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "located",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "granted",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-fix-that-fails-with-location-allowed-is-no-refusal",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "granted",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "unavailable",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "granted",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-reader-who-refuses-the-prompt-is-told-location-is-blocked",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "prompt",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "denied",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "denied",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-fix-refused-without-a-prompt-leaves-the-permission-unasked",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "prompt",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "denied",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "prompt",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-fix-that-succeeds-lowers-the-blocked-wording",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "located",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "granted",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-read-that-fails-says-nothing-is-blocked",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "unavailable",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "fails",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-read-answering-unknown-says-nothing-is-blocked",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "unavailable",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "unknown",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-read-that-never-answers-leaves-the-wording-as-it-stood",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "unavailable",
+            "fix": 0,
+            "step": "fix"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-from-an-earlier-read-lands-nowhere",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "located",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "denied",
+            "read": 1,
+            "step": "permission"
+          },
+          {
+            "answer": "granted",
+            "read": 0,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-from-a-map-no-longer-stood-over-lands-nowhere",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "answer": "denied",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [],
+        "reads": [
+          "a",
+          "b"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-map-standing-in-for-another-says-nothing-is-blocked-until-it-is-read",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [],
+        "reads": [
+          "a",
+          "b"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-map-taken-away-takes-the-blocked-wording-and-the-press-with-it",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "map": null,
+            "step": "map"
+          },
+          {
+            "step": "press"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [],
+        "reads": [
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": true,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": false,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": false,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-fix-that-settles-after-its-map-was-replaced-reads-nothing-through-it",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "granted",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "answer": "denied",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "granted",
+            "read": 1,
+            "step": "permission"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a"
+        ],
+        "reads": [
+          "a",
+          "b"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-press-after-the-map-was-replaced-asks-the-map-stood-over",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "located",
+            "fix": 0,
+            "step": "fix"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "b"
+        ],
+        "reads": [
+          "a",
+          "b",
+          "b"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "two-presses-are-busy-until-both-fixes-settle",
+      "input": {
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "answer": "granted",
+            "read": 0,
+            "step": "permission"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "step": "press"
+          },
+          {
+            "answer": "located",
+            "fix": 0,
+            "step": "fix"
+          },
+          {
+            "answer": "no_api",
+            "fix": 1,
+            "step": "fix"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [
+          "a",
+          "a"
+        ],
+        "reads": [
+          "a",
+          "a",
+          "a"
+        ],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": true,
+            "live": true,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": true,
+            "reported": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-control-with-no-map-asks-nothing",
+      "input": {
+        "steps": [
+          {
+            "map": null,
+            "step": "map"
+          },
+          {
+            "step": "press"
+          }
+        ]
+      },
+      "expect": {
+        "fixes": [],
+        "reads": [],
+        "snapshots": [
+          {
+            "blocked": false,
+            "busy": false,
+            "live": false,
+            "reported": 0
+          },
+          {
+            "blocked": false,
+            "busy": false,
+            "live": false,
+            "reported": 0
+          }
+        ]
+      }
+    }
+  ]
+}

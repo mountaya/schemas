@@ -1,0 +1,125 @@
+{
+  "capability": "geo.terrain.elevation-decode",
+  "description": "The height a pixel of an elevation tile stands for. `pixel` is the pixel's red, green and blue channels, each from 0 to 255, and `encoding` the `encoding` the elevation source's TileJSON document names (`getElevationTileJson`), or null where it names none, which reads as `mapbox`, the style specification's default for a `raster-dem` source. Under `mapbox` the height is -10000 + (R × 65536 + G × 256 + B) × 0.1 meters, and under `terrarium` R × 256 + G + B / 256 - 32768 meters; the alpha channel is read by neither. An encoding is compared whole, and any other reads no height. The pixels are each platform's own to read out of a tile's bytes, a WebP or a PNG image, with its own image codec; this rule starts from the channels. The expectation is the height in meters, or null.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-06
+  },
+  "constants": {
+    "defaultEncoding": "mapbox",
+    "encodings": [
+      "mapbox",
+      "terrarium"
+    ]
+  },
+  "cases": [
+    {
+      "name": "mapbox-black-is-ten-thousand-below-sea-level",
+      "input": {
+        "encoding": "mapbox",
+        "pixel": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": -10000.0
+    },
+    {
+      "name": "mapbox-sea-level",
+      "input": {
+        "encoding": null,
+        "pixel": [
+          1,
+          134,
+          160
+        ]
+      },
+      "expect": 0.0
+    },
+    {
+      "name": "mapbox-a-summit",
+      "input": {
+        "encoding": "mapbox",
+        "pixel": [
+          1,
+          180,
+          208
+        ]
+      },
+      "expect": 1182.4000000000015
+    },
+    {
+      "name": "mapbox-each-channel-weighs-its-own",
+      "input": {
+        "encoding": "mapbox",
+        "pixel": [
+          1,
+          165,
+          186
+        ]
+      },
+      "expect": 796.2000000000007
+    },
+    {
+      "name": "terrarium-sea-level",
+      "input": {
+        "encoding": "terrarium",
+        "pixel": [
+          128,
+          0,
+          0
+        ]
+      },
+      "expect": 0.0
+    },
+    {
+      "name": "terrarium-blue-is-the-fraction",
+      "input": {
+        "encoding": "terrarium",
+        "pixel": [
+          135,
+          42,
+          128
+        ]
+      },
+      "expect": 1834.5
+    },
+    {
+      "name": "terrarium-black-is-its-floor",
+      "input": {
+        "encoding": "terrarium",
+        "pixel": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": -32768.0
+    },
+    {
+      "name": "an-encoding-no-rule-names-reads-none",
+      "input": {
+        "encoding": "custom",
+        "pixel": [
+          1,
+          134,
+          160
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "an-encoding-is-compared-whole",
+      "input": {
+        "encoding": "Mapbox",
+        "pixel": [
+          1,
+          134,
+          160
+        ]
+      },
+      "expect": null
+    }
+  ]
+}

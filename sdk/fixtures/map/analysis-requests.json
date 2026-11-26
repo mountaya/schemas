@@ -1,0 +1,586 @@
+{
+  "capability": "map.analysis.requests",
+  "description": "How the queries of a drawn Data API result are cancelled and answered, played as a script over a client that holds every query until a step answers it, answers an isochrones query with a band per value of its `range`, each band's value that value, and fails a query as cancelled the moment its request is cancelled, as the Data API's client does. Queries are numbered from 0 in the order they are sent. `steps` are played in order: `add` asks for an isochrones result of `input` under the name `name`; `edit` asks again for the result added under `name`, with `patch` merged onto its input (`map.analysis.edit`); `answer` lets the client answer the query `query`; `remove` removes the result added under `name`; and `clear` removes every result of a `kind`. A drawn result holds at most one query in flight: a re-run cancels the one before it, and a removal or a clear of its kind cancels it, the call waiting on it failing as cancelled; an answer to a request no longer the result's latest is neither recorded nor drawn. The expectation is `sent`, each query the client was asked, with its `kind` and `input`; `cancelled`, the queries whose request was cancelled; `calls`, what became of each add and each edit, in the order they were made, `answered`, `cancelled` or `waiting`; and `drawn`, the value of each band each result draws, by its name.",
+  "cases": [
+    {
+      "name": "a-re-run-cancels-the-query-before-it",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "query": 0,
+            "step": "answer"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                1800
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                2700
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "query": 2,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          "answered",
+          "cancelled",
+          "answered"
+        ],
+        "cancelled": [
+          1
+        ],
+        "drawn": {
+          "reach": [
+            2700
+          ]
+        },
+        "sent": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                2700
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-cancelled-query-is-never-drawn-whatever-is-answered-after",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "query": 0,
+            "step": "answer"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                1800
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                2700
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "query": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          "answered",
+          "cancelled",
+          "waiting"
+        ],
+        "cancelled": [
+          1
+        ],
+        "drawn": {
+          "reach": [
+            900
+          ]
+        },
+        "sent": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                2700
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-removal-cancels-the-query-in-flight-and-fails-its-call",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "query": 0,
+            "step": "answer"
+          },
+          {
+            "kind": "isochrones",
+            "name": "reach",
+            "patch": {
+              "range": [
+                1800
+              ]
+            },
+            "step": "edit"
+          },
+          {
+            "name": "reach",
+            "step": "remove"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          "answered",
+          "cancelled"
+        ],
+        "cancelled": [
+          1
+        ],
+        "drawn": {},
+        "sent": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-clear-cancels-every-add-of-its-kind-still-waiting",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "a",
+            "step": "add"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "b",
+            "step": "add"
+          },
+          {
+            "kind": "isochrones",
+            "step": "clear"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          "cancelled",
+          "cancelled"
+        ],
+        "cancelled": [
+          0,
+          1
+        ],
+        "drawn": {},
+        "sent": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-clear-of-another-kind-leaves-the-query-in-flight",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "reach",
+            "step": "add"
+          },
+          {
+            "kind": "directions",
+            "step": "clear"
+          },
+          {
+            "query": 0,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          "answered"
+        ],
+        "cancelled": [],
+        "drawn": {
+          "reach": [
+            900
+          ]
+        },
+        "sent": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ]
+      }
+    },
+    {
+      "name": "each-result-holds-a-query-of-its-own",
+      "input": {
+        "steps": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "a",
+            "step": "add"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800,
+                3600
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones",
+            "name": "b",
+            "step": "add"
+          },
+          {
+            "query": 1,
+            "step": "answer"
+          },
+          {
+            "query": 0,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          "answered",
+          "answered"
+        ],
+        "cancelled": [],
+        "drawn": {
+          "a": [
+            900
+          ],
+          "b": [
+            1800,
+            3600
+          ]
+        },
+        "sent": [
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                900
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          },
+          {
+            "input": {
+              "activity": "HIKING_AND_TRAIL",
+              "locations": [
+                [
+                  6.86,
+                  45.83
+                ]
+              ],
+              "range": [
+                1800,
+                3600
+              ],
+              "rangeType": "TIME"
+            },
+            "kind": "isochrones"
+          }
+        ]
+      }
+    }
+  ]
+}

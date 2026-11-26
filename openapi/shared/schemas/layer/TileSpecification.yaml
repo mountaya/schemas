@@ -49,15 +49,15 @@ properties:
       spans every line and point of the collection's itineraries that its
       tiles draw for the same credential, the same `surface` and the same
       resolved `with_itineraries`, each as it is drawn: under a publishable
-      key alone, and under a key with a session token naming nobody, the
-      public ones of the key's organization, as last published; under a key
-      with a session token naming a member, every one the key's organization
-      owns, as its draft, or as last published when `surface=published` asks
-      for the published snapshots; under a collection share token, every one
-      the collection holds, as last published. Zones never count toward it,
-      drawn or not. It is not clipped to the organization's geographic
-      boundaries, so under a publishable key it can reach past them, where a
-      tile is refused.
+      key alone, and under a key with a session token minted without
+      `user_id`, the public ones of the key's organization, as last
+      published; under a key with a session token naming a member, every one
+      the key's organization owns, as its draft, or as last published when
+      `surface=published` asks for the published snapshots; under a
+      collection share token, every one the collection holds, as last
+      published. Zones never count toward it, drawn or not. It is not clipped
+      to the organization's geographic boundaries, so under a publishable key
+      it can reach past them, where a tile is refused.
 
       Null when none of those itineraries is drawn: the collection holds none
       this credential is served, none it is served has a geometry yet, or

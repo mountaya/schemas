@@ -1,0 +1,305 @@
+{
+  "capability": "geo.i18n.counted-words",
+  "description": "How a word the elements put on screen takes the value an element hands it. `language` is the language the words are read in, `en` or `fr`, which the table holds, or another a host's own words are written in; `word` names the word by its section and its key in the elements' words table; a case states `count` for a counted word or `value` for a template; and `template`, where a case states one, is the text the reader's words hold for that word in place of the table's, as a host's own words write it, and `forms`, where a case states them, are the forms they hold for a counted word in place of the table's, each under the name CLDR's plural rules give it. A counted word takes the form its language names for the count: in English the `one` form for one and the `other` form otherwise, in French the `one` form for zero and one and the `other` form otherwise, so a count below zero takes the `other` form in both, by this rule and never by a platform's plural rules, which read a count without its sign. A language the table does not hold takes English's rule, whatever forms a host's words state for it, so a `few` or a `many` form is never taken: Polish words take the `other` form for two. Its `{count}` placeholder takes the count written by the locale services in the words' language, its digits and its grouping that language's, never digits assembled by hand: 1234 is written `1,234` in English and `1 234` in French, grouped by a narrow no-break space, U+202F. A template's first placeholder, a name of ASCII letters and digits led by a letter between braces, takes the value the element hands it, which the locale services already wrote, exactly as handed, whatever the placeholder is named, and any placeholder after it is written as it stands. A template the element hands several values, `values`, each by the name of its placeholder, takes each in every placeholder of that name, wherever the words put it, and writes a placeholder no value names as it stands. The expectation is the text.",
+  "cases": [
+    {
+      "name": "english-takes-the-one-form-for-one",
+      "input": {
+        "count": 1,
+        "language": "en",
+        "word": "search.resultCount"
+      },
+      "expect": "1 result"
+    },
+    {
+      "name": "english-takes-the-other-form-for-zero",
+      "input": {
+        "count": 0,
+        "language": "en",
+        "word": "search.resultCount"
+      },
+      "expect": "0 results"
+    },
+    {
+      "name": "english-takes-the-other-form-for-two",
+      "input": {
+        "count": 2,
+        "language": "en",
+        "word": "search.resultCount"
+      },
+      "expect": "2 results"
+    },
+    {
+      "name": "french-takes-the-one-form-for-zero",
+      "input": {
+        "count": 0,
+        "language": "fr",
+        "word": "search.resultCount"
+      },
+      "expect": "0 résultat"
+    },
+    {
+      "name": "french-takes-the-one-form-for-one",
+      "input": {
+        "count": 1,
+        "language": "fr",
+        "word": "search.resultCount"
+      },
+      "expect": "1 résultat"
+    },
+    {
+      "name": "french-takes-the-other-form-for-two",
+      "input": {
+        "count": 2,
+        "language": "fr",
+        "word": "search.resultCount"
+      },
+      "expect": "2 résultats"
+    },
+    {
+      "name": "english-takes-the-other-form-below-zero",
+      "input": {
+        "count": -1,
+        "language": "en",
+        "word": "search.resultCount"
+      },
+      "expect": "-1 results"
+    },
+    {
+      "name": "french-takes-the-other-form-below-zero",
+      "input": {
+        "count": -1,
+        "language": "fr",
+        "word": "search.resultCount"
+      },
+      "expect": "-1 résultats"
+    },
+    {
+      "name": "english-writes-the-count-as-english-writes-a-number",
+      "input": {
+        "count": 1234,
+        "language": "en",
+        "word": "search.resultCount"
+      },
+      "expect": "1,234 results"
+    },
+    {
+      "name": "french-writes-the-count-as-french-writes-a-number",
+      "input": {
+        "count": 1234,
+        "language": "fr",
+        "word": "search.resultCount"
+      },
+      "expect": "1 234 résultats"
+    },
+    {
+      "name": "an-english-template-takes-the-value-handed-to-it",
+      "input": {
+        "language": "en",
+        "value": "15 min",
+        "word": "waypointCard.summary.stop"
+      },
+      "expect": "15 min stop"
+    },
+    {
+      "name": "a-french-template-takes-the-value-handed-to-it",
+      "input": {
+        "language": "fr",
+        "value": "15 min",
+        "word": "waypointCard.summary.stop"
+      },
+      "expect": "15 min d’arrêt"
+    },
+    {
+      "name": "a-template-writes-the-value-exactly-as-handed",
+      "input": {
+        "language": "fr",
+        "value": "$& 8:00",
+        "word": "waypointCard.summary.openingHours"
+      },
+      "expect": "Ouvert $& 8:00"
+    },
+    {
+      "name": "an-english-template-reads-its-own-placeholder",
+      "input": {
+        "language": "en",
+        "value": "21:30",
+        "word": "waypointCard.summary.cutoffAt"
+      },
+      "expect": "Cut-off 21:30"
+    },
+    {
+      "name": "a-template-fills-its-first-placeholder-whatever-it-is-named",
+      "input": {
+        "language": "en",
+        "template": "Open {from} until {hours}",
+        "value": "8:00",
+        "word": "waypointCard.summary.openingHours"
+      },
+      "expect": "Open 8:00 until {hours}"
+    },
+    {
+      "name": "a-language-the-table-does-not-hold-takes-the-one-form-for-one",
+      "input": {
+        "count": 1,
+        "forms": {
+          "few": "{count} wyniki",
+          "many": "{count} wyników",
+          "one": "{count} wynik",
+          "other": "{count} wyniku"
+        },
+        "language": "pl",
+        "word": "search.resultCount"
+      },
+      "expect": "1 wynik"
+    },
+    {
+      "name": "a-language-the-table-does-not-hold-takes-the-other-form-for-two-never-few",
+      "input": {
+        "count": 2,
+        "forms": {
+          "few": "{count} wyniki",
+          "many": "{count} wyników",
+          "one": "{count} wynik",
+          "other": "{count} wyniku"
+        },
+        "language": "pl",
+        "word": "search.resultCount"
+      },
+      "expect": "2 wyniku"
+    },
+    {
+      "name": "the-hours-ahead-take-the-one-form-for-one-in-english",
+      "input": {
+        "count": 1,
+        "language": "en",
+        "word": "layers.timeHoursAhead"
+      },
+      "expect": "in 1 hour"
+    },
+    {
+      "name": "the-hours-ahead-take-the-other-form-for-six-in-english",
+      "input": {
+        "count": 6,
+        "language": "en",
+        "word": "layers.timeHoursAhead"
+      },
+      "expect": "in 6 hours"
+    },
+    {
+      "name": "the-hours-ago-take-the-one-form-for-one-in-english",
+      "input": {
+        "count": 1,
+        "language": "en",
+        "word": "layers.timeHoursAgo"
+      },
+      "expect": "1 hour ago"
+    },
+    {
+      "name": "the-days-ago-take-the-other-form-for-two-in-english",
+      "input": {
+        "count": 2,
+        "language": "en",
+        "word": "layers.timeDaysAgo"
+      },
+      "expect": "2 days ago"
+    },
+    {
+      "name": "the-hours-ago-take-the-other-form-for-twenty-three-in-french",
+      "input": {
+        "count": 23,
+        "language": "fr",
+        "word": "layers.timeHoursAgo"
+      },
+      "expect": "il y a 23 heures"
+    },
+    {
+      "name": "the-days-ahead-take-the-one-form-for-one-in-french",
+      "input": {
+        "count": 1,
+        "language": "fr",
+        "word": "layers.timeDaysAhead"
+      },
+      "expect": "dans 1 jour"
+    },
+    {
+      "name": "the-days-ahead-take-the-other-form-for-five-in-french",
+      "input": {
+        "count": 5,
+        "language": "fr",
+        "word": "layers.timeDaysAhead"
+      },
+      "expect": "dans 5 jours"
+    },
+    {
+      "name": "the-days-ago-take-the-one-form-for-one-in-french",
+      "input": {
+        "count": 1,
+        "language": "fr",
+        "word": "layers.timeDaysAgo"
+      },
+      "expect": "il y a 1 jour"
+    },
+    {
+      "name": "an-english-template-takes-each-value-by-its-name",
+      "input": {
+        "language": "en",
+        "values": {
+          "max": "5°C",
+          "min": "2°C"
+        },
+        "word": "readout.overlayRange"
+      },
+      "expect": "Between 2°C and 5°C"
+    },
+    {
+      "name": "a-french-template-takes-each-value-by-its-name",
+      "input": {
+        "language": "fr",
+        "values": {
+          "end": "15 mars 2026, 18:00",
+          "start": "14 mars 2026, 09:00"
+        },
+        "word": "readout.zoneWindowRange"
+      },
+      "expect": "Active du 14 mars 2026, 09:00 au 15 mars 2026, 18:00"
+    },
+    {
+      "name": "values-by-name-follow-the-placeholders-wherever-the-words-put-them",
+      "input": {
+        "language": "en",
+        "template": "Up to {max}, from {min}",
+        "values": {
+          "max": "5°C",
+          "min": "2°C"
+        },
+        "word": "readout.overlayRange"
+      },
+      "expect": "Up to 5°C, from 2°C"
+    },
+    {
+      "name": "a-placeholder-no-value-names-is-written-as-it-stands",
+      "input": {
+        "language": "en",
+        "template": "Between {min} and {upper}",
+        "values": {
+          "max": "5°C",
+          "min": "2°C"
+        },
+        "word": "readout.overlayRange"
+      },
+      "expect": "Between 2°C and {upper}"
+    },
+    {
+      "name": "a-template-handed-one-value-by-name",
+      "input": {
+        "language": "en",
+        "values": {
+          "moment": "Mar 14, 2026, 9:26 AM"
+        },
+        "word": "readout.overlayTime"
+      },
+      "expect": "As of Mar 14, 2026, 9:26 AM"
+    }
+  ]
+}

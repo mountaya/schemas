@@ -1,6 +1,6 @@
 {
   "capability": "geo.camera.route-geometry",
-  "description": "The route maths a fly-through is planned on: cumulative length, the bearing between two positions, and the position at a distance along the line. A leg is interpolated the short way round, as its length is measured, so on a leg that crosses the antimeridian the position stays on the leg, and its longitude continues from the leg's first vertex: past 180 where the leg crosses eastward, below -180 where it crosses westward.",
+  "description": "The route maths a fly-through is planned on: cumulative length, the bearing between two positions, and the position at a distance along the line. Each case names what it measures as `measure`: `length`, the length of its `line` in meters; `cumulative`, the distance along it to each vertex; `bearing`, the bearing from `a` to `b` in degrees; or `position`, the position `meters` along its `line`. A leg is interpolated the short way round, as its length is measured, so on a leg that crosses the antimeridian the position stays on the leg, and its longitude continues from the leg's first vertex: past 180 where the leg crosses eastward, below -180 where it crosses westward. A position that names no place, short of a longitude or a latitude or with either at no finite number, has no bearing to or from it, and the bearing is NaN; a line none of whose vertices names a place has no position along it, and the position is [NaN, NaN].",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -38,7 +38,8 @@
             6.9271,
             45.9682
           ]
-        ]
+        ],
+        "measure": "length"
       },
       "expect": 7117.508508284167
     },
@@ -74,7 +75,8 @@
             6.9271,
             45.9682
           ]
-        ]
+        ],
+        "measure": "cumulative"
       },
       "expect": [
         0,
@@ -96,7 +98,8 @@
         "b": [
           0,
           1
-        ]
+        ],
+        "measure": "bearing"
       },
       "expect": 0
     },
@@ -110,7 +113,8 @@
         "b": [
           1,
           0
-        ]
+        ],
+        "measure": "bearing"
       },
       "expect": 90
     },
@@ -124,7 +128,8 @@
         "b": [
           6.8652,
           45.9237
-        ]
+        ],
+        "measure": "bearing"
       },
       "expect": 0
     },
@@ -138,7 +143,8 @@
         "b": [
           6.9271,
           45.9682
-        ]
+        ],
+        "measure": "bearing"
       },
       "expect": 44.023155178806974
     },
@@ -175,6 +181,7 @@
             45.9682
           ]
         ],
+        "measure": "position",
         "meters": 0
       },
       "expect": [
@@ -215,6 +222,7 @@
             45.9682
           ]
         ],
+        "measure": "position",
         "meters": 1000000000
       },
       "expect": [
@@ -255,6 +263,7 @@
             45.9682
           ]
         ],
+        "measure": "position",
         "meters": 3558.7542541420835
       },
       "expect": [
@@ -275,6 +284,7 @@
             -16.8
           ]
         ],
+        "measure": "position",
         "meters": 15967.360018304962
       },
       "expect": [
@@ -295,11 +305,60 @@
             -16.8
           ]
         ],
+        "measure": "position",
         "meters": 15967.360018304962
       },
       "expect": [
         -180.05,
         -16.8
+      ]
+    },
+    {
+      "name": "a-bearing-to-a-position-that-names-no-place-is-no-number",
+      "input": {
+        "a": [
+          6.8652,
+          45.9237
+        ],
+        "b": [
+          {
+            "$number": "NaN"
+          },
+          45.9682
+        ],
+        "measure": "bearing"
+      },
+      "expect": {
+        "$number": "NaN"
+      }
+    },
+    {
+      "name": "a-line-that-names-no-place-has-no-position-along-it",
+      "input": {
+        "line": [
+          [
+            {
+              "$number": "NaN"
+            },
+            45.9237
+          ],
+          [
+            6.9271,
+            {
+              "$number": "NaN"
+            }
+          ]
+        ],
+        "measure": "position",
+        "meters": 1000
+      },
+      "expect": [
+        {
+          "$number": "NaN"
+        },
+        {
+          "$number": "NaN"
+        }
       ]
     }
   ]

@@ -1,6 +1,6 @@
 {
   "capability": "geo.navigation.stepless-route",
-  "description": "The steps a route is followed by. `line` is the route's geometry as `[longitude, latitude]` vertices, `duration` the route's own estimate in seconds, null where it states none, and `steps` its steps as `geo.navigation.steps` reads them, empty where it has none or they were refused. A route with steps is followed by them, unchanged. A route with none is followed as two steps in the same vocabulary: a `depart` over the whole geometry, from vertex 0 to the last, carrying the route's duration and the geometry's great-circle length as `geo.camera.route-geometry` measures it, then a `goal` on the last vertex, of no distance and no duration. Neither names a way or an exit. A geometry with no vertex is no route to follow, and the expectation is null.",
+  "description": "The steps a route is followed by. `line` is the route's geometry as `[longitude, latitude]` vertices, `duration` the route's own estimate in seconds, null where it states none, and `steps` its steps as `geo.navigation.steps` reads them, empty where it has none or they were refused. A route with steps that tile its geometry is followed by them, unchanged. Steps that do not tile it, as a caller may hand steps no adapter read, are refused as `geo.navigation.steps` refuses a list, and the route is followed as one with none. A route with none is followed as two steps in the same vocabulary: a `depart` over the whole geometry, from vertex 0 to the last, carrying the route's duration and the geometry's great-circle length as `geo.camera.route-geometry` measures it, then a `goal` on the last vertex, of no distance and no duration. A vertex that names no place, written with a longitude and a latitude that are no number, charges the length nothing: the line is measured across it, from the vertex before it that names a place to the next that does, as every walk of a line reads it, and it still counts among the vertices the steps index. Neither names a way or an exit. A geometry with no vertex is no route to follow, and the expectation is null.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -221,6 +221,115 @@
         "steps": []
       },
       "expect": null
+    },
+    {
+      "name": "a-route-whose-steps-do-not-tile-its-line-departs-and-arrives",
+      "input": {
+        "duration": 14760,
+        "line": [
+          [
+            6.7986,
+            45.8918
+          ],
+          [
+            6.7621,
+            45.8842
+          ],
+          [
+            6.728,
+            45.8215
+          ]
+        ],
+        "steps": [
+          {
+            "distance": 8400,
+            "duration": 7200,
+            "exitNumber": null,
+            "fromIndex": 0,
+            "maneuver": "depart",
+            "name": "Route des Chavants",
+            "toIndex": 1
+          },
+          {
+            "distance": 0,
+            "duration": 0,
+            "exitNumber": null,
+            "fromIndex": 2,
+            "maneuver": "goal",
+            "name": null,
+            "toIndex": 2
+          }
+        ]
+      },
+      "expect": [
+        {
+          "distance": 10404.102405139463,
+          "duration": 14760,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "depart",
+          "name": null,
+          "toIndex": 2
+        },
+        {
+          "distance": 0,
+          "duration": 0,
+          "exitNumber": null,
+          "fromIndex": 2,
+          "maneuver": "goal",
+          "name": null,
+          "toIndex": 2
+        }
+      ]
+    },
+    {
+      "name": "the-departure-measures-across-a-vertex-that-names-no-place",
+      "input": {
+        "duration": 2400,
+        "line": [
+          [
+            6.8652,
+            45.9237
+          ],
+          [
+            6.8752,
+            45.9287
+          ],
+          [
+            {
+              "$number": "NaN"
+            },
+            {
+              "$number": "NaN"
+            }
+          ],
+          [
+            6.8952,
+            45.9387
+          ]
+        ],
+        "steps": []
+      },
+      "expect": [
+        {
+          "distance": 2857.4615008981455,
+          "duration": 2400,
+          "exitNumber": null,
+          "fromIndex": 0,
+          "maneuver": "depart",
+          "name": null,
+          "toIndex": 3
+        },
+        {
+          "distance": 0,
+          "duration": 0,
+          "exitNumber": null,
+          "fromIndex": 3,
+          "maneuver": "goal",
+          "name": null,
+          "toIndex": 3
+        }
+      ]
     }
   ]
 }

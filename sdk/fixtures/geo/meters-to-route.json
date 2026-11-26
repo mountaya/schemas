@@ -1,6 +1,6 @@
 {
   "capability": "geo.corridor.meters-to-route",
-  "description": "The shortest distance in meters from a point to any segment of any of a list of lines, the measure a corridor around an itinerary is tested by. Each segment is projected into a local equirectangular plane centred on the point, a degree of latitude the mean sphere's and a degree of longitude that times the cosine of the point's latitude, and measured with the clamped segment distance. A longitude is read as an angle: a segment's first end is placed the short way round from the point and its second the short way round from the first, so a segment stays in one piece, and where it runs past the meridian half a turn from the point its far stretch is measured from the point a turn the other way. A vertex that names no place (short of a longitude or a latitude) ends no segment: the segment runs from the vertex before it that names a place to the next one that does. With no segment to measure to the answer is no distance at all: the expectation is null, where an SDK answers its infinity.",
+  "description": "The shortest distance in meters from a point to any segment of any of a list of lines, the measure a corridor around an itinerary is tested by. Each segment is projected into a local equirectangular plane centred on the point, a degree of latitude the mean sphere's, `constants.metersPerDegreeMeanSphere`, π × 6,371,000 / 180 m, as `geo.terrain.slope-aspect` declares it and a degree of longitude that times the cosine of the point's latitude, and measured with the clamped segment distance. A longitude is read as an angle: a segment's first end is placed the short way round from the point and its second the short way round from the first, so a segment stays in one piece, and where it runs past the meridian half a turn from the point its far stretch is measured from the point a turn the other way. A vertex that names no place (short of a longitude or a latitude) ends no segment: the segment runs from the vertex before it that names a place to the next one that does. With no segment to measure to, or from a point that names no place, short of a coordinate or not finite, the answer is no distance at all: the expectation is null, where an SDK answers its infinity.",
   "constants": {
     "metersPerDegreeMeanSphere": 111194.92664455873
   },
@@ -278,6 +278,57 @@
         "point": [
           6.88,
           45.851
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-point-at-no-number-is-no-distance",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          {
+            "$number": "NaN"
+          },
+          45.851
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-point-short-of-a-latitude-is-no-distance",
+      "input": {
+        "lines": [
+          {
+            "coordinates": [
+              [
+                6.86,
+                45.85
+              ],
+              [
+                6.9,
+                45.85
+              ]
+            ],
+            "type": "LineString"
+          }
+        ],
+        "point": [
+          6.88
         ]
       },
       "expect": null

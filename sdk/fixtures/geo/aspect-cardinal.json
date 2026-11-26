@@ -1,0 +1,142 @@
+{
+  "capability": "geo.terrain.aspect-cardinal",
+  "description": "The compass direction an aspect faces, as the readout names it beside the bearing (`geo.readout.rows`). `degrees` is a bearing, 0 north and 90 east, as `geo.terrain.slope-aspect` and the Data API's terrain samples state an aspect. The bearing is folded into [0, 360) by whole turns, and each of `constants.cardinals` names the sector of `constants.sectorDegrees` degrees centred on its own heading, north from 337.5 to 22.5; a bearing on the edge between two sectors names the one clockwise of it, so 22.5 is north-east. A bearing that is no finite number names none. The expectation is the direction, or null; each is worded by `readout.aspects` and its name.",
+  "constants": {
+    "cardinals": [
+      "N",
+      "NE",
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW"
+    ],
+    "sectorDegrees": 45
+  },
+  "cases": [
+    {
+      "name": "north",
+      "input": {
+        "degrees": 0
+      },
+      "expect": "N"
+    },
+    {
+      "name": "just-short-of-north-east-reads-north",
+      "input": {
+        "degrees": 22.4999
+      },
+      "expect": "N"
+    },
+    {
+      "name": "an-edge-reads-the-next-sector-clockwise",
+      "input": {
+        "degrees": 22.5
+      },
+      "expect": "NE"
+    },
+    {
+      "name": "north-east",
+      "input": {
+        "degrees": 45
+      },
+      "expect": "NE"
+    },
+    {
+      "name": "east",
+      "input": {
+        "degrees": 90
+      },
+      "expect": "E"
+    },
+    {
+      "name": "south-east",
+      "input": {
+        "degrees": 135
+      },
+      "expect": "SE"
+    },
+    {
+      "name": "south",
+      "input": {
+        "degrees": 180
+      },
+      "expect": "S"
+    },
+    {
+      "name": "south-west",
+      "input": {
+        "degrees": 225
+      },
+      "expect": "SW"
+    },
+    {
+      "name": "west",
+      "input": {
+        "degrees": 270
+      },
+      "expect": "W"
+    },
+    {
+      "name": "north-west",
+      "input": {
+        "degrees": 315
+      },
+      "expect": "NW"
+    },
+    {
+      "name": "just-short-of-north-reads-north-west",
+      "input": {
+        "degrees": 337.4999
+      },
+      "expect": "NW"
+    },
+    {
+      "name": "the-edge-of-north-reads-north",
+      "input": {
+        "degrees": 337.5
+      },
+      "expect": "N"
+    },
+    {
+      "name": "a-whole-turn-reads-north",
+      "input": {
+        "degrees": 360
+      },
+      "expect": "N"
+    },
+    {
+      "name": "a-bearing-below-zero-is-folded",
+      "input": {
+        "degrees": -45
+      },
+      "expect": "NW"
+    },
+    {
+      "name": "a-bearing-past-a-turn-is-folded",
+      "input": {
+        "degrees": 810
+      },
+      "expect": "E"
+    },
+    {
+      "name": "no-number-names-no-direction",
+      "input": {
+        "degrees": {
+          "$number": "NaN"
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "an-infinity-names-no-direction",
+      "input": {
+        "degrees": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": null
+    }
+  ]
+}

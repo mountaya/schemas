@@ -1,6 +1,6 @@
 {
   "capability": "transport.errors.retry-after",
-  "description": "Parsing the `Retry-After` header. The API sends it as a delay in whole seconds on every 429 of every surface but a ceiling's, coded `LIMIT_REACHED`, which sends none, and on a 409 whose key is still in use: on a spent per-minute limit, the seconds left in that fixed minute, from 1 to 60; on a spent daily bound, the seconds until the next day begins in UTC; on a spent monthly allowance, the seconds until the organization's next billing period begins; on the refusal of an address that has had 60 unknown share tokens refused within the minute, the seconds left in that minute; and on a key still in use, 1. Both defined forms are handled because both appear in the wild behind proxies: a delay in seconds, and an HTTP date. The seconds form is digits alone: a sign, a fraction, an exponent, a hex prefix and a blank value are each ignored rather than coerced into a delay, and leading zeros are still digits. The date form is an HTTP date and nothing wider, so an ISO 8601 timestamp is ignored although a lenient date parser reads one. An ignored header is null, and the backoff schedule applies as if none had come. A date in the past clamps to zero rather than producing a negative delay a backoff would read as an error. `nowMs` is the instant the date form subtracts from, supplied here because a rule whose answer moves with the wall clock has no expected value at all.",
+  "description": "Parsing the `Retry-After` header. The API sends it as a delay in whole seconds on every 429 of every surface but a ceiling's, coded `LIMIT_REACHED`, which sends none, and on a 409 whose key is still in use: on a spent per-minute limit, the seconds left in that fixed minute, from 1 to 60; on a spent daily bound, the seconds until the next day begins in UTC; on a spent monthly allowance, the seconds until the organization's next billing period begins; on the refusal of an address that has had 60 unknown share tokens refused within the minute, the seconds left in that minute; and on a key still in use, 1. Both defined forms are handled because both appear in the wild behind proxies: a delay in seconds, and an HTTP date. The seconds form is digits alone: a sign, a fraction, an exponent, a hex prefix and a blank value are each ignored rather than coerced into a delay, and leading zeros are still digits. The date form is an HTTP date and nothing wider, so an ISO 8601 timestamp is ignored although a lenient date parser reads one. An ignored header is null, and the backoff schedule applies as if none had come. A date's distance from `nowMs` is carried in whole seconds rounded up, so a caller that waits out what it names never comes back early, and a date in the past clamps to zero rather than producing a negative delay a backoff would read as an error. `nowMs` is the instant the date form subtracts from, supplied here because a rule whose answer moves with the wall clock has no expected value at all. The date is read in the three formats RFC 9110 has a recipient accept, each spelled exactly, its names and `GMT` in their letter case and every field at its width: the IMF-fixdate, the obsolete RFC 850 date, whose two-digit year is read in the century that puts it no more than fifty years after `nowMs`, and the obsolete asctime date, its day of one digit padded with a space, in UTC though it names no zone. A second of 60 reads as the next minute. Spaces and tabs around either form are trimmed, and a count of seconds past 64 bits is neither form and is ignored.",
   "cases": [
     {
       "name": "30",
@@ -118,6 +118,86 @@
       "name": "iso-8601-timestamp-is-not-an-http-date",
       "input": {
         "header": "2027-01-15T08:01:00Z",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "http-date-a-fraction-of-a-second-past-whole-seconds-rounds-up",
+      "input": {
+        "header": "Fri, 15 Jan 2027 08:01:00 GMT",
+        "nowMs": 1800000000600
+      },
+      "expect": 60
+    },
+    {
+      "name": "http-date-under-a-second-ahead-is-one-second",
+      "input": {
+        "header": "Fri, 15 Jan 2027 08:01:00 GMT",
+        "nowMs": 1800000059600
+      },
+      "expect": 1
+    },
+    {
+      "name": "an-rfc-850-date-with-a-two-digit-year-is-read",
+      "input": {
+        "header": "Friday, 15-Jan-27 08:01:00 GMT",
+        "nowMs": 1800000000000
+      },
+      "expect": 60
+    },
+    {
+      "name": "an-asctime-date-is-read",
+      "input": {
+        "header": "Fri Jan 15 08:01:00 2027",
+        "nowMs": 1800000000000
+      },
+      "expect": 60
+    },
+    {
+      "name": "an-asctime-date-pads-a-day-of-one-digit-with-a-space",
+      "input": {
+        "header": "Mon Feb  1 08:00:00 2027",
+        "nowMs": 1800000000000
+      },
+      "expect": 1468800
+    },
+    {
+      "name": "a-second-of-60-reads-as-the-next-minute",
+      "input": {
+        "header": "Fri, 15 Jan 2027 08:00:60 GMT",
+        "nowMs": 1800000000000
+      },
+      "expect": 60
+    },
+    {
+      "name": "a-zone-in-lowercase-is-no-http-date",
+      "input": {
+        "header": "Fri, 15 Jan 2027 08:01:00 gmt",
+        "nowMs": 1800000000000
+      },
+      "expect": null
+    },
+    {
+      "name": "a-count-padded-with-tabs-is-read",
+      "input": {
+        "header": "\t30\t",
+        "nowMs": 1800000000000
+      },
+      "expect": 30
+    },
+    {
+      "name": "an-http-date-padded-with-tabs-is-read",
+      "input": {
+        "header": "\tFri, 15 Jan 2027 08:01:00 GMT\t",
+        "nowMs": 1800000000000
+      },
+      "expect": 60
+    },
+    {
+      "name": "a-count-past-64-bits-is-ignored",
+      "input": {
+        "header": "100000000000000000000",
         "nowMs": 1800000000000
       },
       "expect": null

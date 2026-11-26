@@ -1,0 +1,517 @@
+{
+  "capability": "map.analysis.layers",
+  "description": "How a map draws a Data API result: the layers a source of its own draws through, at the rank of its kind. `kind` is the result's kind, `sourceId` the source the result is drawn from, and `paint` a patch of the map's paint (`geo.style.map-paint`), the shipped paint where absent. Each layer's id is the source's followed by its role: directions draw a `-casing` then a `-line` in `constants.palette.directionsLine`, and suggestions an `-alternative` for every candidate not chosen, dashed, then a `-chosen`, each in the colour the feature is stamped with, all four as the itinerary is stroked (`geo.style.itinerary-stroke`); isochrones a `-fill` in the band's stamped colour at `constants.palette.isochroneFillOpacity` and an `-outline` in `constants.palette.isochroneOutline`; a matrix a `-connector` for its connectors, at the stamped width, then a `-location` circle for its locations, in `constants.palette.matrixLine`; places and points of interest a `-point` circle in the stamped colour, drawn as `constants.palette.resultPoint`. A colour or a width a feature is stamped with is read from its property, named in `constants.properties` (`geo.layers.data-geojson`), and each kind is placed at its rank in `constants.ranks`. The expectation is `rank` and `layers`, in the order they stack, as MapLibre's style specification writes them.",
+  "constants": {
+    "palette": {
+      "directionsLine": "#1c7ed6",
+      "isochroneFillOpacity": 0.35,
+      "isochroneOutline": {
+        "color": "#0b7285",
+        "width": 1
+      },
+      "matrixLine": {
+        "color": "#7048e8",
+        "opacity": 0.55
+      },
+      "resultPoint": {
+        "radius": 6,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 2
+      }
+    },
+    "properties": {
+      "color": "mtyaColor",
+      "kind": "mtyaKind",
+      "width": "mtyaWidth"
+    },
+    "ranks": {
+      "directions": 50,
+      "isochrones": 40,
+      "matrix": 40,
+      "places": 80,
+      "pois": 80,
+      "suggestions": 50
+    }
+  },
+  "cases": [
+    {
+      "name": "directions-draw-a-cased-line",
+      "input": {
+        "kind": "directions",
+        "sourceId": "route"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "route-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#ffffff",
+              "line-opacity": 0.9,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "route",
+            "type": "line"
+          },
+          {
+            "id": "route-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#1c7ed6",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "route",
+            "type": "line"
+          }
+        ],
+        "rank": 50
+      }
+    },
+    {
+      "name": "suggestions-draw-the-alternatives-dashed-under-the-chosen",
+      "input": {
+        "kind": "suggestions",
+        "sourceId": "suggested"
+      },
+      "expect": {
+        "layers": [
+          {
+            "filter": [
+              "!",
+              [
+                "get",
+                "chosen"
+              ]
+            ],
+            "id": "suggested-alternative",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "line-dasharray": [
+                2,
+                2
+              ],
+              "line-opacity": 0.6,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "suggested",
+            "type": "line"
+          },
+          {
+            "filter": [
+              "get",
+              "chosen"
+            ],
+            "id": "suggested-chosen",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "suggested",
+            "type": "line"
+          }
+        ],
+        "rank": 50
+      }
+    },
+    {
+      "name": "isochrones-draw-a-fill-and-an-outline",
+      "input": {
+        "kind": "isochrones",
+        "sourceId": "reach"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "reach-fill",
+            "paint": {
+              "fill-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "fill-opacity": 0.35
+            },
+            "source": "reach",
+            "type": "fill"
+          },
+          {
+            "id": "reach-outline",
+            "paint": {
+              "line-color": "#0b7285",
+              "line-width": 1
+            },
+            "source": "reach",
+            "type": "line"
+          }
+        ],
+        "rank": 40
+      }
+    },
+    {
+      "name": "a-matrix-draws-its-connectors-then-its-locations",
+      "input": {
+        "kind": "matrix",
+        "sourceId": "grid"
+      },
+      "expect": {
+        "layers": [
+          {
+            "filter": [
+              "==",
+              [
+                "get",
+                "mtyaKind"
+              ],
+              "matrix-connector"
+            ],
+            "id": "grid-connector",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#7048e8",
+              "line-opacity": 0.55,
+              "line-width": [
+                "get",
+                "mtyaWidth"
+              ]
+            },
+            "source": "grid",
+            "type": "line"
+          },
+          {
+            "filter": [
+              "==",
+              [
+                "get",
+                "mtyaKind"
+              ],
+              "matrix-location"
+            ],
+            "id": "grid-location",
+            "paint": {
+              "circle-color": "#7048e8",
+              "circle-radius": 6,
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 2
+            },
+            "source": "grid",
+            "type": "circle"
+          }
+        ],
+        "rank": 40
+      }
+    },
+    {
+      "name": "places-draw-a-point",
+      "input": {
+        "kind": "places",
+        "sourceId": "found"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "found-point",
+            "paint": {
+              "circle-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "circle-radius": 6,
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 2
+            },
+            "source": "found",
+            "type": "circle"
+          }
+        ],
+        "rank": 80
+      }
+    },
+    {
+      "name": "points-of-interest-draw-a-point",
+      "input": {
+        "kind": "pois",
+        "sourceId": "nearby"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "nearby-point",
+            "paint": {
+              "circle-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "circle-radius": 6,
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 2
+            },
+            "source": "nearby",
+            "type": "circle"
+          }
+        ],
+        "rank": 80
+      }
+    },
+    {
+      "name": "suggestions-take-the-maps-paint",
+      "input": {
+        "kind": "suggestions",
+        "paint": {
+          "itinerary": {
+            "dashArray": [
+              1,
+              3
+            ],
+            "lineWidthStops": [
+              7,
+              3,
+              16,
+              6
+            ]
+          }
+        },
+        "sourceId": "suggested"
+      },
+      "expect": {
+        "layers": [
+          {
+            "filter": [
+              "!",
+              [
+                "get",
+                "chosen"
+              ]
+            ],
+            "id": "suggested-alternative",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "line-dasharray": [
+                1,
+                3
+              ],
+              "line-opacity": 0.6,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                3,
+                16,
+                6
+              ]
+            },
+            "source": "suggested",
+            "type": "line"
+          },
+          {
+            "filter": [
+              "get",
+              "chosen"
+            ],
+            "id": "suggested-chosen",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": [
+                "get",
+                "mtyaColor"
+              ],
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                3,
+                16,
+                6
+              ]
+            },
+            "source": "suggested",
+            "type": "line"
+          }
+        ],
+        "rank": 50
+      }
+    },
+    {
+      "name": "directions-take-the-maps-casing",
+      "input": {
+        "kind": "directions",
+        "paint": {
+          "itinerary": {
+            "casingColor": "#1b1b1b",
+            "casingOpacity": 1
+          }
+        },
+        "sourceId": "route"
+      },
+      "expect": {
+        "layers": [
+          {
+            "id": "route-casing",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#1b1b1b",
+              "line-opacity": 1,
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                4,
+                10,
+                4,
+                13,
+                5,
+                16,
+                7
+              ]
+            },
+            "source": "route",
+            "type": "line"
+          },
+          {
+            "id": "route-line",
+            "layout": {
+              "line-cap": "round",
+              "line-join": "round"
+            },
+            "paint": {
+              "line-color": "#1c7ed6",
+              "line-width": [
+                "interpolate",
+                [
+                  "linear"
+                ],
+                [
+                  "zoom"
+                ],
+                7,
+                2,
+                10,
+                2,
+                13,
+                3,
+                16,
+                5
+              ]
+            },
+            "source": "route",
+            "type": "line"
+          }
+        ],
+        "rank": 50
+      }
+    }
+  ]
+}

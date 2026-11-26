@@ -1,6 +1,6 @@
 {
   "capability": "geo.format.lnglat",
-  "description": "A position rendered for a human: latitude first with its hemisphere, then longitude with its own. The order is the opposite of the wire order, which is [lng, lat]. A longitude is read as an angle: one a map counted past the antimeridian is stated as the meridian it names, and one from -180 to 180 is printed as written. A hemisphere is chosen after rounding, so a value that prints as zero takes the positive one.",
+  "description": "A position rendered for a human: latitude first with its hemisphere, then longitude with its own. The order is the opposite of the wire order, which is [lng, lat]. A longitude is read as an angle: one a map counted past the antimeridian is stated as the meridian it names, and one from -180 to 180 is printed as written. Each coordinate's exact binary value is rounded to four places half away from zero, so a figure written as a tie rounds by the value it holds, and a hemisphere is chosen after rounding, so a value that prints as zero takes the positive one. A latitude past a pole prints as written. A position that names no place, short of a coordinate or not finite, prints nothing: the expectation is null.",
   "cases": [
     {
       "name": "6.8652,45.9237",
@@ -81,6 +81,57 @@
         ]
       },
       "expect": "0.0000°N 6.0000°E"
+    },
+    {
+      "name": "a-tie-rounds-half-away-from-zero",
+      "input": {
+        "position": [
+          -6.03125,
+          -45.90625
+        ]
+      },
+      "expect": "45.9063°S 6.0313°W"
+    },
+    {
+      "name": "a-figure-written-as-a-tie-rounds-by-the-value-it-holds",
+      "input": {
+        "position": [
+          6.86525,
+          45.00005
+        ]
+      },
+      "expect": "45.0001°N 6.8652°E"
+    },
+    {
+      "name": "a-latitude-past-a-pole-prints-as-written",
+      "input": {
+        "position": [
+          6.8652,
+          91.5
+        ]
+      },
+      "expect": "91.5000°N 6.8652°E"
+    },
+    {
+      "name": "a-position-short-of-a-latitude-prints-nothing",
+      "input": {
+        "position": [
+          6.8652
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "a-position-at-an-infinity-prints-nothing",
+      "input": {
+        "position": [
+          {
+            "$number": "Infinity"
+          },
+          45.9237
+        ]
+      },
+      "expect": null
     }
   ]
 }

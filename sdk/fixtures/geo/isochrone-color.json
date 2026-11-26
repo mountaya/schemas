@@ -1,0 +1,72 @@
+{
+  "capability": "geo.layers.isochrone-color",
+  "description": "Which colour an isochrone band is filled with. `index` is the band's place in the answer, counted from 0, and `constants.ramp` is the ramp the bands are coloured from, in order. A band takes the ramp's colour at its place, the ramp taken again from its first stop past its last, and an index below zero takes the first stop. The expectation is the colour.",
+  "constants": {
+    "ramp": [
+      "#c5f6fa",
+      "#99e9f2",
+      "#66d9e8",
+      "#3bc9db",
+      "#22b8cf",
+      "#15aabf"
+    ]
+  },
+  "cases": [
+    {
+      "name": "the-first-band-takes-the-first-stop",
+      "input": {
+        "index": 0
+      },
+      "expect": "#c5f6fa"
+    },
+    {
+      "name": "the-second-band-takes-the-second-stop",
+      "input": {
+        "index": 1
+      },
+      "expect": "#99e9f2"
+    },
+    {
+      "name": "the-last-stop-colours-the-sixth-band",
+      "input": {
+        "index": 5
+      },
+      "expect": "#15aabf"
+    },
+    {
+      "name": "a-seventh-band-takes-the-ramp-again-from-its-first",
+      "input": {
+        "index": 6
+      },
+      "expect": "#c5f6fa"
+    },
+    {
+      "name": "a-ninth-band-takes-the-third-stop",
+      "input": {
+        "index": 8
+      },
+      "expect": "#66d9e8"
+    },
+    {
+      "name": "the-ramp-is-taken-again-each-turn",
+      "input": {
+        "index": 13
+      },
+      "expect": "#99e9f2"
+    },
+    {
+      "name": "an-index-below-zero-takes-the-first-stop",
+      "input": {
+        "index": -1
+      },
+      "expect": "#c5f6fa"
+    },
+    {
+      "name": "every-index-below-zero-takes-the-first-stop",
+      "input": {
+        "index": -7
+      },
+      "expect": "#c5f6fa"
+    }
+  ]
+}

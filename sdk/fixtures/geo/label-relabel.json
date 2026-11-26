@@ -1,6 +1,6 @@
 {
   "capability": "geo.style.label-relabel",
-  "description": "A symbol layer's text-field relabelled for a language: a read of a name field (name, or a variant such as name:fr, name:latin or name_en, by a get expression or a legacy {token}) reads name:{language} with name as its fallback, written [\"coalesce\", [\"get\", \"name:{language}\"], [\"get\", \"name\"]]. The rest of the label stays: a token string is written as the concat that says the same thing, an expression keeps its shape, and each branch of a case, a match or a step says the name where it read one. Name variants joined by nothing but white space read as one name. A label is left alone where it reads no name field, where it reads a name under an operator the walk does not rewrite, and where a row holds the name more than once beside another field or beside constant text that is not white space, and a label that already reads the language is left as it stands. Each case's input is the text-field as the style writes it and the language; the expectation is the text-field written, or null where the layer is left as it is. A label is relabelled while it nests 64 arrays deep at most, the read of the name counted as one, and one nested deeper is left alone, so a stored style cannot end the walk on the runtime's stack.",
+  "description": "A symbol layer's text-field relabelled for a language: a read of a name field (name, or a variant such as name:fr, name:latin or name_en, by a get expression or a legacy {token}) reads name:{language} with name as its fallback, written [\"coalesce\", [\"get\", \"name:{language}\"], [\"get\", \"name\"]]. The rest of the label stays: a token string is written as the concat that says the same thing, an expression keeps its shape, and each output of a case, a match or a step says the name where it read one, their conditions, inputs, labels and stops left as written. The walk goes through coalesce, concat, format, the result of a let, and the text operators upcase, downcase, string and to-string; a literal is data, drawn as text where the value it states would be, so a literal of white space sets two names apart as white space does. A row, what a token string, a concat or a format sets side by side, says the name once: name variants joined by nothing but white space read as one name, a row of nothing but names and white space is the name alone, and a format of names keeps the options of the first. The name standing for a row is a concat of one where nothing and a string differ, as an operand of a coalesce or of a text operator. A legacy function ({\"stops\": [[zoom, text]]}) is the name alone where the text of every stop is, and is left alone otherwise. A label is left alone where it reads no name field, where it reads a name under an operator the walk does not rewrite or in a binding of a let, and where a row holds the name more than once beside another field or beside constant text that is not white space, and a label that already reads the language is left as it stands. Each case's input is the text-field as the style writes it and the language; the expectation is the text-field written, or null where the layer is left as it is. A label is relabelled while it nests 64 arrays deep at most, the read of the name counted as one, and one nested deeper is left alone, so a stored style cannot end the walk on the runtime's stack.",
   "cases": [
     {
       "name": "a-bare-name-read",
@@ -275,6 +275,459 @@
         ]
       },
       "expect": null
+    },
+    {
+      "name": "the-result-of-a-let-says-the-name",
+      "input": {
+        "language": "fr",
+        "textField": [
+          "let",
+          "ele",
+          [
+            "get",
+            "ele"
+          ],
+          [
+            "concat",
+            [
+              "get",
+              "name"
+            ],
+            "\n",
+            [
+              "var",
+              "ele"
+            ],
+            " m"
+          ]
+        ]
+      },
+      "expect": [
+        "let",
+        "ele",
+        [
+          "get",
+          "ele"
+        ],
+        [
+          "concat",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:fr"
+            ],
+            [
+              "get",
+              "name"
+            ]
+          ],
+          "\n",
+          [
+            "var",
+            "ele"
+          ],
+          " m"
+        ]
+      ]
+    },
+    {
+      "name": "a-name-a-let-binds-is-left-alone",
+      "input": {
+        "language": "fr",
+        "textField": [
+          "let",
+          "label",
+          [
+            "get",
+            "name"
+          ],
+          [
+            "concat",
+            [
+              "var",
+              "label"
+            ],
+            "\n",
+            [
+              "get",
+              "ele"
+            ]
+          ]
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "two-names-set-apart-by-a-literal-of-white-space-read-as-one-name",
+      "input": {
+        "language": "de",
+        "textField": [
+          "concat",
+          [
+            "get",
+            "name:latin"
+          ],
+          [
+            "literal",
+            "\n"
+          ],
+          [
+            "get",
+            "name:nonlatin"
+          ]
+        ]
+      },
+      "expect": [
+        "coalesce",
+        [
+          "get",
+          "name:de"
+        ],
+        [
+          "get",
+          "name"
+        ]
+      ]
+    },
+    {
+      "name": "a-name-twice-beside-a-literal-separator-is-left-alone",
+      "input": {
+        "language": "fr",
+        "textField": [
+          "concat",
+          [
+            "get",
+            "name"
+          ],
+          [
+            "literal",
+            " / "
+          ],
+          [
+            "get",
+            "name:en"
+          ]
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "every-output-of-a-match-says-the-name",
+      "input": {
+        "language": "it",
+        "textField": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          "peak",
+          [
+            "concat",
+            [
+              "get",
+              "name"
+            ],
+            "\n",
+            [
+              "get",
+              "ele"
+            ],
+            " m"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ]
+      },
+      "expect": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        "peak",
+        [
+          "concat",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:it"
+            ],
+            [
+              "get",
+              "name"
+            ]
+          ],
+          "\n",
+          [
+            "get",
+            "ele"
+          ],
+          " m"
+        ],
+        [
+          "coalesce",
+          [
+            "get",
+            "name:it"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "every-output-of-a-case-says-the-name-and-its-conditions-stay-as-written",
+      "input": {
+        "language": "es",
+        "textField": [
+          "case",
+          [
+            "has",
+            "name:latin"
+          ],
+          [
+            "get",
+            "name:latin"
+          ],
+          [
+            "==",
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ],
+          [
+            "get",
+            "ref"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ]
+      },
+      "expect": [
+        "case",
+        [
+          "has",
+          "name:latin"
+        ],
+        [
+          "coalesce",
+          [
+            "get",
+            "name:es"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        [
+          "==",
+          [
+            "get",
+            "name"
+          ],
+          ""
+        ],
+        [
+          "get",
+          "ref"
+        ],
+        [
+          "coalesce",
+          [
+            "get",
+            "name:es"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "every-text-operator-is-walked-through",
+      "input": {
+        "language": "de",
+        "textField": [
+          "upcase",
+          [
+            "downcase",
+            [
+              "to-string",
+              [
+                "string",
+                [
+                  "get",
+                  "name"
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "expect": [
+        "upcase",
+        [
+          "downcase",
+          [
+            "to-string",
+            [
+              "string",
+              [
+                "coalesce",
+                [
+                  "get",
+                  "name:de"
+                ],
+                [
+                  "get",
+                  "name"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a-row-of-one-name-under-a-text-operator-is-a-concat-of-one",
+      "input": {
+        "language": "ja",
+        "textField": [
+          "upcase",
+          [
+            "concat",
+            [
+              "get",
+              "name:latin"
+            ],
+            " ",
+            [
+              "get",
+              "name:nonlatin"
+            ]
+          ]
+        ]
+      },
+      "expect": [
+        "upcase",
+        [
+          "concat",
+          [
+            "coalesce",
+            [
+              "get",
+              "name:ja"
+            ],
+            [
+              "get",
+              "name"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a-legacy-function-of-names-alone-reads-the-name",
+      "input": {
+        "language": "fr",
+        "textField": {
+          "stops": [
+            [
+              8,
+              "{name:latin}"
+            ],
+            [
+              12,
+              "{name:latin}\n{name:nonlatin}"
+            ]
+          ]
+        }
+      },
+      "expect": [
+        "coalesce",
+        [
+          "get",
+          "name:fr"
+        ],
+        [
+          "get",
+          "name"
+        ]
+      ]
+    },
+    {
+      "name": "a-legacy-function-that-reads-another-field-is-left-alone",
+      "input": {
+        "language": "fr",
+        "textField": {
+          "stops": [
+            [
+              8,
+              "{ref}"
+            ],
+            [
+              12,
+              "{name}"
+            ]
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "a-format-of-names-keeps-the-first-ones-options",
+      "input": {
+        "language": "fr",
+        "textField": [
+          "format",
+          [
+            "get",
+            "name:latin"
+          ],
+          {
+            "font-scale": 1.2
+          },
+          "\n",
+          {},
+          [
+            "get",
+            "name:nonlatin"
+          ],
+          {
+            "font-scale": 0.8
+          }
+        ]
+      },
+      "expect": [
+        "format",
+        [
+          "coalesce",
+          [
+            "get",
+            "name:fr"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        {
+          "font-scale": 1.2
+        }
+      ]
     },
     {
       "name": "a-label-as-deep-as-the-limit",

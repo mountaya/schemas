@@ -1,0 +1,1004 @@
+{
+  "capabilities": {
+    "geo.boundaries.select": "pass",
+    "geo.camera.accuracy-bounds": "pass",
+    "geo.camera.bounds-of": "pass",
+    "geo.camera.content-bounds": "pass",
+    "geo.camera.fit": "pass",
+    "geo.camera.ground-meters": "pass",
+    "geo.camera.itinerary-route": "pass",
+    "geo.camera.max-bounds-longitudes": "pass",
+    "geo.camera.max-bounds-refusal": "pass",
+    "geo.camera.normalize-bounding-box": "pass",
+    "geo.camera.pixel-padding": "pass",
+    "geo.camera.route-content": "pass",
+    "geo.camera.route-geometry": "pass",
+    "geo.camera.swept-viewports": "pass",
+    "geo.camera.zoom-altitude": "pass",
+    "geo.camera.zoom-bounds": "pass",
+    "geo.camera.zoom-into-range": "pass",
+    "geo.camera.zoom-limit-reached": "pass",
+    "geo.controls.geolocate-state": "pass",
+    "geo.corridor.distance-to-segment": "pass",
+    "geo.corridor.meters-to-route": "pass",
+    "geo.data.itinerary-cache": "pass",
+    "geo.data.itinerary-resource": "pass",
+    "geo.data.itinerary-segments": "pass",
+    "geo.data.itinerary-waypoints": "pass",
+    "geo.data.road-access-kinds": "pass",
+    "geo.data.road-access-stretches": "pass",
+    "geo.data.segment-groups": "pass",
+    "geo.format.altitude-range": "pass",
+    "geo.format.lnglat": "pass",
+    "geo.format.locale-services": "pass",
+    "geo.geodesy.haversine": "pass",
+    "geo.i18n.bundle-resolution": "pass",
+    "geo.i18n.counted-words": "pass",
+    "geo.i18n.localized-name": "pass",
+    "geo.i18n.nested-scope": "pass",
+    "geo.icons.bundled-sets": "pass",
+    "geo.icons.glyph-fallback": "pass",
+    "geo.icons.glyph-paint": "pass",
+    "geo.icons.glyph-parse": "pass",
+    "geo.icons.glyph-set": "pass",
+    "geo.icons.glyph-set-chain": "pass",
+    "geo.icons.resolution": "pass",
+    "geo.layers.data-geojson": "pass",
+    "geo.layers.hovered-itinerary": "pass",
+    "geo.layers.isochrone-color": "pass",
+    "geo.layers.matrix-width": "pass",
+    "geo.layers.order": "pass",
+    "geo.layers.overlay-instant": "pass",
+    "geo.layers.overlay-lookup": "pass",
+    "geo.layers.paint-zoom-range": "pass",
+    "geo.layers.picker-rows": "pass",
+    "geo.layers.poi-category": "pass",
+    "geo.layers.poi-rows": "pass",
+    "geo.layers.poi-style": "pass",
+    "geo.layers.selection": "pass",
+    "geo.layers.selection-instant": "pass",
+    "geo.layers.selection-outcome": "pass",
+    "geo.layers.tile-timestamp": "pass",
+    "geo.layers.time-readout": "pass",
+    "geo.layers.time-slider": "pass",
+    "geo.layers.time-window": "pass",
+    "geo.longitude.wrap": "pass",
+    "geo.navigation.engine-walk": "pass",
+    "geo.navigation.instruction-keys": "pass",
+    "geo.navigation.itinerary-route": "pass",
+    "geo.navigation.off-route": "pass",
+    "geo.navigation.progress": "pass",
+    "geo.navigation.prompts": "pass",
+    "geo.navigation.route-request": "pass",
+    "geo.navigation.status": "pass",
+    "geo.navigation.stepless-route": "pass",
+    "geo.navigation.steps": "pass",
+    "geo.organization.watermark": "pass",
+    "geo.panels.layout": "pass",
+    "geo.profile.amenity-filter": "pass",
+    "geo.profile.amenity-stacks": "pass",
+    "geo.profile.axis-label-culling": "pass",
+    "geo.profile.characteristics": "pass",
+    "geo.profile.chart-path": "pass",
+    "geo.profile.classification-colors": "pass",
+    "geo.profile.climbs": "pass",
+    "geo.profile.committed-pace": "pass",
+    "geo.profile.cursor-readout": "pass",
+    "geo.profile.curve-placement": "pass",
+    "geo.profile.curve-stops": "pass",
+    "geo.profile.distance-ticks": "pass",
+    "geo.profile.domain": "pass",
+    "geo.profile.elevation-series": "pass",
+    "geo.profile.grade-at": "pass",
+    "geo.profile.info-bands": "pass",
+    "geo.profile.line-between": "pass",
+    "geo.profile.pace-clock": "pass",
+    "geo.profile.plot-scale": "pass",
+    "geo.profile.range-totals": "pass",
+    "geo.profile.resolve-waypoints": "pass",
+    "geo.profile.row-match": "pass",
+    "geo.profile.scrub-grid": "pass",
+    "geo.profile.section-chips": "pass",
+    "geo.profile.segment-rows": "pass",
+    "geo.profile.segment-table-cells": "pass",
+    "geo.profile.slope-ramp": "pass",
+    "geo.profile.slope-stretches": "pass",
+    "geo.profile.split-duration": "pass",
+    "geo.profile.stat-strip": "pass",
+    "geo.profile.stretch-at": "pass",
+    "geo.profile.totals": "pass",
+    "geo.profile.unit-formatting": "pass",
+    "geo.profile.waypoint-card": "pass",
+    "geo.profile.waypoint-property-value": "pass",
+    "geo.profile.waypoint-rows": "pass",
+    "geo.profile.waypoint-summary": "pass",
+    "geo.profile.waypoint-table-cells": "pass",
+    "geo.profile.web-address": "pass",
+    "geo.profile.window-clamp": "pass",
+    "geo.profile.window-spans": "pass",
+    "geo.readout.rows": "pass",
+    "geo.search.broaden": "pass",
+    "geo.search.describe": "pass",
+    "geo.search.filters": "pass",
+    "geo.search.focus": "pass",
+    "geo.search.highlight": "pass",
+    "geo.search.list-state": "pass",
+    "geo.search.live-round": "pass",
+    "geo.search.pick": "pass",
+    "geo.search.query": "pass",
+    "geo.search.rows": "pass",
+    "geo.search.section-order": "pass",
+    "geo.search.typing-pause": "pass",
+    "geo.search.viewport-bounds": "pass",
+    "geo.search.viewport-refresh": "pass",
+    "geo.style.itinerary-stroke": "pass",
+    "geo.style.label-language": "pass",
+    "geo.style.label-relabel": "pass",
+    "geo.style.map-paint": "pass",
+    "geo.style.segment-colors": "pass",
+    "geo.style.theme-tokens": "pass",
+    "geo.terrain.aspect-cardinal": "pass",
+    "geo.terrain.elevation-decode": "pass",
+    "geo.terrain.elevation-sample": "pass",
+    "geo.terrain.slope-aspect": "pass",
+    "geo.timezone.viewport": "pass",
+    "geo.units.convert": "pass",
+    "geo.units.preference-choices": "pass",
+    "geo.units.slope": "pass",
+    "map.analysis.edit": "pass",
+    "map.analysis.layers": "pass",
+    "map.analysis.requests": "pass",
+    "map.analysis.slots": "pass",
+    "map.basemap.replay": "pass",
+    "map.basemap.terrain": "pass",
+    "map.camera.control-moves": "pass",
+    "map.camera.fit-options": "pass",
+    "map.camera.locate": "pass",
+    "map.camera.pose": "pass",
+    "map.camera.zoom-window": "pass",
+    "map.edit.snap": "pass",
+    "map.engine.closed": "pass",
+    "map.engine.patch": "pass",
+    "map.events.access-refused": "pass",
+    "map.events.access-standing": "pass",
+    "map.events.feature-hover": "pass",
+    "map.events.pointer": "pass",
+    "map.geometry.layers": "pass",
+    "map.geometry.slots": "pass",
+    "map.icons.marker-sprite": "pass",
+    "map.icons.missing-image": "pass",
+    "map.icons.stripe-pattern": "pass",
+    "map.layers.keys": "pass",
+    "map.layers.manifest": "pass",
+    "map.layers.rank-insertion": "pass",
+    "map.layers.visibility": "pass",
+    "map.marker.lifecycle": "pass",
+    "map.marker.pin": "pass",
+    "map.organization.read": "pass",
+    "map.overlays.composition": "pass",
+    "map.overlays.instant": "pass",
+    "map.profile.cursor-marker": "pass",
+    "map.profile.emphasis": "pass",
+    "map.profile.table-rows": "pass",
+    "map.query.elevation-at": "pass",
+    "map.query.feature-shape": "pass",
+    "map.query.layers": "pass",
+    "map.readout.open": "pass",
+    "map.road-access.layers": "pass",
+    "map.search.result-highlight": "pass",
+    "map.slots.latest-request": "pass",
+    "map.specification.style": "pass",
+    "map.style.attribution": "pass",
+    "map.style.label-scope": "pass",
+    "studio.activities.engines": "scoped",
+    "studio.agent.replay": "scoped",
+    "studio.capabilities": "scoped",
+    "studio.drafts.disposition": "scoped",
+    "studio.edit.shortcut-hints": "scoped",
+    "studio.edit.unsaved-work": "scoped",
+    "studio.embed.framing": "scoped",
+    "studio.engines.lifecycle": "scoped",
+    "studio.entitlements": "scoped",
+    "studio.map.base-terrain": "scoped",
+    "studio.map.enrichment-overlays": "scoped",
+    "studio.map.interaction-scope": "scoped",
+    "studio.map.peer-ghosts": "scoped",
+    "studio.map.poi-visibility": "scoped",
+    "studio.map.preview-ownership": "scoped",
+    "studio.map.zone-time-reference": "scoped",
+    "studio.plugins.ids": "scoped",
+    "studio.seams": "scoped",
+    "studio.segments.chain": "scoped",
+    "studio.segments.group-save": "scoped",
+    "studio.segments.merge": "scoped",
+    "studio.segments.naming": "scoped",
+    "studio.session-surface": "scoped",
+    "studio.share.link": "scoped",
+    "studio.stores.observable": "scoped",
+    "studio.time.solar-position": "scoped",
+    "studio.tool-errors": "scoped",
+    "studio.tool-errors.thrown": "scoped",
+    "studio.tools.dispatch": "scoped",
+    "studio.tools.output": "scoped",
+    "studio.video.personal": "scoped",
+    "studio.viewer.observable": "scoped",
+    "studio.waypoints.naming": "scoped",
+    "studio.waypoints.property-format": "scoped",
+    "studio.zones.geometry": "scoped",
+    "transport.base-urls": "pass",
+    "transport.browser.cookie-mode": "pass",
+    "transport.browser.secret-key": "scoped",
+    "transport.conditional.if-match": "pass",
+    "transport.credentials": "pass",
+    "transport.data.apq-digest": "pass",
+    "transport.data.apq-refusal": "pass",
+    "transport.data.selection": "pass",
+    "transport.dates.reviver": "pass",
+    "transport.errors.envelope": "pass",
+    "transport.errors.idempotency-key": "pass",
+    "transport.errors.ladder": "pass",
+    "transport.errors.request-id": "pass",
+    "transport.errors.retry-after": "pass",
+    "transport.errors.structural": "pass",
+    "transport.events.framing": "pass",
+    "transport.events.method-refusal": "pass",
+    "transport.events.open-errors": "pass",
+    "transport.events.reconnect": "pass",
+    "transport.events.stall": "pass",
+    "transport.events.terminal": "pass",
+    "transport.idempotency.answer-unavailable": "pass",
+    "transport.idempotency.key": "pass",
+    "transport.idempotency.key-in-use": "pass",
+    "transport.pagination.walk": "pass",
+    "transport.ratelimit.parse": "pass",
+    "transport.request.form-parts": "pass",
+    "transport.response.envelope": "pass",
+    "transport.retry.backoff": "pass",
+    "transport.retry.eligibility": "pass",
+    "transport.retry.interruptible": "pass",
+    "transport.retry.timeout": "pass",
+    "transport.session.first-token": "pass",
+    "transport.session.observable": "pass",
+    "transport.session.refresh": "pass",
+    "transport.timeout.budget": "pass",
+    "transport.webhooks.verify-signature": "pass"
+  },
+  "modelDigest": "f9ded6dd4ca71cb8f89c6974c42adec77509ee9a19e5afd01c31b6ea9dcc33ea",
+  "published": {
+    "geo.boundaries.select": [
+      "selectBoundary(_:center:)"
+    ],
+    "geo.camera.bounds-of": [
+      "boundsOf(_:)"
+    ],
+    "geo.camera.content-bounds": [
+      "itineraryBounds(_:)",
+      "specificationBounds(_:)"
+    ],
+    "geo.camera.fit": [
+      "cameraForBounds(_:canvas:padding:maxZoom:window:)"
+    ],
+    "geo.camera.itinerary-route": [
+      "itineraryRoute(_:segmentId:)"
+    ],
+    "geo.camera.max-bounds-longitudes": [
+      "maxBoundsLongitudes(west:east:)"
+    ],
+    "geo.camera.normalize-bounding-box": [
+      "normalizeBoundingBox(_:)"
+    ],
+    "geo.camera.pixel-padding": [
+      "boundsWithPixelPadding(_:padding:zoom:centerLatitude:)",
+      "PixelPadding"
+    ],
+    "geo.camera.route-content": [
+      "RouteGeometry"
+    ],
+    "geo.camera.route-geometry": [
+      "routeLengthMeters(_:)",
+      "cumulativeMeters(_:)",
+      "bearingDegrees(from:to:)",
+      "positionAtMeters(_:meters:)"
+    ],
+    "geo.camera.swept-viewports": [
+      "capturesSweptViewports(swept:captured:)",
+      "CameraPose"
+    ],
+    "geo.camera.zoom-altitude": [
+      "altitudeToZoom(_:latitude:viewportHeightPixels:)",
+      "zoomToAltitude(_:latitude:viewportHeightPixels:)",
+      "groundMetersPerPixel(zoom:latitude:)"
+    ],
+    "geo.camera.zoom-bounds": [
+      "effectiveZoomBounds(zoomMin:zoomMax:)"
+    ],
+    "geo.camera.zoom-into-range": [
+      "zoomIntoRange(_:window:)"
+    ],
+    "geo.corridor.distance-to-segment": [
+      "distanceToSegment(_:start:end:)"
+    ],
+    "geo.corridor.meters-to-route": [
+      "metersToRoute(_:lines:)"
+    ],
+    "geo.data.itinerary-cache": [
+      "ItineraryResourceCache",
+      "ItineraryResourceCache.invalidate(itineraryId:)"
+    ],
+    "geo.data.itinerary-resource": [
+      "ItineraryResourceEngine",
+      "ItineraryResourceEngine.configure(cache:itineraryId:surface:)",
+      "ItineraryResourceEngine.state"
+    ],
+    "geo.data.itinerary-segments": [
+      "itinerarySegments(_:groups:)"
+    ],
+    "geo.data.itinerary-waypoints": [
+      "itineraryWaypoints(_:)"
+    ],
+    "geo.data.road-access-kinds": [
+      "roadAccessKindOf(_:)",
+      "roadAccessValueKinds",
+      "RoadAccessKind"
+    ],
+    "geo.data.road-access-stretches": [
+      "roadAccessFeatures(_:info:)"
+    ],
+    "geo.data.segment-groups": [
+      "applySegmentGroups(_:groups:)"
+    ],
+    "geo.format.altitude-range": [
+      "formatAltitudeRange(min:max:units:)"
+    ],
+    "geo.format.lnglat": [
+      "formatLngLat(_:)"
+    ],
+    "geo.format.locale-services": [
+      "formatNumber(_:locale:maximumFractionDigits:)",
+      "formatDateTime(_:locale:timeZone:dateLength:timeLength:)",
+      "DateLength",
+      "TimeLength"
+    ],
+    "geo.geodesy.haversine": [
+      "haversineMeters(from:to:)"
+    ],
+    "geo.i18n.bundle-resolution": [
+      "resolveBundle(_:language:overrides:handedOver:)",
+      "wordOverridesOf(_:)",
+      "WordBundle"
+    ],
+    "geo.i18n.counted-words": [
+      "countedText(_:count:language:)",
+      "filledText(_:value:)"
+    ],
+    "geo.i18n.localized-name": [
+      "localizedName(locales:slug:language:)"
+    ],
+    "geo.i18n.nested-scope": [
+      "scopeOf(_:stating:)",
+      "ElementsScope"
+    ],
+    "geo.icons.bundled-sets": [
+      "GlyphSet.marker",
+      "GlyphSet.control"
+    ],
+    "geo.icons.glyph-paint": [
+      "glyphPaint(_:in:)"
+    ],
+    "geo.icons.glyph-parse": [
+      "parseGlyph(_:)",
+      "GlyphShape"
+    ],
+    "geo.icons.glyph-set": [
+      "GlyphSet"
+    ],
+    "geo.icons.glyph-set-chain": [
+      "GlyphSet.init(chaining:)"
+    ],
+    "geo.icons.resolution": [
+      "waypointSpriteId(icon:color:)",
+      "amenityGlyph(_:)",
+      "activityMarkerGlyph(_:in:)",
+      "roadAccessGlyph(_:)"
+    ],
+    "geo.layers.data-geojson": [
+      "directionsGeoJson(_:)",
+      "isochronesGeoJson(_:)",
+      "matrixGeoJson(_:result:)",
+      "placesGeoJson(_:)",
+      "poisGeoJson(_:)",
+      "suggestionsGeoJson(_:chosen:)"
+    ],
+    "geo.layers.isochrone-color": [
+      "isochroneColor(_:)",
+      "isochroneRamp"
+    ],
+    "geo.layers.matrix-width": [
+      "matrixLineWidth(_:min:max:)"
+    ],
+    "geo.layers.order": [
+      "tileLayerRank(_:ranks:)",
+      "tileSourceLayerRanks"
+    ],
+    "geo.layers.overlay-instant": [
+      "overlayInstant(pinned:now:)"
+    ],
+    "geo.layers.overlay-lookup": [
+      "findOverlay(_:slug:kind:)",
+      "OverlayKind"
+    ],
+    "geo.layers.paint-zoom-range": [
+      "paintZoomRange(_:)"
+    ],
+    "geo.layers.poi-category": [
+      "poiCategoryOf(_:)",
+      "poiTileCategories"
+    ],
+    "geo.layers.poi-style": [
+      "poiStyleOf(_:)",
+      "poiCategoryStyles",
+      "POIStyle"
+    ],
+    "geo.layers.selection": [
+      "LayersSelectionEngine",
+      "LayersSelectionEngine.setOverlay(_:)",
+      "LayersSelectionEngine.toggleEnrichment(_:)",
+      "LayersSelectionEngine.setTerrain(_:)"
+    ],
+    "geo.layers.selection-instant": [
+      "LayersSelectionEngine.setInstant(_:)",
+      "LayersSelection.instant",
+      "LayersSelectionTarget.setInstant(_:)"
+    ],
+    "geo.layers.selection-outcome": [
+      "LayersSelectionEngine",
+      "LayersSelectionEngine.configure(map:)",
+      "LayersSelectionEngine.state"
+    ],
+    "geo.layers.tile-timestamp": [
+      "timestampedSources(_:overlay:at:)",
+      "TimestampedSource"
+    ],
+    "geo.layers.time-readout": [
+      "timeSliderReadout(_:at:)",
+      "TimeSliderReadout"
+    ],
+    "geo.layers.time-slider": [
+      "timeSliderTicks(_:)",
+      "timeSliderRelease(_:at:)",
+      "TimeSliderTick"
+    ],
+    "geo.layers.time-window": [
+      "timeSliderWindow(now:)",
+      "TimeSliderWindow"
+    ],
+    "geo.longitude.wrap": [
+      "wrapLongitude(_:)",
+      "wrapLongitudePastRange(_:)",
+      "longitudeDelta(from:to:)"
+    ],
+    "geo.navigation.instruction-keys": [
+      "stepInstruction(_:)",
+      "NavigationInstructionKey"
+    ],
+    "geo.navigation.itinerary-route": [
+      "readItineraryRoute(_:waypoints:)"
+    ],
+    "geo.navigation.progress": [
+      "navigationProgressAt(_:position:previous:)",
+      "NavigationRemainder"
+    ],
+    "geo.navigation.stepless-route": [
+      "followedRouteOf(_:)",
+      "NavigationRoute"
+    ],
+    "geo.navigation.steps": [
+      "readDirectionsSteps(_:coordinateCount:)",
+      "readItineraryDirectionsSteps(_:coordinateCount:)"
+    ],
+    "geo.profile.axis-label-culling": [
+      "cullCrowdedLabels(_:gutter:)",
+      "AxisLabelBox"
+    ],
+    "geo.profile.characteristics": [
+      "profileCharacteristics(_:waypoints:)",
+      "trailDifficultyRank(_:)"
+    ],
+    "geo.profile.chart-path": [
+      "profilePolyline(_:domain:window:)",
+      "profileAreaPath(_:domain:window:)",
+      "PlotCommand"
+    ],
+    "geo.profile.classification-colors": [
+      "surfaceColor(_:)",
+      "wayTypeColor(_:)",
+      "unclassifiedColor"
+    ],
+    "geo.profile.climbs": [
+      "detectClimbs(_:)",
+      "climbCategoryFor(lengthMeters:avgGradePercent:)",
+      "ClimbCategory"
+    ],
+    "geo.profile.committed-pace": [
+      "committedPace(_:)"
+    ],
+    "geo.profile.curve-placement": [
+      "placeOnCurve(_:geometry:domain:window:places:)",
+      "ProfilePlace"
+    ],
+    "geo.profile.curve-stops": [
+      "curveStops(_:totalDistance:window:)",
+      "CurveColor"
+    ],
+    "geo.profile.distance-ticks": [
+      "distanceTicks(from:to:length:target:)"
+    ],
+    "geo.profile.domain": [
+      "anchoredDomain(_:anchor:window:)",
+      "domainTicks(_:)",
+      "ProfileAnchor"
+    ],
+    "geo.profile.elevation-series": [
+      "buildElevationSeries(_:maxPoints:)",
+      "ElevationSeries"
+    ],
+    "geo.profile.grade-at": [
+      "gradeAt(_:distance:)"
+    ],
+    "geo.profile.info-bands": [
+      "buildInfoBands(_:ranges:)",
+      "InfoRange"
+    ],
+    "geo.profile.line-between": [
+      "lineBetween(_:from:to:)"
+    ],
+    "geo.profile.pace-clock": [
+      "formatPaceClock(_:)",
+      "parsePaceClock(_:)",
+      "paceMinutesToClockNumber(_:)",
+      "paceClockNumberToMinutes(_:)"
+    ],
+    "geo.profile.plot-scale": [
+      "profileX(_:totalDistance:window:)",
+      "profileY(_:domain:)"
+    ],
+    "geo.profile.range-totals": [
+      "rangeTotals(_:from:to:)"
+    ],
+    "geo.profile.resolve-waypoints": [
+      "resolveWaypoints(_:waypoints:)",
+      "ProfileWaypoint"
+    ],
+    "geo.profile.scrub-grid": [
+      "scrubGrid(_:window:)",
+      "scrubDistance(column:window:)"
+    ],
+    "geo.profile.segment-rows": [
+      "itinerarySegmentRows(_:legs:stated:)",
+      "ItinerarySegmentRowMetrics"
+    ],
+    "geo.profile.slope-ramp": [
+      "slopeRampColor(_:)",
+      "ascentSlopeRamp",
+      "descentSlopeRamp",
+      "classifySteepness(_:)",
+      "SteepnessClass"
+    ],
+    "geo.profile.slope-stretches": [
+      "slopeStretches(_:buckets:)",
+      "slopeBuckets"
+    ],
+    "geo.profile.split-duration": [
+      "splitDuration(_:)"
+    ],
+    "geo.profile.stretch-at": [
+      "stretchAt(_:distance:)"
+    ],
+    "geo.profile.totals": [
+      "profileTotals(_:)"
+    ],
+    "geo.profile.unit-formatting": [
+      "formatDistance(_:units:)",
+      "formatElevation(_:units:)",
+      "formatSpeed(_:units:)",
+      "formatSlope(_:units:)",
+      "formatTemperature(_:units:)",
+      "formatDuration(_:units:)",
+      "formatHumidity(_:units:)",
+      "formatSnowfall(_:units:)",
+      "UnitPreferences"
+    ],
+    "geo.profile.waypoint-card": [
+      "waypointCard(_:scope:units:formatCutoffAt:)",
+      "WaypointCardFacts"
+    ],
+    "geo.profile.waypoint-property-value": [
+      "waypointPropertyValue(_:units:formatInstant:)",
+      "waypointPropertyLink(_:)"
+    ],
+    "geo.profile.waypoint-rows": [
+      "itineraryWaypointRows(_:geometry:places:)"
+    ],
+    "geo.profile.waypoint-summary": [
+      "waypointSummary(_:words:units:formatCutoffAt:)",
+      "waypointHeadline(_:words:units:formatCutoffAt:)",
+      "waypointDeclaresNothing(_:)"
+    ],
+    "geo.profile.web-address": [
+      "isWebAddress(_:)",
+      "linkedWebAddress(_:)"
+    ],
+    "geo.profile.window-clamp": [
+      "clampRange(_:totalDistance:)"
+    ],
+    "geo.search.broaden": [
+      "SearchEngine",
+      "SearchEngine.setConfined(_:)"
+    ],
+    "geo.search.describe": [
+      "describePlace(_:wording:)",
+      "describePoi(_:wording:)",
+      "describeWay(_:wording:)"
+    ],
+    "geo.search.filters": [
+      "sectionsForFilter(_:filter:)",
+      "SearchFilter"
+    ],
+    "geo.search.highlight": [
+      "highlightParts(_:query:)"
+    ],
+    "geo.search.live-round": [
+      "SearchEngine",
+      "SearchEngine.setQuery(_:)",
+      "SearchEngine.configure(_:)",
+      "SearchEngine.retry()"
+    ],
+    "geo.search.query": [
+      "searchQueryChangeOf(settled:typed:)",
+      "SearchQueryChange",
+      "isSearchLimit(_:)"
+    ],
+    "geo.search.rows": [
+      "placeRow(_:query:wording:)",
+      "poiRow(_:query:wording:)",
+      "wayRow(_:query:wording:)",
+      "itineraryRow(_:query:)",
+      "zoneRow(_:query:)",
+      "collectionRow(_:query:)",
+      "SearchRow"
+    ],
+    "geo.search.section-order": [
+      "searchSectionOrder"
+    ],
+    "geo.search.typing-pause": [
+      "searchTypingPause",
+      "SearchEngine.setQuery(_:)"
+    ],
+    "geo.search.viewport-bounds": [
+      "searchViewportBounds(center:zoom:)"
+    ],
+    "geo.search.viewport-refresh": [
+      "searchViewportRefreshPause",
+      "SearchEngine.setCamera(_:)"
+    ],
+    "geo.style.itinerary-stroke": [
+      "itineraryStrokeStyle(_:paint:)",
+      "ItineraryStroke"
+    ],
+    "geo.style.label-language": [
+      "labelLanguage(_:)",
+      "labelLanguages"
+    ],
+    "geo.style.label-relabel": [
+      "relabelTextField(_:language:)"
+    ],
+    "geo.style.map-paint": [
+      "MapPaint",
+      "MapPaint.standard"
+    ],
+    "geo.style.segment-colors": [
+      "segmentColorAt(_:palette:)",
+      "assignDistinctColors(_:reserved:palette:)",
+      "livelyPalette"
+    ],
+    "geo.style.theme-tokens": [
+      "themeTokenValue(_:in:)",
+      "ThemeToken",
+      "ThemeScheme",
+      "ElementTokens"
+    ],
+    "geo.terrain.aspect-cardinal": [
+      "aspectCardinal(_:)",
+      "AspectCardinal"
+    ],
+    "geo.terrain.elevation-decode": [
+      "decodeElevation(_:encoding:)",
+      "ElevationEncoding"
+    ],
+    "geo.terrain.elevation-sample": [
+      "elevationTilesAt(_:source:)",
+      "terrainFromElevationTiles(_:source:tiles:)",
+      "ElevationSource",
+      "ElevationTile",
+      "TerrainReading"
+    ],
+    "geo.terrain.slope-aspect": [
+      "slopeAspectFromNeighbours(_:latitude:spacingDegrees:)",
+      "TerrainNeighbours"
+    ],
+    "geo.timezone.viewport": [
+      "timeZoneViewport(_:)"
+    ],
+    "geo.units.convert": [
+      "convertLength(_:from:to:)",
+      "convertSpeed(_:from:to:)",
+      "convertDuration(_:from:to:)",
+      "convertTemperature(_:from:to:)",
+      "convertAngle(_:from:to:)",
+      "convertDataSize(_:from:to:)",
+      "convertProportion(_:from:to:)"
+    ],
+    "geo.units.slope": [
+      "convertSlope(_:from:to:)",
+      "SlopeUnit"
+    ],
+    "map.analysis.edit": [
+      "MapEngine.editDirections(_:patch:fit:)",
+      "MapEngine.editIsochrones(_:patch:fit:)",
+      "MapEngine.editMatrix(_:patch:fit:)",
+      "MapEngine.editPlaces(_:patch:fit:)",
+      "MapEngine.editSuggestions(_:patch:chosen:fit:)",
+      "MapEngine.editPointsOfInterest(patch:fit:)"
+    ],
+    "map.analysis.slots": [
+      "MapEngine.addDirections(_:fit:)",
+      "MapEngine.addIsochrones(_:fit:)",
+      "MapEngine.addMatrix(_:answered:fit:)",
+      "MapEngine.addPlaces(_:fit:)",
+      "MapEngine.addSuggestions(_:chosen:fit:)",
+      "MapEngine.setPointsOfInterest(_:fit:)",
+      "MapEngine.removeAnalysis(_:)"
+    ],
+    "map.basemap.terrain": [
+      "MapEngine.setTerrain(_:)",
+      "MapEngine.setTerrainVariant(_:)",
+      "MapEngine.terrain"
+    ],
+    "map.camera.control-moves": [
+      "MapEngine.zoomIn()",
+      "MapEngine.zoomOut()",
+      "MapEngine.resetNorth()"
+    ],
+    "map.camera.fit-options": [
+      "CameraFit",
+      "MapEngine.fitBounds(_:with:)"
+    ],
+    "map.camera.locate": [
+      "MapEngine.locate()",
+      "GeolocationFix",
+      "GeolocationRefusal"
+    ],
+    "map.camera.pose": [
+      "MapEngine.jump(to:)",
+      "MapEngine.ease(to:)",
+      "MapEngine.fly(to:)",
+      "CameraTarget"
+    ],
+    "map.camera.zoom-window": [
+      "MapEngine.setZoomBounds(min:max:)",
+      "ZoomLimit"
+    ],
+    "map.engine.closed": [
+      "MapEngine.close()"
+    ],
+    "map.engine.patch": [
+      "MapEngine.editLayer(_:paint:layout:)"
+    ],
+    "map.events.access-refused": [
+      "MapEngine.events()",
+      "MapEvent"
+    ],
+    "map.events.access-standing": [
+      "MapEngine.events()",
+      "MapEvent"
+    ],
+    "map.events.feature-hover": [
+      "MapEngine.events()",
+      "MapEvent"
+    ],
+    "map.events.pointer": [
+      "MapEngine.events()",
+      "MapEvent",
+      "MapTap"
+    ],
+    "map.geometry.slots": [
+      "MapEngine.setGeometry(_:in:color:)",
+      "MapEngine.editGeometry(in:geometry:color:)",
+      "MapEngine.clearGeometry(in:)",
+      "MapEngine.geometry(in:)",
+      "GeometrySlot"
+    ],
+    "map.layers.keys": [
+      "MapEngine.drawnLayerKeys(rank:)",
+      "MapEngine.layerIds(forKey:)",
+      "MapEngine.isKeyVisible(_:)"
+    ],
+    "map.layers.manifest": [
+      "MapEngine.loadLayers()",
+      "MapEngine.layersManifest",
+      "MapEngine.setLayersOrganization(_:)"
+    ],
+    "map.layers.rank-insertion": [
+      "MapEngine.addLayer(_:)",
+      "MapEngine.removeLayer(_:)",
+      "MapLayer",
+      "LayerRank"
+    ],
+    "map.layers.visibility": [
+      "MapEngine.setLayerVisibility(_:visible:)",
+      "MapEngine.isLayerVisible(_:)"
+    ],
+    "map.marker.lifecycle": [
+      "MapEngine.addMarker(_:)",
+      "MapEngine.editMarker(_:position:color:glyph:label:)",
+      "MapEngine.removeMarker(_:)",
+      "MapMarker"
+    ],
+    "map.organization.read": [
+      "MapEngine.loadOrganization()",
+      "MapEngine.organization"
+    ],
+    "map.overlays.composition": [
+      "MapEngine.setOverlay(_:)",
+      "MapEngine.clearOverlay()",
+      "MapEngine.addEnrichment(_:)",
+      "MapEngine.removeEnrichment(_:)",
+      "MapEngine.enrichments"
+    ],
+    "map.overlays.instant": [
+      "MapEngine.setInstant(_:)",
+      "MapEngine.instant"
+    ],
+    "map.profile.cursor-marker": [
+      "showCursorMarker(on:pinned:point:)",
+      "hideCursorMarker(on:pinned:id:)"
+    ],
+    "map.profile.emphasis": [
+      "writeLegEmphasis(on:isLit:stretch:color:)"
+    ],
+    "map.query.elevation-at": [
+      "MapEngine.elevation(at:)"
+    ],
+    "map.query.feature-shape": [
+      "QueriedFeature",
+      "MapEngine.features(at:)"
+    ],
+    "map.query.layers": [
+      "MapEngine.features(at:)",
+      "MapEngine.pois(at:)",
+      "MapEngine.zones(at:)",
+      "MapEngine.itineraries(at:)"
+    ],
+    "map.search.result-highlight": [
+      "MapEngine.setSearchHighlight(_:accent:)",
+      "SearchHighlight"
+    ],
+    "map.slots.latest-request": [
+      "MapEngine.setItinerary(_:fit:)",
+      "MapEngine.setItineraries(_:)",
+      "MapEngine.setCollection(_:fit:)",
+      "MapEngine.setZones(_:)",
+      "MapEngine.clearItinerary()",
+      "MapEngine.clearCollection()"
+    ],
+    "map.specification.style": [
+      "MapEngine.setSpecification(_:named:)"
+    ],
+    "map.style.attribution": [
+      "MapEngine.credits",
+      "MapSource.attribution"
+    ],
+    "map.style.label-scope": [
+      "MapEngine.setLabelLanguage(_:)"
+    ],
+    "transport.base-urls": [
+      "BaseURLs"
+    ],
+    "transport.conditional.if-match": [
+      "OperationDeclaration.isConditional",
+      "APIError.Kind.preconditionFailed"
+    ],
+    "transport.credentials": [
+      "Credential",
+      "Credential.headers(for:language:method:)",
+      "CredentialDeclaration"
+    ],
+    "transport.data.selection": [
+      "FieldSelection",
+      "SelectionError"
+    ],
+    "transport.errors.envelope": [
+      "APIError.status",
+      "APIError.code",
+      "APIError.errors",
+      "APIError.metadata",
+      "APIError.retryAfter",
+      "APIError.hasCode(_:)",
+      "ErrorEntry",
+      "APIErrorCode"
+    ],
+    "transport.errors.idempotency-key": [
+      "MountayaError.idempotencyKey"
+    ],
+    "transport.errors.ladder": [
+      "MountayaError",
+      "APIError",
+      "ConnectionError"
+    ],
+    "transport.errors.request-id": [
+      "APIError.requestId",
+      "ResponseReport"
+    ],
+    "transport.errors.structural": [
+      "isMountayaError(_:)",
+      "isAPIError(_:)"
+    ],
+    "transport.events.framing": [
+      "EventStream",
+      "EventRecord"
+    ],
+    "transport.events.method-refusal": [
+      "Mountaya.send(_:path:query:headers:body:idempotencyKey:ifMatch:options:)",
+      "ConfigurationError"
+    ],
+    "transport.events.open-errors": [
+      "Mountaya.events(_:path:query:options:)"
+    ],
+    "transport.events.terminal": [
+      "EventStream"
+    ],
+    "transport.idempotency.answer-unavailable": [
+      "APIError.Kind.idempotentAnswerUnavailable",
+      "APIError.IdempotentAnswer"
+    ],
+    "transport.idempotency.key": [
+      "OperationDeclaration.declaresIdempotencyKey"
+    ],
+    "transport.idempotency.key-in-use": [
+      "APIError.Kind.idempotencyKeyInUse",
+      "RetryPolicy.waitBudget"
+    ],
+    "transport.pagination.walk": [
+      "PageWalk"
+    ],
+    "transport.ratelimit.parse": [
+      "RateLimitState",
+      "APIError.rateLimit",
+      "ResponseReport.rateLimit"
+    ],
+    "transport.response.envelope": [
+      "Response",
+      "Response.data",
+      "Response.etag"
+    ],
+    "transport.session.first-token": [
+      "SessionToken",
+      "SessionTokenSource"
+    ],
+    "transport.session.observable": [
+      "SessionTokenEngine",
+      "SessionTokenEngine.snapshot"
+    ],
+    "transport.timeout.budget": [
+      "RequestOptions.timeout",
+      "OperationDeclaration.timeout"
+    ],
+    "transport.webhooks.verify-signature": [
+      "constructWebhookEvent(rawBody:signatureHeader:secret:tolerance:now:)",
+      "WebhookSignatureError",
+      "WebhookSignatureError.reason"
+    ]
+  },
+  "registryVersion": 20,
+  "sdk": "swift"
+}

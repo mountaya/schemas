@@ -1,6 +1,6 @@
 {
   "capability": "transport.dates.reviver",
-  "description": "Which JSON string values decode to an instant. `declared` is whether the contract declares the field at `key` a date-time: a field the bundle types `format: date-time`, or the Data API types `DateTime`. A string decodes only in a declared field, and only where it is a full ISO-8601 timestamp carrying a zone and naming a real instant. A name or a customer-defined value that happens to be a timestamp sits in a field the contract declares no instant in, and stays a string. Inside a declared field the rule stays anchored: a date-only value, a duration, a timestamp with no zone, a sentence that merely contains a timestamp and a value outside the calendar stay strings too. A fraction of a second runs to any number of digits, and `iso` states the instant to the millisecond, the digits past it dropped rather than rounded, whatever finer precision a language's instant keeps. `within` names an object the contract leaves open, which holds the field at `key` as well as the answer does, with the same value: the contract declares that key a date-time on the answer and declares nothing inside the open object, so the value in there stays a string, and `instant` and `iso` are read there.",
+  "description": "Which JSON string values decode to an instant. `declared` is whether the contract declares the field at `key` a date-time: a field the bundle types `format: date-time`, or the Data API types `DateTime`. A string decodes only in a declared field, and only where it is a full ISO-8601 timestamp carrying a zone and naming a real instant: a date, an uppercase `T`, a time to the second, an optional fraction, then an uppercase `Z` or an offset written with its colon, and nothing before or after; every field in range for the date it names, so a second of 60 is none, an offset reaches 23:59, and `-00:00` reads as UTC. A name or a customer-defined value that happens to be a timestamp sits in a field the contract declares no instant in, and stays a string. Inside a declared field the rule stays anchored: a value it refuses, a date-only value, a duration, a timestamp with no zone, a sentence that merely contains a timestamp and a value outside the calendar among them, is no instant, and fails the decode of the answer it arrived in, raising the base `ApiError`. `decodes`, stated for every declared value that is no instant, is whether the answer holding it decodes at all: false where the decode fails, and true for a null and for a value an open object holds. A fraction of a second runs to any number of digits, and `iso` states the instant to the millisecond, the digits past it dropped rather than rounded, whatever finer precision a language's instant keeps. `within` names an object the contract leaves open, which holds the field at `key` as well as the answer does, with the same value: the contract declares that key a date-time on the answer and declares nothing inside the open object, so the value in there stays a string, and `instant`, `iso` and `decodes` are read there.",
   "cases": [
     {
       "name": "utc-with-millis",
@@ -47,7 +47,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": false
       }
     },
     {
@@ -71,7 +72,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": true
       }
     },
     {
@@ -119,7 +121,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": false
       }
     },
     {
@@ -131,7 +134,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": false
       }
     },
     {
@@ -155,7 +159,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": false
       }
     },
     {
@@ -167,7 +172,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": false
       }
     },
     {
@@ -179,7 +185,8 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": false
       }
     },
     {
@@ -216,7 +223,149 @@
       },
       "expect": {
         "instant": false,
-        "iso": null
+        "iso": null,
+        "decodes": true
+      }
+    },
+    {
+      "name": "a-lowercase-t-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14t09:26:53Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "a-lowercase-z-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "a-space-in-place-of-the-t-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14 09:26:53Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "an-offset-without-its-colon-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T10:26:53+0100"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "a-leap-second-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2016-12-31T23:59:60Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "the-hour-24-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T24:00:00Z"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "an-offset-of-24-hours-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53+24:00"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "an-offset-of-23-hours-59-is-read",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-15T09:25:53+23:59"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.000Z"
+      }
+    },
+    {
+      "name": "minus-zero-is-read-as-utc",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53-00:00"
+      },
+      "expect": {
+        "instant": true,
+        "iso": "2026-03-14T09:26:53.000Z"
+      }
+    },
+    {
+      "name": "a-zone-name-after-the-offset-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T10:26:53+01:00[Europe/Paris]"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
+      }
+    },
+    {
+      "name": "a-line-break-after-the-zone-is-no-instant",
+      "input": {
+        "declared": true,
+        "key": "created_at",
+        "value": "2026-03-14T09:26:53Z\n"
+      },
+      "expect": {
+        "instant": false,
+        "iso": null,
+        "decodes": false
       }
     }
   ]

@@ -1,0 +1,1154 @@
+{
+  "capability": "geo.layers.selection-outcome",
+  "description": "What a layers selection reports of the map's answers, played as a script. Maps are named, `maps` stating the terrain each reports it shows, and `catalogue` names the layers catalogue by slug as `geo.layers.selection` names it. Every catalogue read and every command a map is given is held open until a step settles it, each numbered from 0 in the order sent, across maps. `steps` are played in order: `map` makes the selection drive the map named `map`, or none where it is null; `catalogue` lands the read `read`, and `fail` fails it; `terrain`, `overlay` and `enrichment` are the selection's commands, played as `geo.layers.selection` plays them; and `accept` and `refuse` settle the command `call`. Clearing the overlay and removing an enrichment are commands like any other: a map may hold either open or refuse it, and one refused keeps the overlay cleared or the enrichment off, as asked. A command the map refuses keeps what was asked for, and reports the refusal until a later command settles, the outcome of the command to settle last standing; a terrain already selected is asked of the map again. A catalogue read that fails is reported as a refusal too, and a catalogue that lands ends the refusal standing. The map the selection drives, handed to it again, changes nothing, but asks for its catalogue again where its read failed. A replaced map, or none, starts an empty selection, the same map brought back included, and no catalogue or outcome owed to a map the selection drove before lands. With no map a command is held and drives nothing. The expectation is `calls`, every command a map was given, in order, each its `map`, `command` and `slug`; and `snapshots`, after each step, the selection's `terrain`, `overlay` and `enrichments`, and `refused`, whether a refusal stands.",
+  "cases": [
+    {
+      "name": "a-refused-command-keeps-what-was-asked-and-reports-the-refusal",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": true,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-later-command-that-settles-clears-the-refusal",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "slug": "satellite",
+            "step": "terrain"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          },
+          {
+            "slug": "satellite",
+            "step": "terrain"
+          },
+          {
+            "call": 1,
+            "step": "accept"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "terrain",
+            "map": "a",
+            "slug": "satellite"
+          },
+          {
+            "command": "terrain",
+            "map": "a",
+            "slug": "satellite"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "satellite"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": true,
+            "terrain": "satellite"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": true,
+            "terrain": "satellite"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-catalogue-that-lands-ends-the-refusal-standing",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": true,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failed-read-is-reported-and-the-same-map-handed-again-reads-again",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "fail"
+          },
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 1,
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": true,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": true,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-outcome-of-the-command-settled-last-stands",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "call": 1,
+            "step": "accept"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "call": 2,
+            "step": "accept"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          },
+          {
+            "command": "add-enrichment",
+            "map": "a",
+            "slug": "hillshade"
+          },
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "snow-depth"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "slopes",
+            "refused": true,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "snow-depth",
+            "refused": true,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "snow-depth",
+            "refused": false,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-replaced-map-starts-an-empty-selection",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "read": 1,
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          },
+          {
+            "command": "add-enrichment",
+            "map": "a",
+            "slug": "hillshade"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-refusal-owed-to-the-earlier-map-lands-nowhere",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-catalogue-owed-to-the-earlier-map-lands-nowhere",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "read": 1,
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "satellite"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-same-map-brought-back-starts-afresh",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "with-no-map-a-command-is-held-and-drives-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "map": null,
+            "step": "map"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": "snow-depth",
+            "refused": false,
+            "terrain": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-refused-removal-of-an-enrichment-keeps-it-off-and-reports-the-refusal",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "call": 0,
+            "step": "accept"
+          },
+          {
+            "slug": "hillshade",
+            "step": "enrichment"
+          },
+          {
+            "call": 1,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "add-enrichment",
+            "map": "a",
+            "slug": "hillshade"
+          },
+          {
+            "command": "remove-enrichment",
+            "map": "a",
+            "slug": "hillshade"
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [
+              "hillshade"
+            ],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": true,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-refused-clearing-of-the-overlay-keeps-it-clear-and-reports-the-refusal",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          },
+          {
+            "call": 0,
+            "step": "accept"
+          },
+          {
+            "slug": null,
+            "step": "overlay"
+          },
+          {
+            "call": 1,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "slopes"
+          },
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": null
+          }
+        ],
+        "snapshots": [
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": null
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": "slopes",
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": false,
+            "terrain": "outdoors"
+          },
+          {
+            "enrichments": [],
+            "overlay": null,
+            "refused": true,
+            "terrain": "outdoors"
+          }
+        ]
+      }
+    }
+  ]
+}

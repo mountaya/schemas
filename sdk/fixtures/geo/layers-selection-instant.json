@@ -1,0 +1,989 @@
+{
+  "capability": "geo.layers.selection-instant",
+  "description": "The instant a layers selection holds, played as a script. Maps are named, `maps` stating the terrain each reports it shows, and `catalogue` names the layers catalogue by slug as `geo.layers.selection` names it. Every catalogue read and every command a map is given is held open until a step settles it, each numbered from 0 in the order sent, across maps. `steps` are played in order: `map` makes the selection drive the map named `map`, or none where it is null; `catalogue` lands the read `read`, and `fail` fails it; `instant` pins the instant `at`, an RFC 3339 instant, or pins none where it is null; `overlay` is the selection's command as `geo.layers.selection` plays it; and `accept` and `refuse` settle the command `call`. The selection holds the instant pinned last, as the instant it names, or none, which is the clock's reading: a pin that names no instant pins none, and an SDK whose instant type cannot hold such a pin refuses it by its type (SPEC.md §10), its runner pinning none. A pin is a command like any other: it is held as asked and given to the map at once, as `instant` with the instant pinned, the map is asked again for the instant it already holds, and its outcome is reported as `geo.layers.selection-outcome` reports a command's, a refused pin keeping what was asked for until a later command settles or a catalogue lands. The pin stands through every other command. A replaced map, or none, starts with none pinned, telling neither map, and no outcome owed to a map the selection drove before lands. With no map a pin is held and drives nothing. The expectation is `calls`, every command a map was given, in order, each its `map` and its `command`, an `overlay` its `slug` and an `instant` its `instant` in epoch milliseconds, or null for none; and `snapshots`, after each step, the selection's `instant`, in epoch milliseconds or null, its `overlay`, and `refused`, whether a refusal stands.",
+  "cases": [
+    {
+      "name": "a-pinned-instant-is-held-and-driven-to-the-map",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "call": 0,
+            "step": "accept"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-pin-is-driven-as-none",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "call": 0,
+            "step": "accept"
+          },
+          {
+            "at": null,
+            "step": "instant"
+          },
+          {
+            "call": 1,
+            "step": "accept"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          },
+          {
+            "command": "instant",
+            "instant": null,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-later-pin-takes-the-place-of-the-one-held",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "at": "2026-03-16T06:00:00Z",
+            "step": "instant"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          },
+          {
+            "command": "instant",
+            "instant": 1773640800000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773640800000,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-instant-already-held-is-asked-of-the-map-again",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "call": 1,
+            "step": "accept"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          },
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": true
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": true
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pin-stands-through-the-overlay-commands",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          },
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "snow-depth"
+          },
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": null
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": "snow-depth",
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-refused-instant-keeps-the-pin-and-reports-the-refusal",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-later-command-that-settles-clears-the-refusal",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "call": 1,
+            "step": "accept"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          },
+          {
+            "command": "overlay",
+            "map": "a",
+            "slug": "snow-depth"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": true
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": "snow-depth",
+            "refused": true
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": "snow-depth",
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-replaced-map-starts-with-none-pinned",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "read": 0,
+            "step": "catalogue"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "read": 1,
+            "step": "catalogue"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-instant-refused-by-an-earlier-map-lands-nowhere",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "map": "b",
+            "step": "map"
+          },
+          {
+            "call": 0,
+            "step": "refuse"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "with-no-map-a-pin-is-held-and-drives-nothing",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "map": null,
+            "step": "map"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pin-with-an-offset-is-the-instant-it-names",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "at": "2026-03-15T13:30:00+01:30",
+            "step": "instant"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pin-that-names-no-instant-is-none-pinned",
+      "input": {
+        "catalogue": {
+          "overlays": {
+            "classic": [
+              "slopes",
+              "snow-depth"
+            ],
+            "enrichment": [
+              "hillshade",
+              "pois"
+            ]
+          },
+          "terrains": [
+            "outdoors",
+            "satellite"
+          ]
+        },
+        "maps": {
+          "a": {
+            "shows": "outdoors"
+          },
+          "b": {
+            "shows": "satellite"
+          }
+        },
+        "steps": [
+          {
+            "map": "a",
+            "step": "map"
+          },
+          {
+            "at": "2026-03-15T12:00:00Z",
+            "step": "instant"
+          },
+          {
+            "at": "tomorrow",
+            "step": "instant"
+          }
+        ]
+      },
+      "expect": {
+        "calls": [
+          {
+            "command": "instant",
+            "instant": 1773576000000,
+            "map": "a"
+          },
+          {
+            "command": "instant",
+            "instant": null,
+            "map": "a"
+          }
+        ],
+        "snapshots": [
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": 1773576000000,
+            "overlay": null,
+            "refused": false
+          },
+          {
+            "instant": null,
+            "overlay": null,
+            "refused": false
+          }
+        ]
+      }
+    }
+  ]
+}

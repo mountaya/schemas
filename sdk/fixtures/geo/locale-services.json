@@ -1,6 +1,6 @@
 {
   "capability": "geo.format.locale-services",
-  "description": "Numbers and dates are rendered by the ecosystem's locale services, never by assembling a string. Assembled digits are Latin digits by construction, in a product that translates every word around them, so the decisive cases here are locales whose default numbering system is not Latin. An implementation that formats with its platform's locale services passes them without trying; one that builds a string by hand fails them and cannot be made to pass without reimplementing CLDR. The separator and month-name cases are the same property seen from the side a Latin-script reader notices.",
+  "description": "Numbers, dates and times of day are rendered by the ecosystem's locale services, never by assembling a string. Assembled digits are Latin digits by construction, in a product that translates every word around them, so the decisive cases here are locales whose default numbering system is not Latin. An implementation that formats with its platform's locale services passes them without trying; one that builds a string by hand fails them and cannot be made to pass without reimplementing CLDR. Each expected string is one the locale data of every platform writes alike: CLDR 44 to 48, as ICU 74 to 78, the JDK from 21, Android's ICU and `package:intl` 0.20 carry it. A string any of them writes otherwise has no case, since such a case would prove that data rather than the rule: so no case holds U+202F, the narrow no-break space CLDR writes before an English day period among other places, which V8 and JavaScriptCore write as a space; an Arabic time, whose day period Apple's ICU, under Foundation and JavaScriptCore, sets apart with a no-break space where the others write a space; a long or full date with a time, which ICU joins as its `atTime` patterns do, with `um` in German, where the JDK and `package:intl` join it otherwise, or a medium one in English or French, which Apple's ICU joins with `at` and `à`; or a tag naming an hour cycle of its own (`-u-hc-`), which Foundation and ECMA-402 read and `java.text` and `package:intl` do not. The separator and month-name cases are the same property seen from the side a Latin-script reader notices. A case's `kind` is `number` or `dateTime` and its `locale` a BCP 47 language tag. A number case writes `value` to the most fraction digits `options.maximumFractionDigits` states, and to three where the case states none. A `dateTime` case writes the instant `constants.referenceDate` names, placed in `constants.timeZone`, or in the IANA zone `timeZone` names where the case names one: its date at the length `dateLength` names, `short`, `medium`, `long` or `full`, its time of day at the length `timeLength` names, `short`, the hour and the minute, or `medium`, the second too, or both, joined as the locale joins a date of that length and a time. A case names `dateLength`, `timeLength` or both. Each length is the locale's own style of that length, the fields, their order, their words, their digits and the hour cycle, 12 or 24 hours, the locale's, and a time of day names no zone, so it has no `long` or `full` length. An instant is written in the Gregorian calendar whatever calendar the locale keeps or its tag names, so a Thai date carries the year 2026 and never the Buddhist year 2569. A zone the zone data does not hold writes nothing, and the expectation is then null. Every case falls before 2038, in the years the zone data of every platform places alike.",
   "constants": {
     "referenceDate": "2026-03-14T00:00:00Z",
     "timeZone": "UTC"
@@ -25,13 +25,14 @@
       "expect": "١٬٥٣١"
     },
     {
-      "name": "bengali-digits",
+      "name": "devanagari-digits",
+      "description": "Nepali, as written in Nepal, writes a number in Devanagari digits, grouped by a comma.",
       "input": {
         "kind": "number",
-        "locale": "bn-BD",
+        "locale": "ne-NP",
         "value": 1531
       },
-      "expect": "১,৫৩১"
+      "expect": "१,५३१"
     },
     {
       "name": "a-decimal-separator-is-the-locales",
@@ -48,41 +49,202 @@
     {
       "name": "a-month-name-is-the-locales",
       "input": {
+        "dateLength": "long",
         "kind": "dateTime",
-        "locale": "en-US",
-        "options": {
-          "day": "numeric",
-          "month": "long",
-          "year": "numeric"
-        }
+        "locale": "en-US"
       },
       "expect": "March 14, 2026"
     },
     {
       "name": "a-month-name-and-an-order-are-the-locales",
       "input": {
+        "dateLength": "long",
         "kind": "dateTime",
-        "locale": "fr-FR",
-        "options": {
-          "day": "numeric",
-          "month": "long",
-          "year": "numeric"
-        }
+        "locale": "fr-FR"
       },
       "expect": "14 mars 2026"
     },
     {
-      "name": "a-date-carries-the-locales-digits-too",
+      "name": "a-date-carries-the-locales-digits-and-order",
+      "description": "Nepali, as written in Nepal, writes a date in Devanagari digits, the year first and the month in words.",
+      "input": {
+        "dateLength": "long",
+        "kind": "dateTime",
+        "locale": "ne-NP"
+      },
+      "expect": "२०२६ मार्च १४"
+    },
+    {
+      "name": "a-date-length-is-the-locales-own-style-of-that-length",
+      "description": "The short date of American English is the month, the day and two digits of the year, in digits.",
+      "input": {
+        "dateLength": "short",
+        "kind": "dateTime",
+        "locale": "en-US"
+      },
+      "expect": "3/14/26"
+    },
+    {
+      "name": "a-date-is-written-in-the-gregorian-calendar",
+      "description": "Thai, as written in Thailand, keeps the Buddhist calendar, and its long date in the Gregorian one names the Christian era.",
+      "input": {
+        "dateLength": "long",
+        "kind": "dateTime",
+        "locale": "th-TH"
+      },
+      "expect": "14 มีนาคม ค.ศ. 2026"
+    },
+    {
+      "name": "a-calendar-the-tag-names-is-not-read",
+      "input": {
+        "dateLength": "long",
+        "kind": "dateTime",
+        "locale": "th-TH-u-ca-buddhist"
+      },
+      "expect": "14 มีนาคม ค.ศ. 2026"
+    },
+    {
+      "name": "a-zone-the-data-lacks-writes-no-date",
+      "input": {
+        "dateLength": "long",
+        "kind": "dateTime",
+        "locale": "en-US",
+        "timeZone": "Mars/Olympus_Mons"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-twenty-four-hour-clock-is-the-locales",
+      "description": "German keeps a 24-hour clock: the reference instant, midnight in UTC, is 13:00 in Auckland, on New Zealand's daylight saving time.",
       "input": {
         "kind": "dateTime",
-        "locale": "ar-EG",
-        "options": {
-          "day": "numeric",
-          "month": "long",
-          "year": "numeric"
-        }
+        "locale": "de-DE",
+        "timeLength": "short",
+        "timeZone": "Pacific/Auckland"
       },
-      "expect": "١٤ مارس ٢٠٢٦"
+      "expect": "13:00"
+    },
+    {
+      "name": "a-twelve-hour-clock-is-the-locales",
+      "description": "Korean keeps a 12-hour clock and writes the day period before the hour: the same instant in the same zone as German's 13:00.",
+      "input": {
+        "kind": "dateTime",
+        "locale": "ko-KR",
+        "timeLength": "short",
+        "timeZone": "Pacific/Auckland"
+      },
+      "expect": "오후 1:00"
+    },
+    {
+      "name": "a-time-carries-the-locales-digits",
+      "description": "Nepali, as written in Nepal, writes a time in Devanagari digits on a 24-hour clock, here in Nepal's own zone, five hours and forty-five minutes ahead of UTC.",
+      "input": {
+        "kind": "dateTime",
+        "locale": "ne-NP",
+        "timeLength": "short",
+        "timeZone": "Asia/Kathmandu"
+      },
+      "expect": "०५:४५"
+    },
+    {
+      "name": "a-time-is-the-wall-clock-of-the-zone-named",
+      "description": "Midnight in UTC is 20:00 the evening before in New York, which keeps daylight saving time from 8 March 2026, and would read 19:00 on standard time.",
+      "input": {
+        "kind": "dateTime",
+        "locale": "de-DE",
+        "timeLength": "short",
+        "timeZone": "America/New_York"
+      },
+      "expect": "20:00"
+    },
+    {
+      "name": "a-time-length-is-the-locales-own-style-of-that-length",
+      "description": "The medium time of Japanese adds the second, and writes the hour without a leading zero.",
+      "input": {
+        "kind": "dateTime",
+        "locale": "ja-JP",
+        "timeLength": "medium",
+        "timeZone": "Asia/Tokyo"
+      },
+      "expect": "9:00:00"
+    },
+    {
+      "name": "a-date-with-a-time-is-the-zones-date-and-time",
+      "description": "The zone places the date as it places the time: in New York the reference instant falls on the 13th.",
+      "input": {
+        "dateLength": "medium",
+        "kind": "dateTime",
+        "locale": "zh-CN",
+        "timeLength": "short",
+        "timeZone": "America/New_York"
+      },
+      "expect": "2026年3月13日 20:00"
+    },
+    {
+      "name": "a-date-with-a-time-keeps-the-locales-clock",
+      "description": "Korean writes its medium date, then the time on its 12-hour clock, the day period before the hour.",
+      "input": {
+        "dateLength": "medium",
+        "kind": "dateTime",
+        "locale": "ko-KR",
+        "timeLength": "short",
+        "timeZone": "Pacific/Auckland"
+      },
+      "expect": "2026. 3. 14. 오후 1:00"
+    },
+    {
+      "name": "a-date-and-a-time-are-joined-as-the-locale-joins-a-date-of-that-length",
+      "description": "The join is the one the locale keeps for a date of that length, whatever the time's: French joins a short date and a medium time with a space.",
+      "input": {
+        "dateLength": "short",
+        "kind": "dateTime",
+        "locale": "fr-FR",
+        "timeLength": "medium",
+        "timeZone": "Asia/Kathmandu"
+      },
+      "expect": "14/03/2026 05:45:00"
+    },
+    {
+      "name": "a-date-and-a-time-are-joined-with-the-locales-own-separator",
+      "description": "The join is the locale's own pattern, not a space: German sets a comma between a medium date and its time, so a date and a time written apart and put side by side cannot pass.",
+      "input": {
+        "dateLength": "medium",
+        "kind": "dateTime",
+        "locale": "de-DE",
+        "timeLength": "short",
+        "timeZone": "America/New_York"
+      },
+      "expect": "13.03.2026, 20:00"
+    },
+    {
+      "name": "a-date-with-a-time-is-written-in-the-gregorian-calendar",
+      "description": "Thai, its tag naming the Buddhist calendar, writes the year 2026 beside a time as it does alone.",
+      "input": {
+        "dateLength": "medium",
+        "kind": "dateTime",
+        "locale": "th-TH-u-ca-buddhist",
+        "timeLength": "medium"
+      },
+      "expect": "14 มี.ค. 2026 00:00:00"
+    },
+    {
+      "name": "a-zone-the-data-lacks-writes-no-time",
+      "input": {
+        "kind": "dateTime",
+        "locale": "en-US",
+        "timeLength": "short",
+        "timeZone": "Mars/Olympus_Mons"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-number-is-written-to-three-fraction-digits-where-the-case-states-none",
+      "input": {
+        "kind": "number",
+        "locale": "en-US",
+        "value": 3.14159
+      },
+      "expect": "3.142"
     }
   ]
 }

@@ -1,0 +1,91 @@
+{
+  "capability": "geo.profile.classification-colors",
+  "description": "The fixed colour each surface and each way type paints a profile's classification bar in. `kind` is `surface` or `way-type` and `value` a member of the API's surface or way type enumeration. Every surface paints in its colour of `constants.surfaces` and every way type in its colour of `constants.wayTypes`, each table naming every member of its enumeration, and an unclassified stretch, `unknown`, paints in `constants.unclassified`, the neutral grey the two tables share. The capability is optional. The expectation is the colour.",
+  "constants": {
+    "surfaces": {
+      "asphalt": "#334155",
+      "cobblestone": "#a8a29e",
+      "compacted-gravel": "#b45309",
+      "concrete": "#64748b",
+      "dirt": "#92400e",
+      "fine-gravel": "#ca8a04",
+      "grass": "#22c55e",
+      "grass-paver": "#65a30d",
+      "gravel": "#d4a574",
+      "ground": "#78716c",
+      "ice": "#bfdbfe",
+      "metal": "#71717a",
+      "paved": "#475569",
+      "paving-stones": "#6b7280",
+      "sand": "#fbbf24",
+      "unknown": "#94a3b8",
+      "unpaved": "#d97706",
+      "wood": "#a16207",
+      "woodchips": "#854d0e"
+    },
+    "unclassified": "#94a3b8",
+    "wayTypes": {
+      "construction": "#f43f5e",
+      "cycleway": "#3b82f6",
+      "ferry": "#06b6d4",
+      "footway": "#8b5cf6",
+      "path": "#22c55e",
+      "road": "#f97316",
+      "state-road": "#ef4444",
+      "steps": "#6366f1",
+      "street": "#eab308",
+      "track": "#a16207",
+      "unknown": "#94a3b8"
+    }
+  },
+  "cases": [
+    {
+      "name": "asphalt",
+      "input": {
+        "kind": "surface",
+        "value": "asphalt"
+      },
+      "expect": "#334155"
+    },
+    {
+      "name": "fine-gravel",
+      "input": {
+        "kind": "surface",
+        "value": "fine-gravel"
+      },
+      "expect": "#ca8a04"
+    },
+    {
+      "name": "an-unclassified-surface",
+      "input": {
+        "kind": "surface",
+        "value": "unknown"
+      },
+      "expect": "#94a3b8"
+    },
+    {
+      "name": "a-cycleway",
+      "input": {
+        "kind": "way-type",
+        "value": "cycleway"
+      },
+      "expect": "#3b82f6"
+    },
+    {
+      "name": "a-path",
+      "input": {
+        "kind": "way-type",
+        "value": "path"
+      },
+      "expect": "#22c55e"
+    },
+    {
+      "name": "an-unclassified-way-type",
+      "input": {
+        "kind": "way-type",
+        "value": "unknown"
+      },
+      "expect": "#94a3b8"
+    }
+  ]
+}

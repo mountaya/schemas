@@ -1,0 +1,192 @@
+{
+  "capability": "geo.style.theme-tokens",
+  "description": "How an element reads a design token of the elements' tokens table, `sdk/elements/tokens.json`. `scheme` is the colour scheme the element is drawn under, `light` or `dark`; `overrides` holds the values a consumer states, by token; and `token` names the token read. A token reads the value its consumer states, else the table's `dark` value under the dark scheme where the table states one, else the table's `light` value, so a consumer's value stands in both schemes. A colour is written as the table writes one, `{ hex, opacity }`, `opacity` only where it is translucent, and a dash as its lengths, alternately drawn and skipped. The expectation is the value.",
+  "cases": [
+    {
+      "name": "a-light-value-under-the-light-scheme",
+      "input": {
+        "overrides": {},
+        "scheme": "light",
+        "token": "control-bg"
+      },
+      "expect": {
+        "hex": "#ffffff"
+      }
+    },
+    {
+      "name": "a-dark-value-under-the-dark-scheme",
+      "input": {
+        "overrides": {},
+        "scheme": "dark",
+        "token": "control-bg"
+      },
+      "expect": {
+        "hex": "#25262b"
+      }
+    },
+    {
+      "name": "the-light-value-where-the-table-states-no-dark-one",
+      "input": {
+        "overrides": {},
+        "scheme": "dark",
+        "token": "accent"
+      },
+      "expect": {
+        "hex": "#1c7ed6"
+      }
+    },
+    {
+      "name": "a-consumers-value-under-the-dark-scheme",
+      "input": {
+        "overrides": {
+          "control-bg": {
+            "hex": "#000000"
+          }
+        },
+        "scheme": "dark",
+        "token": "control-bg"
+      },
+      "expect": {
+        "hex": "#000000"
+      }
+    },
+    {
+      "name": "a-consumers-value-under-the-light-scheme",
+      "input": {
+        "overrides": {
+          "control-bg": {
+            "hex": "#000000"
+          }
+        },
+        "scheme": "light",
+        "token": "control-bg"
+      },
+      "expect": {
+        "hex": "#000000"
+      }
+    },
+    {
+      "name": "a-consumers-value-for-another-token-changes-nothing",
+      "input": {
+        "overrides": {
+          "accent": {
+            "hex": "#e9501e"
+          }
+        },
+        "scheme": "dark",
+        "token": "control-bg"
+      },
+      "expect": {
+        "hex": "#25262b"
+      }
+    },
+    {
+      "name": "a-translucent-dark-value",
+      "input": {
+        "overrides": {},
+        "scheme": "dark",
+        "token": "profile-navigator-veil"
+      },
+      "expect": {
+        "hex": "#000000",
+        "opacity": 0.55
+      }
+    },
+    {
+      "name": "a-translucent-light-value",
+      "input": {
+        "overrides": {},
+        "scheme": "light",
+        "token": "profile-navigator-veil"
+      },
+      "expect": {
+        "hex": "#ffffff",
+        "opacity": 0.62
+      }
+    },
+    {
+      "name": "a-translucent-light-value-under-the-dark-scheme",
+      "input": {
+        "overrides": {},
+        "scheme": "dark",
+        "token": "profile-lit-fill"
+      },
+      "expect": {
+        "hex": "#e9501e",
+        "opacity": 0.12
+      }
+    },
+    {
+      "name": "a-consumers-translucent-value",
+      "input": {
+        "overrides": {
+          "tooltip-bg": {
+            "hex": "#000000",
+            "opacity": 0.8
+          }
+        },
+        "scheme": "light",
+        "token": "tooltip-bg"
+      },
+      "expect": {
+        "hex": "#000000",
+        "opacity": 0.8
+      }
+    },
+    {
+      "name": "the-dash-under-the-dark-scheme",
+      "input": {
+        "overrides": {},
+        "scheme": "dark",
+        "token": "profile-cursor-dash"
+      },
+      "expect": [
+        3,
+        3
+      ]
+    },
+    {
+      "name": "a-consumers-dash",
+      "input": {
+        "overrides": {
+          "profile-cursor-dash": [
+            4,
+            2
+          ]
+        },
+        "scheme": "dark",
+        "token": "profile-cursor-dash"
+      },
+      "expect": [
+        4,
+        2
+      ]
+    },
+    {
+      "name": "the-focus-ring-under-the-dark-scheme",
+      "input": {
+        "overrides": {},
+        "scheme": "dark",
+        "token": "focus-ring"
+      },
+      "expect": {
+        "hex": "#1c7ed6"
+      }
+    },
+    {
+      "name": "a-consumers-accent-leaves-the-focus-ring-as-the-table-states-it",
+      "input": {
+        "overrides": {
+          "accent": {
+            "hex": "#e9501e"
+          }
+        },
+        "scheme": "light",
+        "token": "focus-ring"
+      },
+      "expect": {
+        "hex": "#1c7ed6"
+      }
+    }
+  ]
+}

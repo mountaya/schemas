@@ -1,0 +1,433 @@
+{
+  "capability": "map.profile.cursor-marker",
+  "description": "The map marker an element's cursor stands under: a profile's, a segment table's and a waypoint table's, each pinned under its own id of `constants.markerIds` and drawn with `constants.glyph` and the map's own colour until a step says otherwise. `steps` are played in order, each naming an `element` where it is one's: `point`, the element's cursor standing on the sample at `lngLat`; `leave`, the cursor gone; `style`, the element's marker `color` or `glyph` changing, which takes effect at once where its cursor stands; `unmount`, the element going; and two steps of another holder of an id, which no element writes: `remove`, taking down the marker under `id`, and `pin`, pinning one under `id` at `lngLat` with the glyph `map-pin`. An element adds its marker where its cursor first stands and moves it by editing its position; one whose colour or glyph changed, and one something else took down, it adds again; it takes its marker down where its cursor goes or it goes, and never takes down a marker it did not add. A map holds one marker per id, an edit of an id it holds none under failing and writing nothing. The expectation is `writes`, every write an element made in order, each its `element`, its `write`, `add`, `edit` or `remove`, the `id`, and for an add its `lngLat`, `color` (null for the map's own) and `glyph`, for an edit its `lngLat`; and `markers`, the markers the map holds at the end, each its `id`, `lngLat`, `color` and `glyph`.",
+  "constants": {
+    "glyph": "pin-filled",
+    "markerIds": {
+      "profile": "mtya-profile-cursor",
+      "segmentTable": "mtya-segment-table-cursor",
+      "waypointTable": "mtya-waypoint-table-cursor"
+    }
+  },
+  "cases": [
+    {
+      "name": "a-cursor-is-added-once-then-moved-by-editing-its-position",
+      "input": {
+        "steps": [
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "point"
+          },
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "step": "point"
+          },
+          {
+            "element": "profile",
+            "step": "leave"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [],
+        "writes": [
+          {
+            "color": null,
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          },
+          {
+            "element": "profile",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "write": "edit"
+          },
+          {
+            "element": "profile",
+            "id": "mtya-profile-cursor",
+            "write": "remove"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-colour-change-and-a-removal-elsewhere-each-add-the-marker-again",
+      "input": {
+        "steps": [
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "point"
+          },
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "step": "point"
+          },
+          {
+            "color": "#e8590c",
+            "element": "profile",
+            "step": "style"
+          },
+          {
+            "id": "mtya-profile-cursor",
+            "step": "remove"
+          },
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8752,
+              45.9287
+            ],
+            "step": "point"
+          },
+          {
+            "element": "profile",
+            "step": "leave"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [],
+        "writes": [
+          {
+            "color": null,
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          },
+          {
+            "element": "profile",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "write": "edit"
+          },
+          {
+            "color": "#e8590c",
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "write": "add"
+          },
+          {
+            "color": "#e8590c",
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8752,
+              45.9287
+            ],
+            "write": "add"
+          },
+          {
+            "element": "profile",
+            "id": "mtya-profile-cursor",
+            "write": "remove"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-glyph-change-adds-the-marker-again",
+      "input": {
+        "steps": [
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "point"
+          },
+          {
+            "element": "profile",
+            "glyph": "pin",
+            "step": "style"
+          },
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "step": "point"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [
+          {
+            "color": null,
+            "glyph": "pin",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ]
+          }
+        ],
+        "writes": [
+          {
+            "color": null,
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          },
+          {
+            "color": null,
+            "element": "profile",
+            "glyph": "pin",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          },
+          {
+            "element": "profile",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "write": "edit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-change-of-style-with-no-cursor-writes-nothing",
+      "input": {
+        "steps": [
+          {
+            "color": "#e8590c",
+            "element": "profile",
+            "step": "style"
+          },
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "point"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [
+          {
+            "color": "#e8590c",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          }
+        ],
+        "writes": [
+          {
+            "color": "#e8590c",
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-element-that-added-nothing-removes-nothing",
+      "input": {
+        "steps": [
+          {
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "pin"
+          },
+          {
+            "element": "profile",
+            "step": "leave"
+          },
+          {
+            "element": "profile",
+            "step": "unmount"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [
+          {
+            "color": null,
+            "glyph": "map-pin",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          }
+        ],
+        "writes": []
+      }
+    },
+    {
+      "name": "an-element-going-takes-its-marker-down",
+      "input": {
+        "steps": [
+          {
+            "element": "segmentTable",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "point"
+          },
+          {
+            "element": "segmentTable",
+            "step": "unmount"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [],
+        "writes": [
+          {
+            "color": null,
+            "element": "segmentTable",
+            "glyph": "pin-filled",
+            "id": "mtya-segment-table-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          },
+          {
+            "element": "segmentTable",
+            "id": "mtya-segment-table-cursor",
+            "write": "remove"
+          }
+        ]
+      }
+    },
+    {
+      "name": "each-element-holds-its-own-marker",
+      "input": {
+        "steps": [
+          {
+            "element": "profile",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "step": "point"
+          },
+          {
+            "element": "waypointTable",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "step": "point"
+          },
+          {
+            "element": "waypointTable",
+            "step": "leave"
+          }
+        ]
+      },
+      "expect": {
+        "markers": [
+          {
+            "color": null,
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ]
+          }
+        ],
+        "writes": [
+          {
+            "color": null,
+            "element": "profile",
+            "glyph": "pin-filled",
+            "id": "mtya-profile-cursor",
+            "lngLat": [
+              6.8652,
+              45.9237
+            ],
+            "write": "add"
+          },
+          {
+            "color": null,
+            "element": "waypointTable",
+            "glyph": "pin-filled",
+            "id": "mtya-waypoint-table-cursor",
+            "lngLat": [
+              6.8702,
+              45.9262
+            ],
+            "write": "add"
+          },
+          {
+            "element": "waypointTable",
+            "id": "mtya-waypoint-table-cursor",
+            "write": "remove"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 {
   "capability": "geo.terrain.slope-aspect",
-  "description": "The slope and the aspect of the ground at a point, from the elevations one spacing to its north, south, east and west: a central-difference gradient measured on the ground in the degree of the mean sphere, the east-west span shrunk by the cosine of the latitude. The slope is the gradient's magnitude as an angle in degrees. The aspect is the compass bearing of the descent within [0, 360), 0 north and 90 east, and null where the four neighbours leave no gradient: flat ground faces nowhere, and a bearing of 0 is a north-facing slope.",
+  "description": "The slope and the aspect of the ground at a point, from the elevations one spacing to its north, south, east and west: a central-difference gradient measured on the ground in the degree of the mean sphere, `constants.metersPerDegreeMeanSphere`, π × 6,371,000 / 180 m, as `geo.corridor.meters-to-route` declares it, the east-west span shrunk by the cosine of the latitude. The slope is the gradient's magnitude as an angle in degrees. The aspect is the compass bearing of the descent within [0, 360), 0 north and 90 east, and null where the four neighbours leave no gradient: flat ground faces nowhere, and a bearing of 0 is a north-facing slope.",
   "tolerance": {
     "kind": "absolute",
     "value": 1e-09
   },
   "constants": {
-    "metersPerDegreeMeanSphere": 111194.92664455874,
+    "metersPerDegreeMeanSphere": 111194.92664455873,
     "degreesPerTurn": 360
   },
   "cases": [

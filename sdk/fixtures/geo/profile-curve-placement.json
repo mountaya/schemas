@@ -1,0 +1,646 @@
+{
+  "capability": "geo.profile.curve-placement",
+  "description": "Where an itinerary's places stand on its profile: as pins on the curve, as names under the distance axis, and as cut-off marks. A series is written as the profile fixtures write one: `points`, each sample's `distance` in meters from the start of the itinerary, its `elevation` in meters, its place in the series as `index` and its position as `lngLat`; `totalDistance`, the itinerary's length; `minElevation` and `maxElevation`, its stated extent, null where it holds no elevation; and `hasElevation`, whether it holds a sample. `domain` is the elevation range the curve is drawn against and `window` the stretch the chart is drawn over. `waypoints` are the places in the order listed, each at its `distance` in meters, with its `id`, its `name` where it has one, `pin` and `divides` where it states them and `cutoffAt` where it publishes a cut-off. Each pass of a place (`geo.profile.resolve-waypoints`) within the window, its two ends included, stands at the x its distance draws at (`geo.profile.plot-scale`), and is: a pin on the curve, at the curve's altitude at its distance read on the line between the two samples either side, unless it states `pin: false` or the series holds no sample; a name under the axis where it divides the itinerary, which a named place does and an unnamed one does not unless it states otherwise, its name empty where it has none and its y the curve's at its distance, or null with no sample; and a cut-off where it publishes one, elevation or not. The expectation is `pins`, each its `key`, `x`, `y` and `altitude`; `dividers`, each its `key`, `name`, `x` and `y`; and `cutoffs`, each its `key`, `x` and `cutoffAt`; each in itinerary order, a key being the place's id and the count of its passes before it, from zero.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 0.001
+  },
+  "cases": [
+    {
+      "name": "each-pass-is-a-pin-a-divider-or-a-cut-off-by-what-it-states",
+      "input": {
+        "domain": {
+          "max": 1500,
+          "min": 1000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1200,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 300,
+              "elevation": 1300,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0027
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1500,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ],
+          "totalDistance": 500
+        },
+        "waypoints": [
+          {
+            "distance": 100,
+            "id": "start",
+            "name": "Start",
+            "pin": false
+          },
+          {
+            "distance": 200,
+            "id": "water"
+          },
+          {
+            "cutoffAt": "2026-08-29T10:30:00Z",
+            "distance": 300,
+            "id": "gate",
+            "name": "Gate"
+          }
+        ],
+        "window": {
+          "from": 0,
+          "to": 500
+        }
+      },
+      "expect": {
+        "cutoffs": [
+          {
+            "cutoffAt": "2026-08-29T10:30:00Z",
+            "key": "gate#0",
+            "x": 60
+          }
+        ],
+        "dividers": [
+          {
+            "key": "start#0",
+            "name": "Start",
+            "x": 20,
+            "y": 78
+          },
+          {
+            "key": "gate#0",
+            "name": "Gate",
+            "x": 60,
+            "y": 42
+          }
+        ],
+        "pins": [
+          {
+            "altitude": 1200,
+            "key": "water#0",
+            "x": 40,
+            "y": 60
+          },
+          {
+            "altitude": 1300,
+            "key": "gate#0",
+            "x": 60,
+            "y": 42
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pin-between-two-samples-stands-on-the-line-between-them",
+      "input": {
+        "domain": {
+          "max": 1500,
+          "min": 1000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1200,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 300,
+              "elevation": 1300,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0027
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1500,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ],
+          "totalDistance": 500
+        },
+        "waypoints": [
+          {
+            "distance": 250,
+            "id": "col",
+            "name": "Col"
+          }
+        ],
+        "window": {
+          "from": 0,
+          "to": 500
+        }
+      },
+      "expect": {
+        "cutoffs": [],
+        "dividers": [
+          {
+            "key": "col#0",
+            "name": "Col",
+            "x": 50,
+            "y": 51
+          }
+        ],
+        "pins": [
+          {
+            "altitude": 1250,
+            "key": "col#0",
+            "x": 50,
+            "y": 51
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-named-place-that-says-it-divides-nothing-is-no-divider",
+      "input": {
+        "domain": {
+          "max": 1500,
+          "min": 1000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1200,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 300,
+              "elevation": 1300,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0027
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1500,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ],
+          "totalDistance": 500
+        },
+        "waypoints": [
+          {
+            "distance": 150,
+            "divides": false,
+            "id": "spring",
+            "name": "Spring"
+          },
+          {
+            "distance": 350,
+            "divides": true,
+            "id": "marker"
+          }
+        ],
+        "window": {
+          "from": 0,
+          "to": 500
+        }
+      },
+      "expect": {
+        "cutoffs": [],
+        "dividers": [
+          {
+            "key": "marker#0",
+            "name": "",
+            "x": 70,
+            "y": 33
+          }
+        ],
+        "pins": [
+          {
+            "altitude": 1150,
+            "key": "spring#0",
+            "x": 30,
+            "y": 69
+          },
+          {
+            "altitude": 1350,
+            "key": "marker#0",
+            "x": 70,
+            "y": 33
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-window-leaves-out-what-stands-outside-it",
+      "input": {
+        "domain": {
+          "max": 1500,
+          "min": 1000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1200,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 300,
+              "elevation": 1300,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0027
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1500,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ],
+          "totalDistance": 500
+        },
+        "waypoints": [
+          {
+            "distance": 100,
+            "id": "before",
+            "name": "Before"
+          },
+          {
+            "distance": 200,
+            "id": "edge",
+            "name": "Edge"
+          },
+          {
+            "distance": 300,
+            "id": "inside",
+            "name": "Inside"
+          },
+          {
+            "distance": 450,
+            "id": "after",
+            "name": "After"
+          }
+        ],
+        "window": {
+          "from": 200,
+          "to": 400
+        }
+      },
+      "expect": {
+        "cutoffs": [],
+        "dividers": [
+          {
+            "key": "edge#0",
+            "name": "Edge",
+            "x": 0,
+            "y": 60
+          },
+          {
+            "key": "inside#0",
+            "name": "Inside",
+            "x": 50,
+            "y": 42
+          }
+        ],
+        "pins": [
+          {
+            "altitude": 1200,
+            "key": "edge#0",
+            "x": 0,
+            "y": 60
+          },
+          {
+            "altitude": 1300,
+            "key": "inside#0",
+            "x": 50,
+            "y": 42
+          }
+        ]
+      }
+    },
+    {
+      "name": "with-no-elevation-there-is-no-pin-and-the-cut-off-stands",
+      "input": {
+        "domain": {
+          "max": 50,
+          "min": 0
+        },
+        "series": {
+          "hasElevation": false,
+          "maxElevation": null,
+          "minElevation": null,
+          "points": [],
+          "totalDistance": 500
+        },
+        "waypoints": [
+          {
+            "cutoffAt": "2026-08-29T10:30:00Z",
+            "distance": 250,
+            "id": "gate",
+            "name": "Gate"
+          }
+        ],
+        "window": {
+          "from": 0,
+          "to": 500
+        }
+      },
+      "expect": {
+        "cutoffs": [
+          {
+            "cutoffAt": "2026-08-29T10:30:00Z",
+            "key": "gate#0",
+            "x": 50
+          }
+        ],
+        "dividers": [
+          {
+            "key": "gate#0",
+            "name": "Gate",
+            "x": 50,
+            "y": null
+          }
+        ],
+        "pins": []
+      }
+    },
+    {
+      "name": "a-place-passed-twice-is-placed-at-each-pass",
+      "input": {
+        "domain": {
+          "max": 1500,
+          "min": 1000
+        },
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1500,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1100,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1200,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 300,
+              "elevation": 1300,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0027
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1400,
+              "index": 4,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 500,
+              "elevation": 1500,
+              "index": 5,
+              "lngLat": [
+                6,
+                45.0045
+              ]
+            }
+          ],
+          "totalDistance": 500
+        },
+        "waypoints": [
+          {
+            "distance": 0,
+            "id": "hut",
+            "name": "Hut"
+          },
+          {
+            "distance": 500,
+            "id": "hut",
+            "name": "Hut"
+          }
+        ],
+        "window": {
+          "from": 0,
+          "to": 500
+        }
+      },
+      "expect": {
+        "cutoffs": [],
+        "dividers": [
+          {
+            "key": "hut#0",
+            "name": "Hut",
+            "x": 0,
+            "y": 96
+          },
+          {
+            "key": "hut#1",
+            "name": "Hut",
+            "x": 100,
+            "y": 6
+          }
+        ],
+        "pins": [
+          {
+            "altitude": 1000,
+            "key": "hut#0",
+            "x": 0,
+            "y": 96
+          },
+          {
+            "altitude": 1500,
+            "key": "hut#1",
+            "x": 100,
+            "y": 6
+          }
+        ]
+      }
+    }
+  ]
+}

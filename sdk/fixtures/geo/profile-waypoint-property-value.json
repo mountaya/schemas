@@ -1,0 +1,557 @@
+{
+  "capability": "geo.profile.waypoint-property-value",
+  "description": "How a place's custom field reads. `property` is the field: its `key`, its author's `label`, its `value`, always text, and the `format` its author declared, where it declares one. `units` are the reader's `language` and `length` system. `instantMoment`, where a case states one, is what the caller's formatter answers for an instant, and with none the caller has no formatter. A `duration`, a `distance` and a `number` whose value reads as a finite number are written by the formatters (`geo.profile.unit-formatting`, `geo.format.locale-services`), the duration from seconds in CLDR 48's narrow units, `2h 35min` in French, the distance from meters in the reader's system, and the number grouped as the language groups it with at most three decimals; a `date` is an instant, written only by the caller's formatter; any other field, and a value its format cannot read, reads as written. A value reads as a number as ECMAScript's `Number` reads a text: past the white space ECMAScript trims, which U+0085 is not, the empty text is 0, a decimal literal or `Infinity`, signed or not, is its value, `Infinity` being no finite number, and an unsigned `0x`, `0o` or `0b` integer is its value; any other text, a trailing `d` or `f`, a hexadecimal float and `NaN` among them, is no number. A field links only where it is declared `url` and its value, read past its white space, is a web address (`geo.profile.web-address`). The expectation is `text`, what the field reads, and `href`, the address it links to, or null.",
+  "cases": [
+    {
+      "name": "a-duration",
+      "input": {
+        "property": {
+          "format": "duration",
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "1h"
+      }
+    },
+    {
+      "name": "a-distance",
+      "input": {
+        "property": {
+          "format": "distance",
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "3.6 km"
+      }
+    },
+    {
+      "name": "a-distance-in-french",
+      "input": {
+        "property": {
+          "format": "distance",
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "fr",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "3,6 km"
+      }
+    },
+    {
+      "name": "a-distance-in-miles",
+      "input": {
+        "property": {
+          "format": "distance",
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "en",
+          "length": "imperial"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "2.2 mi"
+      }
+    },
+    {
+      "name": "a-number-grouped",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "3,600"
+      }
+    },
+    {
+      "name": "a-number-of-at-most-three-decimals",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "1234.56789"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "1,234.568"
+      }
+    },
+    {
+      "name": "a-number-that-is-not-one-reads-as-written",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "abc"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "abc"
+      }
+    },
+    {
+      "name": "a-duration-that-is-not-a-number-reads-as-written",
+      "input": {
+        "property": {
+          "format": "duration",
+          "key": "field",
+          "label": "Field",
+          "value": "about an hour"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "about an hour"
+      }
+    },
+    {
+      "name": "a-distance-that-is-not-finite-reads-as-written",
+      "input": {
+        "property": {
+          "format": "distance",
+          "key": "field",
+          "label": "Field",
+          "value": "Infinity"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "Infinity"
+      }
+    },
+    {
+      "name": "a-duration-in-french",
+      "input": {
+        "property": {
+          "format": "duration",
+          "key": "field",
+          "label": "Field",
+          "value": "9320"
+        },
+        "units": {
+          "language": "fr",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "2h 35min"
+      }
+    },
+    {
+      "name": "a-number-is-read-past-the-white-space-ecmascript-trims",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "\ufeff3600\u00a0"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "3,600"
+      }
+    },
+    {
+      "name": "an-empty-number-reads-as-zero",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": ""
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "0"
+      }
+    },
+    {
+      "name": "a-signed-infinity-is-no-finite-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "-Infinity"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "-Infinity"
+      }
+    },
+    {
+      "name": "a-hexadecimal-integer-is-a-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "0x10"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "16"
+      }
+    },
+    {
+      "name": "an-octal-integer-is-a-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "0o10"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "8"
+      }
+    },
+    {
+      "name": "a-binary-integer-is-a-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "0b10"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "2"
+      }
+    },
+    {
+      "name": "a-signed-hexadecimal-integer-is-no-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "-0x10"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "-0x10"
+      }
+    },
+    {
+      "name": "a-trailing-d-is-no-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "10d"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "10d"
+      }
+    },
+    {
+      "name": "a-trailing-f-is-no-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "1.5f"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "1.5f"
+      }
+    },
+    {
+      "name": "a-hexadecimal-float-is-no-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "0x1p3"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "0x1p3"
+      }
+    },
+    {
+      "name": "nan-is-no-number",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "NaN"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "NaN"
+      }
+    },
+    {
+      "name": "a-next-line-is-no-white-space",
+      "input": {
+        "property": {
+          "format": "number",
+          "key": "field",
+          "label": "Field",
+          "value": "12\u0085"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "12\u0085"
+      }
+    },
+    {
+      "name": "an-instant-through-the-callers-formatter",
+      "input": {
+        "instantMoment": "29 August, 10:30",
+        "property": {
+          "format": "date",
+          "key": "field",
+          "label": "Field",
+          "value": "2026-08-29T10:30:00Z"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "29 August, 10:30"
+      }
+    },
+    {
+      "name": "an-instant-with-no-formatter-reads-as-written",
+      "input": {
+        "property": {
+          "format": "date",
+          "key": "field",
+          "label": "Field",
+          "value": "2026-08-29T10:30:00Z"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "2026-08-29T10:30:00Z"
+      }
+    },
+    {
+      "name": "text-reads-as-written",
+      "input": {
+        "property": {
+          "format": "text",
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "3600"
+      }
+    },
+    {
+      "name": "a-field-of-no-format-reads-as-written",
+      "input": {
+        "property": {
+          "key": "field",
+          "label": "Field",
+          "value": "3600"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "3600"
+      }
+    },
+    {
+      "name": "a-url-that-is-a-web-address-links",
+      "input": {
+        "property": {
+          "format": "url",
+          "key": "field",
+          "label": "Field",
+          "value": " https://refuge.example/page "
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": "https://refuge.example/page",
+        "text": " https://refuge.example/page "
+      }
+    },
+    {
+      "name": "a-url-that-is-no-web-address-does-not-link",
+      "input": {
+        "property": {
+          "format": "url",
+          "key": "field",
+          "label": "Field",
+          "value": "javascript:alert(1)"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "javascript:alert(1)"
+      }
+    },
+    {
+      "name": "a-web-address-of-another-format-does-not-link",
+      "input": {
+        "property": {
+          "format": "text",
+          "key": "field",
+          "label": "Field",
+          "value": "https://refuge.example/page"
+        },
+        "units": {
+          "language": "en",
+          "length": "metric"
+        }
+      },
+      "expect": {
+        "href": null,
+        "text": "https://refuge.example/page"
+      }
+    }
+  ]
+}

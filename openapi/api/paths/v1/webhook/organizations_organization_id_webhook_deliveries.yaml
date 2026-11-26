@@ -13,10 +13,10 @@ get:
     deliveries are kept: to its endpoints, and the notification emails its events
     caused, each with where it stands and its last attempt. An email delivery names its
     recipient and its notification, never what the email said.
-    - A session token minted for `api` without a user is asked for no member role on
-      this read; one minted for `studio-embedded` without a user is the `401` a key
-      alone gets. One that names a user is answered only while that user holds the owner
-      or admin role in the organization, and is a 403 otherwise.
+    - A session token minted for `api` without `user_id` is asked for no member role
+      on this read; one minted for `studio-embedded` without `user_id` is the `401`
+      a key alone gets. One that names a user is answered only while that user holds
+      the owner or admin role in the organization, and is a 403 otherwise.
     - The filters combine: `webhook_endpoint_id` one endpoint, `event_id` one event,
       `destination` endpoints or emails, `outcome` where a delivery stands,
       `failure_class` and `failure_kind` how its last attempt failed, `event_type` the
@@ -29,9 +29,9 @@ get:
 
     Like every read made with a session token naming a user, it is limited to 1200 a
     minute per user the token names and then to 6000 a minute per organization, and one
-    made with a session token naming nobody is held as the key alone is, to 600 a minute
-    per calling address and then 6000 per organization; past either, the answer is a
-    `429` carrying `Retry-After`.
+    made with a session token minted without `user_id` is held as the key alone is, to
+    600 a minute per client IP address and then 6000 per organization; past either, the
+    answer is a `429` carrying `Retry-After`.
 
     Requires a publishable key with the `management` scope AND a session token. A
     publishable key without a session token is not accepted here: a key written to be
@@ -151,7 +151,7 @@ get:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -174,24 +174,25 @@ get:
               - data
               - extensions
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key does not
         carry the `management` scope, or the path names an organization other than the
         key's own, whether or not it exists, or the session token names a user without
         the owner or admin role in the organization. A session token minted for `api`
-        without a user is asked for no role: it IS the organization's own backend's
+        without `user_id` is asked for no role: it IS the organization's own backend's
         credential, minted server-side from its secret key, so it authorizes the read
-        without a member behind it. One minted for `studio-embedded` without a user is
-        the `401` a key alone gets. The blanket refusal in this document's introduction,
-        an `Origin` or `Referer` the organization does not allow, answers here as well.
+        without a member behind it. One minted for `studio-embedded` without `user_id`
+        is the `401` a key alone gets. The blanket refusal in this document's
+        introduction, an `Origin` or `Referer` the organization does not allow, answers
+        here as well.
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: the path names an organization
@@ -202,13 +203,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 post:
   operationId: postOrganizationWebhookDelivery
   x-idempotent: false
@@ -249,9 +250,10 @@ post:
 
     Requires a publishable key with the `management` scope AND a session token naming a
     user, a member with the owner or admin role, whom the request acts as. A session
-    token naming no user is refused with **401**, and a publishable key without a
-    session token is not accepted here: a key written to be shipped in a browser cannot
-    be sufficient on its own to read or change an organization's account.
+    token minted without `user_id` is refused with **401**, and a publishable key
+    without a session token is not accepted here: a key written to be shipped in a
+    browser cannot be sufficient on its own to read or change an organization's
+    account.
   x-codeSamples:
   - lang: curl
     label: Resend one event
@@ -308,7 +310,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/202.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/202.yaml
             - type: object
               properties:
                 data:
@@ -330,9 +332,9 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key does not
@@ -345,7 +347,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         Answered only from Mountaya's web application: the path names an organization
@@ -356,7 +358,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
         The endpoint is disabled, and nothing is started. Enable it with
@@ -386,7 +388,7 @@ post:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
             - type: object
               properties:
                 extensions:
@@ -403,10 +405,10 @@ post:
                       - $ref: ../../../components/schemas/common/ResponseMetadataIdempotentAnswer.yaml
                       - $ref: ../../../components/schemas/webhook/WebhookDeliveryTrigger.yaml
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

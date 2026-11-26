@@ -1,6 +1,6 @@
 {
   "capability": "geo.longitude.wrap",
-  "description": "A longitude read as an angle. `wrap` brings one into [-180, 180) by whole turns, so the antimeridian is written -180. `pastRange` keeps a longitude already within [-180, 180], 180 included, as it is written, and wraps any other. `delta` is the signed short way from one longitude to another, positive eastward: the plain difference where it is at most half a turn, the plain difference kept where it is exactly half a turn, and the difference wrapped otherwise. Each case's name opens with the operation it asks for.",
+  "description": "A longitude read as an angle. `wrap` brings one into [-180, 180) by whole turns, so the antimeridian is written -180. `pastRange` keeps a longitude already within [-180, 180], 180 included, as it is written, and wraps any other. `delta` is the signed short way from one longitude to another, positive eastward: the plain difference where it is at most half a turn, the plain difference kept where it is exactly half a turn, and the difference wrapped otherwise. Each case names the operation it asks for as `operation`: `wrap` and `pastRange`, of its `longitude`, or `delta`, from its `from` to its `to`.",
   "tolerance": {
     "kind": "absolute",
     "value": 1e-9
@@ -9,70 +9,80 @@
     {
       "name": "wrap-within-the-range",
       "input": {
-        "longitude": 6.5
+        "longitude": 6.5,
+        "operation": "wrap"
       },
       "expect": 6.5
     },
     {
       "name": "wrap-past-the-antimeridian-east",
       "input": {
-        "longitude": 190
+        "longitude": 190,
+        "operation": "wrap"
       },
       "expect": -170
     },
     {
       "name": "wrap-past-the-antimeridian-west",
       "input": {
-        "longitude": -190
+        "longitude": -190,
+        "operation": "wrap"
       },
       "expect": 170
     },
     {
       "name": "wrap-the-antimeridian-written-east",
       "input": {
-        "longitude": 180
+        "longitude": 180,
+        "operation": "wrap"
       },
       "expect": -180
     },
     {
       "name": "wrap-the-antimeridian-written-west",
       "input": {
-        "longitude": -180
+        "longitude": -180,
+        "operation": "wrap"
       },
       "expect": -180
     },
     {
       "name": "wrap-whole-turns",
       "input": {
-        "longitude": 906.5
+        "longitude": 906.5,
+        "operation": "wrap"
       },
       "expect": -173.5
     },
     {
       "name": "past-range-keeps-a-longitude-in-the-range-as-written",
       "input": {
-        "longitude": 6.8652
+        "longitude": 6.8652,
+        "operation": "pastRange"
       },
       "expect": 6.8652
     },
     {
       "name": "past-range-keeps-the-antimeridian-written-east",
       "input": {
-        "longitude": 180
+        "longitude": 180,
+        "operation": "pastRange"
       },
       "expect": 180
     },
     {
       "name": "past-range-brings-one-past-the-range-back",
       "input": {
-        "longitude": 190
+        "longitude": 190,
+        "operation": "pastRange"
       },
       "expect": -170
     },
     {
       "name": "past-range-brings-one-past-the-west-back",
       "input": {
-        "longitude": -180.5
+        "longitude": -180.5,
+        "operation": "pastRange"
       },
       "expect": 179.5
     },
@@ -80,6 +90,7 @@
       "name": "delta-across-the-antimeridian",
       "input": {
         "from": 179.9,
+        "operation": "delta",
         "to": -179.9
       },
       "expect": 0.19999999999998863
@@ -88,6 +99,7 @@
       "name": "delta-the-other-way-across-it",
       "input": {
         "from": -179.9,
+        "operation": "delta",
         "to": 179.9
       },
       "expect": -0.20000000000004547
@@ -96,6 +108,7 @@
       "name": "delta-already-the-short-way",
       "input": {
         "from": 6.8652,
+        "operation": "delta",
         "to": 7.2
       },
       "expect": 0.33480000000000043
@@ -104,6 +117,7 @@
       "name": "delta-half-a-turn-kept-as-the-difference",
       "input": {
         "from": 0,
+        "operation": "delta",
         "to": 180
       },
       "expect": 180
@@ -112,6 +126,7 @@
       "name": "delta-half-a-turn-the-other-way",
       "input": {
         "from": 0,
+        "operation": "delta",
         "to": -180
       },
       "expect": -180
@@ -120,6 +135,7 @@
       "name": "delta-the-long-way-round-is-turned",
       "input": {
         "from": 10,
+        "operation": "delta",
         "to": 280
       },
       "expect": -90

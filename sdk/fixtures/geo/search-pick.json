@@ -1,0 +1,459 @@
+{
+  "capability": "geo.search.pick",
+  "description": "What picking a search result does to a map. `payload` is what the picked row hands back (`geo.search.rows`): a `place` with its `point` and the `bounds` of its extent where it states one, a `poi` with its `category`, where it states one, and its `point`, a `way` with its `anchor`, its `bounds` and the `coordinates` of its line where it states them, an `itinerary` with its `bounds` and its `start` where it states them, a `zone` with its `bounds` and its `point` where it states them, and a `collection`. The expectation is `camera`, how the camera moves, `{kind: \"fit\", bounds}` to frame an extent as written (`geo.camera.fit`) or `{kind: \"fly\", center, zoom}` to fly to a point at `constants.pointZoom`, null where it stays; and `mark`, what the map's search highlight is handed (`map.search.result-highlight`), null where nothing is marked. A pick frames the result's extent where it states one and otherwise flies to its point, then marks it: a place, a point of interest and a way as themselves, a point of interest that states no category marked with none, which the map's highlight pins as a place, an itinerary at its start and a zone at its point, each as a place. A result with neither an extent nor a point, which a collection always is, moves nothing and marks nothing.",
+  "constants": {
+    "pointZoom": 13
+  },
+  "cases": [
+    {
+      "name": "a-place-with-an-extent-is-framed-and-marked-at-its-point",
+      "input": {
+        "payload": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "fit"
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-place-with-no-extent-is-flown-to-at-the-point-zoom",
+      "input": {
+        "payload": {
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "kind": "fly",
+          "zoom": 13
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            6.86,
+            45.83
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-point-of-interest-is-flown-to-and-marked-as-its-category",
+      "input": {
+        "payload": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.85,
+            45.84
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "center": [
+            6.85,
+            45.84
+          ],
+          "kind": "fly",
+          "zoom": 13
+        },
+        "mark": {
+          "category": "HUT",
+          "kind": "poi",
+          "point": [
+            6.85,
+            45.84
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-point-of-interest-of-no-category-is-flown-to-and-marked-with-none",
+      "input": {
+        "payload": {
+          "kind": "poi",
+          "point": [
+            6.85,
+            45.84
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "center": [
+            6.85,
+            45.84
+          ],
+          "kind": "fly",
+          "zoom": 13
+        },
+        "mark": {
+          "kind": "poi",
+          "point": [
+            6.85,
+            45.84
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-way-with-an-extent-is-framed-and-marked-as-itself",
+      "input": {
+        "payload": {
+          "anchor": [
+            6.86,
+            45.83
+          ],
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "coordinates": [
+            [
+              6.8,
+              45.8
+            ],
+            [
+              6.86,
+              45.83
+            ],
+            [
+              6.9,
+              45.9
+            ]
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "camera": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "fit"
+        },
+        "mark": {
+          "anchor": [
+            6.86,
+            45.83
+          ],
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "coordinates": [
+            [
+              6.8,
+              45.8
+            ],
+            [
+              6.86,
+              45.83
+            ],
+            [
+              6.9,
+              45.9
+            ]
+          ],
+          "kind": "way"
+        }
+      }
+    },
+    {
+      "name": "a-way-with-no-extent-is-flown-to-its-anchor",
+      "input": {
+        "payload": {
+          "anchor": [
+            6.86,
+            45.83
+          ],
+          "kind": "way"
+        }
+      },
+      "expect": {
+        "camera": {
+          "center": [
+            6.86,
+            45.83
+          ],
+          "kind": "fly",
+          "zoom": 13
+        },
+        "mark": {
+          "anchor": [
+            6.86,
+            45.83
+          ],
+          "kind": "way"
+        }
+      }
+    },
+    {
+      "name": "an-itinerary-is-framed-and-marked-at-its-start",
+      "input": {
+        "payload": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "itineraryId": "it-1",
+          "kind": "itinerary",
+          "start": [
+            6.82,
+            45.82
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "fit"
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            6.82,
+            45.82
+          ]
+        }
+      }
+    },
+    {
+      "name": "an-itinerary-with-no-start-is-framed-and-marks-nothing",
+      "input": {
+        "payload": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "itineraryId": "it-1",
+          "kind": "itinerary"
+        }
+      },
+      "expect": {
+        "camera": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "fit"
+        },
+        "mark": null
+      }
+    },
+    {
+      "name": "an-itinerary-with-a-start-and-no-extent-is-flown-to-its-start",
+      "input": {
+        "payload": {
+          "itineraryId": "it-1",
+          "kind": "itinerary",
+          "start": [
+            6.82,
+            45.82
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "center": [
+            6.82,
+            45.82
+          ],
+          "kind": "fly",
+          "zoom": 13
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            6.82,
+            45.82
+          ]
+        }
+      }
+    },
+    {
+      "name": "an-itinerary-with-neither-moves-nothing",
+      "input": {
+        "payload": {
+          "itineraryId": "it-1",
+          "kind": "itinerary"
+        }
+      },
+      "expect": {
+        "camera": null,
+        "mark": null
+      }
+    },
+    {
+      "name": "a-zone-with-a-point-alone-is-flown-to-and-marked",
+      "input": {
+        "payload": {
+          "kind": "zone",
+          "point": [
+            6.88,
+            45.88
+          ],
+          "zoneId": "zone-1"
+        }
+      },
+      "expect": {
+        "camera": {
+          "center": [
+            6.88,
+            45.88
+          ],
+          "kind": "fly",
+          "zoom": 13
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            6.88,
+            45.88
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-zone-with-an-extent-is-framed-and-marked-at-its-point",
+      "input": {
+        "payload": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "zone",
+          "point": [
+            6.88,
+            45.88
+          ],
+          "zoneId": "zone-1"
+        }
+      },
+      "expect": {
+        "camera": {
+          "bounds": [
+            6.8,
+            45.8,
+            6.9,
+            45.9
+          ],
+          "kind": "fit"
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            6.88,
+            45.88
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-collection-moves-nothing-and-marks-nothing",
+      "input": {
+        "payload": {
+          "collectionId": "col-1",
+          "description": null,
+          "isPrivate": false,
+          "kind": "collection",
+          "name": "Alpine Classics"
+        }
+      },
+      "expect": {
+        "camera": null,
+        "mark": null
+      }
+    },
+    {
+      "name": "an-extent-across-the-antimeridian-is-framed-as-written",
+      "input": {
+        "payload": {
+          "bounds": [
+            179.5,
+            -17,
+            -179.5,
+            -16
+          ],
+          "kind": "place",
+          "point": [
+            179.9,
+            -16.5
+          ]
+        }
+      },
+      "expect": {
+        "camera": {
+          "bounds": [
+            179.5,
+            -17,
+            -179.5,
+            -16
+          ],
+          "kind": "fit"
+        },
+        "mark": {
+          "kind": "place",
+          "point": [
+            179.9,
+            -16.5
+          ]
+        }
+      }
+    }
+  ]
+}

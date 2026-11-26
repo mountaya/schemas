@@ -17,20 +17,20 @@ get:
     alone, and a share token, are served the last PUBLISHED snapshot; the same
     key with a session token naming a member is served its own organization's
     DRAFT, which is what the studio edits, unless it passes
-    `surface=published`. A session token naming nobody, such as the one a
-    read-only viewer runs on, is served what the key alone is, the published
-    snapshot and never the draft, whatever surface it was minted for. Another
-    organization's public itinerary is served as it was last published
-    whatever the credential. Whenever the published snapshot is what a request
-    is served, an itinerary that has never been published, or has been taken
-    down, answers 404, and so does one whose organization's agreement does not
-    include Map Publishing, which withdraws what the organization published
-    rather than refusing it; a share token of such an organization does not
-    resolve at all and answers `401`. A bare publishable key, and the key with
-    a session token naming nobody, reaches its own organization's itineraries
-    whether public or private, and another organization's public one; a share
-    token reaches only what its link names. See the read tiers in the API
-    description.
+    `surface=published`. A session token minted without `user_id`, such as the
+    one a read-only viewer runs on, is served what the key alone is, the
+    published snapshot and never the draft, whatever surface it was minted
+    for. Another organization's public itinerary is served as it was last
+    published whatever the credential. Whenever the published snapshot is what
+    a request is served, an itinerary that has never been published, or has
+    been taken down, answers 404, and so does one whose organization's
+    agreement does not include Map Publishing, which withdraws what the
+    organization published rather than refusing it; a share token of such an
+    organization does not resolve at all and answers `401`. A bare publishable
+    key, and the key with a session token minted without `user_id`, reaches
+    its own organization's itineraries whether public or private, and another
+    organization's public one; a share token reaches only what its link names.
+    See the read tiers in the API description.
 
     Refused with 403 when `surface=published` names a PERSONAL itinerary, that
     is, one owned by no organization. The published-surface opt-in is how the
@@ -54,14 +54,14 @@ get:
     make that write conditional on nobody having changed it since.
 
     Reads are limited per minute. A publishable key sent without a session
-    token, or with one naming nobody, is held to 600 per calling address and
-    then 6000 per organization; a key with a session token naming a user to 1200
-    per user the token names and then 6000 per organization, counted apart from
-    the reads made under the key alone; and a share token to 600 per calling
-    address and then 6000 per organization that owns the link. Past any of them
-    the read is a `429` carrying `Retry-After`. A share token not resolved
-    moments earlier is refused the same way when its calling address has had
-    60 unknown share tokens refused within the minute.
+    token, or with one minted without `user_id`, is held to 600 per client IP
+    address and then 6000 per organization; a key with a session token naming a
+    user to 1200 per user the token names and then 6000 per organization,
+    counted apart from the reads made under the key alone; and a share token to
+    600 per client IP address and then 6000 per organization that owns the link.
+    Past any of them the read is a `429` carrying `Retry-After`. A share token
+    not resolved moments earlier is refused the same way when its client IP
+    address has had 60 unknown share tokens refused within the minute.
 
     A publishable key needs the `publishing` scope, or the `studio-embedded`
     scope that includes it. A share token carries its own authority and needs
@@ -72,7 +72,7 @@ get:
     source: |
       # A session token naming a member is what serves your own organization's
       # draft; the key alone is served the published snapshot, and so is a token
-      # naming nobody.
+      # minted without `user_id`.
       curl -s https://api.mountaya.com/v1/itineraries/9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245 \
         -H "X-API-Key: pk_..." \
         -H "X-Session-Token: sess_..." | jq '.data'
@@ -87,7 +87,8 @@ get:
       const id = "9c2a7f60-1d4b-4e83-a5c7-6f0b8e91d245";
 
       // With a session token naming a member: the DRAFT, which is what the
-      // studio edits. A token naming nobody is served as the key alone is.
+      // studio edits. A token minted without `user_id` is served as the key
+      // alone is.
       const draft = await fetch(`https://api.mountaya.com/v1/itineraries/${id}`, {
         headers: { "X-API-Key": "pk_...", "X-Session-Token": "sess_..." },
       });
@@ -110,8 +111,8 @@ get:
   # key-plus-session entry is repeated here: omitting it would tell every
   # generated client that a key alone is always enough, on exactly the operations
   # where a session decides whether the draft or the published snapshot comes
-  # back. A session naming nobody is in that entry and still reads as the key
-  # alone does.
+  # back. A session minted without `user_id` is in that entry and still reads as
+  # the key alone does.
   #
   # A share token is accepted here for the itinerary it was minted for, and for
   # one inside a collection whose link was minted, never for any other.
@@ -147,7 +148,7 @@ get:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -155,9 +156,9 @@ get:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -176,7 +177,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -191,7 +192,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         No itinerary with that identifier is reachable: either none exists, or
@@ -204,13 +205,13 @@ get:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 patch:
   operationId: patchItinerary
   x-idempotent: true
@@ -297,7 +298,7 @@ patch:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -305,9 +306,9 @@ patch:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -327,7 +328,7 @@ patch:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -342,7 +343,7 @@ patch:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         No itinerary with that identifier is reachable: either none exists, or
@@ -355,7 +356,7 @@ patch:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       description: |-
         Another itinerary in the organization already carries the requested
@@ -385,7 +386,7 @@ patch:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/409.yaml
             - type: object
               properties:
                 extensions:
@@ -408,13 +409,13 @@ patch:
     '412':
       $ref: ../../../index.yaml#/components/responses/PreconditionFailed
     '413':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/413.yaml
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
 delete:
   operationId: deleteItinerary
   x-idempotent: true
@@ -485,7 +486,7 @@ delete:
         application/json:
           schema:
             allOf:
-            - $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
+            - $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/200.yaml
             - type: object
               properties:
                 data:
@@ -495,9 +496,9 @@ delete:
               required:
               - data
     '400':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/400.yaml
     '401':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/401.yaml
     '402':
       description: |-
         A plain `PAYMENT_REQUIRED`, with no per-entry refinement: the
@@ -515,7 +516,7 @@ delete:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/402.yaml
     '403':
       description: |-
         The credential is valid and this operation is not open to it: the key
@@ -530,7 +531,7 @@ delete:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/403.yaml
     '404':
       description: |-
         No itinerary with that identifier is reachable: either none exists, or
@@ -545,7 +546,7 @@ delete:
       content:
         application/json:
           schema:
-            $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
+            $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/schemas/rest/404.yaml
     '409':
       $ref: ../../../index.yaml#/components/responses/IdempotencyKeyInUse
     '412':
@@ -553,6 +554,6 @@ delete:
     '429':
       $ref: ../../../index.yaml#/components/responses/TooManyRequests
     '500':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/500.yaml
     '504':
-      $ref: https://raw.githubusercontent.com/mountayaapp/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml
+      $ref: https://raw.githubusercontent.com/mountaya/helix.go/refs/tags/v0.28.0/documents/openapi/components/responses/504.yaml

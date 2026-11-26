@@ -1,0 +1,1611 @@
+{
+  "capability": "geo.search.broaden",
+  "description": "Each case builds one search and plays `steps` against it, in order, on a virtual clock that starts at 0 and moves only on a `wait`. The search is built with `targets`, the branches it asks, every branch where absent; `query`, the query it starts with, already settled, none where absent; `pause`, its typing pause in milliseconds, the default where absent; `limit` and `language`, the cap and the language a round asks with, none where absent; `camera`, the camera it reads, `{center, zoom}`, or null for one with nothing to read yet, and no camera at all where absent; `scoped`, whether a round is confined to the visible area, false where absent, as a search engine starts; and `open`, whether its list is being looked at, false where absent. Its request is a double that records every request and holds it open until a step settles it, requests numbered from 0 in the order they are sent, a round sending its requests in the order of its branches. The steps are `type`, the reader typing `query` into the box; `wait`, `ms` milliseconds passing; `answer`, the request `request` answering with one result per name of `names`, each titled by its name, for the branch it asks; `fail`, the request failing; `report`, the request answering with the API reporting its branch failed; `configure`, the round asked from here with the `language`, `limit`, `targets` or `units` the step states, `units` the reader's unit preferences, and every member it does not state as it was; `scope`, the round confined to the visible area or not, as `scoped` says; `open`, the list opened or closed; `retry`, the reader asking for the round again; and `move`, the camera coming to rest at `camera`, which the search is told. Each step is played to rest: every answer it lets land has landed, and every timer due has run. The expectation is `requests`, every request sent, in order, written `{kind, input}`, its input holding the members it sends, `targets` holding the one branch it enables; `cancelled`, the requests abandoned while still open; and `snapshots`, what the list shows once the search is built and after each step: `asked`, the requests sent so far; `query`, the query the rows answer; `searching`, whether a round is in flight; `settled`, whether a round has settled with none in flight; `fallback`, whether the round says it fell back from the visible area to everywhere; and `sections`, in the order they render, each its `id`, its `state`, `loading`, `settled` or `error`, and its `rows`, by title. The list shows the search's own snapshot where it names the query in the box, trimmed, and otherwise the skeleton of the round that query is owed (`geo.search.typing-pause`). A round confined to the visible area whose every branch settled with nothing, none failed and none reported failed, asks once more everywhere, its requests sending no box, and says it fell back. It falls back once, never twice, and never in a round a pan asked (`geo.search.viewport-refresh`); a round not confined, or confined with no camera to read, never does. A round counts as settled only once the last round it asks has answered, so no snapshot between the two says the round settled, and a new query is confined again.",
+  "cases": [
+    {
+      "name": "a-confined-round-whose-every-branch-found-nothing-asks-once-more-everywhere",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Aiguillette des Posettes"
+            ],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Aiguillette des Posettes"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Aiguillette des Posettes"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-round-that-fell-back-and-found-nothing-asks-no-more",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-failed-branch-is-not-an-empty-one",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "request": 0,
+            "step": "fail"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "error"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-branch-the-api-reports-failed-is-not-an-empty-one",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "request": 1,
+            "step": "report"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "error"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-confined-round-that-found-a-row-does-not-fall-back",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [
+              "Couloir Nord"
+            ],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [
+                  "Couloir Nord"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-round-not-confined-never-falls-back",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "pause": 0,
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-round-asked-after-a-pan-never-falls-back",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [
+              "Lac Blanc"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "camera": {
+              "center": [
+                7,
+                0
+              ],
+              "zoom": 10
+            },
+            "step": "move"
+          },
+          {
+            "ms": 350,
+            "step": "wait"
+          },
+          {
+            "names": [],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.82421875,
+                -0.17578125,
+                7.17578125,
+                0.17578125
+              ],
+              "focus": [
+                7,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.82421875,
+                -0.17578125,
+                7.17578125,
+                0.17578125
+              ],
+              "focus": [
+                7,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [
+                  "Lac Blanc"
+                ],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-confined-round-with-no-camera-to-read-confines-nothing-and-never-falls-back",
+      "input": {
+        "camera": null,
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-new-query-after-a-fall-back-is-confined-again",
+      "input": {
+        "camera": {
+          "center": [
+            6.5,
+            0
+          ],
+          "zoom": 10
+        },
+        "open": true,
+        "pause": 0,
+        "query": "chamonix",
+        "scoped": true,
+        "steps": [
+          {
+            "names": [],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 1,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 2,
+            "step": "answer"
+          },
+          {
+            "names": [],
+            "request": 3,
+            "step": "answer"
+          },
+          {
+            "query": "zermatt",
+            "step": "type"
+          }
+        ],
+        "targets": [
+          "itineraries",
+          "zones"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "chamonix",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "zermatt",
+              "targets": {
+                "itineraries": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "bbox": [
+                6.32421875,
+                -0.17578125,
+                6.67578125,
+                0.17578125
+              ],
+              "focus": [
+                6.5,
+                0
+              ],
+              "query": "zermatt",
+              "targets": {
+                "zones": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 4,
+            "fallback": true,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "settled"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 6,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "itineraries",
+                "rows": [],
+                "state": "loading"
+              },
+              {
+                "id": "zones",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -54,6 +54,26 @@ const SPECS_ONLY = /^(openapi|graphql)\//;
 // this one file that the shape is a wire fact.
 const NOT_PLUGIN_IDS = /^(?!sdk\/fixtures\/studio\/plugin-ids\.json$)/;
 
+// The same rule also skips three spans, and reads the rest of each file as it reads any other:
+// the registry's `published:` blocks, the "Published names" section
+// `scripts/generate-parity.mjs` writes into PARITY.md from them, and the `published` object of
+// each SDK's report under `sdk/reports/`, which lists the names of that SDK's column it verified.
+// Each name there is an SDK's own public spelling of a declaration, recorded as that SDK's API
+// record prints it, and a Swift member of a nested type is written through the type's path,
+// which has the shape of a Go selector. `scripts/check-sdk-registry.mjs` already holds every one
+// of those names to its SDK's form, and holds each report's names to its column, so nothing but
+// a name can stand in a span. A span, not a file: a selector in a capability's `rule`, in any
+// other field of the registry, in PARITY.md's prose, or in any other member of a report is still
+// the leak this catches. A span is found by its file's own layout (the registry's key indented
+// four spaces and its names further, a report's member indented two spaces and closed at the
+// same indent), so a layout that moves stops the skip and fails loudly rather than skipping
+// more. `scripts/check-no-internal-references.test.mjs` proves both halves.
+const PUBLISHED_SPELLINGS = [
+  { file: "sdk/registry.yaml", span: /^ {4}published:[^\n]*\n(?: {6,}\S[^\n]*\n)*/gm },
+  { file: "sdk/PARITY.md", span: /^## Published names$[\s\S]*?(?=^## |(?![\s\S]))/gm },
+  { file: /^sdk\/reports\/[a-z]+\.json$/, span: /^ {2}"published": \{(?:\}|[\s\S]*?^ {2}\})/gm },
+];
+
 // `handler` is also the STUDIO SDK's own word for a published thing: `sdk/SPEC.md`
 // closes its verb set and `sdk/registry.yaml` claims capabilities against it. Denying
 // it under `sdk/` would deny an SDK the right to name its own parts, so the rule below
@@ -87,8 +107,6 @@ const namedPatternsSource = () => {
   if (configured !== undefined && configured !== "") return configured;
   return existsSync(MAINTAINER_PATTERNS) ? MAINTAINER_PATTERNS : undefined;
 };
-
-const NAMED_SOURCE = namedPatternsSource();
 
 const loadNamedPatterns = (source) => {
   if (source === undefined) {
@@ -125,12 +143,13 @@ const loadNamedPatterns = (source) => {
   ]);
 };
 
-const NAMED = loadNamedPatterns(NAMED_SOURCE);
-
 // Shape rules. These name nothing, so they ship in the clear, and they catch
 // the next leak rather than the last one. A package selector is a single shape
 // however many symbols it could name, so the Go-selector rule needs no list of
 // the ones to expect.
+//
+// Each rule is its pattern, why a match is a leak, the files it reads where it
+// does not read every one, and the spans of a file it skips where it skips any.
 //
 // Illustrations here are deliberately invented rather than real. A comment that
 // explains a rule by quoting the thing it caught republishes it, and this file
@@ -139,10 +158,11 @@ const NAMED = loadNamedPatterns(NAMED_SOURCE);
 // Code generators are deliberately not among them. A `\w+-codegen` shape reads
 // `graphql-codegen` as a leak, and the README recommends that one to
 // integrators: a public tool a caller may use is not an internal tool we use.
-const SHAPED = [
+export const SHAPED = [
   // `[A-Z][a-z]` and not `[A-Z]+`: a Go exported identifier is CamelCase, so this
   // catches a `package.Symbol` selector while leaving `vMAJOR.MINOR.PATCH` alone.
-  [/\b[A-Za-z][A-Za-z0-9]*\.[A-Z][a-z][A-Za-z0-9]*\b/, "a Go selector, not a wire fact", NOT_PLUGIN_IDS],
+  [/\b[A-Za-z][A-Za-z0-9]*\.[A-Z][a-z][A-Za-z0-9]*\b/, "a Go selector, not a wire fact", NOT_PLUGIN_IDS,
+    PUBLISHED_SPELLINGS],
   [/\bmap\[string\]|\binterface\{\}|\buuid\.Nil\b/, "a Go identifier, not a wire fact"],
   [/\bNOT NULL\b|stored as a column/i, "describes storage, not the contract"],
   // `platform` sits in this list for a second reason as well as the first. As an actor it names
@@ -169,8 +189,9 @@ const SHAPED = [
   // actually fetch (the pinned shared components, the generated clients, and
   // this repository itself), and it is spelled as an allowance rather than a
   // deny-list so a new private repository is caught by default rather than when
-  // someone remembers to add it.
-  [/\bmountayaapp\/(?!helix\.(?:go|ts)\b|sdk-[a-z]+\b|schemas\b|ai\b)[\w.-]+/i,
+  // someone remembers to add it. `@mountaya/` is the npm scope of the published packages, not a
+  // repository, so a name the scope prefixes is left to the rules about packages.
+  [/(?<!@)\bmountaya\/(?!helix\.(?:go|ts)\b|sdk-[a-z]+\b|schemas\b|ai\b)[\w.-]+/i,
     "names a repository that is not public"],
   // The same disclosure one level down, and the more durable half of it: a source
   // path into a service survives the repository being renamed, and it describes a
@@ -242,14 +263,6 @@ const SKIP_FILES = new Set([
   "scripts/check-commit-messages.mjs",
 ]);
 
-// The named-pattern file is skipped for the same reason this file is: it is a
-// list of patterns, so it matches every one of them. The maintainers' copy is
-// outside this tree and never walked; this is for a file MOUNTAYA_LEAK_PATTERNS
-// points at inside it, which must stay out of version control all the same.
-if (NAMED_SOURCE !== undefined) {
-  SKIP_FILES.add(relative(ROOT, resolve(NAMED_SOURCE)));
-}
-
 const EXTENSIONS = [".yaml", ".yml", ".graphqls", ".md", ".json", ".cjs", ".mjs", ".sh", ".ts", ".js", ".txt", ".toml"];
 
 const walk = (dir, out = []) => {
@@ -265,18 +278,34 @@ const walk = (dir, out = []) => {
   return out;
 };
 
-const problems = [];
-for (const path of walk(ROOT)) {
-  const name = relative(ROOT, path);
-  if (SKIP_FILES.has(name)) continue;
-
-  const raw = readFileSync(path, "utf8");
-  const lines = raw.split("\n");
-  let text = raw.replace(/\s+/g, " ");
+// A file as a rule reads it: the spans that rule skips in this file blanked, each character but
+// a line break turned into a space so every line keeps its number, then its whitespace
+// collapsed so a phrase matches across a wrap, and the ignored spans taken out.
+const readAs = (name, raw, spansItSkips = []) => {
+  let kept = raw;
+  for (const { file, span } of spansItSkips) {
+    // A file is named exactly, or, for the reports, one SDK's at a time by a pattern.
+    const isTheFile = typeof file === "string" ? file === name : file.test(name);
+    if (isTheFile) kept = kept.replace(span, (skipped) => skipped.replace(/[^\n]/g, " "));
+  }
+  let text = kept.replace(/\s+/g, " ");
   for (const span of IGNORED_SPANS) text = text.replace(span, " ");
 
-  for (const [pattern, why, whereItApplies] of [...NAMED, ...SHAPED]) {
+  return { lines: kept.split("\n"), text };
+};
+
+/**
+ * The leaks one shipped file holds: each distinct match of each rule that reads the file, named
+ * by `name`, its path from the repository's root, with the line it is on. `rules` are the shape
+ * rules, and the named ones where the maintainers' list was read.
+ */
+export const leaksIn = (name, raw, rules) => {
+  const found = [];
+  const whole = readAs(name, raw);
+
+  for (const [pattern, why, whereItApplies, spansItSkips] of rules) {
     if (whereItApplies !== undefined && !whereItApplies.test(name)) continue;
+    const { lines, text } = spansItSkips === undefined ? whole : readAs(name, raw, spansItSkips);
     // Every match, not just the first, so ten instances of one leak clear in one
     // run rather than ten.
     const seen = new Set();
@@ -284,18 +313,43 @@ for (const path of walk(ROOT)) {
       if (seen.has(match[0])) continue;
       seen.add(match[0]);
       // Whitespace was collapsed to match across wraps, so the line is found
-      // by searching the original text for the same token.
+      // by searching the text the rule read for the same token.
       const line = lines.findIndex((l) => l.includes(match[0]));
       const at = text.indexOf(match[0]);
       const context = text.slice(Math.max(0, at - 60), at + match[0].length + 60).trim();
-      problems.push(`${name}${line >= 0 ? `:${line + 1}` : ""}: ${why}: "${match[0]}"\n    ...${context}...`);
+      found.push(`${name}${line >= 0 ? `:${line + 1}` : ""}: ${why}: "${match[0]}"\n    ...${context}...`);
     }
   }
-}
 
-if (problems.length > 0) {
-  console.error("Internal references found in documents that ship:\n");
-  for (const problem of problems) console.error(`  ${problem}\n`);
-  process.exit(1);
+  return found;
+};
+
+// The scan runs where this script is run, and not where a test imports `leaksIn`, which reads
+// neither the maintainers' list nor the tree.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const namedSource = namedPatternsSource();
+  const named = loadNamedPatterns(namedSource);
+
+  // The named-pattern file is skipped for the same reason this file is: it is a
+  // list of patterns, so it matches every one of them. The maintainers' copy is
+  // outside this tree and never walked; this is for a file MOUNTAYA_LEAK_PATTERNS
+  // points at inside it, which must stay out of version control all the same.
+  if (namedSource !== undefined) {
+    SKIP_FILES.add(relative(ROOT, resolve(namedSource)));
+  }
+
+  const problems = [];
+  for (const path of walk(ROOT)) {
+    const name = relative(ROOT, path);
+    if (SKIP_FILES.has(name)) continue;
+
+    problems.push(...leaksIn(name, readFileSync(path, "utf8"), [...named, ...SHAPED]));
+  }
+
+  if (problems.length > 0) {
+    console.error("Internal references found in documents that ship:\n");
+    for (const problem of problems) console.error(`  ${problem}\n`);
+    process.exit(1);
+  }
+  console.log("No internal references in any document that ships.");
 }
-console.log("No internal references in any document that ships.");

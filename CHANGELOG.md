@@ -3,16 +3,922 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What this file versions is the **contract**, not a package. `VERSION` carries the tag, the
-bump rules are in the README, and the SDK generated from these documents,
-[`@mountaya/client`](https://entire.com/et/mountaya/sdk-typescript), records the tag it was
-generated from in a `SCHEMA_VERSION` constant. The SDKs built on top of that one carry no
-such constant, because they hold no generated code. So an entry here is a change some
-caller, in some language, can observe.
+bump rules are in the README, and every official SDK prints its client from these documents,
+[`@mountaya/client`](https://github.com/mountaya/sdk-typescript) from the bundles and the Dart,
+Swift and Kotlin clients from `sdk/model.json` and `sdk/elements/`, and records the tag it was
+printed from in a constant, `SCHEMA_VERSION` or `schemaVersion` as its language spells one. So an
+entry here is a change some caller, in some language, can observe.
 
 An entry names the operation, field or schema that moved. "Updated the bundles" is not an
 entry: the bundles are rebuilt on every change whether or not anything moved in them.
 
-## [Unreleased]
+## [v0.9.0] - 2026-11-26
+
+### Added
+
+- `geo.navigation.engine-walk`: an engine following a route, played as a script: progress read on
+  every position while a route is held, off the route and while a new route is awaited included, the
+  arrival raised only where a position read on the route leaves progress at its end, and a new route
+  asked for only by the host's `reroute`, never again on the engine's own after one fails.
+- `geo.navigation.prompts`: the prompts an engine that speaks announces a route's maneuvers with,
+  each from the step that leads to it 50 m before that step's end or as a shorter step begins, the
+  departure as the first step begins and nothing from the last, a step of no length passing its
+  prompts to a step of length; and the prompt due, the last of the current step's prompts whose
+  trigger is at least the distance left less 5 m.
+- `sdk/SPEC.md` §14, Navigation, also states when an engine raises the arrival, reads
+  progress and asks for a new route, and when one that speaks announces a maneuver: each prompt once
+  per route, only while `navigating`, read on the step `geo.navigation.progress` names.
+- `sdk/elements/`, the data the elements draw with, which every SDK prints: `words.json`, the
+  elements' words in English and French by section, a template holding `{name}` placeholders and
+  a counted word its CLDR forms, with each label language's name in itself; `tokens.json`, the
+  colours of the design tokens, light and dark, the colour of each shadow and of the waypoint line,
+  and the cursor's dash; `glyph-names.yaml`, Mountaya's glyph names mapped onto Lucide's, and
+  `artwork.yaml`, the compass rose and the profile marker; `glyphs.json`, the marker set, the
+  control set and those drawings as markup, built from them and the icons of `lucide-static`
+  1.75.0 by `scripts/build-sdk-elements.mjs`; and `NOTICE`, that package's ISC and MIT licences
+  verbatim. `npm run build` writes `glyphs.json` and `npm run check` compares it byte for byte.
+- `check:sdk` holds `sdk/elements/` to its rules: each file parses, every word stands in every
+  language with the same placeholders, every glyph a fixture's `constants` name stands in the glyph
+  table, every design token states a light value, and `NOTICE` carries the pinned `lucide-static`
+  licence at its version.
+- `sdk/SPEC.md` §15, The map engines, where the map layer's rules are stated as their families
+  land, and §10's conventions for a `map.*` fixture (MapLibre style-spec JSON, a refusal named by
+  its kind), an engine's script, an element's model, and the constants a rule reads.
+- `geo.icons.glyph-paint`, `geo.icons.bundled-sets`, `geo.icons.glyph-fallback`,
+  `geo.icons.glyph-set` and `geo.icons.glyph-set-chain`: how a set paints a glyph, the bundled
+  marker and control sets as the glyph table holds them, what a surface draws for a glyph its set
+  cannot draw, what a glyph set states and is refused for, and how a chain of sets answers.
+  `sdk/SPEC.md` §7 states them.
+- `map.icons.marker-sprite`, `map.icons.missing-image` and `map.icons.stripe-pattern`: the sprite
+  a map draws for a waypoint or a point of interest, the `section-icon-` and `poi-icon-` images a
+  map draws when its style names one it does not hold, and a restricted stretch's stripe tile.
+  `sdk/SPEC.md` §15 states them.
+- The map's camera, queries and events: `geo.camera.fit`, `geo.camera.content-bounds`,
+  `geo.camera.zoom-limit-reached`, `geo.camera.zoom-into-range`, `geo.camera.accuracy-bounds` and
+  `geo.layers.hovered-itinerary`, which `sdk/SPEC.md` §7 states; and `map.camera.pose`,
+  `map.camera.fit-options`, `map.camera.zoom-window`, `map.camera.control-moves`,
+  `map.camera.locate`, `map.query.layers`, `map.query.feature-shape`, `map.query.elevation-at`,
+  `map.events.pointer`, `map.events.feature-hover`, `map.events.access-refused`,
+  `map.events.access-standing`, `map.style.attribution`, `map.style.label-scope` and
+  `map.engine.closed`, which §15 states.
+- The map's content: `geo.style.map-paint`, `geo.style.itinerary-stroke`,
+  `geo.data.itinerary-resource`, `geo.data.itinerary-cache`, `geo.data.itinerary-segments`,
+  `geo.data.itinerary-waypoints`, `geo.data.road-access-stretches`, `geo.layers.isochrone-color`,
+  `geo.layers.matrix-width`, `geo.layers.poi-style` and `geo.layers.poi-category`, which
+  `sdk/SPEC.md` §7 states; and `map.specification.style`, `map.layers.rank-insertion`,
+  `map.layers.keys`, `map.layers.visibility`, `map.layers.manifest`, `map.overlays.composition`,
+  `map.basemap.terrain`, `map.basemap.replay`, `map.slots.latest-request`,
+  `map.road-access.layers`, `map.analysis.layers`, `map.analysis.slots`, `map.analysis.edit`,
+  `map.analysis.requests`, `map.geometry.slots`, `map.geometry.layers`, `map.marker.pin` and
+  `map.marker.lifecycle`, which §15 states.
+- `check:sdk` holds every input a fixture sends the Data API, written `{kind, input}`, to the
+  members its input type requires, nested inputs included, as `sdk/model.json` states the types,
+  and refuses a kind no input type is named for (`scripts/check-sdk-inputs.mjs`, proven by
+  `scripts/check-sdk-inputs.test.mjs`). `geo.layers.data-geojson`'s matrix inputs now state the
+  `activity` `MatrixInput` requires; what each case expects is unchanged.
+- The elements' controls and panels: `geo.controls.geolocate-state`, `geo.layers.selection`,
+  `geo.layers.selection-outcome`, `geo.layers.picker-rows`, `geo.layers.poi-rows`,
+  `geo.units.preference-choices`, `geo.i18n.nested-scope`, `geo.i18n.counted-words` and
+  `geo.style.theme-tokens`, which `sdk/SPEC.md` §7 states, with the controls' liveness, their
+  stack's order and one panel open at a time.
+- The elements' search: `geo.search.section-order`, `geo.search.typing-pause`,
+  `geo.search.live-round`, `geo.search.broaden`, `geo.search.viewport-refresh`,
+  `geo.search.focus`, `geo.search.list-state`, `geo.search.describe` and `geo.search.pick`, which
+  `sdk/SPEC.md` §7 states with the search control's and the engine's default scopes; and
+  `map.search.result-highlight`, which §15 states.
+- The data elements: the profile chart's geometry, its tables and its card as models,
+  `geo.profile.plot-scale`, `geo.profile.domain`, `geo.profile.chart-path`,
+  `geo.profile.curve-stops`, `geo.profile.stretch-at`, `geo.profile.slope-stretches`,
+  `geo.profile.grade-at`, `geo.profile.scrub-grid`, `geo.profile.window-clamp`,
+  `geo.profile.curve-placement`, `geo.profile.axis-label-culling`, `geo.profile.window-spans`,
+  `geo.profile.stat-strip`, `geo.profile.cursor-readout`, `geo.profile.section-chips`,
+  `geo.profile.amenity-stacks`, `geo.profile.segment-rows`, `geo.profile.waypoint-rows`,
+  `geo.profile.segment-table-cells`, `geo.profile.waypoint-table-cells`,
+  `geo.profile.amenity-filter`, `geo.profile.waypoint-card`,
+  `geo.profile.waypoint-property-value`, `geo.profile.line-between` and `geo.profile.row-match`,
+  with the optional `geo.format.altitude-range` and `geo.profile.classification-colors`, which
+  `sdk/SPEC.md` §7 states; and the elements' links to the map, `map.profile.cursor-marker` and
+  `map.profile.emphasis`, which §15 states.
+- `published` on each of the 159 `api: true` entries of `sdk/registry.yaml` in the transport,
+  geo and map layers: the declarations a consumer calls for the capability in each SDK, a
+  mapping of exactly `typescript`, `dart`, `swift` and `kotlin`, each a list of that SDK's types,
+  top-level functions and members as its own API record prints them, or `scoped` where that SDK
+  scopes the capability; 362 TypeScript names and 358 in each other column. TypeScript's are
+  spelled as an entry point exports them, the `Mountaya` prefix and `MountayaMap` included,
+  Dart's as `tool/api/*.txt` prints them, Swift's as its API baseline's path, argument labels
+  included (`MapEngine.features(at:)`), and Kotlin's as the klib dump's path after the package,
+  `Companion` left out. `sdk/SPEC.md` §9 makes each SDK's names contract and the registry the one
+  place a difference between two languages' names is decided, and §10 has each SDK's coverage
+  gate compare its column with its API record exactly and its conformance report list, under
+  `published`, the names of its column it found declared. `check:sdk` holds each column to its
+  SDK's form, refuses `published` on an `api: false` or a studio entry, and fails a report
+  written against the current registry whose `published` names differ from its column, or that
+  does not say `scoped` where its column does; `scripts/lib/sdk-columns.mjs` holds the four
+  SDKs' keys, titles and forms for it and for `scripts/generate-parity.mjs`. `sdk/PARITY.md`
+  gains "Published names", a table per layer of each SDK's names, each marked 🚧 where that
+  SDK's report did not verify it. No capability and no expected value moved, so the registry's
+  `version` stays 11.
+- `X-Mountaya-Client: mountaya-<language>/<version>` on every request an SDK makes, `<language>`
+  one of `typescript`, `dart`, `swift` and `kotlin` and `<version>` the SDK package's own: every
+  request the transport makes and every Tile API request a map renderer makes through the SDK's
+  hook. A call made by its declaration may not set it, and it is a header of Mountaya's own
+  because a browser page cannot set `User-Agent`, so the API names it in
+  `Access-Control-Allow-Headers`. `sdk/SPEC.md` §1 states it.
+- `sdk/SPEC.md` §9: an enum member is printed under its words, which one rule reads off its name:
+  its `x-enum-varnames` name with its type's name taken off the front, split before each capital,
+  or its Data API name split at each underscore, a first word that starts with a digit keeping the
+  last word of its type's name in front of it (`size512`, `class2xx`, `window24h`). Dart and Swift
+  case the words in lowerCamelCase (`line`, `rasterDem`), Kotlin in UpperCamelCase (`Line`,
+  `RasterDem`), and TypeScript, which types a closed set as the union of its wire values, names no
+  member; a type keeps its name, a wire value is untouched and `sdk/model.json` gains no key.
+  `check:surfaces` holds every name to the rule: each `x-enum-varnames` name starts with its
+  type's name and leaves well-formed words after it, no two members of one enum leave the same
+  words, joined and compared without regard to case, and an enum both REST and the Data API
+  declare names each member alike on both. The 828 members of the 131 enums the two bundles and
+  the SDL declare pass it as they stand.
+- `sdk/hot-paths.yaml`: every hot path an SDK budgets, work run per pointer frame, per camera
+  frame or per dispatch, each an `id`, the `sdks` that keep a count-based budget test of it,
+  titled `hot-path budget <id>:`, and the sentence saying what the budget `holds`. It holds
+  TypeScript's seventeen, `route-measure`, `hover-hit-test`, `profile-cursor`, `scrub-root`,
+  `panel-rows` and `zoom-threshold` worded for every SDK and budgeted by all four, and three of
+  the native SDKs': `source-pushes` and `pin-images`, budgeted by Dart, Swift and Kotlin, and
+  `channel-queries`, by Dart. A budget's number stays beside its test in each SDK. `check:sdk`
+  holds the file to its shape (`scripts/check-sdk-hot-paths.mjs`), and `sdk/SPEC.md` §10 has
+  each SDK listed for an entry fail its own gate without a live budget test of it.
+
+- `sdk/trail.yaml`: Trail, the sample app each native SDK ships, links from its README, measures in
+  its app-size gate and runs its device journey on, for `dart`, `swift` and `kotlin`. It states the
+  `settings` an app and the session server read, each with its scopes and its use:
+  `MOUNTAYA_PUBLISHABLE_KEY` (`tiles`, `publishing` and `data`, never `management`),
+  `MOUNTAYA_ITINERARY_ID`, `MOUNTAYA_SESSION_URL` and the session server's `MOUNTAYA_SECRET_KEY`; the
+  `steps`, each an id an app marks its code with as `trail: <id>` and one sentence: `trail.client`,
+  `trail.no-key`, `trail.map`, its layers panel offering time, `trail.search`, `trail.itinerary`,
+  `trail.profile`, `trail.navigation`, one `DeviceNavigationEngine` following the whole itinerary as
+  the one route `readItineraryRoute` joins, `trail.location`, in the foreground only, `trail.voice`,
+  `trail.progress`, `trail.stop` and `trail.session`, a local server on `localhost:8787` answering
+  `POST /session` with the `Session` `postSession` mints, so the secret key never reaches the
+  device; the `accessibility` ids the journey finds an element by; the `journey`, with no key on the
+  demo itinerary and a replay at 100 m/s, from the notice and the profile through Start, an
+  instruction and a waypoint's instruction to the arrival within 30 s and Stop; and the placeholder
+  each setting is compiled in with in the `measured` build. `sdk/trail/itinerary.json` is the demo,
+  a published `ItineraryWithDetails` of three segments and four waypoints above Chamonix whose
+  joined route says `Les Nants` and `Clairière des Nants` on the way. `check:sdk` holds both
+  (`scripts/check-sdk-trail.mjs`, its refusals proven by `scripts/check-sdk-trail.test.mjs`): the
+  scenario to its shape, the demo to `sdk/model.json`'s `ItineraryWithDetails`, and the journey to
+  the demo, whose route must say the waypoint instructions the journey expects and arrive in time.
+  Each SDK's own gate holds its app to the steps, to no key or token in a committed file and to a
+  byte-identical copy of the demo.
+
+- Constants the geo tables' rules read, each SDK holding its published table to them:
+  `geo.profile.unit-formatting` declares CLDR 48's unit patterns of the seven languages `Locales` is
+  keyed by, each unit's width, each language's minimum grouping digits and the rounding, half away
+  from zero; `geo.timezone.viewport` its table, 408 zones and the 28 names a runtime may report for
+  one; `geo.layers.order` the twelve rank bands every SDK publishes, from `hillshade` at 10 to
+  `chrome` at 100; `geo.camera.zoom-altitude` its zoom ceiling of 16, its floor of 4 and its
+  field-of-view factor of 1.5; and `geo.layers.data-geojson` the colours of a place, a point of
+  interest and a suggestion, chosen or not.
+- `sdk/SPEC.md` states what the SDKs answered where it was silent. §1: a header carries printable
+  ASCII alone, U+0020 to U+007E, so a credential, a language, an `Idempotency-Key`, an `If-Match` or
+  a cookie an SDK writes for a visitor holding any other character is refused before any request and
+  never repeated; a client given no language sends `Accept-Language: *`; no SDK prints a field the
+  model marks secret: a session token, a webhook endpoint's signing secret, a setup intent's client
+  secret or a share link's token. §2 and §3: an HTTP date in `Retry-After` is carried in whole
+  seconds rounded up. §3: a success whose body does not decode is the base `ApiError`, carrying the
+  answer's status, request id and rate-limit state with the decoder's failure as its cause, and a
+  webhook delivery that verifies and holds no envelope a `ConfigurationError`; an error's message
+  ends on the next step its failure asks for, each listed word for word; the key a call fixes rides
+  every error raised once it is fixed, before the first attempt included; a predicate recognises a
+  value of a type the SDK did not make by the name it declares. §4: decoding reads forward, a member
+  the contract does not declare, a value of a closed set and an object of a union the build does not
+  know each read and never refused; a `format: uri` value is kept as the text the wire sent, and one
+  a caller builds with no scheme is refused before any request. §6: a subscriber reads the snapshot
+  it subscribed at, then each change, and one that falls behind reads the newest; a mint that fails,
+  a timeout the application set included, is minted again, and one the application cancels ends that
+  run of minting. §7: a measurement's unit is written in the pattern `geo.profile.unit-formatting`
+  declares; a date is written in the Gregorian calendar at one of four lengths, and a zone the SDK's
+  data does not hold writes no date; every value the geo layer derives compares as a route does,
+  `NaN` as `NaN` and 0 apart from -0; two spellings of one text are two texts; a waypoint's web
+  addresses are the text the wire sent; a control holding the keyboard's focus draws a ring 2 units
+  wide in `focus-ring`; a leg's chip is pressable, hands over the id `geo.profile.row-match` answers
+  to and writes nothing to the map. §10: what an observer reads of an engine is the state it
+  committed last once a step settled, and a negative zero is written `-0.0`. §12: a `reconnect` is
+  handed to no reader; a frame is a record that carries data, one passed over included, a snapshot
+  sent again later in an open is progress, and the reader's own `presence.join` is none wherever it
+  comes; the editor streams are `getItineraryEvents` and `getZoneEvents`; a reader reads a stream as
+  the user its session token names before the one it is told. §13: a tag holding a character outside
+  printable ASCII is refused.
+- `sdk/SPEC.md` §15: a 401 or a 403 answering a request a renderer made under a credential the
+  client no longer sends, a session token since replaced or minted after the request left under the
+  key alone, or a visitor's cookie since changed, is told to nobody and moves no standing, each SDK
+  recording the credential each of its renderer's requests left with and comparing it at the answer,
+  and a style refused so is asked for again; a credential an SDK cannot read, as a browser's own
+  cookies, is outside the rule and stated as a divergence.
+- `sdk/SPEC.md` §15: the address a failure of one of the map's own requests names is the one the
+  map asked for, not one a redirect led to.
+- `sdk/SPEC.md` §15: a patch changes the members it states, merged onto the paint and the layout of
+  a layer the map draws, a patch recording which members it states so that a language with no
+  `undefined` tells a member never stated from one stated as null, and a patch of a layer the map
+  does not draw is refused with the map left as it was; an edit's magnet reads positions through the
+  renderer's own projection as the map is drawn and measures in logical pixels; a call is withdrawn
+  as its language cancels one, and a request a later call replaced answers once that call can no
+  longer give the content back; the empty layer key names no concept; a closed map answers the
+  layers catalogue it held and refuses a load where it held none; a picked point of interest that
+  states no category, or one the table styles none of, is pinned as a place.
+- `sdk/SPEC.md` §7: a count below zero takes the other form in English and in French, by the
+  contract's rule and never a platform's plural rules, and a template's first placeholder takes the
+  value whatever it is named; a catalogue read that fails is a layers selection's refusal, a
+  catalogue that lands ends one, and the map handed again asks again where its read failed; a locate
+  control is blocked by `denied` alone; a search asks a branch listed twice once, refuses a typing
+  pause below zero, and a round abandoned before its requests leave sends none; a picked point of
+  interest that states no category is marked with none; where two lines meet at one distance and two
+  altitudes a reading is the earlier line's, so the jump is climb or loss on the stretch after it;
+  French writes an approximate altitude band with `≃` and a duration as `2h 35min`; a custom field's
+  value reads as a number as ECMAScript's `Number` reads a text; amenity chips collate their names.
+- `x-secret`, on a property whose value is a credential, which a generated type never prints whole.
+  `Session`'s `token`, `WebhookEndpointWithSecret`'s `secret`, `SetupIntentSession`'s
+  `client_secret` and `ShareLink`'s `share_token` carry it, `sdk/model.json` states it as `secret:
+  true` on the property, `check:composition` knows it, and `README.md` documents it.
+- `sdk/model.json`: each Data API operation carries its `credentials`, the six facts a REST
+  operation carries, read off the SDL's introduction (a session token beside the publishable key, no
+  acting user, no share token and no secret key), and its `success.responses`, the 200 a request
+  that runs is answered with. The keys are added, so `modelVersion` stays 2.
+- `focus-ring` in `sdk/elements/tokens.json`: the colour of the ring a control draws while it holds
+  the keyboard's focus, `#1c7ed6` in both schemes, at least 3 to 1 against the panel's background in
+  each.
+
+- `geo.navigation.itinerary-route`: an itinerary's segments joined, in a stable chain order by
+  `position`, into the one route a traveller follows over all of them, each segment's LineString
+  laid end to end with a vertex two lines share kept once, each segment followed by its own steps
+  where they tile its line and as a departure and an arrival otherwise, and every step moved on to
+  where its line starts. Every arrival but the last is said as a `waypoint`, named by the nearest of
+  the itinerary's named waypoints within 60 m of where its segment ends (`proximityMeters`), and a
+  departure naming no way right after one is folded into it, a step carrying no heading. The
+  duration is the segments' durations summed, none where one holding a line states none; a segment
+  holding no line is passed over, and an itinerary holding none is no route. Published as
+  `readItineraryRoute` in TypeScript, Dart and Kotlin and as `readItineraryRoute(_:waypoints:)` in
+  Swift, each taking the itinerary's segments and its waypoints, and stated in `sdk/SPEC.md` §14.
+- `waypoint` and `waypointPlain`, the instruction keys a waypoint an itinerary's route passes before
+  its end is said with, by the two-key rule of every maneuver, the name the waypoint's, so a
+  traveller is told an arrival only where the route ends. The steps vocabulary holds `waypoint`
+  beside the members of `ManeuverType`, and a surface's `waypoint` reads as `unknown`.
+  `geo.navigation.instruction-keys` declares both keys.
+- `transport.request.form-parts`: a `multipart/form-data` body writes each part under its form
+  field's name, and a file's part carries the file name and the media type its caller gives it.
+  `sdk/SPEC.md` §5 states it.
+- `map.profile.table-rows`: what an itinerary's two tables write to its map, a segment row pinning
+  the profile's marker at its leg's end and lighting the leg, a waypoint row pinning it at the
+  place's pass and lighting nothing, and a leg hovered on the map lighting its segment row unless
+  the application names the row lit. `sdk/SPEC.md` §15 states it.
+- `x-enum-varnames` on the `sort` parameter of the eight listings that take one,
+  `getCollectionItineraries`, `getCollectionZones`, `getCollections`, `getItineraries`,
+  `getOrganizationInvitations`, `getOrganizationMembers`, `getOrganizationPublishableKeys` and
+  `getZones`: each key named by its words, a leading `-` read as a last word, `Descending`, so
+  `-updated_at` of `getItineraries` is `GetItinerariesSortUpdatedAtDescending`. `sdk/model.json`
+  carries the names as `enumNames` on the inline closed set, in the order of `enum`, an added key,
+  so `modelVersion` stays 2. `check:surfaces` holds every closed set a parameter takes to naming its
+  members, and each `sort` key to its words, and `sdk/SPEC.md` §9 states the rule.
+- `encoding` on `postItineraryPreview`'s form: its `file` part carries `application/octet-stream`
+  where its caller names no media type. `sdk/model.json` carries a form's `encoding` on its media
+  type, each part by its `property` with its `contentType`, an added key. `sdk/README.md` documents
+  both new keys of the model.
+- Constants the new cases read, each SDK holding its table to them: `geo.format.altitude-range`
+  declares `rangePatterns`, CLDR 48's range patterns of the seven languages `Locales` is keyed by as
+  ICU 78.3 writes them, each language's separator, its approximate pattern and the spacing a first
+  bound below zero takes; and `map.camera.locate` declares `maxFixAgeMs`, 60000, the age of a fix a
+  device's seam answers at once, and `fixWaitMs`, 10000, how long it waits for a new one.
+- `sdk/SPEC.md` states what the SDKs answered where it was silent, and settles where they differed.
+  §1: the prefixes are read before anything an operation declares, a secret key is sent alone, and
+  no part or a session token with no key makes no credential; a credential a map's request reads and
+  that throws blocks the request and tells an error carrying the failure; a renderer claims a
+  request by the client's Tile API base URL; a header an application's own map hook sets stands over
+  the client's; under a share token that asks for cookies a read, any operation declared one and any
+  `GET`, `HEAD` or `OPTIONS` in any letter case, is sent on the visitor's session, one requiring a
+  session included; a base URL with no scheme is refused where no page reads it. §2: an HTTP date in
+  `Retry-After` is any of the three formats RFC 9110 has a recipient accept, spelled exactly, and
+  the wait is the whole seconds the error carries; a drawn delay is never rounded to whole
+  milliseconds; a budget of zero or less is refused; a rate-limit policy named twice is listed
+  twice, and a figure that is no whole number of zero or more is none. §3: the grammar a delivery's
+  `Mountaya-Signature` is read by, a tolerance below zero refused, and an event type the build does
+  not know read as unknown. §4: a field declared a timestamp holds an instant by RFC 3339's grammar
+  written exactly or fails the decode as the base `ApiError`; a required nullable key left out reads
+  null; the order of an object's members is no part of an answer; an `id:` holding U+0000 is
+  ignored. §5: `true` on a field that holds fields selects its whole subtree, and a selection naming
+  nothing is refused; what an attempt that sent its document beside its digest reads; a walk is owed
+  for every operation the model marks with `pagination`; a query's number is written as its
+  platform's shortest text; a form's parts, a file's carrying its caller's name and media type or
+  `application/octet-stream`. §6: failed mints and spent tokens count in one run, each waiting twice
+  as long as the last from the floor to the margin, and a failed mint keeps the token the source
+  held; an abort the application makes is a cancellation whatever reason it gives. §7: no rule of
+  the geo layer throws on a position that names no place, and no camera rule on what names none; a
+  rule that reads past letter case folds the ASCII capitals alone; a rise of exactly the noise
+  threshold counts and the steepest grade is never below 0; a thinned series' slot is computed in
+  whole numbers and a climb's windows as doubles; the caller's cut-off formatter is handed an
+  instant; the edges of waypoints, bands, sums, ticks, stretches, bundles, names, rows and boxes; a
+  number takes its language's own minimum grouping digits and three fraction digits by default, and
+  a date the fixtures hold stands before 2038; an altitude band is written in CLDR 48's range
+  patterns; a web address is one a WHATWG URL parser reads; a removal is a command a map may hold
+  open or refuse; a search branch's own error stays in its section; a platform that cannot tell a
+  permission never asked from one refused reads both as `prompt`. §9: a listing's `sort` keys are
+  named by their words. §10: a type that refuses at construction what the contract refuses is that
+  refusal. §12: every member of a stream's union is an ordinary event unless the section names its
+  part. §14: a maneuver is matched code point for code point; a route whose steps do not tile is
+  followed as one with none; an itinerary is followed as one route, its intermediate arrivals said
+  as waypoints; a `waypoint` is a maneuver as any other, with keys of its own; progress at its
+  edges; a distance that is no number is on route; what an engine reports, its failures, identified
+  where each is recorded, a position it refuses and what a stop keeps; a route that lands holding
+  the same as the route held says nothing again. §15: a map's sizes are logical pixels, and a colour
+  that is no colour fills no disc; a duration's type; whether the engine or the renderer holds the
+  camera within its limits; a fix's age and the wait for one; a layer placed again; a feature's own
+  id; a tap on a marker and the camera at rest; a frame on a native platform; a request that reached
+  no answer and a style that is no style are errors; a style given back after a refused switch ends
+  no refusal; a style refused again under a credential given up is told to nobody; one request hook
+  for the whole process; the credits are a set; what a map holds compares numbers as numbers; what
+  places a waypoint and how the magnet breaks a tie; a layer added by hand is carried over a switch;
+  a result's id; a marker's own view; the accent a highlight is drawn in; and an itinerary's tables,
+  which write to the map as its profile does.
+- `sdk/SPEC.md`, "The three layers, in every language", and §9: the transport ships as two units,
+  the core and the admin unit. The admin unit holds every operation of the `admin` group,
+  `postSession` included, webhook receiving (the event types, the verification of a delivery's
+  signature and `constructWebhookEvent`) and every component only those reach; the core holds
+  everything else, the secret-key credential included, so an application that draws a map, edits
+  an itinerary, queries the Data API or navigates links the core alone. The admin unit is the
+  subpath `@mountaya/client/admin` in TypeScript, the package `mountaya_admin` in Dart, the product
+  and target `MountayaAdmin` in Swift, and the module `mountaya-admin`, package
+  `com.mountaya.admin`, in Kotlin. Once it is imported a call reads
+  `mountaya.admin.<resource>.<operationId>(…)`, and
+  `new MountayaAdmin(mountaya).<resource>.<operationId>(…)` in TypeScript. A declaration keeps one published
+  name whichever unit declares it, and each SDK's coverage gate reads the admin unit's API record
+  beside the core's.
+- `sdk/model.json`: `unit`, `core` or `admin`, on every operation, template, webhook event and
+  component of both OpenAPI surfaces. An operation is the admin unit's where its namespace is in
+  the `admin` group, every webhook event is, and a component is where those reach it and nothing
+  the core holds does. The core holds its operations and templates, the envelope, the GeoJSON
+  geometries and the components an SDK's hand-written core names, which `CORE_SCHEMAS` in
+  `scripts/lib/sdk-units.mjs` lists with the code naming each: `Boundaries`, `Language`, `Session`,
+  `UnitLength`, `UnitPace`, `UnitSlope` and `UnitTemperature`, and the TypeScript studio's
+  `EmbeddedStudioDefaultProps`, `EmbeddedStudioSafetyRules`, `SessionSurface`, `StudioEntitlement`,
+  `TerrainVariant` and `Theme`. The key is added, so `modelVersion` stays 2.
+- `check:surfaces` reads the units again from the model alone: every operation of the `admin`
+  group and every webhook event is the admin unit's and every other operation the core's, a
+  component is the admin unit's exactly where only those reach it, nothing in the core reaches
+  the admin unit, and every entry of `CORE_SCHEMAS` names a component of the Map Studio bundle.
+  `npm run build` refuses an entry naming none.
+- `geo.layers.selection-instant`: a layers selection holds the instant a reader pins, or none for
+  the clock's reading, a command like any other: given to the map at once, asked again where it is
+  held, kept and reported where the map refuses it, standing through every other command and
+  cleared by a replaced map. Published as `LayersSelectionEngine.setInstant` beside the state's
+  `instant`, `LayersSelection.instant` in Dart, Swift and Kotlin and
+  `LayersSelectionSnapshot.instant` in TypeScript, and `LayersSelectionTarget.setInstant`, the
+  map's command, `setInstant(_:)` in Swift.
+- `map.overlays.instant`: a map draws the classic overlay the server stamps for the instant pinned
+  last, each address of its source stamped as `geo.layers.tile-timestamp` stamps it and asked again
+  in place as the pin moves, keeps the stamp over a base-map switch, draws the manifest's own
+  addresses with none pinned, never stamps an enrichment or a classic overlay the server does not
+  stamp, and tells a refusal of a stamped tile as it tells any. Published as
+  `MountayaMap.setInstant` and `MountayaMap.getInstant` in TypeScript, `MapEngine.setInstant` and
+  `MapEngine.instant` in Dart and Kotlin, and `MapEngine.setInstant(_:)` and `MapEngine.instant`
+  in Swift, and stated in `sdk/SPEC.md` §15.
+- Time in the geo layer, so every SDK's elements draw it: `geo.layers.overlay-instant`, the moment
+  a map's time-dependent surfaces show, a pinned instant or the start of the clock's minute
+  (`overlayInstant`, `overlayInstant(pinned:now:)` in Swift); `geo.layers.tile-timestamp`, the
+  selected classic overlay the server stamps asked for an instant through its tile addresses'
+  `timestamp` parameter (`timestampedSources`, `timestampedSources(_:overlay:at:)` in Swift, and
+  `TimestampedSource`); `geo.layers.time-window`, the forecast window a time slider spans, 71 hours
+  back and 144 ahead at one stop an hour (`timeSliderWindow`, `timeSliderWindow(now:)` in Swift, and
+  `TimeSliderWindow`); `geo.layers.time-slider`, its ticks, its labelled days, its fill from the
+  clock's reading and the pin a release commits (`timeSliderTicks`, `timeSliderRelease` and
+  `TimeSliderTick`, `timeSliderTicks(_:)` and `timeSliderRelease(_:at:)` in Swift); and
+  `geo.layers.time-readout`, what its thumb reads, the instant and its offset in whole hours or
+  days (`timeSliderReadout`, `timeSliderReadout(_:at:)` in Swift, and `TimeSliderReadout`).
+  `sdk/SPEC.md` §7 states them, and the clock seam the elements read the time through.
+- Words in `sdk/elements/words.json`, in English and in French, for the time of the layers panel:
+  `layers.time`, its heading; `layers.timeHint`, `layers.timeKeyboard` and `layers.timeNote`, its
+  caption; `layers.timeMinus2d`, `layers.timeNow`, `layers.timePlus2d` and `layers.timePlus5d`, its
+  labelled ticks; `layers.timeUnavailable`, the word it is held under; and the counted words
+  `layers.timeHoursAhead`, `layers.timeHoursAgo`, `layers.timeDaysAhead` and
+  `layers.timeDaysAgo`, the offset its thumb reads.
+- Constants the new rules read, each SDK holding its table to them: `geo.layers.picker-rows`
+  declares `poisOverlay`, `pois`, the overlay its picker leaves to the points-of-interest picker;
+  `geo.layers.tile-timestamp` declares `parameter`, `timestamp`; `geo.layers.time-window` declares
+  `pastHours`, 71, and `futureHours`, 144; and `geo.layers.time-slider` declares `dayStops`, 24,
+  and `labelledDays`, the days two back, none, two ahead and five ahead with their words.
+- `modelDigest`, which names exactly the files an SDK prints from where a tag cannot, since the
+  files move between two tags: the lowercase hexadecimal SHA-256 of `sdk/model.json`,
+  `sdk/elements/words.json`, `sdk/elements/tokens.json`, `sdk/elements/glyphs.json` and
+  `sdk/elements/NOTICE`, in that order, each written as its path, a line feed, its length in bytes
+  in decimal digits, a line feed and its bytes. `sdk/SPEC.md` §11 and `sdk/README.md`, "Reading
+  it", define it; `node scripts/sdk-model-digest.mjs` prints it, from
+  `scripts/lib/sdk-model-digest.mjs`. An SDK records it beside the tag it speaks, in its printed
+  code, and a conformance report carries it as `modelDigest` beside `sdk`, `registryVersion`,
+  `capabilities` and `published`, the shape §11 now states. `check:sdk` fails a report written
+  against the current registry whose `modelDigest` is missing or is not the digest of the files on
+  disk, so a contract change that moves the model is finished once every SDK has printed its
+  client again and written its report; `AGENTS.md` lists the native SDKs' printers and reports
+  among the steps of a change across repositories.
+- A map matches the hosted embed on its watermark, its readout, its panels and the controls it
+  shows, `sdk/SPEC.md` §7 and §15 stating each. `map.organization.read`: a map reads its organization
+  through `postOrganizationLookup` once per publishable key, shared by every map whose client holds
+  that key, a read that fails or reaches the transport's budget kept by nobody and a client holding
+  no publishable key reading nothing (`MapEngine.loadOrganization` and `MapEngine.organization` in
+  Dart, Swift, as `loadOrganization()`, and Kotlin; `MountayaMap.loadOrganization` and
+  `MountayaMap.getOrganization` in TypeScript). `geo.organization.watermark`: a map draws no
+  Mountaya watermark while the read's first attempt is waiting, never for longer than one attempt's
+  budget, then draws it in the top-left corner of its safe area unless an answer says `white_label`
+  true, a read that fails drawing it and a client holding no publishable key drawing it at once,
+  with nothing of the SDK's own laid over it, linked to `https://www.mountaya.com/en/` in English,
+  `https://www.mountaya.com/fr/` in French and the site's root otherwise; in a browser alone, a
+  top-level page on `https://app.mountaya.com`, `https://www.mountaya.com` or
+  `https://mountaya.com` omits it, a framed page keeping it on every origin since the hosted embed
+  is served from the share page's origin; and no SDK publishes a prop, an option, a parameter or a
+  slot that hides, removes or replaces it. The watermark is the one thing a map reads from its
+  organization. Without a word from its host, a map shows the set a new organization's embed
+  shows: the zoom, the compass, the layers toggle and the preferences toggle unless the host turns
+  them off, and the locate control, the points-of-interest toggle and the layers panel's time only
+  where it turns them on; every SDK's `MapControls` declares `zoom`, `compass`, `layers` and
+  `preferences` with a default of true and `geolocate`, `pois` and `offersTime` with a default of
+  false, a plain boolean with that default value in Dart, Swift and Kotlin and an optional prop with
+  that stated default in TypeScript. The preferences start at the SDK's default units in the
+  reader's language, the readout writes in them, and the base map, its rendition and the label
+  language are the host's, else the SDK's own. `geo.readout.rows` and `map.readout.open`: a right-click or a long press opens a readout of the
+  point, on unless the host turns it off, which states the point of interest, the classic overlay's
+  band at the moment the map shows, the terrain's altitude, slope and aspect read off the elevation
+  tiles through the client's tile transport, with no Data API read, the coordinates with a copy
+  action, a note to zoom in below zoom 13 and the zone, and holds no place link, no waypoint action
+  and no street-level view. `geo.terrain.elevation-decode`: a pixel of an elevation tile reads as a
+  height by its source's `encoding`, `mapbox` or `terrarium` (`decodeElevation` and
+  `ElevationEncoding`, `decodeElevation(_:encoding:)` in Swift). `geo.terrain.elevation-sample`: the
+  terrain at a point is read at the source's deepest zoom, the bilinear height at the point and one
+  ten-thousandth of a degree around it, and the slope and aspect of `geo.terrain.slope-aspect` over
+  those (`elevationTilesAt`, `terrainFromElevationTiles`, `ElevationSource`, `ElevationTile` and
+  `TerrainReading`, `elevationTilesAt(_:source:)` and `terrainFromElevationTiles(_:source:tiles:)` in
+  Swift); its fixture hands it pixel grids a few pixels wide, since reading a tile's image into
+  pixels is each platform's own. `geo.terrain.aspect-cardinal`: an aspect names its eighth of the
+  compass (`aspectCardinal` and `AspectCardinal`, `aspectCardinal(_:)` in Swift).
+  `geo.panels.layout`: a panel is 340 logical pixels wide and fills the width its corner leaves on
+  a map no wider than 576, its height capped at the map's less its top inset, and less 16 more on
+  that narrow map, its layer pictures 52 tall and 40 on that narrow map.
+- `sdk/SPEC.md` §15 completes the map's watermark and readout. The safe area the mark's frame is
+  measured from is the inset the operating system reports, never one an application's layout can
+  override, `View.of(context)` and never an inherited `MediaQuery` in Flutter; every part of an
+  SDK's own interface, the control stack in any corner, its panels and the readout, keeps to the
+  safe area and clear of the frame, which is held clear while the read is waiting and released only
+  on an answer of `white_label` true; the readout's card stands at its point, flipped to stay inside
+  the map and moved clear of the frame by the smallest move, a panel opens beside its toggle, and
+  where nothing clears the frame the card or panel opens below it and the map's edge cuts it. Each
+  SDK publishes the frame's extent so a host keeps its own interface clear of it. The organization
+  read a host reads is in one of five states, waiting, answered with its `white_label`, failed,
+  timed out and no key. The readout reads a point of interest's OpenMapTiles `subclass`, else
+  `class`, and `name`; a zone's `name`, `description`, `level`, `start_at` and `end_at`, the times
+  JSON numbers of seconds truncated to the whole second and a string read as none; and the band from
+  the classic overlay's own features. §7: a failed search branch's line reads `search.error` and
+  never the API's own message.
+- `sdk/elements/watermark.svg`, the Mountaya watermark, as the contract's own source: the mark the
+  hosted embed draws, less the link it held and an attribute no SVG reader knows, its drop shadow
+  kept.
+  `artwork.yaml` names it as the source of the drawing `watermark`, which
+  `scripts/build-sdk-elements.mjs` reads into `glyphs.json`'s `artwork` as path data and plain
+  numbers: its box, `opacity`, the group's 0.9, `shadow`, `dx`, `dy`, `blur`, the Gaussian's
+  standard deviation, and a colour, and each shape's `fill`, a colour or a `linear` gradient,
+  `from`, `to` and `stops`. The script refuses an element, an attribute or a filter it does not
+  read rather than dropping it, and `npm run check` holds the table to the file, so no SDK needs an
+  SVG renderer.
+- `layout` in `sdk/elements/tokens.json`, plain numbers that read alike in both schemes:
+  `panel-width`, 340; `panel-narrow-map-width`, 576; `panel-picture-height`, 52, and
+  `panel-picture-height-narrow`, 40; `panel-layer-card-width`, 98, `panel-layer-card-height`, 77,
+  and `panel-layer-card-columns`, 3; `panel-preference-card-width`, 152,
+  `panel-preference-card-height`, 57, and `panel-preference-card-columns`, 2;
+  `panel-narrow-bottom-inset`, 16; `readout-width`, 288;
+  `watermark-width`, 180; and `watermark-inset`, -4. `check:sdk` holds each to a number, a count of
+  columns to a whole number above 0.
+- Words in `sdk/elements/words.json`, in English and in French: `watermark.label`, "Visit Mountaya"
+  and "Découvrir Mountaya", the hosted embed's own; and the readout's, the studio's wording:
+  `readout.altitude`, `readout.slope`, `readout.aspect` and `readout.aspects`, the eight
+  directions; `readout.coordinates`, `readout.copyCoordinates` and `readout.copied`;
+  `readout.overlayRange`, which takes `{min}` and `{max}`, and `readout.overlayTime`, which takes
+  `{moment}`; `readout.zone`, `readout.zoneLevels`, the four levels, and `readout.zoneWindowFrom`,
+  `readout.zoneWindowRange` and `readout.zoneWindowUntil`, which take `{start}` and `{end}`; and
+  `readout.zoomInForDetails`.
+
+### Changed
+
+- **Breaking.** `EmbeddedStudioSafetyRules.domains`: an empty list no longer allows every page.
+  A browser request made with a publishable key from a page that is neither one of Mountaya's own
+  nor listed is refused with a `403` `FORBIDDEN`, an empty list included, on the Map Studio, Tile
+  and Data APIs, which now read the list as the hosted embed always did. Mountaya's own pages are
+  its web application and, for the APIs alone, its documentation. A page naming the `null` origin
+  (a sandboxed frame, a `data:` URL, a `file:` page) is refused whatever the list holds. A
+  request naming no page, from a server, a command line or a native app, is unchanged. List each
+  site that uses the keys, and `localhost` with the development server's port while building.
+  `OrganizationCreateParams.website`, `postOrganization`, the introductions of `api.yaml` and
+  `tiles.yaml` and the Data API's `403` say the same.
+- `allowed-domains` (`LimitKey`, `EmbeddedStudioSafetyRules.domains`): an entry naming the
+  loopback, `localhost`, a name under `.localhost`, an address in `127.0.0.0/8` or `[::1]`, with
+  or without a port, is not counted toward the limit, so an organization lists its development
+  server beside its site. The 100-entry bound still counts every entry.
+- `patchOrganizationSettings`: on an organization covered by an agreement, whose
+  `safety_rules.domains` Mountaya sets, the owners and admins add and remove its loopback entries
+  themselves. Only a change to a counted entry, a site, is the `403` at `safety_rules.domains`,
+  the sites compared as a set once normalized, loopback entries left out.
+- **Breaking.** The registry's `version` is 20, and a report written against an earlier version
+  reads as no report. `transport.errors.envelope`'s case `429-of-a-mint-names-its-limits` expects
+  a `nextStep` that names the minting limit per client IP address, as the error ladder of
+  `sdk/SPEC.md` words it, and the `transport.ratelimit.parse` fixture describes `address` as the
+  bound on one client IP address.
+- Descriptions only. The descriptions of the three APIs, `sdk/SPEC.md` and the fixtures'
+  descriptions speak of a session token minted without `user_id`, of a `user_id` that matches no
+  member or no user, and of a limit per client IP address, an IPv6 address counted by its `/64`
+  prefix, in the same words on every surface. No fixture's expected value changes beyond the
+  `transport.errors.envelope` case above, so the registry's `version` stays 20.
+- **Breaking.** The registry's `version` is 19, and a report written against an earlier version
+  reads as no report. `transport.errors.envelope` types every error's and every entry's `code` by
+  one open vocabulary, the union of the Map Studio API's and the Tile API's `ErrorExtensionsCode`
+  and the Data API's `ErrorCode`, which keeps a code no surface declares exactly as sent, answers
+  `hasCode`, whether any entry carries a given code, adds three cases, and publishes the type and
+  `hasCode`: `ErrorCode` and `MountayaApiError.hasCode` in TypeScript, `ApiErrorCode` and
+  `ApiException.hasCode` in Dart and Kotlin, and `APIErrorCode` and `APIError.hasCode(_:)` in Swift,
+  the native SDKs writing one name that cannot be taken for the Data API's own `ErrorCode`. The
+  Swift column names `formatAltitudeRange(min:max:units:)` in place of
+  `formatAltitudeRange(_:_:units:)` (`geo.format.altitude-range`) and `scopeOf(_:stating:)` in place
+  of `scopeOf(_:_:)` (`geo.i18n.nested-scope`), since each takes two arguments of different roles. `geo.profile.unit-formatting` writes a `humidity`, whole in the percent pattern, and a
+  `snowfall`, in centimeters, whole in the metric system and to one decimal in inches in the
+  imperial, declares CLDR 48's `centimeter` and `inch` patterns and `centimetersPerInch`, adds
+  eight cases, and publishes `formatHumidity` and `formatSnowfall` (`formatHumidity(_:units:)` and
+  `formatSnowfall(_:units:)` in Swift). `geo.i18n.counted-words` hands a template its values by the
+  names of its placeholders, each taken wherever a language's words put it, and adds five cases.
+- `postOrganizationLookup` is in the `studio` group, `studio.organizations`, in place of
+  `admin.organizations`, so `sdk/model.json` states it in the core unit and an application reads
+  the organization an embed paints by with the client alone. `Organization`,
+  `OrganizationSettings`, `OrganizationLookupParams`, `EmbeddedStudioTheme` and
+  `EmbeddedStudioThemeColors` move to the core with it; every other operation on an organization
+  stays the admin unit's.
+- `modelDigest` is recorded in an SDK's printed code where that SDK prints from `sdk/model.json`,
+  and in every SDK's conformance report: an SDK whose client is generated from the bundles, as
+  TypeScript's is, records it in its report alone (`sdk/SPEC.md` §11, `sdk/README.md`).
+
+- **Breaking.** The registry's `version` is 16, and a report written against version 15 reads as no
+  report. The fixtures settle what Dart, Swift and Kotlin already answered alike where a fixture
+  left a question open, and no rule answers otherwise. `transport.browser.secret-key` writes each
+  case's expectation as every other fixture writes a refusal, `refused`, the class or null, in
+  place of `error` and `throws`. `transport.data.selection` writes its field tree as arrays, each
+  field its `name` and its `fields`, as `sdk/model.json` writes a `selection`, and names the
+  `operation`, `directions`, and its `inputType`, `DirectionsInput!`, its expected documents print.
+  `geo.camera.itinerary-route` writes its segments as REST answers them, `id`, `position` and
+  `geojson`, a bare LineString where a segment holds one line and a GeometryCollection where it
+  holds more, in place of `geometries`. `geo.profile.pace-clock` and `geo.longitude.wrap` name each
+  case's `operation` (`format`, `parse`, `toClockNumber`, `fromClockNumber`; `wrap`, `pastRange`,
+  `delta`) and `geo.camera.route-geometry` its `measure` (`length`, `cumulative`, `bearing`,
+  `position`), each read off the case's name until now. `geo.camera.zoom-bounds` spells its Web
+  Mercator limit `webMercatorMaxLatitude`, as `geo.camera.pixel-padding` and
+  `geo.camera.normalize-bounding-box` do, and drops `maxBoundsMinPadDeg`, `maxBoundsPadFraction`,
+  `tileZoomMax` and `tileZoomMin`, which no case read; `geo.camera.zoom-altitude` drops
+  `cinematicEyeHeightMeters` and `geo.profile.totals` drops `minRangeSpanMeters`, which
+  `geo.profile.window-clamp` declares as `minSpanMeters`. `geo.terrain.slope-aspect` writes
+  `metersPerDegreeMeanSphere` as `111194.92664455873`, the digits `geo.corridor.meters-to-route`
+  writes, π × 6,371,000 / 180, and both descriptions cite it. `geo.layers.order` writes
+  `poiSourceLayers`, a set, as the array of its members in place of `{}`. The descriptions of
+  `geo.profile.waypoint-summary`, `geo.search.filters` and `geo.layers.overlay-lookup` name the
+  spelling their inputs are in: a place's `details` as `geo.data.itinerary-waypoints` answers them
+  and every profile fixture writes them; a section as the Data API's search answer names its
+  field; and the layers catalogue as `getTileLayers` answers it, written with the members the rule
+  reads.
+  No expected answer of any rule moves.
+- The registry's `published` column for Swift spells an acronym whole, as Swift's own naming does:
+  `APIError` in place of `ApiError` (`transport.errors.ladder`, `transport.errors.envelope`,
+  `transport.errors.request-id`, `transport.ratelimit.parse`,
+  `transport.idempotency.answer-unavailable`, `transport.idempotency.key-in-use` and
+  `transport.conditional.if-match`), `isAPIError(_:)` in place of `isApiError(_:)`
+  (`transport.errors.structural`) and `BaseURLs` in place of `BaseUrls` (`transport.base-urls`).
+  Dart and Kotlin keep `ApiException` and `BaseUrls`.
+- The registry's rule of `transport.webhooks.verify-signature`, and `sdk/SPEC.md` §3: a receiver
+  judges a delivery's `t` by its clock, the machine's wall clock unless the caller states one as
+  `now`, which
+  `constructWebhookEvent` takes in every SDK.
+- `sdk/SPEC.md` states as contract what every SDK already did, each of which an SDK wrote as a
+  divergence. §1: a tile, a style and the TileJSON, sprite and glyph documents a map library asks
+  for itself leave through its own loader, carrying the client's credential, its language and
+  `X-Mountaya-Client` and nothing else of the transport: they wait for no first session token,
+  are reported to no `onResponse` hook, carry no rate-limit state and are repeated on the map
+  library's schedule. §1: an app build is one for a phone, a tablet, a watch, a headset or a TV, or
+  a page a browser loads, and a desktop or server process may hold the secret key and verify
+  webhooks. §3: an ecosystem whose word for a failure a caller handles is not `Error` writes its
+  own suffix on every class, `Exception` in Kotlin and Dart. §15: a renderer's zoom window runs
+  from its own floor to its ceiling, MapLibre Native's 0 to 25.5, which is no divergence. §10, with
+  `sdk/README.md` and `sdk/hot-paths.yaml`: a hot-path budget test whose language's test names
+  cannot hold `hot-path budget <id>:` is titled `hotPathBudget` and the id in UpperCamelCase.
+  `sdk/PARITY.md` drops TypeScript's divergence about MapLibre's loader, which §1 now states.
+- `sdk/SPEC.md` settles questions the SDKs answered alike. §1: an operation carries six facts, the
+  sixth, `pendingInvitee`, deciding nothing locally. §7: which zone names the zone data holds is
+  the data's, a name the tz database keeps for a renamed zone among them; an hour cycle a tag names,
+  `-u-hc-`, is outside the contract, Swift and TypeScript reading it while Dart, and Kotlin on the
+  JVM, pass it over; and no floor an SDK admits changes how an instant is written. §10: a case of
+  the transport, geo and map layers names its question in its `input`, a refusal made before
+  anything leaves the process is written `refused`, one value two fixtures declare is written with
+  the same digits in both, and a set is written as an array. §12: a fixture's open that stays open
+  writes the 15-second comment the API writes, except in `transport.events.stall`, which lists
+  every delivery.
+- `sdk/SPEC.md`, "The three layers, in every language", and the README's operation extensions: the
+  TypeScript admin unit exports the class `MountayaAdmin`, constructed over the client, in place of
+  the function `admin` they described.
+- The README, `AGENTS.md` and this file's opening name every official SDK: each prints its client
+  from these documents, TypeScript's from the bundles and Dart's, Swift's and Kotlin's from
+  `sdk/model.json` and `sdk/elements/`, and records the tag it was printed from.
+- **Breaking.** The registry's `version` is 15, and a report written against version 14 reads as no
+  report. `geo.format.locale-services` writes a time of day, and a date with a time of day, as well
+  as a date: a `dateTime` case names `dateLength`, `timeLength`, `short` or `medium`, or both, and
+  the fixture gains eleven cases, a time on a 24-hour clock (`de-DE`, `13:00` in Auckland) and on a
+  12-hour clock (`ko-KR`, `오후 1:00`), in Devanagari digits (`ne-NP`, `०५:४५` in Kathmandu), on the
+  wall clock of New York the evening before (`20:00`), at the medium length (`ja-JP`, `9:00:00` in
+  Tokyo), a date with a time placed in that zone (`zh-CN`, `2026年3月13日 20:00`), on a 12-hour clock
+  (`ko-KR`, `2026. 3. 14. 오후 1:00`), joined as a date of its length is (`fr-FR`,
+  `14/03/2026 05:45:00`) and with the locale's own separator (`de-DE`, `13.03.2026, 20:00`), and in
+  the Gregorian calendar (`th-TH-u-ca-buddhist`), and no time in a
+  zone the zone data lacks. No other expected value moves. Its published names are
+  `formatDateTime`, `DateLength` and `TimeLength` in Dart and Kotlin, and
+  `formatDateTime(_:locale:timeZone:dateLength:timeLength:)`, `DateLength` and `TimeLength` in
+  Swift, in place of `formatDate` and `formatDate(_:locale:timeZone:length:)`: the formatter writes
+  a time of day alone, which a name of a date would hide, and `dateTime` is the word the fixture's
+  `kind` and TypeScript's `dateTimeFormat` already use. TypeScript's stay `formatNumber` and
+  `dateTimeFormat`, whose `timeStyle` writes the time.
+- `sdk/SPEC.md` §7: an instant is written as a date, a time of day or both, a time of day at one of
+  two lengths, short, its hour and minute, and medium, its second too, in the locale's own style and
+  hour cycle, whatever clock the device is set to, and naming no zone, and a date with a time joined
+  as the locale joins a date of that length and a time; an hour cycle a tag names of its own,
+  `-u-hc-`, is outside the contract.
+- `sdk/trail.yaml` is version 2: `trail.progress` shows the arrival as its time of day alone, short,
+  and `trail.profile` writes each cut-off as its date, medium, and its time of day, short, both by
+  `formatDateTime` in the device's time zone.
+- **Breaking.** The registry's `version` is 14, and a report written against version 13 reads as no
+  report. A layers picker lists the sections of the map studio's layers panel, in its order: the
+  terrains as picture cards, the enrichments as switches with the points of interest left out, the
+  classic overlays as picture cards one category at a time behind a category switch, opening on the
+  reader's pick, else the category holding the selected overlay, else the first, and the time where
+  the host offers it. Every expected value of `geo.layers.picker-rows` moves, each section stating
+  its `category` and the overlays their `categories`, its case of a press on an enrichment presses
+  the hillshade, the points of interest being no row, and the fixture reads `picked` and `time`.
+  `studio.map.overlay-instant` is removed, below, and `geo.i18n.counted-words` gains eight cases, of
+  the time's counted words; no other expected value moves.
+- `sdk/SPEC.md` §8: a studio's time is its layers selection's instant, which its slider and
+  `studio.overlay.timestamp.set` pin, read on the studio's clock seam, which it hands the elements;
+  its tiles and its hillshade's light show the moment `geo.layers.overlay-instant` answers.
+- **Breaking.** The registry's `version` is 13, and a report written against version 12 reads as no
+  report. Expected values move in `transport.dates.reviver`, eight of whose cases state whether the
+  answer `decodes`: the six whose declared field holds no timestamp fail the decode, and a null and
+  a timestamp in an open object decode; and in `map.style.attribution`, whose credits compare as a
+  set. `transport.session.refresh` waits a failed mint as it waits a spent token,
+  `transport.timeout.budget` refuses a budget of zero or less beside the numbers it answers, and
+  `map.events.access-refused`'s case of a Tile API at a path of the page's own origin names that
+  origin, `pageOrigin`. `geo.navigation.instruction-keys` declares two keys more, `waypoint` and
+  `waypointPlain`, so a runner holding its SDK's keys to them fails every case until the SDK names
+  both. Every other fixture named below gains cases, and no other expected value moves.
+- The transport's fixtures gain cases: `transport.data.selection` six, of a whole subtree selected
+  and of selections refused, `transport.dates.reviver` eleven, of RFC 3339's grammar at its edges,
+  `transport.errors.retry-after` eight, of the three HTTP-date formats, `transport.retry.backoff`
+  five, a wait an HTTP date names played through the transport's own loop (`retryAfter`,
+  `answeredAtMs`) and a fractional draw, `transport.credentials` twelve and
+  `transport.browser.cookie-mode` two, of parts that make no credential and of a share token's reads
+  under cookies (`read`), `transport.data.apq-refusal` six, naming the answer to an attempt that
+  sent its document (`registration`), `transport.ratelimit.parse` five, `transport.timeout.budget`
+  four, two refused, `transport.webhooks.verify-signature` twelve, of the header's grammar, a
+  tolerance below zero and an event type the build does not know (`known`),
+  `transport.response.envelope` and `transport.events.framing` one each and
+  `transport.session.refresh` eight, a run of mints (`mints`) and the waits between them
+  (`waitsMs`), the token a failed refresh keeps (`keepsToken`), a mint the application cancels with
+  a reason of its own ending the run (`mintedAgain`), and a timeout minted again after the floor.
+- The navigation fixtures gain cases: `geo.navigation.steps` ten, two of them a surface's `waypoint`
+  read as `unknown`, `geo.navigation.stepless-route` two, `geo.navigation.progress` seven,
+  `geo.navigation.off-route` one, `geo.navigation.engine-walk` five, an engine's script naming
+  `failures` to read each state's `failure`, playing the step `stop`, and expecting a refused
+  position's state `refused`, `geo.navigation.instruction-keys` two, of a `waypoint` with its name
+  and with none, and `geo.navigation.prompts` one, a `waypoint` announced once from the step that
+  leads to it.
+- The geo tables gain cases: `geo.boundaries.select` five, `geo.camera.bounds-of` one,
+  `geo.camera.itinerary-route` one, `geo.camera.max-bounds-refusal` one,
+  `geo.camera.normalize-bounding-box` one, `geo.camera.pixel-padding` one,
+  `geo.camera.route-geometry` two, `geo.camera.zoom-bounds` one, `geo.corridor.distance-to-segment`
+  two, `geo.corridor.meters-to-route` two, `geo.data.itinerary-cache` five,
+  `geo.data.itinerary-resource` two, `geo.data.itinerary-waypoints` three,
+  `geo.data.road-access-kinds` three, `geo.data.road-access-stretches` five,
+  `geo.format.altitude-range` eight, `geo.format.lnglat` five, `geo.format.locale-services` one,
+  `geo.geodesy.haversine` two, `geo.i18n.bundle-resolution` two, `geo.i18n.localized-name` one,
+  `geo.icons.resolution` six, `geo.layers.matrix-width` two, `geo.layers.poi-category` one,
+  `geo.profile.amenity-filter` one, `geo.profile.characteristics` one, `geo.profile.distance-ticks`
+  one, `geo.profile.elevation-series` one, `geo.profile.info-bands` two,
+  `geo.profile.resolve-waypoints` two, `geo.profile.slope-ramp` one, `geo.profile.totals` three,
+  `geo.profile.unit-formatting` one, `geo.profile.waypoint-summary` two, `geo.profile.web-address`
+  seven, `geo.search.rows` three, `geo.style.itinerary-stroke` five, `geo.style.label-language`
+  four, `geo.style.map-paint` one and `geo.style.segment-colors` five. `geo.style.segment-colors`
+  hands a batch a `palette` of the caller's own, `geo.icons.resolution` leaves a sprite's colour or
+  icon out to read its default, and `geo.data.itinerary-resource` names the segment and the
+  waypoints it is `answered` with.
+- The controls', the search's and the map's fixtures gain cases: `geo.i18n.counted-words` two,
+  `geo.units.preference-choices` one, `geo.layers.poi-rows` one, `geo.layers.selection-outcome` two,
+  `geo.search.live-round` two, `geo.camera.fit` two, `map.analysis.slots` three,
+  `map.basemap.replay` two, `map.camera.locate` three, `map.edit.snap` eight, `map.engine.patch`
+  four, `map.events.access-refused` seven, `map.events.access-standing` two,
+  `map.icons.marker-sprite` one, `map.query.feature-shape` two, `map.query.layers` two and
+  `map.style.attribution` four. `geo.i18n.counted-words` names the `forms` a host states;
+  `geo.search.live-round` builds a search with a failure `handler` and reports a branch's `code`;
+  `map.engine.patch` patches members `spelled` as JSON text and expects whether it `changed` what
+  the map `holds`; `map.events.access-refused` names the `credential` a failure was sent under and
+  whether it came `again`; `map.events.access-standing` plays the step `givenBack` and
+  `map.basemap.replay` the step `addByHand`; `map.analysis.slots` names each result's `id`;
+  `map.style.attribution` reads a source's `tileJson`; and `transport.base-urls` expects a base URL
+  with no scheme `refused`.
+- The registry's rules of `transport.dates.reviver`, `transport.session.refresh` and
+  `transport.timeout.budget` state what moved.
+- A request body that names a field twice (the last one was kept) or holds text that is not
+  valid UTF-8, a lone surrogate escape included (it was replaced with U+FFFD), is a `400` where it
+  was accepted: on the Map Studio API, and on the Data API as `400 BAD_REQUEST`. The Map Studio
+  API's `info.description` now also states that a field's name is matched exactly, which its
+  validation already held. Nothing a request written from the contract sends changes.
+- **Breaking.** The registry's `version` is 12, and a report written against version 11 reads as no
+  report. Expected values move in `transport.credentials`, whose every projection of a client that
+  names no language carries `Accept-Language: *`, in `transport.errors.envelope`, whose every case
+  names the `nextStep` its error's message carries, and in `transport.events.terminal`, whose every
+  case names what the reader was `handed`. Inputs move in `geo.profile.unit-formatting`, whose every
+  case names its `measure`, and in `geo.format.locale-services`, whose date cases name a
+  `dateLength` in place of ECMA-402's options and may name a `timeZone`; its dates are Gregorian.
+  `transport.errors.structural` reads its values as values of a type the SDK did not make, five of
+  its cases renamed. Every other fixture named below gains cases, and no other expected value moves.
+- The transport's fixtures gain cases. `transport.response.envelope`: seven decoded through the
+  `operation` they name and expecting what the answer `reads`, a member the contract does not
+  declare, a value of a closed set and an object of a union the build does not know, a web address
+  with no scheme and one an address type would rewrite, each read as sent, and a web address a
+  caller builds with no scheme refused while one with a scheme is sent. `transport.errors.ladder`:
+  `200-whose-body-does-not-decode` and its Data API twin, whose answers carry a `body`.
+  `transport.webhooks.verify-signature`: `a-delivery-that-verifies-and-holds-no-envelope`.
+  `transport.events.terminal`: a `reconnect` handed to no reader, on each stream.
+  `transport.events.reconnect`: a record passed over is a frame, a snapshot sent again is progress,
+  the reader's own join between the snapshots is none, and the user the session token names is read
+  before the one the reader is told, its frames stating the `data` of an event no reader knows and a
+  case naming `tokenUserId` and `toldUserId`. `transport.session.observable`: the asks `late` and
+  `behind`. `transport.session.refresh`: a mint that ends in a failure, a timeout or a cancellation
+  (`mintEndsWith`), expecting whether it is `mintedAgain`. `transport.errors.idempotency-key`: an
+  error raised before the first attempt, its `failure` naming `before`.
+  `transport.errors.retry-after`: two HTTP dates a fraction of a second off whole seconds.
+  `transport.errors.envelope`: ten cases of the next steps, naming what the operation `declares` and
+  when the answer arrived, `answeredAtMs`. `transport.credentials`: a share token that asks for
+  cookies on a read and on a write, and three characters outside printable ASCII;
+  `transport.idempotency.key` and `transport.conditional.if-match`: one each.
+  `transport.data.apq-refusal`: the Data API's 422 and its next call, naming the answer's `status`.
+- The geo tables gain cases. `geo.profile.unit-formatting`: one per language no case covered, and
+  one outside the seven. `geo.format.locale-services`: a short date, a Thai date in the Gregorian
+  calendar, a calendar the tag names, and a zone the data lacks. `geo.camera.zoom-altitude`:
+  `an-altitude-whose-zoom-falls-below-the-floor`. `geo.profile.info-bands`: two slopes at no number,
+  and 0 beside -0. `geo.search.query` and `geo.i18n.bundle-resolution`: a text in another spelling.
+  `geo.style.label-relabel`: eleven cases of `let`, `literal`, `match`, `case`, the text operators,
+  legacy `stops` functions and a format's options. `geo.layers.data-geojson`: a cell at no finite
+  number, a solved cell out of the list, and a member left out.
+- `geo.data.itinerary-waypoints` adds `web-addresses-are-kept-as-the-text-the-wire-sent` and
+  `a-web-address-with-no-scheme-is-kept-as-sent`; `geo.profile.waypoint-card` adds
+  `an-address-is-linked-as-written-and-never-as-rewritten`; `geo.style.theme-tokens` adds
+  `the-focus-ring-under-the-dark-scheme` and
+  `a-consumers-accent-leaves-the-focus-ring-as-the-table-states-it`; `map.search.result-highlight`
+  adds `a-point-of-interest-of-no-category-is-pinned-as-a-place`.
+- `map.engine.patch` adds the case `a-patch-of-a-layer-the-map-does-not-draw-is-refused`, whose
+  input states `drawn` false and which expects `refused` `not-found`; `map.edit.snap`'s description
+  names the renderer's own projection and the logical pixel.
+- `geo.i18n.counted-words` adds `english-takes-the-other-form-below-zero`,
+  `french-takes-the-other-form-below-zero` and
+  `a-template-fills-its-first-placeholder-whatever-it-is-named`, whose input states `template`.
+- `geo.layers.selection-outcome` adds `a-catalogue-that-lands-ends-the-refusal-standing` and
+  `a-failed-read-is-reported-and-the-same-map-handed-again-reads-again`, whose script fails a read
+  with the step `fail`; `geo.controls.geolocate-state` adds
+  `a-read-answering-unknown-says-nothing-is-blocked`.
+- `geo.search.section-order` adds
+  `a-branch-listed-twice-is-asked-once-in-the-place-it-is-first-listed`; `geo.search.live-round`
+  adds `a-round-abandoned-before-its-requests-leave-sends-nothing`, played with the step `together`;
+  `geo.search.pick` adds `a-point-of-interest-of-no-category-is-flown-to-and-marked-with-none`;
+  `geo.search.typing-pause` adds `a-pause-below-zero-is-refused`, which expects `refused`.
+- `map.events.access-refused` adds five cases of a renderer's failure naming the credential its
+  request left with, `sentUnder`: a 401 and a 403 under a credential the client no longer sends,
+  told to nobody; a 401 under the credential it sends, told; and a 402 and a 404 under one it no
+  longer sends, told as they are. `map.events.access-standing` adds two cases whose `refused` step
+  names its `status` and `sentUnder`: such a refusal never stands, and keeps nothing standing.
+- `map.slots.latest-request` adds
+  `a-withdrawable-request-answered-behind-another-draws-once-that-one-is-withdrawn`;
+  `map.layers.keys` adds `the-empty-key-names-no-concept`; `map.layers.manifest` adds
+  `a-closed-map-answers-the-catalogue-it-held` and
+  `a-closed-map-holding-no-catalogue-refuses-a-load`, played with the step `close`, a load a closed
+  map refuses reading `closed`.
+- `geo.profile.segment-rows` adds `a-jump-where-two-legs-meet-is-climbed-on-the-leg-after-it` and
+  `geo.profile.waypoint-rows` adds `a-drop-where-two-lines-meet-is-lost-on-the-row-after-it`;
+  `geo.format.altitude-range` adds `french-bounds-that-round-to-one-figure-read-approximately`;
+  `geo.profile.waypoint-property-value` adds `a-duration-in-french` and the cases of ECMAScript's
+  `Number` grammar `a-number-is-read-past-the-white-space-ecmascript-trims`,
+  `an-empty-number-reads-as-zero`, `a-signed-infinity-is-no-finite-number`,
+  `a-hexadecimal-integer-is-a-number`, `an-octal-integer-is-a-number`,
+  `a-binary-integer-is-a-number`, `a-signed-hexadecimal-integer-is-no-number`,
+  `a-trailing-d-is-no-number`, `a-trailing-f-is-no-number`, `a-hexadecimal-float-is-no-number`,
+  `nan-is-no-number` and `a-next-line-is-no-white-space`; `geo.profile.amenity-filter` adds
+  `an-accented-name-sorts-as-its-language-collates-it`.
+- `geo.camera.zoom-altitude`: its constant `cinematicEyeHeightMeters` is 260, the height the
+  cinematic camera preset flies at, in place of 300, which no implementation flew at. No case reads
+  it, and no SDK but the one whose preset it is declares it.
+- The registry's rules of `transport.retry.interruptible`, `map.engine.patch`,
+  `geo.i18n.counted-words`, `geo.layers.selection-outcome`, `geo.search.section-order`,
+  `geo.search.live-round`, `geo.search.typing-pause`, `map.layers.keys`, `map.layers.manifest` and
+  `geo.profile.waypoint-property-value` state what their new cases prove.
+
+- **Breaking.** `geo.format.locale-services`: the cases `bengali-digits` and
+  `a-date-carries-the-locales-digits-too` are replaced by `devanagari-digits`, expecting `१,५३१`
+  for 1531, and `a-date-carries-the-locales-digits-and-order`, expecting `२०२६ मार्च १४` for
+  2026-03-14, both in Nepali as written in Nepal (`ne-NP`), a locale whose default numbering
+  system is not Latin either. Each string is one the locale data of every platform writes alike,
+  where some platforms' data write Bengali in Latin digits and put a comma before the year of an
+  Egyptian Arabic date, which would prove that data rather than the rule; the fixture's
+  description says so. The registry is version 10, so a conformance report written against
+  version 9 reads as no report.
+- `transport.events.reconnect` proves the parts of its rule no case held. Its `opens` tables name
+  `rate-limited`, an open answered 429, and `unavailable`, one answered 503, each naming
+  `retryAfterHeader` in its `Retry-After` or naming none; `constants.retryAfterJitterMs` is the
+  draw above a named wait; each stream's schedule states `maxUnavailableMs`, the time an agent
+  run's opens answered 503 are held to, and null on a collaboration feed; a `presence.join` frame
+  names its member in `userId`, and a case names in `userId` the user the reader reads the stream
+  as, null where it can name none. It adds the cases
+  `agent-a-429-naming-its-wait-is-waited-out-with-the-draw-above-it`,
+  `agent-a-503-naming-its-wait-is-waited-out-with-the-draw-above-it`,
+  `agent-opens-answered-429-are-counted-among-the-reopens`,
+  `agent-opens-answered-503-are-not-counted-and-still-double-the-ceiling`,
+  `agent-an-open-answered-503-past-two-minutes-from-the-first-stops-the-reader`,
+  `agent-a-drop-between-opens-answered-503-does-not-restart-the-two-minutes`,
+  `agent-drops-past-the-two-minutes-are-counted-among-the-reopens`,
+  `agent-progress-starts-the-two-minutes-and-the-count-again`,
+  `collaboration-a-429-naming-its-wait-is-waited-out-with-the-draw-above-it`,
+  `collaboration-a-503-naming-its-wait-is-waited-out-with-the-draw-above-it`,
+  `collaboration-opens-answered-503-never-stop-the-reader`,
+  `collaboration-the-readers-own-join-is-not-progress`,
+  `collaboration-another-members-join-is-progress` and
+  `collaboration-a-reader-that-cannot-name-its-user-reads-its-own-join-as-progress`, under
+  registry version 10. `sdk/SPEC.md` §12 states that the reader's own member is the user it reads
+  the stream as, which its session token names or which it is told as it opens the stream, and
+  that a reader that can name neither reads every `presence.join` as progress.
+- `transport.events.reconnect`: a `Retry-After` naming 0 seconds on a stream's open is a wait it
+  names, so the reopen waits the draw of §2 alone, never the schedule's ceiling. The `opens` tables
+  name `rate-limited-for-0-seconds`, and the cases
+  `agent-a-429-naming-a-wait-of-0-seconds-waits-the-draw-alone` and
+  `collaboration-a-429-naming-a-wait-of-0-seconds-waits-the-draw-alone` are added.
+- `sdk/SPEC.md` §12: the reopen that follows a close on a `reconnect` event restarts the two
+  minutes an agent run's opens answered 503 are held to, as progress does.
+  `transport.events.reconnect` adds the case
+  `agent-a-reconnect-starts-the-two-minutes-and-the-count-again`, and its description says so.
+- `sdk/SPEC.md` §3: `WebhookSignatureError`, the refusal of `transport.webhooks.verify-signature`,
+  is a row of the error ladder and a member of the family the first of the two predicates
+  recognises. A receiver's verification of a webhook delivery raises it and no answer of the API
+  does, so the predicate of an error the API answered never recognises it.
+  `transport.errors.structural` adds the case
+  `webhook-signature-error-from-another-copy-is-no-api-error`, and its description says so.
+- Descriptions only. `transport.events.open-errors`: the fixture's description says an agent run's
+  stream ends on a 502 because the stream declares none, so one comes from a proxy in front of the
+  API, and that a run its provider's rate limit already ended is answered 409, which ends the stream
+  as every 4xx but a 429 does, in place of naming the 502 as that run's answer. No expected value
+  changes.
+- Descriptions only. `sdk/README.md` documents two keys of `sdk/model.json`: `tasks` on an
+  operation, the tasks a write runs by name, absent on a read and on `postOrganizationLookup`, and
+  `webhooks` on a surface, one entry per public event type with its `type`, `envelope`, `object`,
+  `previousAttributes`, `summary` and `description`.
+- Descriptions only. `README.md`, `CONTRIBUTING.md`, `AGENTS.md` and `sdk/README.md` describe
+  `sdk/elements/`, its built `glyphs.json` beside `sdk/model.json`, and the `lucide-static`
+  devDependency `npm ci` installs; `sdk/README.md` states that a family of capabilities lands when
+  its work starts and moves the registry `version` once for the expected values it changes.
+- **Breaking.** The registry's `version` is 11. `geo.icons.glyph-parse` keeps a `stroke` as
+  `currentColor` or `none`, a line's cap and join as SVG's keywords and a miter limit as a plain
+  number of at least 1, and never a stroke's width; its fixture states the allowed tags and
+  attributes as constants and gains cases for them, for a repeated attribute, for white space
+  around `=` and for a namespaced tag. `geo.icons.resolution`'s fixture gains cases for an
+  activity's marker and a restricted stretch's glyph, and `geo.layers.data-geojson`'s for a place,
+  a point of interest or a matrix location that names no place, a choice naming no candidate, a
+  band past the ramp's last stop, a grid of one pair and a metric it does not know. A report
+  written against version 10 reads as no report.
+- `sdk/elements/words.json`: `tooltips.geolocate.deniedDescription` says to allow location "in
+  your settings", in English and French, since a native device's settings are not a browser's.
+- Descriptions only. `sdk/SPEC.md` states what the SDKs already do where it was silent. §1: an app
+  binary is a client distribution, as a browser bundle and a React Native application are, so
+  neither a secret key nor a webhook endpoint's signing secret reaches one, and an app build leaves
+  the secret-key credential and webhook verification out or refuses them; a renderer's own request
+  whose session token is refused at its read never leaves the process, and a map whose library takes
+  headers as values between requests refuses a client whose session token is a function, an SDK
+  forced to such a hook stating it among its divergences. §3: `Error` and `Errors` are envelopes,
+  which no printer reading `sdk/model.json` prints, and each SDK reads an error body through an
+  envelope of its own; the components keep their names. §7: the search fold reads Unicode's
+  character data from its host or from tables of an SDK's own, whatever their version, and
+  `geo.search.highlight` writes a case only where every Unicode version an SDK's platform floor may
+  meet reads alike. §10: a typed SDK refuses by its types a value its types cannot hold. §12: the
+  two minutes an agent run's opens answered 503 are held to are measured on the client's own clock,
+  and a failure a reader opens the stream again after is reported to no one. §15: a renderer that
+  names no source for a refused answer reports the refusal without one. The fixture descriptions say
+  so of `geo.corridor.distance-to-segment`, which answers in the unit its coordinates are written
+  in, degrees in its cases and never meters, of `transport.events.open-errors` and
+  `transport.events.stall`, and of `transport.retry.interruptible`, phrased as cancellation, as its
+  registry rule is. No case and no expected value changes, so the registry's `version` stays 11.
+
+### Removed
+
+- `studio.map.overlay-instant` and `sdk/fixtures/studio/map-overlay-instant.json`: the rule is the
+  geo layer's, `geo.layers.overlay-instant`, whose fixture holds its twelve cases as they stood and
+  two more, so every SDK implements it and a studio reads it there.
+
+## [v0.8.0] - 2026-11-18
 
 ### Added
 
@@ -271,8 +1177,8 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   ceiling is asked, with `DEPTH_LIMIT_EXCEEDED`, outside `ErrorCode`, in a `200` response, and
   `ErrorCode` names the protocol's codes outside it. The Map Studio API's rate limits list the
   3,000 reads a minute per user of a person signed in to Mountaya's web application, and
-  `postOrganizationLookup`'s 60 a minute per calling address, which its own description states
-  too. The bound on unknown share tokens is stated as 60 refused a minute per calling address,
+  `postOrganizationLookup`'s 60 a minute per client IP address, which its own description states
+  too. The bound on unknown share tokens is stated as 60 refused a minute per client IP address,
   in place of "too many", by the Map Studio API's rate limits and order of refusals, every read
   that takes a share token, and the Tile API's order of refusals, `TOO_MANY_REQUESTS` and
   `TooManyRequests`. The signed download URL `exportItinerary` mints states its bound of 3,000 a
@@ -391,7 +1297,7 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 - A share token whose organization's agreement cannot be read at that moment is the opaque `500`,
   as every credential that could not be checked is, in place of the `401` a disabled link gets.
   The introductions of the Map Studio API and the Tile API say so.
-- A request from Mountaya's web application, from a calling address that has had 60 sessions
+- A request from Mountaya's web application, from a client IP address that has had 60 sessions
   refused within the minute, is answered `429` `TOO_MANY_REQUESTS` with `Retry-After`, in place of
   `503` `SERVICE_UNAVAILABLE`, on the Map Studio API, the Tile API and the Data API. The Map Studio
   API's rate limits and the Tile API's `TOO_MANY_REQUESTS` say so, and none of the three answers
@@ -495,13 +1401,13 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   `extensions.metadata.location` of its `409` coded `IDEMPOTENCY_ANSWER_UNAVAILABLE`:
   `/v1/itineraries/{itinerary_id}`, `/v1/zones/{zone_id}` and `/v1/collections/{collection_id}`,
   as `postItinerary` and `postItineraryDuplicate` tell it, where that `409` named nothing.
-- `getItineraryExport`: an export is held to 60 a minute per calling address under a publishable
-  key sent without a session token, or with one naming nobody, and under a share token, and to 60
-  a minute per user under a key with a session token naming a user, the figure of the signed
-  download URL `exportItinerary` returns. It is checked before the read limits, so an export it
-  refuses spends nothing of them, and past it the export is a `429` with `Retry-After`, where the
-  read limits alone held an export, at 600 a minute per calling address and 1,200 per user. The
-  Map Studio API's rate limits list it.
+- `getItineraryExport`: an export is held to 60 a minute per client IP address under a
+  publishable key sent without a session token, or with one minted without `user_id`, and under a
+  share token, and to 60 a minute per user under a key with a session token naming a user, the
+  figure of the signed download URL `exportItinerary` returns. It is checked before the read
+  limits, so an export it refuses spends nothing of them, and past it the export is a `429` with
+  `Retry-After`, where the read limits alone held an export, at 600 a minute per client IP
+  address and 1,200 per user. The Map Studio API's rate limits list it.
 - `postItineraryDuplicate`: a source holding more than 500,000 positions is refused with a `413`
   whose entry names no field, as `getItineraryExport` refuses one, where a source of any size was
   copied. The positions are counted over the whole source, for a partial copy as well, before any

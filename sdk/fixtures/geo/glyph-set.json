@@ -1,0 +1,195 @@
+{
+  "capability": "geo.icons.glyph-set",
+  "description": "Which glyph sets can be drawn, and how. A case states a set as its author declares it: its `name`, its `paint`, and where it states them its `viewBox`, the side of the square its markup is drawn in, and its `strokeWidth`, in units of that box. The expectation is whether the set is `refused` and, where it is not, the `paint`, the `viewBox` and the `strokeWidth` it is drawn with, each null where it is refused. A set that states no box is drawn in the one `constants` states, and one that states no width at the width `constants` states, under either paint. A set is refused where its name is empty, its paint is neither `fill` nor `stroke`, its box is no finite number above 0, or its width is no finite number, or is 0 or less under `stroke`, where a stroke of no width draws nothing, or below 0 under `fill`, where a width is read only for a shape that asks for a stroke of its own.",
+  "constants": {
+    "strokeWidth": 2,
+    "viewBox": 24
+  },
+  "cases": [
+    {
+      "name": "a-stroke-set-stating-neither-box-nor-width",
+      "input": {
+        "name": "outline",
+        "paint": "stroke"
+      },
+      "expect": {
+        "paint": "stroke",
+        "refused": false,
+        "strokeWidth": 2,
+        "viewBox": 24
+      }
+    },
+    {
+      "name": "a-fill-set-stating-neither-box-nor-width",
+      "input": {
+        "name": "solid",
+        "paint": "fill"
+      },
+      "expect": {
+        "paint": "fill",
+        "refused": false,
+        "strokeWidth": 2,
+        "viewBox": 24
+      }
+    },
+    {
+      "name": "a-set-stating-its-own-box-and-width",
+      "input": {
+        "name": "grid",
+        "paint": "stroke",
+        "strokeWidth": 1.5,
+        "viewBox": 16
+      },
+      "expect": {
+        "paint": "stroke",
+        "refused": false,
+        "strokeWidth": 1.5,
+        "viewBox": 16
+      }
+    },
+    {
+      "name": "a-fill-set-of-no-width",
+      "input": {
+        "name": "solid",
+        "paint": "fill",
+        "strokeWidth": 0
+      },
+      "expect": {
+        "paint": "fill",
+        "refused": false,
+        "strokeWidth": 0,
+        "viewBox": 24
+      }
+    },
+    {
+      "name": "a-stroke-set-of-no-width-is-refused",
+      "input": {
+        "name": "outline",
+        "paint": "stroke",
+        "strokeWidth": 0
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-width-below-0-is-refused-under-fill",
+      "input": {
+        "name": "solid",
+        "paint": "fill",
+        "strokeWidth": -1
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-width-that-is-no-finite-number-is-refused",
+      "input": {
+        "name": "outline",
+        "paint": "stroke",
+        "strokeWidth": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-width-that-is-no-number-at-all-is-refused-under-fill",
+      "input": {
+        "name": "solid",
+        "paint": "fill",
+        "strokeWidth": {
+          "$number": "NaN"
+        }
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-box-of-no-size-is-refused",
+      "input": {
+        "name": "grid",
+        "paint": "fill",
+        "viewBox": 0
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-box-below-0-is-refused",
+      "input": {
+        "name": "grid",
+        "paint": "stroke",
+        "viewBox": -24
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-box-that-is-no-finite-number-is-refused",
+      "input": {
+        "name": "grid",
+        "paint": "stroke",
+        "viewBox": {
+          "$number": "Infinity"
+        }
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "an-empty-name-is-refused",
+      "input": {
+        "name": "",
+        "paint": "fill"
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    },
+    {
+      "name": "a-paint-that-is-neither-fill-nor-stroke-is-refused",
+      "input": {
+        "name": "typo",
+        "paint": "filled"
+      },
+      "expect": {
+        "paint": null,
+        "refused": true,
+        "strokeWidth": null,
+        "viewBox": null
+      }
+    }
+  ]
+}

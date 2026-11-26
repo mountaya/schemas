@@ -1,14 +1,10 @@
 {
   "capability": "geo.camera.zoom-bounds",
-  "description": "The zoom range a map is held to, derived from a layer's own range. The floor is absolute; the ceiling is the layer's maximum less a buffer, never closer to the floor than the minimum span.",
+  "description": "The zoom range a map is held to, derived from a layer's own range. The floor is absolute; the ceiling is the layer's maximum less a buffer, never closer to the floor than the minimum span. Nothing is refused or ordered: a minimum that is no number leaves both ends at no number, the ceiling being held a span above the minimum.",
   "constants": {
     "effectiveMinZoomFloor": 3,
     "effectiveZoomMinSpan": 1,
-    "maxBoundsMinPadDeg": 0.05,
-    "maxBoundsPadFraction": 0.5,
-    "tileZoomMax": 18,
-    "tileZoomMin": 5,
-    "webMercatorMaxLat": 85.051129,
+    "webMercatorMaxLatitude": 85.051129,
     "zoomBuffer": 1
   },
   "cases": [
@@ -54,6 +50,23 @@
       "expect": {
         "maxZoom": 23,
         "minZoom": 22
+      }
+    },
+    {
+      "name": "a-minimum-at-no-number-leaves-both-ends-at-no-number",
+      "input": {
+        "zoomMax": 18,
+        "zoomMin": {
+          "$number": "NaN"
+        }
+      },
+      "expect": {
+        "maxZoom": {
+          "$number": "NaN"
+        },
+        "minZoom": {
+          "$number": "NaN"
+        }
       }
     }
   ]

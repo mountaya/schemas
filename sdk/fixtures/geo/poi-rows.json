@@ -1,0 +1,487 @@
+{
+  "capability": "geo.layers.poi-rows",
+  "description": "What a points-of-interest picker offers, as a model. `drawn` lists the manifest keys drawn at the points-of-interest rank, in the order drawn, and `hidden` the drawn keys hidden. `keys` curates the rows by key, in its own order, and `groups` by curated groups, each its `id` and the `keys` its concept is drawn by, superseding `keys`; either is null where the picker is not curated. `zoom` is the camera's zoom and `minZoom` the zoom below which the overlay draws nothing, or null where it states none. The picker offers a row per key drawn, or per curated key that is drawn, or per curated group with a key drawn, each row driving its drawn keys alone and on while any of them is shown; a picker offering no row shows nothing. The master row is on while any row is, and the picker notes that the overlay draws nothing while the camera stands below its floor zoom, never at it, and never for a floor that is no number; a camera zoom that is no number is not at least a floor that is a number, so the picker notes. The expectation is `rows`, each its `id`, the `keys` it drives and `on`; `master`; and `note`.",
+  "cases": [
+    {
+      "name": "a-row-per-concept-drawn-each-on-while-shown",
+      "input": {
+        "drawn": [
+          "parking",
+          "poi_food"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          },
+          {
+            "id": "poi_food",
+            "keys": [
+              "poi_food"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-hidden-concept-is-a-row-that-is-off",
+      "input": {
+        "drawn": [
+          "parking",
+          "poi_food"
+        ],
+        "groups": null,
+        "hidden": [
+          "parking"
+        ],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": false
+          },
+          {
+            "id": "poi_food",
+            "keys": [
+              "poi_food"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "the-master-row-is-off-only-while-every-row-is",
+      "input": {
+        "drawn": [
+          "parking",
+          "poi_food"
+        ],
+        "groups": null,
+        "hidden": [
+          "parking",
+          "poi_food"
+        ],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": false,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": false
+          },
+          {
+            "id": "poi_food",
+            "keys": [
+              "poi_food"
+            ],
+            "on": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-curated-key-list-offers-what-is-drawn-in-its-own-order",
+      "input": {
+        "drawn": [
+          "poi_food",
+          "parking"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": [
+          "parking",
+          "toilets",
+          "poi_food"
+        ],
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          },
+          {
+            "id": "poi_food",
+            "keys": [
+              "poi_food"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-group-drives-its-drawn-keys-and-is-on-while-any-is-shown",
+      "input": {
+        "drawn": [
+          "spring",
+          "fountain",
+          "parking"
+        ],
+        "groups": [
+          {
+            "id": "water",
+            "keys": [
+              "spring",
+              "drinking_water",
+              "fountain"
+            ]
+          },
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ]
+          }
+        ],
+        "hidden": [
+          "fountain"
+        ],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "water",
+            "keys": [
+              "spring",
+              "fountain"
+            ],
+            "on": true
+          },
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-group-is-off-while-every-key-it-drives-is-hidden",
+      "input": {
+        "drawn": [
+          "spring",
+          "fountain",
+          "parking"
+        ],
+        "groups": [
+          {
+            "id": "water",
+            "keys": [
+              "spring",
+              "drinking_water",
+              "fountain"
+            ]
+          },
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ]
+          }
+        ],
+        "hidden": [
+          "spring",
+          "fountain"
+        ],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "water",
+            "keys": [
+              "spring",
+              "fountain"
+            ],
+            "on": false
+          },
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-group-with-nothing-drawn-is-no-row",
+      "input": {
+        "drawn": [
+          "parking"
+        ],
+        "groups": [
+          {
+            "id": "water",
+            "keys": [
+              "spring",
+              "drinking_water",
+              "fountain"
+            ]
+          },
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ]
+          }
+        ],
+        "hidden": [],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "groups-supersede-a-key-list",
+      "input": {
+        "drawn": [
+          "spring",
+          "parking"
+        ],
+        "groups": [
+          {
+            "id": "water",
+            "keys": [
+              "spring",
+              "drinking_water",
+              "fountain"
+            ]
+          }
+        ],
+        "hidden": [],
+        "keys": [
+          "parking"
+        ],
+        "minZoom": null,
+        "zoom": 14
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "water",
+            "keys": [
+              "spring"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "nothing-drawn-offers-no-row",
+      "input": {
+        "drawn": [],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": 12,
+        "zoom": 14
+      },
+      "expect": {
+        "master": false,
+        "note": false,
+        "rows": []
+      }
+    },
+    {
+      "name": "a-note-below-the-overlays-floor-zoom",
+      "input": {
+        "drawn": [
+          "parking"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": 12,
+        "zoom": 11.9
+      },
+      "expect": {
+        "master": true,
+        "note": true,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-note-at-the-floor-zoom",
+      "input": {
+        "drawn": [
+          "parking"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": 12,
+        "zoom": 12
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-note-for-a-floor-that-is-no-number",
+      "input": {
+        "drawn": [
+          "parking"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": {
+          "$number": "NaN"
+        },
+        "zoom": 3
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-note-where-the-overlay-names-no-floor",
+      "input": {
+        "drawn": [
+          "parking"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": null,
+        "zoom": 3
+      },
+      "expect": {
+        "master": true,
+        "note": false,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-camera-zoom-that-is-no-number-notes",
+      "input": {
+        "drawn": [
+          "parking"
+        ],
+        "groups": null,
+        "hidden": [],
+        "keys": null,
+        "minZoom": 12,
+        "zoom": {
+          "$number": "NaN"
+        }
+      },
+      "expect": {
+        "master": true,
+        "note": true,
+        "rows": [
+          {
+            "id": "parking",
+            "keys": [
+              "parking"
+            ],
+            "on": true
+          }
+        ]
+      }
+    }
+  ]
+}

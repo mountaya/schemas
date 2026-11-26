@@ -1,0 +1,126 @@
+{
+  "capability": "geo.camera.accuracy-bounds",
+  "description": "The box a device fix is framed by. `center` is the fix, `[longitude, latitude]`, and `radiusMeters` its accuracy, how far from it the device may stand. The radius is an arc of the Web Mercator sphere's circumference, `constants.circumferenceMeters`, the sphere the camera frames the box on, so the box spans 360 times the radius over the circumference, in degrees of latitude, either side of the fix, and that over the cosine of the latitude in degrees of longitude, where a degree of longitude is shorter. The expectation is the box `[west, south, east, north]`; one across the antimeridian keeps its east edge past 180. A camera framing it fits it at zoom `constants.maxZoom` at most, so a precise fix frames a street rather than a doorway.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "constants": {
+    "circumferenceMeters": 40075016.686,
+    "maxZoom": 16
+  },
+  "cases": [
+    {
+      "name": "a-fix-in-a-city-park",
+      "input": {
+        "center": [
+          -73.9749,
+          40.7736
+        ],
+        "radiusMeters": 100
+      },
+      "expect": [
+        -73.976086214142,
+        40.772701684716,
+        -73.973713785858,
+        40.774498315284
+      ]
+    },
+    {
+      "name": "a-precise-fix-in-a-valley",
+      "input": {
+        "center": [
+          6.86,
+          45.83
+        ],
+        "radiusMeters": 25
+      },
+      "expect": [
+        6.859677694945,
+        45.829775421179,
+        6.860322305055,
+        45.830224578821
+      ]
+    },
+    {
+      "name": "a-coarse-fix-on-the-equator",
+      "input": {
+        "center": [
+          0,
+          0
+        ],
+        "radiusMeters": 1000
+      },
+      "expect": [
+        -0.008983152841,
+        -0.008983152841,
+        0.008983152841,
+        0.008983152841
+      ]
+    },
+    {
+      "name": "a-fix-far-north-spans-more-longitude",
+      "input": {
+        "center": [
+          25.72,
+          70.98
+        ],
+        "radiusMeters": 500
+      },
+      "expect": [
+        25.706217853745,
+        70.975508423579,
+        25.733782146255,
+        70.984491576421
+      ]
+    },
+    {
+      "name": "a-fix-in-the-southern-hemisphere",
+      "input": {
+        "center": [
+          -70.65,
+          -33.45
+        ],
+        "radiusMeters": 2000
+      },
+      "expect": [
+        -70.671532853324,
+        -33.467966305682,
+        -70.628467146676,
+        -33.432033694318
+      ]
+    },
+    {
+      "name": "a-fix-by-the-antimeridian-keeps-its-east-edge-past-it",
+      "input": {
+        "center": [
+          179.9995,
+          -16.5
+        ],
+        "radiusMeters": 100
+      },
+      "expect": [
+        179.998563103051,
+        -16.500898315284,
+        180.000436896949,
+        -16.499101684716
+      ]
+    },
+    {
+      "name": "a-fix-of-no-accuracy-is-its-position",
+      "input": {
+        "center": [
+          6.86,
+          45.83
+        ],
+        "radiusMeters": 0
+      },
+      "expect": [
+        6.86,
+        45.83,
+        6.86,
+        45.83
+      ]
+    }
+  ]
+}

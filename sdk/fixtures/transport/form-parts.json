@@ -1,0 +1,145 @@
+{
+  "capability": "transport.request.form-parts",
+  "description": "How the parts of a `multipart/form-data` body are written, as the caller gives them. `parts` are the body's parts, in the caller's order: a text part names its form field, `name`, and its `text`; a file part names its form field and holds its `file`, the file's content as text, with the `filename` and the `contentType` the caller gives it, `contentType` left out where it gives none. The expected value is `parts`, keyed by the form field each part fills, the name its `Content-Disposition` carries, since a body may write its parts in another order than the caller's: `disposition` is that header's value as written, and `contentType` the part's `Content-Type`, null where it carries none. Every part is `form-data` under its form field's name, and a text part carries no media type. A file part carries the file name the caller gives it, and the media type the caller gives it, or `application/octet-stream` where it gives none, which RFC 7578 has a sender write for a file of no known type, since a part that names none is read as `text/plain`. Inside its quotes a file name holds no quote and no line break: a quote, a carriage return and a line feed are percent-encoded as `%22`, `%0D` and `%0A`, as HTML's form encoding writes them, so a name a visitor gave a file cannot close the header or write another. Every file part here is given a file name: a platform's own form encoding names a file given none of its own accord, a browser's `blob` among them, and the contract holds no SDK to one.",
+  "cases": [
+    {
+      "name": "a-text-part-carries-its-name-and-no-media-type",
+      "input": {
+        "parts": [
+          {
+            "name": "provider",
+            "text": "gpx"
+          }
+        ]
+      },
+      "expect": {
+        "parts": {
+          "provider": {
+            "contentType": null,
+            "disposition": "form-data; name=\"provider\""
+          }
+        }
+      }
+    },
+    {
+      "name": "a-file-part-carries-the-file-name-and-the-media-type-the-caller-gives",
+      "input": {
+        "parts": [
+          {
+            "contentType": "application/gpx+xml",
+            "file": "<gpx version=\"1.1\" creator=\"Mountaya\"><trk><trkseg/></trk></gpx>",
+            "filename": "tour-du-mont-blanc.gpx",
+            "name": "file"
+          }
+        ]
+      },
+      "expect": {
+        "parts": {
+          "file": {
+            "contentType": "application/gpx+xml",
+            "disposition": "form-data; name=\"file\"; filename=\"tour-du-mont-blanc.gpx\""
+          }
+        }
+      }
+    },
+    {
+      "name": "each-part-of-a-form-carries-its-own-headers",
+      "input": {
+        "parts": [
+          {
+            "name": "provider",
+            "text": "gpx"
+          },
+          {
+            "contentType": "application/gpx+xml",
+            "file": "<gpx version=\"1.1\" creator=\"Mountaya\"><trk><trkseg/></trk></gpx>",
+            "filename": "tour-du-mont-blanc.gpx",
+            "name": "file"
+          },
+          {
+            "name": "activity_id",
+            "text": "5d3b2a7c-0e41-4f86-9c2d-7b1a6e8f4c30"
+          }
+        ]
+      },
+      "expect": {
+        "parts": {
+          "activity_id": {
+            "contentType": null,
+            "disposition": "form-data; name=\"activity_id\""
+          },
+          "file": {
+            "contentType": "application/gpx+xml",
+            "disposition": "form-data; name=\"file\"; filename=\"tour-du-mont-blanc.gpx\""
+          },
+          "provider": {
+            "contentType": null,
+            "disposition": "form-data; name=\"provider\""
+          }
+        }
+      }
+    },
+    {
+      "name": "a-quote-in-a-file-name-is-percent-encoded",
+      "input": {
+        "parts": [
+          {
+            "contentType": "application/gpx+xml",
+            "file": "<gpx version=\"1.1\" creator=\"Mountaya\"><trk><trkseg/></trk></gpx>",
+            "filename": "the \"long\" way.gpx",
+            "name": "file"
+          }
+        ]
+      },
+      "expect": {
+        "parts": {
+          "file": {
+            "contentType": "application/gpx+xml",
+            "disposition": "form-data; name=\"file\"; filename=\"the %22long%22 way.gpx\""
+          }
+        }
+      }
+    },
+    {
+      "name": "a-line-break-in-a-file-name-is-percent-encoded",
+      "input": {
+        "parts": [
+          {
+            "contentType": "application/gpx+xml",
+            "file": "<gpx version=\"1.1\" creator=\"Mountaya\"><trk><trkseg/></trk></gpx>",
+            "filename": "track.gpx\r\nContent-Type: text/html",
+            "name": "file"
+          }
+        ]
+      },
+      "expect": {
+        "parts": {
+          "file": {
+            "contentType": "application/gpx+xml",
+            "disposition": "form-data; name=\"file\"; filename=\"track.gpx%0D%0AContent-Type: text/html\""
+          }
+        }
+      }
+    },
+    {
+      "name": "a-file-part-given-no-media-type-is-sent-as-application-octet-stream",
+      "input": {
+        "parts": [
+          {
+            "file": "<gpx version=\"1.1\" creator=\"Mountaya\"><trk><trkseg/></trk></gpx>",
+            "filename": "tour-du-mont-blanc.gpx",
+            "name": "file"
+          }
+        ]
+      },
+      "expect": {
+        "parts": {
+          "file": {
+            "contentType": "application/octet-stream",
+            "disposition": "form-data; name=\"file\"; filename=\"tour-du-mont-blanc.gpx\""
+          }
+        }
+      }
+    }
+  ]
+}

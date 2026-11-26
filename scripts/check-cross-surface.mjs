@@ -10,6 +10,7 @@ import { join, sep } from "node:path";
 import { load } from "js-yaml";
 import { buildSchema, getNamedType, isInputObjectType } from "graphql";
 import { createRequire } from "node:module";
+import { CORE_SCHEMAS } from "./lib/sdk-units.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -99,6 +100,133 @@ for (const [route, item] of Object.entries(documents.api.paths)) {
     check(
       GROUPS.has(group),
       `${operation.operationId}: x-sdk-namespace "${namespace}" uses group "${group}", not one of ${[...GROUPS].join(", ")}`,
+    );
+  }
+}
+
+// --- the admin unit holds what only it reaches ----------------------------
+//
+// A client ships as two units, the core and the admin unit (sdk/SPEC.md, "The three layers, in
+// every language"), and sdk/model.json states the unit of every operation, template, webhook
+// event and component of both OpenAPI surfaces, which scripts/build-sdk-model.mjs derives. This
+// reads the split again from the model alone, as a printer reads it, and shares no code with that
+// derivation. An operation is the admin unit's exactly where its namespace is in the `admin`
+// group, and every webhook event is. A component is the admin unit's exactly where an operation
+// of the admin unit or a webhook event reaches it and nothing the core holds does: the core holds
+// its operations and templates, the envelope and the geometries every SDK declares by hand, and
+// each component CORE_SCHEMAS keeps, since an SDK's hand-written core names it. So no operation
+// or component of the core reaches one of the admin unit, which is what lets a core be built
+// without it, and every name CORE_SCHEMAS keeps is a component the Map Studio bundle declares.
+// Reach follows every reference an entry holds, wherever it sits, the parents a component
+// `extends` and the members of a discriminated union.
+const unitCounts = { operations: 0, webhooks: 0, components: 0 };
+{
+  const model = JSON.parse(readFileSync("sdk/model.json", "utf8"));
+  const UNITS = new Set(["core", "admin"]);
+  const referencesIn = (entry) => {
+    const found = [];
+    const scan = (node) => {
+      if (Array.isArray(node)) return node.forEach(scan);
+      if (node === null || typeof node !== "object") return;
+      if (node.kind === "ref") found.push(node.name);
+      for (const value of Object.values(node)) scan(value);
+    };
+    scan(entry);
+    return found;
+  };
+  for (const surface of ["rest", "tiles"]) {
+    const where = `sdk/model.json ${surface}`;
+    const { operations = [], templates = [], schemas = [], webhooks = [] } = model[surface] ?? {};
+    const routes = [...operations, ...templates];
+    const components = new Map(schemas.map((schema) => [schema.name, schema]));
+    const named = (schema) => [
+      ...referencesIn(schema),
+      ...(schema.extends ?? []),
+      ...(schema.kind === "union" && schema.discriminator !== undefined ? schema.members.map((member) => member.type) : []),
+    ];
+    const reachedFrom = (roots) => {
+      const reached = new Set();
+      const pending = [...roots];
+      while (pending.length > 0) {
+        const name = pending.pop();
+        if (reached.has(name)) continue;
+        check(components.has(name), `${where}: something names ${name}, which is no component of the surface`);
+        if (!components.has(name)) continue;
+        reached.add(name);
+        pending.push(...named(components.get(name)));
+      }
+      return reached;
+    };
+
+    for (const route of routes) {
+      const admin = (route.namespace ?? "").split(".")[0] === "admin";
+      check(
+        route.unit === (admin ? "admin" : "core"),
+        `${where}: ${route.operationId} is in the ${route.unit ?? "no"} unit, where ` +
+          (admin ? "every operation of the admin group is the admin unit's" : "every operation outside the admin group is the core's"),
+      );
+    }
+    for (const webhook of webhooks) {
+      check(webhook.unit === "admin", `${where}: the webhook event ${webhook.type} is in the ${webhook.unit ?? "no"} unit, where receiving an event is the admin unit's`);
+    }
+    for (const schema of schemas) {
+      check(
+        UNITS.has(schema.unit),
+        `${where}: ${schema.name} states ${schema.unit === undefined ? "no unit" : `the unit ${JSON.stringify(schema.unit)}`}, where every component is core or admin`,
+      );
+    }
+
+    const kept = surface === "rest" ? [...CORE_SCHEMAS.keys()].filter((name) => components.has(name)) : [];
+    const inCore = reachedFrom([
+      ...routes.filter((route) => route.unit !== "admin").flatMap(referencesIn),
+      ...schemas.filter((schema) => schema.role === "envelope" || schema.kind === "geojson").map((schema) => schema.name),
+      ...kept,
+    ]);
+    const inAdmin = reachedFrom([
+      ...routes.filter((route) => route.unit === "admin").flatMap(referencesIn),
+      ...webhooks.flatMap((webhook) => [webhook.envelope, webhook.object]),
+    ]);
+    for (const schema of schemas.filter((candidate) => UNITS.has(candidate.unit))) {
+      const expected = inAdmin.has(schema.name) && !inCore.has(schema.name) ? "admin" : "core";
+      check(
+        schema.unit === expected,
+        `${where}: ${schema.name} is in the ${schema.unit} unit, where ` +
+          (expected === "admin"
+            ? "only operations of the admin unit and webhook events reach it, so the admin unit holds it"
+            : "the core reaches it, or CORE_SCHEMAS keeps it, so the core holds it"),
+      );
+    }
+
+    // Nothing the core holds reaches the admin unit, asked of each operation and each component
+    // so a failure names the one that does.
+    const inTheAdminUnit = (name) => components.get(name)?.unit === "admin";
+    for (const route of routes.filter((candidate) => candidate.unit === "core")) {
+      const reached = [...reachedFrom(referencesIn(route))].filter(inTheAdminUnit);
+      check(
+        reached.length === 0,
+        `${where}: ${route.operationId}, an operation of the core, reaches ${reached.join(", ")}, which the admin ` +
+          `unit holds, so the core cannot be built without it.`,
+      );
+    }
+    for (const schema of schemas.filter((candidate) => candidate.unit === "core")) {
+      const reached = named(schema).filter(inTheAdminUnit);
+      check(
+        reached.length === 0,
+        `${where}: ${schema.name}, a component of the core, names ${[...new Set(reached)].join(", ")}, which the ` +
+          `admin unit holds, so the core cannot be built without it.`,
+      );
+    }
+
+    unitCounts.operations += routes.filter((route) => route.unit === "admin").length;
+    unitCounts.webhooks += webhooks.filter((webhook) => webhook.unit === "admin").length;
+    unitCounts.components += schemas.filter((schema) => schema.unit === "admin").length;
+  }
+  const declared = new Set((model.rest?.schemas ?? []).map((schema) => schema.name));
+  for (const name of CORE_SCHEMAS.keys()) {
+    check(
+      declared.has(name),
+      `scripts/lib/sdk-units.mjs keeps ${name} in the core, and the Map Studio bundle declares no such ` +
+        `component. Drop the entry, or name the component as the bundle now does.`,
     );
   }
 }
@@ -201,6 +329,126 @@ for (const [name, values] of Object.entries(restEnums)) {
       `member from the gap on.`,
   );
 }
+
+// --- every enum member is named by its words -------------------------------
+//
+// A printer names a member by its words, never by its whole `x-enum-varnames` name, which
+// repeats the type at every use (`TileLayerTypeLine`, a member of `TileLayerType`): the name
+// less its type's name, split before each capital, a first word that starts with a digit
+// keeping the type's last word in front of it, since no identifier starts with one
+// (`ElevationTileSize512` is `size512`). sdk/SPEC.md §9 states the rule, and every printer
+// derives the words by it alone, so a name the rule cannot read prints as nothing a reader can
+// use, and two members leaving the same words print as one name, each a valid document that
+// builds. So each name starts with its type's name, leaves well-formed words behind it, and
+// leaves words no other member of its enum leaves, joined and compared without regard to case,
+// as every casing a printer writes compares them. Each bundle is read as the model reads it, so
+// an enum both bundles hold is asked about on each; the Data API's enums are asked the same once
+// the SDL is read, below.
+const MEMBER_WORDS = /^[A-Z0-9][a-z0-9]*([A-Z][a-z0-9]*)*$/;
+const typeLastWord = (type) => type.match(/[A-Z][a-z0-9]*$/)?.[0] ?? type;
+const withTypeWord = (type, words) =>
+  /^[0-9]/.test(words[0] ?? "") ? [typeLastWord(type), ...words] : words;
+const joinedWords = (words) => words.join("").toLowerCase();
+const holdWordsApart = (where, type, names, wordsOf) => {
+  const seen = new Map();
+  names.forEach((name, index) => {
+    if (wordsOf[index] === undefined) return;
+    const joined = joinedWords(wordsOf[index]);
+    check(
+      !seen.has(joined),
+      `${where}: enum ${type}: ${seen.get(joined)} and ${name} both leave the words "${joined}", ` +
+        `so every printer names the two members alike. Rename one of them.`,
+    );
+    seen.set(joined, name);
+  });
+};
+const memberWords = { api: new Map(), tiles: new Map() };
+let wordedEnums = 0;
+let wordedMembers = 0;
+for (const surface of ["api", "tiles"]) {
+  for (const [type, component] of Object.entries(documents[surface].components?.schemas ?? {})) {
+    if (!Array.isArray(component.enum)) continue;
+    wordedEnums += 1;
+    wordedMembers += component.enum.length;
+    // An enum component that names no member is refused by the model's build, and its arity above.
+    const varnames = component["x-enum-varnames"];
+    if (!Array.isArray(varnames)) continue;
+    const words = varnames.map((name) => {
+      const text = String(name);
+      const own = text.startsWith(type) ? text.slice(type.length) : undefined;
+      check(
+        own !== undefined,
+        `openapi/${surface}.yaml: enum ${type}: x-enum-varnames ${text} does not start with ` +
+          `${type}, so no printer can take the type's name off the front and name the member by ` +
+          `its words.`,
+      );
+      check(
+        own === undefined || MEMBER_WORDS.test(own),
+        `openapi/${surface}.yaml: enum ${type}: x-enum-varnames ${text} leaves "${own}" after ` +
+          `its type's name, which is no words: a member's own name is one word or more, each a ` +
+          `capital or a digit followed by lowercase letters and digits.`,
+      );
+      return own !== undefined && MEMBER_WORDS.test(own)
+        ? withTypeWord(type, own.match(/[A-Z0-9][a-z0-9]*/g))
+        : undefined;
+    });
+    holdWordsApart(`openapi/${surface}.yaml`, type, varnames, words);
+    memberWords[surface].set(type, words);
+  }
+}
+
+// A listing's `sort` is a closed set written inline, which the model names after its operation
+// (`GetItinerariesSort`), and a caller writes it as a component's member is written, so its members
+// are named by the same rule. The model carries each one's `x-enum-varnames` name as `enumNames`,
+// which starts with that name and leaves the key's words, its snake_case words joined and a leading
+// `-` read as a last word, `Descending` (sdk/SPEC.md §9): `-updated_at` is `UpdatedAtDescending`.
+// Every closed set a parameter takes names its members, so a printer never names one by its value.
+{
+  const model = JSON.parse(readFileSync("sdk/model.json", "utf8"));
+  const keyWords = (value) =>
+    value.replace(/^-/, "").split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join("") +
+    (value.startsWith("-") ? "Descending" : "");
+  for (const surface of ["rest", "tiles"]) {
+    for (const operation of model[surface]?.operations ?? []) {
+      for (const [key, parameters] of Object.entries(operation)) {
+        if (!key.endsWith("Parameters") || !Array.isArray(parameters)) continue;
+        for (const parameter of parameters) {
+          const type = parameter.type;
+          if (!Array.isArray(type?.enum)) continue;
+          const where = `sdk/model.json: ${operation.operationId} ${parameter.name}`;
+          check(
+            Array.isArray(type.enumNames),
+            `${where}: the closed set ${type.name} names no member, so every printer names each by its ` +
+              `wire value. Give the parameter's schema \`x-enum-varnames\`.`,
+          );
+          if (!Array.isArray(type.enumNames)) continue;
+          wordedEnums += 1;
+          wordedMembers += type.enum.length;
+          const words = type.enumNames.map((name) => {
+            const own = name.startsWith(type.name) ? name.slice(type.name.length) : undefined;
+            check(
+              own !== undefined && MEMBER_WORDS.test(own),
+              `${where}: x-enum-varnames ${name} does not start with ${type.name} followed by words of its own.`,
+            );
+            return own !== undefined && MEMBER_WORDS.test(own)
+              ? withTypeWord(type.name, own.match(/[A-Z0-9][a-z0-9]*/g))
+              : undefined;
+          });
+          holdWordsApart(where, type.name, type.enumNames, words);
+          if (parameter.name !== "sort") continue;
+          type.enum.forEach((value, index) => {
+            const expected = `${type.name}${keyWords(String(value))}`;
+            check(
+              type.enumNames[index] === expected,
+              `${where}: the key ${value} is named ${type.enumNames[index]}, where its words make it ${expected}.`,
+            );
+          });
+        }
+      }
+    }
+  }
+}
+
 // --- every enum member is kebab-case --------------------------------------
 //
 // One spelling for every value a caller sends or matches, so nobody has to learn which
@@ -303,6 +551,31 @@ for (const [name, values] of Object.entries(restEnums)) {
   );
 }
 check(shared >= 13, `only ${shared} enums are shared by name; a rename on one surface breaks the pair`);
+
+// The Data API's members are named by the same rule, their words split at each underscore, and
+// an enum both surfaces declare is one vocabulary a consumer reads on either: each member leaves
+// the same words on both, or one value reaches a consumer under two names. They are compared
+// joined, as every casing a printer writes compares them, so `Mtb0` on REST and `MTB_0` on the
+// Data API, which split apart, name one member.
+for (const [type, graphqlEnum] of Object.entries(schema.getTypeMap())) {
+  if (type.startsWith("__") || graphqlEnum.getValues === undefined) continue;
+  const names = graphqlEnum.getValues().map((value) => value.name);
+  wordedEnums += 1;
+  wordedMembers += names.length;
+  const words = names.map((name) => withTypeWord(type, name.split("_")));
+  holdWordsApart("graphql/data", type, names, words);
+  for (const surface of ["api", "tiles"]) {
+    const rest = memberWords[surface].get(type);
+    if (rest === undefined) continue;
+    const here = rest.map((member) => (member === undefined ? "?" : joinedWords(member)));
+    const there = words.map(joinedWords);
+    check(
+      JSON.stringify(here) === JSON.stringify(there),
+      `enum ${type} names its members differently on the two surfaces once each is read as its ` +
+        `words:\n      REST:    ${here.join(", ")}\n      GraphQL: ${there.join(", ")}`,
+    );
+  }
+}
 
 // --- a shared member means the same thing on both surfaces ----------------
 //
@@ -623,5 +896,8 @@ if (problems.length > 0) {
 }
 console.log(
   `Surfaces agree: ${Object.keys(restEnums).length} enums named and described member for member, ` +
-    `${shared} of them shared with GraphQL, one contract tag (${version}) in ${pinned.length + 3} places.`,
+    `${shared} of them shared with GraphQL, the ${wordedMembers} members of the ${wordedEnums} ` +
+    `enums the two bundles and the SDL declare each named by words of its own, one contract tag ` +
+    `(${version}) in ${pinned.length + 3} places, and an admin unit of ${unitCounts.operations} operations, ` +
+    `${unitCounts.webhooks} webhook events and ${unitCounts.components} components that nothing in the core reaches.`,
 );

@@ -1,6 +1,6 @@
 {
   "capability": "geo.profile.elevation-series",
-  "description": "A line's coordinates projected onto an elevation series: cumulative distance in meters against altitude. `buildElevationSeries` is the input every other profile rule takes. A series holds `maxPoints` samples at most, the declared ceiling where a case names none: a longer one is thinned by a uniform stride, keeping for each slot but the last the sample nearest `slot × (count − 1) / (maxPoints − 1)`, the later of two where the slot stands halfway between them (a half rounds up), and for the last slot the last sample, so both ends survive and the samples are renumbered. The altitude range and the total distance are the whole line's, thinned or not.",
+  "description": "A line's coordinates projected onto an elevation series: cumulative distance in meters against altitude. `buildElevationSeries` is the input every other profile rule takes. A series holds `maxPoints` samples at most, the declared ceiling where a case names none: a longer one is thinned by a uniform stride, keeping for each slot but the last the sample nearest `slot × (count − 1) / (maxPoints − 1)`, the later of two where the slot stands halfway between them (a half rounds up, the slot computed in whole numbers so that a half is exactly a half), and for the last slot the last sample, so both ends survive and the samples are renumbered. The altitude range and the total distance are the whole line's, thinned or not.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -428,6 +428,470 @@
           }
         ],
         "totalDistance": 4762.152774680362
+      }
+    },
+    {
+      "name": "a-slot-at-exactly-a-half-in-whole-numbers-keeps-the-later-sample",
+      "input": {
+        "geometry": {
+          "coordinates": [
+            [
+              0,
+              45,
+              0
+            ],
+            [
+              0.001,
+              45,
+              1
+            ],
+            [
+              0.002,
+              45,
+              2
+            ],
+            [
+              0.003,
+              45,
+              3
+            ],
+            [
+              0.004,
+              45,
+              4
+            ],
+            [
+              0.005,
+              45,
+              5
+            ],
+            [
+              0.006,
+              45,
+              6
+            ],
+            [
+              0.007,
+              45,
+              7
+            ],
+            [
+              0.008,
+              45,
+              8
+            ],
+            [
+              0.009,
+              45,
+              9
+            ],
+            [
+              0.01,
+              45,
+              10
+            ],
+            [
+              0.011,
+              45,
+              11
+            ],
+            [
+              0.012,
+              45,
+              12
+            ],
+            [
+              0.013,
+              45,
+              13
+            ],
+            [
+              0.014,
+              45,
+              14
+            ],
+            [
+              0.015,
+              45,
+              15
+            ],
+            [
+              0.016,
+              45,
+              16
+            ],
+            [
+              0.017,
+              45,
+              17
+            ],
+            [
+              0.018,
+              45,
+              18
+            ],
+            [
+              0.019,
+              45,
+              19
+            ],
+            [
+              0.02,
+              45,
+              20
+            ],
+            [
+              0.021,
+              45,
+              21
+            ],
+            [
+              0.022,
+              45,
+              22
+            ],
+            [
+              0.023,
+              45,
+              23
+            ],
+            [
+              0.024,
+              45,
+              24
+            ],
+            [
+              0.025,
+              45,
+              25
+            ],
+            [
+              0.026,
+              45,
+              26
+            ],
+            [
+              0.027,
+              45,
+              27
+            ],
+            [
+              0.028,
+              45,
+              28
+            ],
+            [
+              0.029,
+              45,
+              29
+            ],
+            [
+              0.03,
+              45,
+              30
+            ],
+            [
+              0.031,
+              45,
+              31
+            ],
+            [
+              0.032,
+              45,
+              32
+            ],
+            [
+              0.033,
+              45,
+              33
+            ],
+            [
+              0.034,
+              45,
+              34
+            ],
+            [
+              0.035,
+              45,
+              35
+            ],
+            [
+              0.036,
+              45,
+              36
+            ],
+            [
+              0.037,
+              45,
+              37
+            ],
+            [
+              0.038,
+              45,
+              38
+            ],
+            [
+              0.039,
+              45,
+              39
+            ],
+            [
+              0.04,
+              45,
+              40
+            ],
+            [
+              0.041,
+              45,
+              41
+            ],
+            [
+              0.042,
+              45,
+              42
+            ],
+            [
+              0.043,
+              45,
+              43
+            ],
+            [
+              0.044,
+              45,
+              44
+            ],
+            [
+              0.045,
+              45,
+              45
+            ],
+            [
+              0.046,
+              45,
+              46
+            ],
+            [
+              0.047,
+              45,
+              47
+            ],
+            [
+              0.048,
+              45,
+              48
+            ],
+            [
+              0.049,
+              45,
+              49
+            ],
+            [
+              0.05,
+              45,
+              50
+            ],
+            [
+              0.051,
+              45,
+              51
+            ],
+            [
+              0.052,
+              45,
+              52
+            ],
+            [
+              0.053,
+              45,
+              53
+            ],
+            [
+              0.054,
+              45,
+              54
+            ],
+            [
+              0.055,
+              45,
+              55
+            ],
+            [
+              0.056,
+              45,
+              56
+            ],
+            [
+              0.057,
+              45,
+              57
+            ],
+            [
+              0.058,
+              45,
+              58
+            ],
+            [
+              0.059,
+              45,
+              59
+            ],
+            [
+              0.06,
+              45,
+              60
+            ],
+            [
+              0.061,
+              45,
+              61
+            ]
+          ],
+          "type": "LineString"
+        },
+        "maxPoints": 15
+      },
+      "expect": {
+        "hasElevation": true,
+        "maxElevation": 61,
+        "minElevation": 0,
+        "points": [
+          {
+            "distance": 0,
+            "elevation": 0,
+            "index": 0,
+            "lngLat": [
+              0,
+              45
+            ]
+          },
+          {
+            "distance": 314.5067466536369,
+            "elevation": 4,
+            "index": 1,
+            "lngLat": [
+              0.004,
+              45
+            ]
+          },
+          {
+            "distance": 707.6401799706831,
+            "elevation": 9,
+            "index": 2,
+            "lngLat": [
+              0.009,
+              45
+            ]
+          },
+          {
+            "distance": 1022.1469266243199,
+            "elevation": 13,
+            "index": 3,
+            "lngLat": [
+              0.013,
+              45
+            ]
+          },
+          {
+            "distance": 1336.653673277957,
+            "elevation": 17,
+            "index": 4,
+            "lngLat": [
+              0.017,
+              45
+            ]
+          },
+          {
+            "distance": 1729.787106595003,
+            "elevation": 22,
+            "index": 5,
+            "lngLat": [
+              0.022,
+              45
+            ]
+          },
+          {
+            "distance": 2044.29385324864,
+            "elevation": 26,
+            "index": 6,
+            "lngLat": [
+              0.026,
+              45
+            ]
+          },
+          {
+            "distance": 2437.427286565686,
+            "elevation": 31,
+            "index": 7,
+            "lngLat": [
+              0.031,
+              45
+            ]
+          },
+          {
+            "distance": 2751.9340332193224,
+            "elevation": 35,
+            "index": 8,
+            "lngLat": [
+              0.035,
+              45
+            ]
+          },
+          {
+            "distance": 3066.4407798729585,
+            "elevation": 39,
+            "index": 9,
+            "lngLat": [
+              0.039,
+              45
+            ]
+          },
+          {
+            "distance": 3459.574213190004,
+            "elevation": 44,
+            "index": 10,
+            "lngLat": [
+              0.044,
+              45
+            ]
+          },
+          {
+            "distance": 3774.0809598436404,
+            "elevation": 48,
+            "index": 11,
+            "lngLat": [
+              0.048,
+              45
+            ]
+          },
+          {
+            "distance": 4088.5877064972765,
+            "elevation": 52,
+            "index": 12,
+            "lngLat": [
+              0.052,
+              45
+            ]
+          },
+          {
+            "distance": 4481.7211398143245,
+            "elevation": 57,
+            "index": 13,
+            "lngLat": [
+              0.057,
+              45
+            ]
+          },
+          {
+            "distance": 4796.227886467962,
+            "elevation": 61,
+            "index": 14,
+            "lngLat": [
+              0.061,
+              45
+            ]
+          }
+        ],
+        "totalDistance": 4796.227886467962
       }
     }
   ]

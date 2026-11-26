@@ -1,0 +1,188 @@
+{
+  "capability": "geo.layers.time-readout",
+  "description": "What a time slider's thumb reads at a stop of the track `geo.layers.time-window` lays out. `nowMs` is the clock's reading in epoch milliseconds, NaN, written `{ \"$number\": \"NaN\" }`, for a clock that reads no instant, and `values` are stops of the track. A stop reads the instant it stands for and its offset from the stop of the clock's reading, in hours: no offset reads the word `layers.timeNow`; an offset under a day reads its whole hours, `layers.timeHoursAhead` after the clock's reading and `layers.timeHoursAgo` before it; and an offset of a day or more reads its whole days, truncated toward the clock's reading, so 47 hours ahead is one day ahead, `layers.timeDaysAhead` or `layers.timeDaysAgo`. Each counted word takes the hours or the days as its count, never below one, written as `geo.i18n.counted-words` writes a count. The thumb's tooltip is the instant, written by the locale services as the reader's weekday, day, month, hour and minute in the device's time zone, then ` · `, then the offset's word; a stop that stands for no instant reads its offset alone. The expectation lists, for each of `values`, its `instant` in epoch milliseconds, or null, and its `offset`, its `word` and its `count`, null for `layers.timeNow`.",
+  "cases": [
+    {
+      "name": "the-stop-of-the-clocks-reading-reads-now",
+      "input": {
+        "nowMs": 1773480413900,
+        "values": [
+          71
+        ]
+      },
+      "expect": [
+        {
+          "instant": 1773480413900,
+          "offset": {
+            "count": null,
+            "word": "layers.timeNow"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an-hour-either-side-reads-in-hours",
+      "input": {
+        "nowMs": 1773480413900,
+        "values": [
+          70,
+          72
+        ]
+      },
+      "expect": [
+        {
+          "instant": 1773476813900,
+          "offset": {
+            "count": 1,
+            "word": "layers.timeHoursAgo"
+          }
+        },
+        {
+          "instant": 1773484013900,
+          "offset": {
+            "count": 1,
+            "word": "layers.timeHoursAhead"
+          }
+        }
+      ]
+    },
+    {
+      "name": "under-a-day-reads-in-whole-hours",
+      "input": {
+        "nowMs": 1773480413900,
+        "values": [
+          48,
+          94
+        ]
+      },
+      "expect": [
+        {
+          "instant": 1773397613900,
+          "offset": {
+            "count": 23,
+            "word": "layers.timeHoursAgo"
+          }
+        },
+        {
+          "instant": 1773563213900,
+          "offset": {
+            "count": 23,
+            "word": "layers.timeHoursAhead"
+          }
+        }
+      ]
+    },
+    {
+      "name": "from-a-day-on-reads-in-whole-days-truncated-toward-now",
+      "input": {
+        "nowMs": 1773480413900,
+        "values": [
+          95,
+          47,
+          118,
+          24,
+          23
+        ]
+      },
+      "expect": [
+        {
+          "instant": 1773566813900,
+          "offset": {
+            "count": 1,
+            "word": "layers.timeDaysAhead"
+          }
+        },
+        {
+          "instant": 1773394013900,
+          "offset": {
+            "count": 1,
+            "word": "layers.timeDaysAgo"
+          }
+        },
+        {
+          "instant": 1773649613900,
+          "offset": {
+            "count": 1,
+            "word": "layers.timeDaysAhead"
+          }
+        },
+        {
+          "instant": 1773311213900,
+          "offset": {
+            "count": 1,
+            "word": "layers.timeDaysAgo"
+          }
+        },
+        {
+          "instant": 1773307613900,
+          "offset": {
+            "count": 2,
+            "word": "layers.timeDaysAgo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the-ends-of-the-track-read-in-days",
+      "input": {
+        "nowMs": 1773480413900,
+        "values": [
+          0,
+          215
+        ]
+      },
+      "expect": [
+        {
+          "instant": 1773224813900,
+          "offset": {
+            "count": 2,
+            "word": "layers.timeDaysAgo"
+          }
+        },
+        {
+          "instant": 1773998813900,
+          "offset": {
+            "count": 6,
+            "word": "layers.timeDaysAhead"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-stop-that-stands-for-no-instant-reads-its-offset-alone",
+      "input": {
+        "nowMs": {
+          "$number": "NaN"
+        },
+        "values": [
+          71,
+          80,
+          0
+        ]
+      },
+      "expect": [
+        {
+          "instant": null,
+          "offset": {
+            "count": null,
+            "word": "layers.timeNow"
+          }
+        },
+        {
+          "instant": null,
+          "offset": {
+            "count": 9,
+            "word": "layers.timeHoursAhead"
+          }
+        },
+        {
+          "instant": null,
+          "offset": {
+            "count": 2,
+            "word": "layers.timeDaysAgo"
+          }
+        }
+      ]
+    }
+  ]
+}

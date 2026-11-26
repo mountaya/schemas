@@ -1,0 +1,251 @@
+{
+  "capability": "map.style.attribution",
+  "description": "What a map credits. `sources` lists the sources of the map's style in the order it lists them, each with its `id`, the `attribution` it states, which may be absent, null or blank, and whether a layer `drawn` at the camera's zoom draws it; a source the style names by the address of its TileJSON states `tileJson`, the TileJSON that address answers, whose `attribution` a renderer reads as the source's credit where the style states none. A map always credits Mountaya, by `constants.mountayaCredit`, and each source it draws by the credit that source states, its TileJSON's included. Each credit is shown once, compared by its exact text, so a Mountaya source stating Mountaya's credit adds nothing, while two spellings of one credit are two credits; a blank credit, or one of white space alone, is left out, and so is the credit of a source no layer draws. A credit is markup a renderer shows as it does its own. The expectation is the credits, each as its source states it, compared as a set: the order a renderer lists them in is its own, MapLibre GL JS ordering its credit line by length. How a renderer lays them out, a line or a button that opens it, is its own.",
+  "constants": {
+    "mountayaCredit": "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>"
+  },
+  "cases": [
+    {
+      "name": "a-provider-and-two-mountaya-sources",
+      "input": {
+        "sources": [
+          {
+            "attribution": "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+            "drawn": true,
+            "id": "itineraries"
+          },
+          {
+            "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>",
+            "drawn": true,
+            "id": "openmaptiles"
+          },
+          {
+            "attribution": "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+            "drawn": true,
+            "id": "zones"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+      ]
+    },
+    {
+      "name": "a-base-map-whose-sources-credit-nobody",
+      "input": {
+        "sources": [
+          {
+            "drawn": true,
+            "id": "terrain"
+          },
+          {
+            "attribution": null,
+            "drawn": true,
+            "id": "hillshade"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>"
+      ]
+    },
+    {
+      "name": "a-map-drawing-no-source",
+      "input": {
+        "sources": []
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>"
+      ]
+    },
+    {
+      "name": "a-blank-credit-is-left-out",
+      "input": {
+        "sources": [
+          {
+            "attribution": "   ",
+            "drawn": true,
+            "id": "contours"
+          },
+          {
+            "attribution": "",
+            "drawn": true,
+            "id": "water"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>"
+      ]
+    },
+    {
+      "name": "a-source-no-layer-draws-is-not-credited",
+      "input": {
+        "sources": [
+          {
+            "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>",
+            "drawn": false,
+            "id": "openmaptiles"
+          },
+          {
+            "attribution": "Imagery &copy; Satellite Provider",
+            "drawn": true,
+            "id": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "Imagery &copy; Satellite Provider"
+      ]
+    },
+    {
+      "name": "two-sources-of-one-provider-credit-it-once",
+      "input": {
+        "sources": [
+          {
+            "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>",
+            "drawn": true,
+            "id": "openmaptiles"
+          },
+          {
+            "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>",
+            "drawn": true,
+            "id": "openmaptiles-labels"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+      ]
+    },
+    {
+      "name": "two-spellings-of-one-credit-are-two-credits",
+      "input": {
+        "sources": [
+          {
+            "attribution": "<a href='https://mountaya.com/' target='_blank'>&copy; Mountaya</a>",
+            "drawn": true,
+            "id": "custom"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "<a href='https://mountaya.com/' target='_blank'>&copy; Mountaya</a>"
+      ]
+    },
+    {
+      "name": "the-credits-follow-the-styles-order",
+      "input": {
+        "sources": [
+          {
+            "attribution": "Imagery &copy; Satellite Provider",
+            "drawn": true,
+            "id": "satellite"
+          },
+          {
+            "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>",
+            "drawn": true,
+            "id": "openmaptiles"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "Imagery &copy; Satellite Provider",
+        "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+      ]
+    },
+    {
+      "name": "a-credit-only-a-sources-tilejson-states-is-listed",
+      "input": {
+        "sources": [
+          {
+            "drawn": true,
+            "id": "openmaptiles",
+            "tileJson": {
+              "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+            }
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+      ]
+    },
+    {
+      "name": "a-tilejson-credit-of-a-source-no-layer-draws-is-left-out",
+      "input": {
+        "sources": [
+          {
+            "drawn": false,
+            "id": "openmaptiles",
+            "tileJson": {
+              "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+            }
+          },
+          {
+            "attribution": "Imagery &copy; Satellite Provider",
+            "drawn": true,
+            "id": "satellite"
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "Imagery &copy; Satellite Provider"
+      ]
+    },
+    {
+      "name": "a-tilejson-stating-mountayas-credit-adds-nothing",
+      "input": {
+        "sources": [
+          {
+            "drawn": true,
+            "id": "contours",
+            "tileJson": {
+              "attribution": "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>"
+            }
+          },
+          {
+            "drawn": true,
+            "id": "openmaptiles",
+            "tileJson": {
+              "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+            }
+          }
+        ]
+      },
+      "expect": [
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+      ]
+    },
+    {
+      "name": "the-credits-are-compared-as-a-set",
+      "input": {
+        "sources": [
+          {
+            "attribution": "Imagery &copy; Satellite Provider",
+            "drawn": true,
+            "id": "satellite"
+          },
+          {
+            "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>",
+            "drawn": true,
+            "id": "openmaptiles"
+          }
+        ]
+      },
+      "expect": [
+        "Imagery &copy; Satellite Provider",
+        "<a href=\"https://mountaya.com/\" target=\"_blank\">&copy; Mountaya</a>",
+        "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">&copy; OpenStreetMap contributors</a>"
+      ]
+    }
+  ]
+}

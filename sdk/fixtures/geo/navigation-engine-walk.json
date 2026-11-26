@@ -1,0 +1,2739 @@
+{
+  "capability": "geo.navigation.engine-walk",
+  "description": "An engine following a route, played as a script over one engine whose route source the case answers. `routes` holds the route each request is answered with, by the request's name: its `line`, its `steps`, written as `geo.navigation.progress` writes them, and its `duration`, the route's own estimate in seconds, as a route source answers a route (`geo.navigation.stepless-route`). `steps` are played in order: `start` and `reroute` are the host's commands, each asking for a route by the name `request`, and `stop` is the host's command that ends the navigation; `answer` lands the route `routes` holds for the request named `request` as the answer to it, and `fail` answers that request with a failure; and `position` states where the traveller is, `[longitude, latitude]`. The engine acts on its route requests as `geo.navigation.route-request` says, moves through the table of `geo.navigation.status`, and reads each position against the route it holds: its progress as `geo.navigation.progress` reads it from the progress it held, 0 on a route just received, and whether the traveller is off the route as `geo.navigation.off-route` judges it. Progress is read on every position while a route is held, off the route and while a new route is awaited included. The arrival is raised where a position read on the route leaves progress at the end of the route, its distance to the arrival 0, and nowhere else, so a traveller who stops short never arrives and one at the end but off the route has not arrived. A new route is asked for only by the host's `reroute`, never by the engine on its own, and one that fails is not asked for again. A position held when a route lands is read against it at once, and the engine holds the last position it was told across a stop, so a route that lands after the next start is read at it. A position that names no place, a longitude or a latitude that is no finite number, is refused, the command failing as its ecosystem fails a call given a value it cannot take, and the engine is left as it was, the position it held included. A route whose line holds no vertex is no route to follow, and the engine records it as a failure of its own kind, as it records the failure of a request its route source failed. A failure stands through positions and a reroute, a later failure takes its place, and a start, a stop and a route that lands each clear it. The expectation is `sent`, the requests the engine sent to its route source, by name, in the order they left, and `states`, what an observer reads once each step has settled: the `status`, and the `progress`, written as `geo.navigation.progress` writes it, or null where the engine holds none. The state read after a step whose command the engine refused also states `refused`, true, and no other state states it. A case that states `failures`, true, reads each state's `failure` as well: `route-failed` where the source of the route request the engine acted on last failed it, `empty-route` where that source answered a route whose line holds no vertex, and null where the engine holds no failure. A state read is the one the engine committed last, however many it committed in that step, and how many an observer is told of is its ecosystem's, which no case states.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 0.000001
+  },
+  "cases": [
+    {
+      "name": "on-the-route-at-its-end-is-an-arrival",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.01,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.02,
+              0.02
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 1111.9492664455875,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3335.8477993367624,
+                "duration": 1500
+              },
+              "toManeuver": {
+                "distance": 1111.9492664455875,
+                "duration": 600
+              }
+            },
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 4447.79706578235,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 0,
+                "duration": 0
+              },
+              "toManeuver": {
+                "distance": 0,
+                "duration": 0
+              }
+            },
+            "status": "arrived"
+          }
+        ]
+      }
+    },
+    {
+      "name": "past-the-end-within-the-threshold-is-an-arrival",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.01,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.02,
+              0.0203
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 1111.9492664455875,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3335.8477993367624,
+                "duration": 1500
+              },
+              "toManeuver": {
+                "distance": 1111.9492664455875,
+                "duration": 600
+              }
+            },
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 4447.79706578235,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 0,
+                "duration": 0
+              },
+              "toManeuver": {
+                "distance": 0,
+                "duration": 0
+              }
+            },
+            "status": "arrived"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stopping-short-of-the-end-never-arrives",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.02,
+              0.0199
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.0201,
+              0.01995
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.02,
+              0.019991
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 4436.677573117894,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 11.11949266445572,
+                "duration": 4.499999999999938
+              },
+              "toManeuver": {
+                "distance": 11.11949266445572,
+                "duration": 4.499999999999938
+              }
+            },
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 4442.2373194501215,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 5.559746332228315,
+                "duration": 2.2500000000001528
+              },
+              "toManeuver": {
+                "distance": 5.559746332228315,
+                "duration": 2.2500000000001528
+              }
+            },
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 4446.796311442548,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 1.0007543398014604,
+                "duration": 0.4050000000001747
+              },
+              "toManeuver": {
+                "distance": 1.0007543398014604,
+                "duration": 0.4050000000001747
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "at-the-end-off-the-route-is-no-arrival",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.02,
+              0.02054
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.02,
+              0.02
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 4447.79706578235,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 0,
+                "duration": 0
+              },
+              "toManeuver": {
+                "distance": 0,
+                "duration": 0
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 4447.79706578235,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 0,
+                "duration": 0
+              },
+              "toManeuver": {
+                "distance": 0,
+                "duration": 0
+              }
+            },
+            "status": "arrived"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-off-route-position-still-moves-progress",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.015,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.01,
+              0
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 1667.9238996683812,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 2779.8731661139686,
+                "duration": 1200
+              },
+              "toManeuver": {
+                "distance": 555.9746332227937,
+                "duration": 300
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 1667.9238996683812,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 2779.8731661139686,
+                "duration": 1200
+              },
+              "toManeuver": {
+                "distance": 555.9746332227937,
+                "duration": 300
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "off-the-route-nothing-is-asked-for",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.006,
+              0.002
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.007,
+              0.002
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 778.3644865119112,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3669.4325792704385,
+                "duration": 1680
+              },
+              "toManeuver": {
+                "distance": 1445.5340463792636,
+                "duration": 779.9999999999999
+              }
+            },
+            "status": "off-route"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-new-route-is-asked-for-only-when-the-host-reroutes",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          },
+          "b": {
+            "duration": 1900,
+            "line": [
+              [
+                0.005,
+                0.001
+              ],
+              [
+                0.02,
+                0.001
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 1700,
+                "duration": 1000,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": null,
+                "toIndex": 1
+              },
+              {
+                "distance": 2100,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 1,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 2
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 2
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.006,
+              0.002
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "reroute"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "b"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "rerouting"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-reroute-that-fails-is-not-asked-again",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          },
+          "b": {
+            "duration": 1900,
+            "line": [
+              [
+                0.005,
+                0.001
+              ],
+              [
+                0.02,
+                0.001
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 1700,
+                "duration": 1000,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": null,
+                "toIndex": 1
+              },
+              {
+                "distance": 2100,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 1,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 2
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 2
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "reroute"
+          },
+          {
+            "request": "b",
+            "step": "fail"
+          },
+          {
+            "position": [
+              0.006,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.007,
+              0.001
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "b"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 778.3644865119113,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3669.4325792704385,
+                "duration": 1680
+              },
+              "toManeuver": {
+                "distance": 1445.5340463792636,
+                "duration": 779.9999999999999
+              }
+            },
+            "status": "off-route"
+          }
+        ]
+      }
+    },
+    {
+      "name": "progress-moves-while-a-new-route-is-awaited",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          },
+          "b": {
+            "duration": 1900,
+            "line": [
+              [
+                0.005,
+                0.001
+              ],
+              [
+                0.02,
+                0.001
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 1700,
+                "duration": 1000,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": null,
+                "toIndex": 1
+              },
+              {
+                "distance": 2100,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 1,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 2
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 2
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "reroute"
+          },
+          {
+            "position": [
+              0.006,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "b"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "progress": {
+              "along": 111.19492662762275,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3669.4325790333346,
+                "duration": 1833.3333333333335
+              },
+              "toManeuver": {
+                "distance": 1556.7289727867187,
+                "duration": 933.3333333333335
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-arrival-while-a-new-route-is-awaited",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          },
+          "b": {
+            "duration": 1900,
+            "line": [
+              [
+                0.005,
+                0.001
+              ],
+              [
+                0.02,
+                0.001
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 1700,
+                "duration": 1000,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": null,
+                "toIndex": 1
+              },
+              {
+                "distance": 2100,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 1,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 2
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 2
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.015,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "reroute"
+          },
+          {
+            "position": [
+              0.02,
+              0.02
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "b"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 1667.9238996683812,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 2779.8731661139686,
+                "duration": 1200
+              },
+              "toManeuver": {
+                "distance": 555.9746332227937,
+                "duration": 300
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": {
+              "along": 1667.9238996683812,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 2779.8731661139686,
+                "duration": 1200
+              },
+              "toManeuver": {
+                "distance": 555.9746332227937,
+                "duration": 300
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "progress": {
+              "along": 4447.79706578235,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 0,
+                "duration": 0
+              },
+              "toManeuver": {
+                "distance": 0,
+                "duration": 0
+              }
+            },
+            "status": "arrived"
+          },
+          {
+            "progress": {
+              "along": 4447.79706578235,
+              "next": 2,
+              "step": 1,
+              "toArrival": {
+                "distance": 0,
+                "duration": 0
+              },
+              "toManeuver": {
+                "distance": 0,
+                "duration": 0
+              }
+            },
+            "status": "arrived"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-route-that-lands-is-read-at-the-position-held",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "position": [
+              0.005,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-route-of-no-vertex-fails-as-its-own-kind-until-a-start",
+      "input": {
+        "failures": true,
+        "routes": {
+          "a": {
+            "duration": null,
+            "line": [],
+            "steps": []
+          },
+          "c": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "reroute"
+          },
+          {
+            "request": "c",
+            "step": "start"
+          },
+          {
+            "request": "c",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "c"
+        ],
+        "states": [
+          {
+            "failure": null,
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "failure": "empty-route",
+            "progress": null,
+            "status": "failed"
+          },
+          {
+            "failure": "empty-route",
+            "progress": null,
+            "status": "failed"
+          },
+          {
+            "failure": "empty-route",
+            "progress": null,
+            "status": "failed"
+          },
+          {
+            "failure": null,
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "failure": null,
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-new-route-that-fails-leaves-its-failure-standing-until-a-route-lands",
+      "input": {
+        "failures": true,
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          },
+          "b": {
+            "duration": null,
+            "line": [],
+            "steps": []
+          },
+          "d": {
+            "duration": 1900,
+            "line": [
+              [
+                0.005,
+                0.001
+              ],
+              [
+                0.02,
+                0.001
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 1700,
+                "duration": 1000,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": null,
+                "toIndex": 1
+              },
+              {
+                "distance": 2100,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 1,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 2
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 2
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.005,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "request": "b",
+            "step": "reroute"
+          },
+          {
+            "request": "b",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.006,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "request": "c",
+            "step": "reroute"
+          },
+          {
+            "request": "c",
+            "step": "fail"
+          },
+          {
+            "request": "d",
+            "step": "reroute"
+          },
+          {
+            "request": "d",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "states": [
+          {
+            "failure": null,
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "failure": null,
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "failure": null,
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "failure": null,
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "failure": "empty-route",
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "failure": "empty-route",
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "failure": "empty-route",
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "failure": "route-failed",
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "failure": "route-failed",
+            "progress": {
+              "along": 667.1695598673524,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3780.6275059149975,
+                "duration": 1740
+              },
+              "toManeuver": {
+                "distance": 1556.7289730238226,
+                "duration": 840.0000000000001
+              }
+            },
+            "status": "rerouting"
+          },
+          {
+            "failure": null,
+            "progress": {
+              "along": 111.19492662762275,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3669.4325790333346,
+                "duration": 1833.3333333333335
+              },
+              "toManeuver": {
+                "distance": 1556.7289727867187,
+                "duration": 933.3333333333335
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-stop-forgets-a-failure",
+      "input": {
+        "failures": true,
+        "routes": {},
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "fail"
+          },
+          {
+            "position": [
+              0.005,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "step": "stop"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "failure": null,
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "failure": "route-failed",
+            "progress": null,
+            "status": "failed"
+          },
+          {
+            "failure": "route-failed",
+            "progress": null,
+            "status": "failed"
+          },
+          {
+            "failure": null,
+            "progress": null,
+            "status": "idle"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-position-that-names-no-place-is-refused-and-the-position-held-stays",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "position": [
+              0.005,
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              {
+                "$number": "NaN"
+              },
+              0
+            ],
+            "step": "position"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0,
+              {
+                "$number": "Infinity"
+              }
+            ],
+            "step": "position"
+          },
+          {
+            "position": [
+              0.01,
+              0
+            ],
+            "step": "position"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "refused": true,
+            "status": "routing"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 555.9746332227937,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3891.822432559556,
+                "duration": 1800
+              },
+              "toManeuver": {
+                "distance": 1667.9238996683812,
+                "duration": 900
+              }
+            },
+            "refused": true,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 1111.9492664455875,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3335.8477993367624,
+                "duration": 1500
+              },
+              "toManeuver": {
+                "distance": 1111.9492664455875,
+                "duration": 600
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    },
+    {
+      "name": "after-a-stop-a-route-that-lands-is-read-at-the-position-held",
+      "input": {
+        "routes": {
+          "a": {
+            "duration": 2100,
+            "line": [
+              [
+                0,
+                0
+              ],
+              [
+                0.01,
+                0
+              ],
+              [
+                0.02,
+                0
+              ],
+              [
+                0.02,
+                0.01
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 2200,
+                "duration": 1200,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": "Chemin des Praz",
+                "toIndex": 2
+              },
+              {
+                "distance": 2200,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 4
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 4,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 4
+              }
+            ]
+          },
+          "b": {
+            "duration": 1900,
+            "line": [
+              [
+                0.005,
+                0.001
+              ],
+              [
+                0.02,
+                0.001
+              ],
+              [
+                0.02,
+                0.02
+              ]
+            ],
+            "steps": [
+              {
+                "distance": 1700,
+                "duration": 1000,
+                "exitNumber": null,
+                "fromIndex": 0,
+                "maneuver": "depart",
+                "name": null,
+                "toIndex": 1
+              },
+              {
+                "distance": 2100,
+                "duration": 900,
+                "exitNumber": null,
+                "fromIndex": 1,
+                "maneuver": "turn-left",
+                "name": "Chemin du Lac",
+                "toIndex": 2
+              },
+              {
+                "distance": 0,
+                "duration": 0,
+                "exitNumber": null,
+                "fromIndex": 2,
+                "maneuver": "goal",
+                "name": null,
+                "toIndex": 2
+              }
+            ]
+          }
+        },
+        "steps": [
+          {
+            "request": "a",
+            "step": "start"
+          },
+          {
+            "request": "a",
+            "step": "answer"
+          },
+          {
+            "position": [
+              0.01,
+              0.001
+            ],
+            "step": "position"
+          },
+          {
+            "step": "stop"
+          },
+          {
+            "request": "b",
+            "step": "start"
+          },
+          {
+            "request": "b",
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "sent": [
+          "a",
+          "b"
+        ],
+        "states": [
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": null,
+            "status": "navigating"
+          },
+          {
+            "progress": {
+              "along": 1111.9492664455875,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3335.8477993367624,
+                "duration": 1500
+              },
+              "toManeuver": {
+                "distance": 1111.9492664455875,
+                "duration": 600
+              }
+            },
+            "status": "off-route"
+          },
+          {
+            "progress": null,
+            "status": "idle"
+          },
+          {
+            "progress": null,
+            "status": "routing"
+          },
+          {
+            "progress": {
+              "along": 555.9746331381137,
+              "next": 1,
+              "step": 0,
+              "toArrival": {
+                "distance": 3224.6528725228436,
+                "duration": 1566.6666666666667
+              },
+              "toManeuver": {
+                "distance": 1111.9492662762277,
+                "duration": 666.6666666666667
+              }
+            },
+            "status": "navigating"
+          }
+        ]
+      }
+    }
+  ]
+}

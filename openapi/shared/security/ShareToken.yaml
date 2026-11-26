@@ -147,11 +147,11 @@ description: |-
   than one of the organization's clients, so what it draws is never counted:
   not toward the organization's per-minute limit and not toward its monthly
   allowance, and a spent allowance never refuses it.
-  Its requests are held instead to 600 a minute per calling address, a
-  calling address being one client address, an IPv6 address counted by its
-  `/64` prefix, and then to 60,000 a minute per organization that owns the
-  link, across every share link of that organization, and a request over
-  either bound is a `429` carrying `Retry-After`. A share-token request is never asked for a payment method
+  Its requests are held instead to 600 a minute per client IP address, an
+  IPv6 address counted by its `/64` prefix, and then to 60,000 a minute per
+  organization that owns the link, across every share link of that
+  organization, and a request over either bound is a `429` carrying
+  `Retry-After`. A share-token request is never asked for a payment method
   and never answered `402`.
 
   Malformed, unknown, rotated and disabled tokens are all `401` and

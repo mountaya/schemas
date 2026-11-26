@@ -1,0 +1,679 @@
+{
+  "capability": "geo.profile.cursor-readout",
+  "description": "What a profile states about the sample its cursor stands on: the hover card, and the readout a screen reader hears. A series is written as the profile fixtures write one: `points`, each sample's `distance` in meters from the start of the itinerary, its `elevation` in meters, its place in the series as `index` and its position as `lngLat`; `totalDistance`, the itinerary's length; `minElevation` and `maxElevation`, its stated extent, null where it holds no elevation; and `hasElevation`, whether it holds a sample. `index` is the sample the cursor stands on. `stats` are the figures asked for, in the order stated, `constants.defaultStats` where absent: `distance` and `elevation`, the sample's own, and `ascent` and `descent`, cumulative from the start of the itinerary to the sample, read off the one cumulative scan of the whole series (`geo.profile.range-totals`). `stretches`, where a case states them, are the stretches the curve is classified into, each its `from` and `to` in meters, its `name` and its `color`. The expectation is `cells`, the figures in order, each its `key` and its `value` in meters, a figure with no value left out; `grade`, the grade at the sample (`geo.profile.grade-at`), or null where none reads; and `stretch`, the `name` and `color` of the stretch the sample's distance reads (`geo.profile.stretch-at`), or null.",
+  "constants": {
+    "defaultStats": [
+      "distance",
+      "elevation",
+      "ascent",
+      "descent"
+    ],
+    "elevationNoiseThresholdMeters": 5,
+    "gradeWindowMeters": 100
+  },
+  "tolerance": {
+    "kind": "relative",
+    "value": 1e-9
+  },
+  "cases": [
+    {
+      "name": "the-sample-its-climb-from-the-start-and-its-grade",
+      "input": {
+        "index": 2,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        }
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 400
+          },
+          {
+            "key": "elevation",
+            "value": 1040
+          },
+          {
+            "key": "ascent",
+            "value": 40
+          },
+          {
+            "key": "descent",
+            "value": 0
+          }
+        ],
+        "grade": 1.4320961841646465,
+        "stretch": null
+      }
+    },
+    {
+      "name": "the-descent-from-the-start-off-the-same-scan",
+      "input": {
+        "index": 3,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        }
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 600
+          },
+          {
+            "key": "elevation",
+            "value": 1030
+          },
+          {
+            "key": "ascent",
+            "value": 40
+          },
+          {
+            "key": "descent",
+            "value": 10
+          }
+        ],
+        "grade": -2.862405226111748,
+        "stretch": null
+      }
+    },
+    {
+      "name": "a-jitter-under-the-threshold-is-no-climb",
+      "input": {
+        "index": 3,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1006,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 50,
+              "elevation": 1003,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.00045
+              ]
+            },
+            {
+              "distance": 100,
+              "elevation": 1001,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0009
+              ]
+            },
+            {
+              "distance": 150,
+              "elevation": 1006,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.00135
+              ]
+            }
+          ],
+          "totalDistance": 150
+        }
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 150
+          },
+          {
+            "key": "elevation",
+            "value": 1006
+          },
+          {
+            "key": "ascent",
+            "value": 6
+          },
+          {
+            "key": "descent",
+            "value": 0
+          }
+        ],
+        "grade": 5.710593137499643,
+        "stretch": null
+      }
+    },
+    {
+      "name": "the-first-sample",
+      "input": {
+        "index": 0,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        }
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 0
+          },
+          {
+            "key": "elevation",
+            "value": 1000
+          },
+          {
+            "key": "ascent",
+            "value": 0
+          },
+          {
+            "key": "descent",
+            "value": 0
+          }
+        ],
+        "grade": 5.710593137499643,
+        "stretch": null
+      }
+    },
+    {
+      "name": "the-figures-in-the-order-asked",
+      "input": {
+        "index": 2,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        },
+        "stats": [
+          "descent",
+          "distance"
+        ]
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "descent",
+            "value": 0
+          },
+          {
+            "key": "distance",
+            "value": 400
+          }
+        ],
+        "grade": 1.4320961841646465,
+        "stretch": null
+      }
+    },
+    {
+      "name": "the-stretch-it-stands-in-the-later-at-a-shared-boundary",
+      "input": {
+        "index": 2,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        },
+        "stretches": [
+          {
+            "color": "#2f9e44",
+            "from": 0,
+            "name": "Path",
+            "to": 400
+          },
+          {
+            "color": "#e8590c",
+            "from": 400,
+            "name": "Trail",
+            "to": 600
+          }
+        ]
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 400
+          },
+          {
+            "key": "elevation",
+            "value": 1040
+          },
+          {
+            "key": "ascent",
+            "value": 40
+          },
+          {
+            "key": "descent",
+            "value": 0
+          }
+        ],
+        "grade": 1.4320961841646465,
+        "stretch": {
+          "color": "#e8590c",
+          "name": "Trail"
+        }
+      }
+    },
+    {
+      "name": "the-stretch-it-stands-in-inside-one",
+      "input": {
+        "index": 1,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        },
+        "stretches": [
+          {
+            "color": "#2f9e44",
+            "from": 0,
+            "name": "Path",
+            "to": 400
+          },
+          {
+            "color": "#e8590c",
+            "from": 400,
+            "name": "Trail",
+            "to": 600
+          }
+        ]
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 200
+          },
+          {
+            "key": "elevation",
+            "value": 1020
+          },
+          {
+            "key": "ascent",
+            "value": 20
+          },
+          {
+            "key": "descent",
+            "value": 0
+          }
+        ],
+        "grade": 5.710593137499643,
+        "stretch": {
+          "color": "#2f9e44",
+          "name": "Path"
+        }
+      }
+    },
+    {
+      "name": "a-sample-in-no-stretch",
+      "input": {
+        "index": 3,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1040,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            },
+            {
+              "distance": 200,
+              "elevation": 1020,
+              "index": 1,
+              "lngLat": [
+                6,
+                45.0018
+              ]
+            },
+            {
+              "distance": 400,
+              "elevation": 1040,
+              "index": 2,
+              "lngLat": [
+                6,
+                45.0036
+              ]
+            },
+            {
+              "distance": 600,
+              "elevation": 1030,
+              "index": 3,
+              "lngLat": [
+                6,
+                45.0054
+              ]
+            }
+          ],
+          "totalDistance": 600
+        },
+        "stretches": [
+          {
+            "color": "#2f9e44",
+            "from": 0,
+            "name": "Path",
+            "to": 300
+          }
+        ]
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 600
+          },
+          {
+            "key": "elevation",
+            "value": 1030
+          },
+          {
+            "key": "ascent",
+            "value": 40
+          },
+          {
+            "key": "descent",
+            "value": 10
+          }
+        ],
+        "grade": -2.862405226111748,
+        "stretch": null
+      }
+    },
+    {
+      "name": "one-sample-has-no-grade",
+      "input": {
+        "index": 0,
+        "series": {
+          "hasElevation": true,
+          "maxElevation": 1000,
+          "minElevation": 1000,
+          "points": [
+            {
+              "distance": 0,
+              "elevation": 1000,
+              "index": 0,
+              "lngLat": [
+                6,
+                45
+              ]
+            }
+          ],
+          "totalDistance": 0
+        }
+      },
+      "expect": {
+        "cells": [
+          {
+            "key": "distance",
+            "value": 0
+          },
+          {
+            "key": "elevation",
+            "value": 1000
+          },
+          {
+            "key": "ascent",
+            "value": 0
+          },
+          {
+            "key": "descent",
+            "value": 0
+          }
+        ],
+        "grade": null,
+        "stretch": null
+      }
+    }
+  ]
+}

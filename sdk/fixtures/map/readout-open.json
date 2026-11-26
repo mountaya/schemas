@@ -1,0 +1,1148 @@
+{
+  "capability": "map.readout.open",
+  "description": "When a map opens its readout and what it reads for it, played as a script. `readout` is whether the host leaves the readout on, which it is unless the host turns it off, and `source` the elevation source as the map read it, its TileJSON's `encoding` and `maxzoom`, as `zoom`, and the catalog's `elevation.tile_size`, as `tileSize`, a few pixels here so no SDK needs an image codec. `steps` are played in order: `press` is a right-click or a long press at `position`, `[longitude, latitude]` as `map.events.pointer` tells it, with the camera at `zoom`; `answer` settles the tile read `read`, the reads numbered from 0 in the order they are sent, with the tile's `pixels`, rows from the north down, each `[R, G, B]`; `fail` settles it with a failure; `move` is a camera move, the reader's or the application's; and `tap` is a tap or a click on the map. A press opens the readout at its position, in place of one already open, and at `constants.detailZoom` and above reads, through the client's tile transport and under the credential the map draws its base map with, the elevation tiles `geo.terrain.elevation-sample` needs for the position, `getElevationTile` at the source's zoom; below it nothing is read. The readout opens at once with no terrain, and the terrain read off those tiles joins it once every one has answered; an answer to a readout since closed or replaced lands nowhere, and a tile that fails leaves the readout without terrain. A camera move and a tap close it. A map whose readout is off opens none and reads nothing, while the press is still told to the map's listeners (`map.events.pointer`). The expectation is `reads`, the tile each read asked for, its `z`, `x` and `y`, in order, and `open`, the readout open once every step is played, its `position` and its `terrain` as `geo.terrain.elevation-sample` reads it, or null where it holds none; or null where none is open.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-06
+  },
+  "constants": {
+    "detailZoom": 13
+  },
+  "cases": [
+    {
+      "name": "a-press-opens-the-readout-and-reads-the-elevation-tile-there",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "open": {
+          "position": [
+            6.8652,
+            45.9237
+          ],
+          "terrain": {
+            "aspect": 236.30993246566624,
+            "elevation": 1807.2747773613082,
+            "slope": 1.944064548348133
+          }
+        },
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-point-near-a-tiles-edge-reads-both-tiles-before-its-terrain-joins",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8665924072265625,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "open": {
+          "position": [
+            6.8665924072265625,
+            45.9237
+          ],
+          "terrain": null
+        },
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 34018,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "both-tiles-answered-join-the-terrain",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8665924072265625,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "read": 1,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  205,
+                  104
+                ],
+                [
+                  1,
+                  205,
+                  134
+                ],
+                [
+                  1,
+                  205,
+                  164
+                ],
+                [
+                  1,
+                  205,
+                  194
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  84
+                ],
+                [
+                  1,
+                  205,
+                  114
+                ],
+                [
+                  1,
+                  205,
+                  144
+                ],
+                [
+                  1,
+                  205,
+                  174
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  64
+                ],
+                [
+                  1,
+                  205,
+                  94
+                ],
+                [
+                  1,
+                  205,
+                  124
+                ],
+                [
+                  1,
+                  205,
+                  154
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ],
+                [
+                  1,
+                  205,
+                  104
+                ],
+                [
+                  1,
+                  205,
+                  134
+                ]
+              ]
+            ]
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "open": {
+          "position": [
+            6.8665924072265625,
+            45.9237
+          ],
+          "terrain": {
+            "aspect": 236.30993247095086,
+            "elevation": 1810.3165373613883,
+            "slope": 1.9440645486168893
+          }
+        },
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 34018,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "below-the-detail-zoom-nothing-is-read",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 12.5
+          }
+        ]
+      },
+      "expect": {
+        "open": {
+          "position": [
+            6.8652,
+            45.9237
+          ],
+          "terrain": null
+        },
+        "reads": []
+      }
+    },
+    {
+      "name": "a-camera-move-closes-it",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ]
+          },
+          {
+            "step": "move"
+          }
+        ]
+      },
+      "expect": {
+        "open": null,
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-tap-closes-it",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "step": "tap"
+          }
+        ]
+      },
+      "expect": {
+        "open": null,
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-second-press-moves-it-and-the-first-answer-lands-nowhere",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "position": [
+              6.87,
+              45.93
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "open": {
+          "position": [
+            6.87,
+            45.93
+          ],
+          "terrain": null
+        },
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 34018,
+            "y": 23333,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "an-answer-after-it-closed-lands-nowhere",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "step": "move"
+          },
+          {
+            "read": 0,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ],
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  220
+                ],
+                [
+                  1,
+                  204,
+                  250
+                ],
+                [
+                  1,
+                  205,
+                  24
+                ],
+                [
+                  1,
+                  205,
+                  54
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  200
+                ],
+                [
+                  1,
+                  204,
+                  230
+                ],
+                [
+                  1,
+                  205,
+                  4
+                ],
+                [
+                  1,
+                  205,
+                  34
+                ]
+              ],
+              [
+                [
+                  1,
+                  204,
+                  180
+                ],
+                [
+                  1,
+                  204,
+                  210
+                ],
+                [
+                  1,
+                  204,
+                  240
+                ],
+                [
+                  1,
+                  205,
+                  14
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "open": null,
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-tile-that-fails-leaves-no-terrain",
+      "input": {
+        "readout": true,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8665924072265625,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          },
+          {
+            "read": 0,
+            "step": "fail"
+          },
+          {
+            "read": 1,
+            "step": "answer",
+            "pixels": [
+              [
+                [
+                  1,
+                  205,
+                  104
+                ],
+                [
+                  1,
+                  205,
+                  134
+                ],
+                [
+                  1,
+                  205,
+                  164
+                ],
+                [
+                  1,
+                  205,
+                  194
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  84
+                ],
+                [
+                  1,
+                  205,
+                  114
+                ],
+                [
+                  1,
+                  205,
+                  144
+                ],
+                [
+                  1,
+                  205,
+                  174
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  64
+                ],
+                [
+                  1,
+                  205,
+                  94
+                ],
+                [
+                  1,
+                  205,
+                  124
+                ],
+                [
+                  1,
+                  205,
+                  154
+                ]
+              ],
+              [
+                [
+                  1,
+                  205,
+                  44
+                ],
+                [
+                  1,
+                  205,
+                  74
+                ],
+                [
+                  1,
+                  205,
+                  104
+                ],
+                [
+                  1,
+                  205,
+                  134
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "open": {
+          "position": [
+            6.8665924072265625,
+            45.9237
+          ],
+          "terrain": null
+        },
+        "reads": [
+          {
+            "x": 34017,
+            "y": 23335,
+            "z": 16
+          },
+          {
+            "x": 34018,
+            "y": 23335,
+            "z": 16
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-map-whose-readout-is-off-opens-nothing-and-reads-nothing",
+      "input": {
+        "readout": false,
+        "source": {
+          "encoding": "mapbox",
+          "tileSize": 4,
+          "zoom": 16
+        },
+        "steps": [
+          {
+            "position": [
+              6.8652,
+              45.9237
+            ],
+            "step": "press",
+            "zoom": 14
+          }
+        ]
+      },
+      "expect": {
+        "open": null,
+        "reads": []
+      }
+    }
+  ]
+}

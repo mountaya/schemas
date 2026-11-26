@@ -1,0 +1,197 @@
+{
+  "capability": "map.query.elevation-at",
+  "description": "The elevation a map answers at a point. `lngLat` is the point, `[longitude, latitude]`, and `answer` what the Data API's terrain samples answer there, `{ samples }`. The map asks the Data API for the sample at that point and selects its elevation alone, and never reads the drawn terrain, a shaded image that is no height field. The expectation is `asked`, the `locations` and the `select` the map asked with, and `elevation`, the first sample's elevation in meters, or null where the answer holds no sample or the sample states none; 0 is an elevation.",
+  "cases": [
+    {
+      "name": "the-samples-elevation-is-answered",
+      "input": {
+        "answer": {
+          "samples": [
+            {
+              "elevation": 1834
+            }
+          ]
+        },
+        "lngLat": [
+          6.86,
+          45.83
+        ]
+      },
+      "expect": {
+        "asked": {
+          "locations": [
+            [
+              6.86,
+              45.83
+            ]
+          ],
+          "select": {
+            "samples": {
+              "elevation": true
+            }
+          }
+        },
+        "elevation": 1834
+      }
+    },
+    {
+      "name": "a-sample-stating-no-elevation-answers-none",
+      "input": {
+        "answer": {
+          "samples": [
+            {
+              "elevation": null
+            }
+          ]
+        },
+        "lngLat": [
+          6.86,
+          45.83
+        ]
+      },
+      "expect": {
+        "asked": {
+          "locations": [
+            [
+              6.86,
+              45.83
+            ]
+          ],
+          "select": {
+            "samples": {
+              "elevation": true
+            }
+          }
+        },
+        "elevation": null
+      }
+    },
+    {
+      "name": "an-answer-holding-no-sample-answers-none",
+      "input": {
+        "answer": {
+          "samples": []
+        },
+        "lngLat": [
+          -30.5,
+          0
+        ]
+      },
+      "expect": {
+        "asked": {
+          "locations": [
+            [
+              -30.5,
+              0
+            ]
+          ],
+          "select": {
+            "samples": {
+              "elevation": true
+            }
+          }
+        },
+        "elevation": null
+      }
+    },
+    {
+      "name": "an-elevation-of-0-is-an-elevation",
+      "input": {
+        "answer": {
+          "samples": [
+            {
+              "elevation": 0
+            }
+          ]
+        },
+        "lngLat": [
+          2.35,
+          48.85
+        ]
+      },
+      "expect": {
+        "asked": {
+          "locations": [
+            [
+              2.35,
+              48.85
+            ]
+          ],
+          "select": {
+            "samples": {
+              "elevation": true
+            }
+          }
+        },
+        "elevation": 0
+      }
+    },
+    {
+      "name": "an-elevation-below-the-sea-is-answered",
+      "input": {
+        "answer": {
+          "samples": [
+            {
+              "elevation": -428
+            }
+          ]
+        },
+        "lngLat": [
+          35.5,
+          31.5
+        ]
+      },
+      "expect": {
+        "asked": {
+          "locations": [
+            [
+              35.5,
+              31.5
+            ]
+          ],
+          "select": {
+            "samples": {
+              "elevation": true
+            }
+          }
+        },
+        "elevation": -428
+      }
+    },
+    {
+      "name": "the-first-sample-is-the-one-answered",
+      "input": {
+        "answer": {
+          "samples": [
+            {
+              "elevation": 2480
+            },
+            {
+              "elevation": 12
+            }
+          ]
+        },
+        "lngLat": [
+          6.874,
+          45.851
+        ]
+      },
+      "expect": {
+        "asked": {
+          "locations": [
+            [
+              6.874,
+              45.851
+            ]
+          ],
+          "select": {
+            "samples": {
+              "elevation": true
+            }
+          }
+        },
+        "elevation": 2480
+      }
+    }
+  ]
+}

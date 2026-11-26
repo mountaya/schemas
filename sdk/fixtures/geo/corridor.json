@@ -1,6 +1,6 @@
 {
   "capability": "geo.corridor.distance-to-segment",
-  "description": "The shortest distance in meters from a point to a line segment, used to decide whether a click landed on a route. Projection is planar over a small span, which is what a corridor test is.",
+  "description": "The shortest distance from a point to a line segment in the plane its coordinates are written in, answered in the unit they are written in: the cases write each position as a longitude and a latitude in degrees, a degree of either one unit, so they answer in degrees and never in meters. The point is projected onto the segment and the projection held to the segment's two ends, and a segment whose two ends are one point answers the distance to that point. A point or an end that names no place, short of a coordinate or not finite, measures no number: the expectation is NaN. A plane is what a corridor test reads over the small span it covers; the distance in meters from a point to an itinerary, which first projects each segment around the point onto the mean sphere's local plane, is `geo.corridor.meters-to-route`.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -77,6 +77,47 @@
         ]
       },
       "expect": 0.07623555600899513
+    },
+    {
+      "name": "a-point-at-an-infinity-measures-no-number",
+      "input": {
+        "end": [
+          6.9271,
+          45.9682
+        ],
+        "point": [
+          {
+            "$number": "Infinity"
+          },
+          45.9
+        ],
+        "start": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": {
+        "$number": "NaN"
+      }
+    },
+    {
+      "name": "an-end-short-of-a-latitude-measures-no-number",
+      "input": {
+        "end": [
+          6.9271
+        ],
+        "point": [
+          6.9,
+          45.9
+        ],
+        "start": [
+          6.8652,
+          45.9237
+        ]
+      },
+      "expect": {
+        "$number": "NaN"
+      }
     }
   ]
 }

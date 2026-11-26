@@ -1,0 +1,94 @@
+{
+  "capability": "geo.layers.poi-category",
+  "description": "Which Data API category a point of interest of the tiles reads as. `category` is the category a tile's feature carries, and `constants.categories` is the table it is read through, each tile category with the API's category it reads as, several tile categories naming one. The category is read without regard to case, the ASCII capitals alone folded, so a Kelvin sign, U+212A, is no K; and one the table does not name reads as none, a name every object of a language inherits (`constructor`) included. The expectation is the API's category, or null.",
+  "constants": {
+    "categories": {
+      "alpine_hut": "HUT",
+      "cafe": "CAFE",
+      "camp_site": "CAMPSITE",
+      "caravan_site": "CARAVAN_SITE",
+      "chalet": "ACCOMMODATION",
+      "drinking_water": "WATER_SOURCE",
+      "fast_food": "RESTAURANT",
+      "food_court": "RESTAURANT",
+      "guest_house": "ACCOMMODATION",
+      "hospital": "HOSPITAL",
+      "hostel": "ACCOMMODATION",
+      "hotel": "ACCOMMODATION",
+      "parking": "PARKING",
+      "pharmacy": "PHARMACY",
+      "restaurant": "RESTAURANT",
+      "shelter": "SHELTER",
+      "spring": "WATER_SOURCE",
+      "toilets": "TOILETS",
+      "viewpoint": "VIEWPOINT",
+      "water_well": "WATER_SOURCE",
+      "wilderness_hut": "HUT"
+    }
+  },
+  "cases": [
+    {
+      "name": "a-category-reads-without-regard-to-case",
+      "input": {
+        "category": "Restaurant"
+      },
+      "expect": "RESTAURANT"
+    },
+    {
+      "name": "several-tile-categories-name-one",
+      "input": {
+        "category": "fast_food"
+      },
+      "expect": "RESTAURANT"
+    },
+    {
+      "name": "a-spring-is-a-water-source",
+      "input": {
+        "category": "spring"
+      },
+      "expect": "WATER_SOURCE"
+    },
+    {
+      "name": "drinking-water-in-capitals-is-a-water-source",
+      "input": {
+        "category": "DRINKING_WATER"
+      },
+      "expect": "WATER_SOURCE"
+    },
+    {
+      "name": "an-alpine-hut-is-a-hut",
+      "input": {
+        "category": "alpine_hut"
+      },
+      "expect": "HUT"
+    },
+    {
+      "name": "a-category-the-table-does-not-name-reads-as-none",
+      "input": {
+        "category": "nuclear_power_plant"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-name-every-object-inherits-reads-as-none",
+      "input": {
+        "category": "constructor"
+      },
+      "expect": null
+    },
+    {
+      "name": "an-empty-category-reads-as-none",
+      "input": {
+        "category": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "a-kelvin-sign-is-no-capital-k",
+      "input": {
+        "category": "PARKING"
+      },
+      "expect": null
+    }
+  ]
+}

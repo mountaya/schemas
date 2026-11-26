@@ -1,6 +1,6 @@
 {
   "capability": "geo.camera.pixel-padding",
-  "description": "A box grown outward by a screen padding in CSS pixels, at a zoom and a centre latitude: the ground the box and its insets cover together when the box is framed with that padding. A pixel spans the ground resolution of 512-pixel tiles, so a pixel of longitude is 360 / (512 * 2^zoom) degrees at every latitude and a pixel of latitude is that span times the cosine of the centre latitude, which is held within the latitudes the projection draws so the resolution stays positive. Bounds are [west, south, east, north] in degrees and the edges move as written, so an east edge past 180 grows past it. The padding is one number for every edge or a number per edge. The first case is the worked example: 256-pixel tiles would grow each edge by twice as many degrees. A zoom that is no finite number covers no ground per pixel, so the box comes back as it is written.",
+  "description": "A box grown outward by a screen padding in CSS pixels, at a zoom and a centre latitude: the ground the box and its insets cover together when the box is framed with that padding. A pixel spans the ground resolution of 512-pixel tiles, so a pixel of longitude is 360 / (512 * 2^zoom) degrees at every latitude and a pixel of latitude is that span times the cosine of the centre latitude, which is held within the latitudes the projection draws so the resolution stays positive. Bounds are [west, south, east, north] in degrees and the edges move as written, so an east edge past 180 grows past it. The padding is one number for every edge or a number per edge. The first case is the worked example: 256-pixel tiles would grow each edge by twice as many degrees. A zoom that is no finite number covers no ground per pixel, so the box comes back as it is written. A centre latitude that is no number spans no known ground per pixel of latitude, so the south and north edges are NaN while the west and east edges grow as at any latitude.",
   "tolerance": {
     "kind": "relative",
     "value": 1e-9
@@ -221,6 +221,32 @@
         45,
         8,
         46
+      ]
+    },
+    {
+      "name": "a-centre-latitude-at-no-number",
+      "input": {
+        "bounds": [
+          6,
+          45,
+          8,
+          46
+        ],
+        "centerLatitude": {
+          "$number": "NaN"
+        },
+        "padding": 100,
+        "zoom": 12
+      },
+      "expect": [
+        5.9828338623046875,
+        {
+          "$number": "NaN"
+        },
+        8.017166137695312,
+        {
+          "$number": "NaN"
+        }
       ]
     }
   ]

@@ -1,0 +1,201 @@
+{
+  "capability": "geo.profile.window-clamp",
+  "description": "The window a profile draws for the one asked of it. `window` is the stretch asked for, its `from` and `to` in meters from the start of the itinerary, and `totalDistance` the itinerary's length. The window is ordered and held inside the itinerary, an end that is no number reading as the itinerary's end on that side, and is never narrower than `constants.minSpanMeters`: a narrower one is widened forward from its start where the itinerary has room, and back from the itinerary's end where it does not. An itinerary shorter than the minimum is its own whole width, and one of no length, or whose length is no number, has a window of no length at 0. The expectation is the window drawn, its `from` and `to`.",
+  "constants": {
+    "minSpanMeters": 100
+  },
+  "cases": [
+    {
+      "name": "a-window-inside-the-itinerary-stands",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": 800
+        }
+      },
+      "expect": {
+        "from": 200,
+        "to": 800
+      }
+    },
+    {
+      "name": "a-window-given-backwards-is-ordered",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": 800,
+          "to": 200
+        }
+      },
+      "expect": {
+        "from": 200,
+        "to": 800
+      }
+    },
+    {
+      "name": "a-window-past-the-itinerary-is-held-inside-it",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": -200,
+          "to": 1500
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 1000
+      }
+    },
+    {
+      "name": "a-narrow-window-at-the-start-widens-forward",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": 0,
+          "to": 50
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 100
+      }
+    },
+    {
+      "name": "a-narrow-window-inside-widens-forward-from-its-start",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": 500,
+          "to": 550
+        }
+      },
+      "expect": {
+        "from": 500,
+        "to": 600
+      }
+    },
+    {
+      "name": "a-narrow-window-at-the-end-widens-backward",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": 980,
+          "to": 1000
+        }
+      },
+      "expect": {
+        "from": 900,
+        "to": 1000
+      }
+    },
+    {
+      "name": "a-window-of-no-width-at-the-end-widens-backward",
+      "input": {
+        "totalDistance": 10000,
+        "window": {
+          "from": 10000,
+          "to": 10000
+        }
+      },
+      "expect": {
+        "from": 9900,
+        "to": 10000
+      }
+    },
+    {
+      "name": "a-start-that-is-no-number-reads-the-itinerarys-start",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": {
+            "$number": "NaN"
+          },
+          "to": 500
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 500
+      }
+    },
+    {
+      "name": "an-end-that-is-no-number-reads-the-itinerarys-end",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": 200,
+          "to": {
+            "$number": "NaN"
+          }
+        }
+      },
+      "expect": {
+        "from": 200,
+        "to": 1000
+      }
+    },
+    {
+      "name": "infinite-ends-are-held-inside-the-itinerary",
+      "input": {
+        "totalDistance": 1000,
+        "window": {
+          "from": {
+            "$number": "-Infinity"
+          },
+          "to": {
+            "$number": "Infinity"
+          }
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 1000
+      }
+    },
+    {
+      "name": "an-itinerary-under-the-minimum-is-its-own-whole-width",
+      "input": {
+        "totalDistance": 60,
+        "window": {
+          "from": 10,
+          "to": 20
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 60
+      }
+    },
+    {
+      "name": "an-itinerary-of-no-length-has-a-window-of-no-length",
+      "input": {
+        "totalDistance": 0,
+        "window": {
+          "from": 10,
+          "to": 20
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 0
+      }
+    },
+    {
+      "name": "an-itinerary-whose-length-is-no-number-has-a-window-of-no-length",
+      "input": {
+        "totalDistance": {
+          "$number": "NaN"
+        },
+        "window": {
+          "from": 10,
+          "to": 20
+        }
+      },
+      "expect": {
+        "from": 0,
+        "to": 0
+      }
+    }
+  ]
+}

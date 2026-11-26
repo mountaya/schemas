@@ -1,0 +1,170 @@
+{
+  "capability": "geo.layers.poi-style",
+  "description": "How a point of interest is drawn by its category. `category` is a category of the Data API's points of interest, and `constants.styles` is the table the categories are drawn from, the one the points of interest tiles are painted with: an entry for every category the API declares, each with the `glyph` its pin carries (`geo.icons.bundled-sets`) and the `color` the pin is drawn in. Several categories may share a glyph. The expectation is the category's entry.",
+  "constants": {
+    "styles": {
+      "ACCOMMODATION": {
+        "color": "#7b1fa2",
+        "glyph": "apartment-building"
+      },
+      "AIRPORT": {
+        "color": "#455a64",
+        "glyph": "airport"
+      },
+      "BUS_STATION": {
+        "color": "#455a64",
+        "glyph": "bus"
+      },
+      "CABLE_CAR": {
+        "color": "#455a64",
+        "glyph": "tram"
+      },
+      "CAFE": {
+        "color": "#e53935",
+        "glyph": "cutlery"
+      },
+      "CAMPSITE": {
+        "color": "#2e7d32",
+        "glyph": "camping"
+      },
+      "CARAVAN_SITE": {
+        "color": "#6d4c41",
+        "glyph": "camper-van"
+      },
+      "HOSPITAL": {
+        "color": "#d81b60",
+        "glyph": "medical-cross"
+      },
+      "HUT": {
+        "color": "#ff9800",
+        "glyph": "hut"
+      },
+      "PARKING": {
+        "color": "#1565c0",
+        "glyph": "parking-sign"
+      },
+      "PASS": {
+        "color": "#795548",
+        "glyph": "pass"
+      },
+      "PEAK": {
+        "color": "#5d4037",
+        "glyph": "mountain"
+      },
+      "PHARMACY": {
+        "color": "#4caf50",
+        "glyph": "medical-cross"
+      },
+      "RESTAURANT": {
+        "color": "#e53935",
+        "glyph": "cutlery"
+      },
+      "SHELTER": {
+        "color": "#ff9800",
+        "glyph": "campground"
+      },
+      "SUPERMARKET": {
+        "color": "#8e24aa",
+        "glyph": "cart"
+      },
+      "TOILETS": {
+        "color": "#0288d1",
+        "glyph": "toilet"
+      },
+      "TRAIN_STATION": {
+        "color": "#455a64",
+        "glyph": "train"
+      },
+      "VIEWPOINT": {
+        "color": "#00897b",
+        "glyph": "eye"
+      },
+      "WATER_SOURCE": {
+        "color": "#2196f3",
+        "glyph": "droplet"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the-hut-category",
+      "input": {
+        "category": "HUT"
+      },
+      "expect": {
+        "color": "#ff9800",
+        "glyph": "hut"
+      }
+    },
+    {
+      "name": "the-pharmacy-category",
+      "input": {
+        "category": "PHARMACY"
+      },
+      "expect": {
+        "color": "#4caf50",
+        "glyph": "medical-cross"
+      }
+    },
+    {
+      "name": "the-hospital-category",
+      "input": {
+        "category": "HOSPITAL"
+      },
+      "expect": {
+        "color": "#d81b60",
+        "glyph": "medical-cross"
+      }
+    },
+    {
+      "name": "the-water-source-category",
+      "input": {
+        "category": "WATER_SOURCE"
+      },
+      "expect": {
+        "color": "#2196f3",
+        "glyph": "droplet"
+      }
+    },
+    {
+      "name": "the-peak-category",
+      "input": {
+        "category": "PEAK"
+      },
+      "expect": {
+        "color": "#5d4037",
+        "glyph": "mountain"
+      }
+    },
+    {
+      "name": "the-cable-car-category",
+      "input": {
+        "category": "CABLE_CAR"
+      },
+      "expect": {
+        "color": "#455a64",
+        "glyph": "tram"
+      }
+    },
+    {
+      "name": "the-shelter-category",
+      "input": {
+        "category": "SHELTER"
+      },
+      "expect": {
+        "color": "#ff9800",
+        "glyph": "campground"
+      }
+    },
+    {
+      "name": "the-parking-category",
+      "input": {
+        "category": "PARKING"
+      },
+      "expect": {
+        "color": "#1565c0",
+        "glyph": "parking-sign"
+      }
+    }
+  ]
+}

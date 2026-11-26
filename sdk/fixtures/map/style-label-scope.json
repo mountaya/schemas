@@ -1,0 +1,129 @@
+{
+  "capability": "map.style.label-scope",
+  "description": "Which labels a map's label language relabels. `base` lists the symbol layers of the base map the map shows and `placed` the symbol layers the map placed itself, the waypoint labels of an itinerary it drew among them, each `{ id, textField }` with the label as the style writes it; `language` is the label language then set; `switchTo`, where stated, lists the symbol layers of the base map a switch then brings in. The label language relabels the base map's labels that read a name, as `geo.style.label-relabel` rewrites them, and never a layer the map placed, which draws from a source the base map knows nothing about and whose `name` is its own; it is applied again to every base map a switch brings in, and the map's own layers drawn again over it are left as they are. The expectation is `relabelled`, the ids of the layers relabelled as the language is set, in the base map's order, and `afterSwitch`, the ids relabelled once the base map the switch brings in has loaded, or null where no switch is stated.",
+  "cases": [
+    {
+      "name": "a-base-label-is-relabelled-and-a-placed-one-is-left",
+      "input": {
+        "base": [
+          {
+            "id": "place-label",
+            "textField": "{name}"
+          }
+        ],
+        "language": "fr",
+        "placed": [
+          {
+            "id": "waypoint-label",
+            "textField": "{name}"
+          }
+        ]
+      },
+      "expect": {
+        "afterSwitch": null,
+        "relabelled": [
+          "place-label"
+        ]
+      }
+    },
+    {
+      "name": "every-base-label-reading-a-name-is-relabelled",
+      "input": {
+        "base": [
+          {
+            "id": "place-label",
+            "textField": "{name}"
+          },
+          {
+            "id": "road-shield",
+            "textField": "{ref}"
+          },
+          {
+            "id": "peak-label",
+            "textField": "{name}\n{ele}"
+          }
+        ],
+        "language": "de",
+        "placed": [
+          {
+            "id": "waypoint-label",
+            "textField": "{name}"
+          },
+          {
+            "id": "waypoint-number",
+            "textField": "{position}"
+          }
+        ]
+      },
+      "expect": {
+        "afterSwitch": null,
+        "relabelled": [
+          "place-label",
+          "peak-label"
+        ]
+      }
+    },
+    {
+      "name": "a-switch-relabels-the-base-map-it-brings-in",
+      "input": {
+        "base": [
+          {
+            "id": "place-label",
+            "textField": "{name}"
+          }
+        ],
+        "language": "it",
+        "placed": [
+          {
+            "id": "waypoint-label",
+            "textField": "{name}"
+          }
+        ],
+        "switchTo": [
+          {
+            "id": "water-label",
+            "textField": "{name}"
+          },
+          {
+            "id": "peak-label",
+            "textField": "{name}"
+          }
+        ]
+      },
+      "expect": {
+        "afterSwitch": [
+          "water-label",
+          "peak-label"
+        ],
+        "relabelled": [
+          "place-label"
+        ]
+      }
+    },
+    {
+      "name": "a-map-that-placed-only-labels-relabels-none",
+      "input": {
+        "base": [],
+        "language": "fr",
+        "placed": [
+          {
+            "id": "waypoint-label",
+            "textField": "{name}"
+          }
+        ],
+        "switchTo": [
+          {
+            "id": "place-label",
+            "textField": "{name}"
+          }
+        ]
+      },
+      "expect": {
+        "afterSwitch": [
+          "place-label"
+        ],
+        "relabelled": []
+      }
+    }
+  ]
+}

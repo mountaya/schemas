@@ -1,0 +1,427 @@
+{
+  "capability": "geo.camera.fit",
+  "description": "The camera that fits a box in a canvas. `bounds` is the box, `[west, south, east, north]` in degrees and in canonical form (`geo.camera.normalize-bounding-box`), the form a map reads any box in before it frames it: each axis ordered, a box across the antimeridian written with its east edge past 180, and its latitudes within the Web Mercator limit; `canvas` is `[width, height]` in CSS pixels; `padding` is the inset kept clear between the box and each edge of the canvas, one number for every edge or `{ bottom, left, right, top }`, none where it is left out; `maxZoom` is the fit's ceiling, the window's where it is left out; and `window` is the zoom window the camera is held to, `{ max, min }`. The box is projected on the Web Mercator world, one tile of `constants.tileSizePx` pixels at zoom 0, a longitude standing at (180 + longitude) / 360 of its width and a latitude at (1 - ln(tan(45 + latitude / 2)) / pi) / 2 of its height, the angles in degrees. The camera faces north, `bearing` 0, at the highest zoom at which that projection fits the canvas less its padding: log2 of the smaller of the room left across over the box's projected width and the room left down over its projected height, each over the tile size. The zoom is held under the fit's ceiling, then within the window. The centre is the box's projected middle moved by half the difference of opposite paddings, (left - right) / 2 pixels west and (top - bottom) / 2 pixels north at the zoom the camera lands at, then unprojected; a box of one point fits at every zoom and is framed at the ceiling. The camera keeps the pitch it has. Where the padding leaves the canvas no room, nothing across or nothing down, there is no camera; and an edge of the box that is no number is kept unknown, the camera holding no number for its centre and its zoom rather than a guess. The expectation is the camera, `{ bearing, center, zoom }`, or null where there is none.",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 1e-9
+  },
+  "constants": {
+    "tileSizePx": 512
+  },
+  "cases": [
+    {
+      "name": "the-worked-example",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95,
+          45.9
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "maxZoom": 15,
+        "padding": 48,
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.875,
+          45.850022473736
+        ],
+        "zoom": 11.269337026503
+      }
+    },
+    {
+      "name": "no-padding-frames-closer",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95,
+          45.9
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.875,
+          45.850022473736
+        ],
+        "zoom": 11.520875793499
+      }
+    },
+    {
+      "name": "the-fits-ceiling-holds-a-short-box",
+      "input": {
+        "bounds": [
+          6.864,
+          45.828,
+          6.866,
+          45.8295
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "maxZoom": 15,
+        "padding": 20,
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.865,
+          45.828750005053
+        ],
+        "zoom": 15
+      }
+    },
+    {
+      "name": "the-windows-ceiling-holds-under-a-higher-fit-ceiling",
+      "input": {
+        "bounds": [
+          6.864,
+          45.828,
+          6.866,
+          45.8295
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "maxZoom": 20,
+        "padding": 10,
+        "window": {
+          "max": 16,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.865,
+          45.828750005053
+        ],
+        "zoom": 16
+      }
+    },
+    {
+      "name": "a-box-of-one-point-is-framed-at-the-ceiling",
+      "input": {
+        "bounds": [
+          6.86,
+          45.83,
+          6.86,
+          45.83
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "window": {
+          "max": 18,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.86,
+          45.83
+        ],
+        "zoom": 18
+      }
+    },
+    {
+      "name": "the-windows-floor-holds-a-box-too-wide",
+      "input": {
+        "bounds": [
+          -10,
+          35,
+          30,
+          60
+        ],
+        "canvas": [
+          400,
+          300
+        ],
+        "window": {
+          "max": 22,
+          "min": 6
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          10,
+          49.040931781425
+        ],
+        "zoom": 6
+      }
+    },
+    {
+      "name": "uneven-padding-moves-the-centre",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95,
+          45.9
+        ],
+        "canvas": [
+          1000,
+          600
+        ],
+        "maxZoom": 16,
+        "padding": {
+          "bottom": 200,
+          "left": 300,
+          "right": 20,
+          "top": 20
+        },
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.822106897827,
+          45.826333220768
+        ],
+        "zoom": 10.861912711334
+      }
+    },
+    {
+      "name": "a-box-across-the-antimeridian-is-framed-across-it",
+      "input": {
+        "bounds": [
+          179.8,
+          -17,
+          180.1,
+          -16
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          179.95,
+          -16.500646259183
+        ],
+        "zoom": 8.659981770471
+      }
+    },
+    {
+      "name": "a-tall-box-fits-by-its-height",
+      "input": {
+        "bounds": [
+          6.85,
+          45.5,
+          6.9,
+          46.5
+        ],
+        "canvas": [
+          1200,
+          400
+        ],
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.875,
+          46.002259294501
+        ],
+        "zoom": 7.610027247575
+      }
+    },
+    {
+      "name": "a-box-in-the-southern-hemisphere",
+      "input": {
+        "bounds": [
+          -70.2,
+          -33.6,
+          -70,
+          -33.3
+        ],
+        "canvas": [
+          640,
+          480
+        ],
+        "padding": {
+          "bottom": 40,
+          "left": 40,
+          "right": 40,
+          "top": 40
+        },
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          -70.1,
+          -33.450129715122
+        ],
+        "zoom": 9.611426075196
+      }
+    },
+    {
+      "name": "uneven-padding-moves-the-centre-at-the-windows-floor",
+      "input": {
+        "bounds": [
+          -10,
+          35,
+          30,
+          60
+        ],
+        "canvas": [
+          400,
+          300
+        ],
+        "padding": {
+          "bottom": 90,
+          "left": 120,
+          "right": 20,
+          "top": 10
+        },
+        "window": {
+          "max": 22,
+          "min": 6
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          9.45068359375,
+          48.752026937686
+        ],
+        "zoom": 6
+      }
+    },
+    {
+      "name": "uneven-padding-moves-the-centre-at-the-windows-ceiling",
+      "input": {
+        "bounds": [
+          6.864,
+          45.828,
+          6.866,
+          45.8295
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "maxZoom": 20,
+        "padding": {
+          "bottom": 160,
+          "left": 20,
+          "right": 100,
+          "top": 20
+        },
+        "window": {
+          "max": 16,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          6.865429153442,
+          45.828226688918
+        ],
+        "zoom": 16
+      }
+    },
+    {
+      "name": "a-padding-that-leaves-the-canvas-no-room-answers-no-camera",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95,
+          45.9
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "padding": 300,
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "an-edge-that-is-no-number-is-kept-unknown-in-the-camera",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          {
+            "$number": "NaN"
+          },
+          45.9
+        ],
+        "canvas": [
+          800,
+          600
+        ],
+        "maxZoom": 15,
+        "padding": 48,
+        "window": {
+          "max": 22,
+          "min": -2
+        }
+      },
+      "expect": {
+        "bearing": 0,
+        "center": [
+          {
+            "$number": "NaN"
+          },
+          {
+            "$number": "NaN"
+          }
+        ],
+        "zoom": {
+          "$number": "NaN"
+        }
+      }
+    }
+  ]
+}

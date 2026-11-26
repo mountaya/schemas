@@ -1,0 +1,942 @@
+{
+  "capability": "geo.data.itinerary-waypoints",
+  "description": "How an itinerary's waypoints are read as the API answers them. `waypoints` are the itinerary's waypoints, each with its `id`, its `position` in the chain, `geojson`, `color`, `icon` and `name`, and its details: `amenities`, `contact`, `description`, `media`, `properties` and `timing`. The waypoints follow the chain by `position`. Each stands at the first Point its geometry holds at any depth that names a place, read as `lngLat` with its altitude left out, a Point short of a coordinate or not finite passed over and a MultiPoint holding no point, and one whose geometry holds no such point is left out. Every text is carried as written, the empty text included. A waypoint carries its `color`, its `icon` as `glyph` and its `name` only where each is text, and its `details` only where a member is in the shape it states: `amenities`, the entries that are text; `contact`, each of `address`, `bookingUrl`, `email`, `openingHours`, `phone` and `website` that is text; `description` where it is text; `media`, its `photos` whose `url` is text, each with its `caption` where that is text, and its `links` whose `label` and `url` are text; `properties`, each field whose `key`, `label` and `value` are text, with its `format` where it states one; and `timing`, `cutoffAt` where it is an instant and `stopDuration` where it is a finite number. A web address, a contact's website and booking page, a photo's and a link's `url`, is kept as the text the wire sent, whatever an address type would make of it: its letter case, a default port, dot segments, a bare percent sign, a letter outside ASCII and a missing scheme are all written as they came. A block left with nothing, a list left empty and details left with nothing read as none and are left out. The expectation is the waypoints in order.",
+  "cases": [
+    {
+      "name": "a-waypoint-stands-at-the-first-point-its-geometry-holds",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": null,
+            "icon": null,
+            "id": "nowhere",
+            "media": null,
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": null
+          },
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ],
+                [
+                  6.1,
+                  45
+                ]
+              ],
+              "type": "LineString"
+            },
+            "icon": null,
+            "id": "line",
+            "media": null,
+            "name": null,
+            "position": 1,
+            "properties": [],
+            "timing": null
+          },
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      7,
+                      46
+                    ],
+                    [
+                      7.1,
+                      46
+                    ]
+                  ],
+                  "type": "LineString"
+                },
+                {
+                  "coordinates": [
+                    6,
+                    45
+                  ],
+                  "type": "Point"
+                },
+                {
+                  "coordinates": [
+                    8,
+                    47
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "real",
+            "media": null,
+            "name": null,
+            "position": 2,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "real",
+          "lngLat": [
+            6,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "name": "waypoints-read-in-chain-order",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "finish",
+            "media": null,
+            "name": "Chamonix",
+            "position": 2,
+            "properties": [],
+            "timing": null
+          },
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "start",
+            "media": null,
+            "name": "Les Houches",
+            "position": 0,
+            "properties": [],
+            "timing": null
+          },
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "hut",
+            "media": null,
+            "name": "Refuge de Miage",
+            "position": 1,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "start",
+          "lngLat": [
+            6.86,
+            45.83
+          ],
+          "name": "Les Houches"
+        },
+        {
+          "id": "hut",
+          "lngLat": [
+            6.86,
+            45.83
+          ],
+          "name": "Refuge de Miage"
+        },
+        {
+          "id": "finish",
+          "lngLat": [
+            6.86,
+            45.83
+          ],
+          "name": "Chamonix"
+        }
+      ]
+    },
+    {
+      "name": "colour-icon-and-name-are-carried-only-where-each-is-text",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": "#e03131",
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": "summit",
+            "id": "summit",
+            "media": null,
+            "name": "Mont Joly",
+            "position": 0,
+            "properties": [],
+            "timing": null
+          },
+          {
+            "amenities": [],
+            "color": 7,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": {
+              "name": "hut"
+            },
+            "id": "odd",
+            "media": null,
+            "name": null,
+            "position": 1,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "color": "#e03131",
+          "glyph": "summit",
+          "id": "summit",
+          "lngLat": [
+            6.86,
+            45.83
+          ],
+          "name": "Mont Joly"
+        },
+        {
+          "id": "odd",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-contact-keeps-only-the-members-that-are-text",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": {
+              "address": [
+                "Le Plan",
+                "74170"
+              ],
+              "booking_url": 7,
+              "email": null,
+              "opening_hours": {
+                "summer": "June to September"
+              },
+              "phone": "+33 4 50 47 77 70",
+              "website": {
+                "url": "https://example.test"
+              }
+            },
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "refuge",
+            "media": null,
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "details": {
+            "contact": {
+              "phone": "+33 4 50 47 77 70"
+            }
+          },
+          "id": "refuge",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-block-left-with-nothing-reads-as-none",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": {
+              "address": null,
+              "booking_url": null,
+              "email": null,
+              "opening_hours": null,
+              "phone": null,
+              "website": null
+            },
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "bare",
+            "media": {
+              "links": [],
+              "photos": []
+            },
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": {
+              "cutoff_at": null,
+              "stop_duration": null
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "bare",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "details-keep-each-entry-in-the-shape-it-states",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [
+              "water",
+              3,
+              "food"
+            ],
+            "color": null,
+            "contact": null,
+            "description": "A bench by the fountain.",
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "stop",
+            "media": {
+              "links": [
+                {
+                  "label": "Timetable",
+                  "url": "https://example.test/timetable"
+                },
+                {
+                  "label": null,
+                  "url": "https://example.test/nolabel"
+                }
+              ],
+              "photos": [
+                {
+                  "caption": "The fountain",
+                  "url": "https://example.test/fountain.jpg"
+                },
+                {
+                  "url": "https://example.test/bench.jpg"
+                },
+                {
+                  "caption": "No address",
+                  "url": 5
+                },
+                null
+              ]
+            },
+            "name": null,
+            "position": 0,
+            "properties": [
+              {
+                "format": "url",
+                "key": "web",
+                "label": "Web",
+                "value": "https://example.test"
+              },
+              {
+                "key": "beds",
+                "label": "Beds",
+                "value": 3
+              },
+              {
+                "key": "note",
+                "label": "Note",
+                "value": "Closed on Mondays"
+              }
+            ],
+            "timing": {
+              "cutoff_at": "2026-07-01T06:00:00Z",
+              "stop_duration": 900
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "details": {
+            "amenities": [
+              "water",
+              "food"
+            ],
+            "description": "A bench by the fountain.",
+            "media": {
+              "links": [
+                {
+                  "label": "Timetable",
+                  "url": "https://example.test/timetable"
+                }
+              ],
+              "photos": [
+                {
+                  "caption": "The fountain",
+                  "url": "https://example.test/fountain.jpg"
+                },
+                {
+                  "url": "https://example.test/bench.jpg"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "format": "url",
+                "key": "web",
+                "label": "Web",
+                "value": "https://example.test"
+              },
+              {
+                "key": "note",
+                "label": "Note",
+                "value": "Closed on Mondays"
+              }
+            ],
+            "timing": {
+              "cutoffAt": "2026-07-01T06:00:00Z",
+              "stopDuration": 900
+            }
+          },
+          "id": "stop",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-timing-figure-that-is-no-finite-number-is-left-out",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "cutoff",
+            "media": null,
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": {
+              "cutoff_at": "2026-07-01T06:00:00Z",
+              "stop_duration": {
+                "$number": "Infinity"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "details": {
+            "timing": {
+              "cutoffAt": "2026-07-01T06:00:00Z"
+            }
+          },
+          "id": "cutoff",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web-addresses-are-kept-as-the-text-the-wire-sent",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": {
+              "address": null,
+              "booking_url": "https://réservation.refuge.example/nuit",
+              "email": null,
+              "opening_hours": null,
+              "phone": null,
+              "website": "https://refuge.example/sale-50%-off"
+            },
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "refuge",
+            "media": {
+              "links": [
+                {
+                  "label": "Topo",
+                  "url": "HTTPS://REFUGE.example:443/a/../b"
+                }
+              ],
+              "photos": [
+                {
+                  "caption": "The refuge",
+                  "url": "https://refuge.example/caf%C3%A9.jpg"
+                }
+              ]
+            },
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "details": {
+            "contact": {
+              "bookingUrl": "https://réservation.refuge.example/nuit",
+              "website": "https://refuge.example/sale-50%-off"
+            },
+            "media": {
+              "links": [
+                {
+                  "label": "Topo",
+                  "url": "HTTPS://REFUGE.example:443/a/../b"
+                }
+              ],
+              "photos": [
+                {
+                  "caption": "The refuge",
+                  "url": "https://refuge.example/caf%C3%A9.jpg"
+                }
+              ]
+            }
+          },
+          "id": "refuge",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-web-address-with-no-scheme-is-kept-as-sent",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "refuge",
+            "media": {
+              "links": [
+                {
+                  "label": "Topo",
+                  "url": "refuge.example/topo"
+                }
+              ],
+              "photos": []
+            },
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "details": {
+            "media": {
+              "links": [
+                {
+                  "label": "Topo",
+                  "url": "refuge.example/topo"
+                }
+              ]
+            }
+          },
+          "id": "refuge",
+          "lngLat": [
+            6.86,
+            45.83
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-point-that-names-no-place-is-passed-over-at-any-depth",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.5
+                  ],
+                  "type": "Point"
+                },
+                {
+                  "coordinates": [
+                    {
+                      "$number": "NaN"
+                    },
+                    45.5
+                  ],
+                  "type": "Point"
+                },
+                {
+                  "geometries": [
+                    {
+                      "geometries": [
+                        {
+                          "coordinates": [
+                            7,
+                            46,
+                            1200
+                          ],
+                          "type": "Point"
+                        }
+                      ],
+                      "type": "GeometryCollection"
+                    }
+                  ],
+                  "type": "GeometryCollection"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "deep",
+            "media": null,
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "deep",
+          "lngLat": [
+            7,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a-multipoint-holds-no-point",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    [
+                      6,
+                      45
+                    ]
+                  ],
+                  "type": "MultiPoint"
+                },
+                {
+                  "coordinates": [
+                    7,
+                    46
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": null,
+            "id": "beside",
+            "media": null,
+            "name": null,
+            "position": 0,
+            "properties": [],
+            "timing": null
+          },
+          {
+            "amenities": [],
+            "color": null,
+            "contact": null,
+            "description": null,
+            "geojson": {
+              "coordinates": [
+                [
+                  6,
+                  45
+                ]
+              ],
+              "type": "MultiPoint"
+            },
+            "icon": null,
+            "id": "alone",
+            "media": null,
+            "name": null,
+            "position": 1,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "beside",
+          "lngLat": [
+            7,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "name": "empty-text-is-text-carried-as-written",
+      "input": {
+        "waypoints": [
+          {
+            "amenities": [
+              ""
+            ],
+            "color": "",
+            "contact": {
+              "address": null,
+              "booking_url": null,
+              "email": null,
+              "opening_hours": null,
+              "phone": "",
+              "website": null
+            },
+            "description": "",
+            "geojson": {
+              "geometries": [
+                {
+                  "coordinates": [
+                    6.86,
+                    45.83,
+                    1035
+                  ],
+                  "type": "Point"
+                }
+              ],
+              "type": "GeometryCollection"
+            },
+            "icon": "",
+            "id": "blank",
+            "media": null,
+            "name": "",
+            "position": 0,
+            "properties": [],
+            "timing": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "color": "",
+          "details": {
+            "amenities": [
+              ""
+            ],
+            "contact": {
+              "phone": ""
+            },
+            "description": ""
+          },
+          "glyph": "",
+          "id": "blank",
+          "lngLat": [
+            6.86,
+            45.83
+          ],
+          "name": ""
+        }
+      ]
+    }
+  ]
+}

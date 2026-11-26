@@ -1,6 +1,6 @@
 {
   "capability": "geo.boundaries.select",
-  "description": "Which of an organization's geographic boundaries a map locks its camera to, from the map's center. `boundaries` are the organization's boundaries in the order it lists them, each a `name` and a `bbox` written [west, south, east, north] in degrees; `center` is the map's center, written [longitude, latitude]. The expectation is the name of the first boundary that contains the center, else the first boundary's, else null where there is none to choose from, which a map reads as no lock. A center's longitude and a boundary's edges are read as angles: a boundary contains the center when the center's latitude lies between its south and north edges and its meridian lies east of the west edge by no more than the box is wide, however many turns the center and the edges are written apart, so a box written across the antimeridian, east edge past 180 or west edge below -180, holds a center written on either side. A center on an edge is inside. A center that names no point is contained by none.",
+  "description": "Which of an organization's geographic boundaries a map locks its camera to, from the map's center. `boundaries` are the organization's boundaries in the order it lists them, each a `name` and a `bbox` written [west, south, east, north] in degrees; `center` is the map's center, written [longitude, latitude]. The expectation is the name of the first boundary that contains the center, else the first boundary's, else null where there is none to choose from, which a map reads as no lock. A center's longitude and a boundary's edges are read as angles: a boundary contains the center when the center's latitude lies between its south and north edges and its meridian lies east of the west edge by no more than the box is wide, however many turns the center and the edges are written apart, so a box written across the antimeridian, east edge past 180 or west edge below -180, holds a center written on either side. A center on an edge is inside. A center that names no point, short of a coordinate or not finite, is contained by none. A box that is not four numbers holds nothing, and neither does one drawn backwards, its east edge written west of its west edge, or upside down, its north edge written south of its south edge.",
   "cases": [
     {
       "name": "the-boundary-holding-the-center",
@@ -406,6 +406,155 @@
         ]
       },
       "expect": "hawaii"
+    },
+    {
+      "name": "a-center-short-of-a-latitude-is-contained-by-none",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              -161,
+              18,
+              -154,
+              23
+            ],
+            "name": "hawaii"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          6.88
+        ]
+      },
+      "expect": "hawaii"
+    },
+    {
+      "name": "a-box-of-three-numbers-holds-nothing",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8
+            ],
+            "name": "short"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-box-of-five-numbers-holds-nothing",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47,
+              0
+            ],
+            "name": "long"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-box-drawn-backwards-holds-nothing",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              8,
+              44,
+              5,
+              47
+            ],
+            "name": "backwards"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              10,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          9,
+          45.85
+        ]
+      },
+      "expect": "alps"
+    },
+    {
+      "name": "a-box-drawn-upside-down-holds-nothing",
+      "input": {
+        "boundaries": [
+          {
+            "bbox": [
+              5,
+              47,
+              8,
+              44
+            ],
+            "name": "upside-down"
+          },
+          {
+            "bbox": [
+              5,
+              44,
+              8,
+              47
+            ],
+            "name": "alps"
+          }
+        ],
+        "center": [
+          6.88,
+          45.85
+        ]
+      },
+      "expect": "alps"
     }
   ]
 }

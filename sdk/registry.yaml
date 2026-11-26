@@ -8,8 +8,11 @@
 # Two gates read it, one in each direction:
 #
 #   - `scripts/check-sdk-registry.mjs` in this repository, run by `npm run check:sdk`, fails on
-#     a fixture no entry names, and on an entry naming a fixture that is not on disk.
-#   - each SDK repository fails on an entry with no conformance test.
+#     a fixture no entry names, on an entry naming a fixture that is not on disk, on a
+#     `published` column not written in its SDK's form, and on a conformance report written
+#     against this registry whose `published` names are not exactly its SDK's column.
+#   - each SDK repository fails on an entry with no conformance test, and checks its own
+#     `published` column, failing on a name in it that its public API record does not declare.
 #
 # Fields:
 #
@@ -21,6 +24,25 @@
 #            internal behaviour a consumer only observes.
 #   rule     one sentence. If it needs two, the entry is two capabilities.
 #   fixture  the golden file, relative to `sdk/fixtures/`.
+#   published
+#            the public declarations a consumer calls for the capability, in each SDK's own
+#            spelling: a mapping of exactly four keys, `typescript`, `dart`, `swift` and
+#            `kotlin`, each a list of that SDK's names, or the word `scoped` where that SDK
+#            scopes the capability. A name is a type, a top-level function or a member, written
+#            as the SDK's own API record prints it: TypeScript's as an entry point exports it,
+#            the `Mountaya` prefix included (`MountayaMap.fitBounds`); Dart's as `tool/api/*.txt`
+#            prints it (`MapEngine.fitBounds`); Swift's as its API baseline's path, argument
+#            labels included (`MapEngine.features(at:)`); Kotlin's as the klib dump's path after
+#            the package, `Companion` left out. Every `api: true` entry of the transport, geo and
+#            map layers states it and no other entry does: an internal rule has no name a
+#            consumer calls, and the studio is TypeScript's alone. A fixture proves what a rule
+#            answers and not what it is called, so without the columns a rule passes in every
+#            SDK under a name of each one's choosing, and every difference between two
+#            languages' names, a prefix, a label, an error's kind or the renderer's class, is
+#            decided here, once, rather than by code in each SDK's gate. A name is compared
+#            exactly, letter case included. Each SDK's gate fails where its API record lacks a
+#            name of its column, and its conformance report lists under `published` the names of
+#            its column it found declared, which `check:sdk` holds to the column.
 #
 # `version` is the version of the registry's CONTENT, which an SDK's conformance report is
 # keyed on. It moves when a capability is removed or a fixture's expected values change, so a
@@ -31,7 +53,7 @@
 # Adding a capability means adding a fixture. A rule with no fixture is a rule the next SDK
 # reimplements from prose, which is the failure this tree exists to end.
 
-version: 9
+version: 20
 
 capabilities:
   # ── transport ───────────────────────────────────────────────────────────────
@@ -42,6 +64,16 @@ capabilities:
       Each public surface has its own default origin, and a client overrides them
       independently.
     fixture: transport/base-urls.json
+    published:
+      typescript:
+        - BaseUrlOverrides
+        - defaultBaseUrls
+      dart:
+        - BaseUrls
+      swift:
+        - BaseURLs
+      kotlin:
+        - BaseUrls
 
   - id: transport.credentials
     layer: transport
@@ -54,20 +86,37 @@ capabilities:
       what an operation declares decides what it refuses locally: a secret key where a
       secret key does not authenticate it and every other credential where one does, a share
       token where it declares none, a credential without a session token where every
-      requirement names one, and a session source reporting a token minted for no user where
-      it declares `x-acting-user: required`, while an operation that takes no credential is
-      sent none and refuses none, and every malformed credential is refused before a request
-      leaves the process.
+      requirement names one, and a session source reporting a token minted without `user_id`
+      where it declares `x-acting-user: required`, while an operation that takes no
+      credential is sent none and refuses none, and every malformed credential is refused
+      before a request leaves the process.
     fixture: transport/credentials.json
+    published:
+      typescript:
+        - Credential
+        - MountayaTransport.applyAuth
+        - RequestArgs
+      dart:
+        - Credential
+        - Credential.headers
+        - CredentialDeclaration
+      swift:
+        - Credential
+        - Credential.headers(for:language:method:)
+        - CredentialDeclaration
+      kotlin:
+        - Credential
+        - Credential.headers
+        - CredentialDeclaration
 
   - id: transport.dates.reviver
     layer: transport
     api: false
     rule: >-
-      A JSON string decodes to an instant only in a field the contract declares a date-time,
-      and only where it is a full ISO-8601 timestamp carrying a zone, so a name that is a
-      timestamp, a date-only value, a duration and a sentence that merely contains a timestamp
-      stay strings.
+      A JSON string decodes to an instant only in a field the contract declares a date-time, and
+      every such field holds a full RFC 3339 timestamp carrying a zone or fails the decode as the
+      base `ApiError`, so a timestamp in any other field, a name or a sentence among them, stays a
+      string.
     fixture: transport/date-decoding.json
 
   - id: transport.response.envelope
@@ -78,6 +127,32 @@ capabilities:
       `etag` as sent and a typed null where the answer has no payload, and a Data API method
       returns the value of the operation's own field, refusing an answer without it.
     fixture: transport/response-envelope.json
+    published:
+      typescript:
+        - MountayaResponse
+        - MountayaResponse.data
+      dart:
+        - Response
+        - Response.data
+        - Response.etag
+      swift:
+        - Response
+        - Response.data
+        - Response.etag
+      kotlin:
+        - Response
+        - Response.data
+        - Response.etag
+
+  - id: transport.request.form-parts
+    layer: transport
+    api: false
+    rule: >-
+      A `multipart/form-data` body writes each part under its form field's name, a text part with
+      no media type and a file's part with the file name its caller gives it, a quote and a line
+      break in it percent-encoded, and the media type its caller gives it or
+      `application/octet-stream` where it gives none.
+    fixture: transport/form-parts.json
 
   - id: transport.pagination.walk
     layer: transport
@@ -90,6 +165,15 @@ capabilities:
       with a page size outside 1 to 100 or a ceiling under one request refused before any
       request, and a caller's cancellation settling the walk with the caller's own reason.
     fixture: transport/pagination-walk.json
+    published:
+      typescript:
+        - paginate
+      dart:
+        - PageWalk
+      swift:
+        - PageWalk
+      kotlin:
+        - PageWalk
 
   - id: transport.errors.ladder
     layer: transport
@@ -103,6 +187,23 @@ capabilities:
       one `transport.idempotency.answer-unavailable` proves, and a Data API answer that
       carries errors under a success status is a `DataError`.
     fixture: transport/error-ladder.json
+    published:
+      typescript:
+        - MountayaError
+        - MountayaApiError
+        - MountayaConnectionError
+      dart:
+        - MountayaException
+        - ApiException
+        - ConnectionException
+      swift:
+        - MountayaError
+        - APIError
+        - ConnectionError
+      kotlin:
+        - MountayaException
+        - ApiException
+        - ConnectionException
 
   - id: transport.errors.retry-after
     layer: transport
@@ -121,9 +222,47 @@ capabilities:
       An error carries the answer's status, its entries, its first entry's code, its
       `extensions.metadata` exactly as sent, its `X-Request-Id` and the rate-limit state its
       headers describe and the whole seconds its `Retry-After` named, whatever its status,
-      and a 402 is one class whatever code that first entry carries, the code being reported
-      beside the class rather than choosing it.
+      a 402 being one class whatever code that first entry carries, the code being reported
+      beside the class rather than choosing it, and every code typed by one open vocabulary that
+      keeps a code no surface declares, which `hasCode` asks of every entry.
     fixture: transport/error-envelope.json
+    published:
+      typescript:
+        - MountayaApiError.status
+        - MountayaApiError.code
+        - MountayaApiError.errors
+        - MountayaApiError.metadata
+        - MountayaApiError.retryAfter
+        - MountayaApiError.hasCode
+        - ErrorEntry
+        - ErrorCode
+      dart:
+        - ApiException.status
+        - ApiException.code
+        - ApiException.errors
+        - ApiException.metadata
+        - ApiException.retryAfter
+        - ApiException.hasCode
+        - ErrorEntry
+        - ApiErrorCode
+      swift:
+        - APIError.status
+        - APIError.code
+        - APIError.errors
+        - APIError.metadata
+        - APIError.retryAfter
+        - APIError.hasCode(_:)
+        - ErrorEntry
+        - APIErrorCode
+      kotlin:
+        - ApiException.status
+        - ApiException.code
+        - ApiException.errors
+        - ApiException.metadata
+        - ApiException.retryAfter
+        - ApiException.hasCode
+        - ErrorEntry
+        - ApiErrorCode
 
   - id: transport.errors.request-id
     layer: transport
@@ -134,6 +273,19 @@ capabilities:
       hook once for every attempt an answer came back to, while a request that never arrived
       carries and reports none.
     fixture: transport/request-id.json
+    published:
+      typescript:
+        - MountayaApiError.requestId
+        - ResponseReport
+      dart:
+        - ApiException.requestId
+        - ResponseReport
+      swift:
+        - APIError.requestId
+        - ResponseReport
+      kotlin:
+        - ApiException.requestId
+        - ResponseReport
 
   - id: transport.errors.idempotency-key
     layer: transport
@@ -144,6 +296,15 @@ capabilities:
       call that sent none carries none, so that its caller sends the same call again with the
       key rather than a new one.
     fixture: transport/error-idempotency-key.json
+    published:
+      typescript:
+        - MountayaError.idempotencyKey
+      dart:
+        - MountayaException.idempotencyKey
+      swift:
+        - MountayaError.idempotencyKey
+      kotlin:
+        - MountayaException.idempotencyKey
 
   - id: transport.errors.structural
     layer: transport
@@ -153,6 +314,19 @@ capabilities:
       identity, through one published predicate for every error of the family and one for an
       error the API answered.
     fixture: transport/error-structural.json
+    published:
+      typescript:
+        - isMountayaError
+        - isMountayaApiError
+      dart:
+        - isMountayaException
+        - isApiException
+      swift:
+        - isMountayaError(_:)
+        - isAPIError(_:)
+      kotlin:
+        - isMountayaException
+        - isApiException
 
   - id: transport.data.selection
     layer: transport
@@ -161,6 +335,19 @@ capabilities:
       A caller's field selection is built from the generated field tree rather than from the
       result type, so a field outside the tree fails at the call site instead of at the server.
     fixture: transport/field-selection.json
+    published:
+      typescript:
+        - Selection
+        - MountayaSelectionError
+      dart:
+        - FieldSelection
+        - SelectionException
+      swift:
+        - FieldSelection
+        - SelectionError
+      kotlin:
+        - FieldSelection
+        - SelectionException
 
   - id: transport.data.apq-digest
     layer: transport
@@ -190,6 +377,23 @@ capabilities:
       null and a member or a field that does not parse left out, and the state is reported
       on every error the API answered and to the `onResponse` hook, never counted against.
     fixture: transport/ratelimit-headers.json
+    published:
+      typescript:
+        - RateLimitInfo
+        - MountayaApiError.rateLimit
+        - ResponseReport.rateLimit
+      dart:
+        - RateLimitState
+        - ApiException.rateLimit
+        - ResponseReport.rateLimit
+      swift:
+        - RateLimitState
+        - APIError.rateLimit
+        - ResponseReport.rateLimit
+      kotlin:
+        - RateLimitState
+        - ApiException.rateLimit
+        - ResponseReport.rateLimit
 
   - id: transport.retry.eligibility
     layer: transport
@@ -219,8 +423,9 @@ capabilities:
     layer: transport
     api: false
     rule: >-
-      A caller's cancellation settles during a backoff wait rather than after it, carrying the
-      signal's own reason, and a signal already aborted settles without arming a timer.
+      A caller's cancellation settles during a backoff wait rather than after it, with the
+      caller's own cancellation, and a call already cancelled when the wait begins settles
+      without arming a timer.
     fixture: transport/retry-interruptible.json
 
   - id: transport.retry.timeout
@@ -240,8 +445,22 @@ capabilities:
       An attempt's budget is the call's own where it names one, and otherwise the larger of
       the client's, 30 seconds by default, and the operation's own budget, its declared
       `x-timeout-ms` or the 30 seconds the Data API states for every operation, plus a margin
-      of 5 seconds, so the API's own refusal arrives before the client gives up on it.
+      of 5 seconds, so the API's own refusal arrives before the client gives up on it, and a
+      budget of zero or less is refused before any request.
     fixture: transport/timeout-budget.json
+    published:
+      typescript:
+        - RequestOptions.timeoutMs
+        - RequestArgs.serverBudgetMs
+      dart:
+        - RequestOptions.timeout
+        - OperationDeclaration.timeout
+      swift:
+        - RequestOptions.timeout
+        - OperationDeclaration.timeout
+      kotlin:
+        - RequestOptions.timeout
+        - OperationDeclaration.timeout
 
   - id: transport.idempotency.key
     layer: transport
@@ -253,6 +472,15 @@ capabilities:
       declares none sends none, the caller's own included, and a key no header can carry is
       refused before any request that would send it.
     fixture: transport/idempotency-key.json
+    published:
+      typescript:
+        - RequestArgs.takesIdempotencyKey
+      dart:
+        - OperationDeclaration.declaresIdempotencyKey
+      swift:
+        - OperationDeclaration.declaresIdempotencyKey
+      kotlin:
+        - OperationDeclaration.declaresIdempotencyKey
 
   - id: transport.idempotency.answer-unavailable
     layer: transport
@@ -265,6 +493,19 @@ capabilities:
       absent where it states none, while a 409 coded `IDEMPOTENCY_KEY_IN_USE` is repeated and
       raises the other subclass, an `IdempotencyKeyInUseError`, once the call stops asking.
     fixture: transport/idempotency-answer-unavailable.json
+    published:
+      typescript:
+        - MountayaIdempotentAnswerUnavailableError
+        - IdempotentAnswer
+      dart:
+        - IdempotentAnswerUnavailableException
+        - IdempotentAnswer
+      swift:
+        - APIError.Kind.idempotentAnswerUnavailable
+        - APIError.IdempotentAnswer
+      kotlin:
+        - IdempotentAnswerUnavailableException
+        - IdempotentAnswer
 
   - id: transport.idempotency.key-in-use
     layer: transport
@@ -275,6 +516,19 @@ capabilities:
       attempts, for as long as the call's wait budget lasts, after which the call raises an
       `IdempotencyKeyInUseError`, a `ConflictError` carrying the key.
     fixture: transport/idempotency-key-in-use.json
+    published:
+      typescript:
+        - MountayaIdempotencyKeyInUseError
+        - RetryOptions.maxWaitMs
+      dart:
+        - IdempotencyKeyInUseException
+        - RetryPolicy.waitBudget
+      swift:
+        - APIError.Kind.idempotencyKeyInUse
+        - RetryPolicy.waitBudget
+      kotlin:
+        - IdempotencyKeyInUseException
+        - RetryPolicy.waitBudget
 
   - id: transport.conditional.if-match
     layer: transport
@@ -285,15 +539,28 @@ capabilities:
       header can carry is refused before any request, and a 412 settles at once as a
       `PreconditionFailedError`.
     fixture: transport/if-match.json
+    published:
+      typescript:
+        - RequestArgs.ifMatch
+        - MountayaPreconditionFailedError
+      dart:
+        - OperationDeclaration.isConditional
+        - PreconditionFailedException
+      swift:
+        - OperationDeclaration.isConditional
+        - APIError.Kind.preconditionFailed
+      kotlin:
+        - OperationDeclaration.isConditional
+        - PreconditionFailedException
 
   - id: transport.session.refresh
     layer: transport
     api: false
     rule: >-
       A session token is re-minted before it expires on a proportional, capped margin, a delay
-      under the floor doubles per consecutive spent token, an expiry that does not parse falls
-      back to the flat margin rather than reading as spent, and the wait is walked down in hops
-      that re-read the wall clock.
+      under the floor doubles per consecutive spent token or failed mint, an expiry that does not
+      parse falls back to the flat margin rather than reading as spent, and the wait is walked
+      down in hops that re-read the wall clock.
     fixture: transport/session-refresh.json
 
   - id: transport.session.observable
@@ -304,6 +571,19 @@ capabilities:
       change, a read returns the same value until one, and nothing is reported after its
       unsubscribe.
     fixture: transport/session-observable.json
+    published:
+      typescript:
+        - SessionTokenEngine
+        - SessionTokenEngine.getSnapshot
+      dart:
+        - SessionTokenEngine
+        - SessionTokenEngine.snapshot
+      swift:
+        - SessionTokenEngine
+        - SessionTokenEngine.snapshot
+      kotlin:
+        - SessionTokenEngine
+        - SessionTokenEngine.snapshot
 
   - id: transport.session.first-token
     layer: transport
@@ -314,6 +594,19 @@ capabilities:
       goes out with the token, or under the key alone once none is on its way, where an
       operation that requires a session is refused with the mint's error as its cause.
     fixture: transport/session-first-token.json
+    published:
+      typescript:
+        - PublishableCredential.sessionToken
+        - SessionTokenSource
+      dart:
+        - SessionToken
+        - SessionTokenSource
+      swift:
+        - SessionToken
+        - SessionTokenSource
+      kotlin:
+        - SessionToken
+        - SessionTokenSource
 
   - id: transport.browser.secret-key
     layer: transport
@@ -342,6 +635,19 @@ capabilities:
       bytes decoded as UTF-8 across reads, an `id:` moves the resume position even in a record
       that carries no data, and a record that names no `id:` or no `event:` reports none.
     fixture: transport/event-stream-framing.json
+    published:
+      typescript:
+        - readEventStream
+        - SseFrame
+      dart:
+        - EventStream
+        - EventRecord
+      swift:
+        - EventStream
+        - EventRecord
+      kotlin:
+        - EventStream
+        - EventRecord
 
   - id: transport.events.terminal
     layer: transport
@@ -353,6 +659,16 @@ capabilities:
       included as an open without progress, while a collaboration feed has no end of its own and
       is opened again after every close.
     fixture: transport/event-terminal.json
+    published:
+      typescript:
+        - createAgentTransport
+        - createCollabTransport
+      dart:
+        - EventStream
+      swift:
+        - EventStream
+      kotlin:
+        - EventStream
 
   - id: transport.events.open-errors
     layer: transport
@@ -362,6 +678,16 @@ capabilities:
       other than 429 ends the stream where a 429, a 503, a 504 and a dropped connection reopen
       it, every other 5xx ending an agent run's stream and reopening a collaboration feed.
     fixture: transport/event-open.json
+    published:
+      typescript:
+        - createAgentTransport
+        - createCollabTransport
+      dart:
+        - Mountaya.events
+      swift:
+        - Mountaya.events(_:path:query:options:)
+      kotlin:
+        - Mountaya.events
 
   - id: transport.events.reconnect
     layer: transport
@@ -396,6 +722,19 @@ capabilities:
       A request whose `Accept` names `text/event-stream` is refused as a buffered call before its
       first attempt, with a configuration error naming the stream API.
     fixture: transport/event-stream-method.json
+    published:
+      typescript:
+        - MountayaTransport.requestRaw
+        - MountayaConfigurationError
+      dart:
+        - Mountaya.send
+        - ConfigurationException
+      swift:
+        - Mountaya.send(_:path:query:headers:body:idempotencyKey:ifMatch:options:)
+        - ConfigurationError
+      kotlin:
+        - Mountaya.send
+        - ConfigurationException
 
   - id: transport.webhooks.verify-signature
     layer: transport
@@ -403,11 +742,28 @@ capabilities:
     rule: >-
       A webhook delivery is read as its event only once a `v1` of its `Mountaya-Signature`
       equals, compared in constant time, the HMAC-SHA256 of `<t>.<body>` keyed by the endpoint's
-      whole secret, and then only where `t` is within the receiver's tolerance of its clock either
-      way, 300 seconds unless the receiver states another, a missing header, a malformed one, a
-      signature no `v1` matches and a timestamp outside the tolerance each refused by its own
-      reason, in that order.
+      whole secret, and then only where `t` is within the receiver's tolerance either way of its
+      clock, the machine's wall clock unless the caller states one as `now`, 300 seconds unless the
+      receiver states another, a missing header, a malformed one, a signature no `v1` matches and a
+      timestamp outside the tolerance each refused by its own reason, in that order.
     fixture: transport/webhook-signature.json
+    published:
+      typescript:
+        - constructWebhookEvent
+        - MountayaWebhookSignatureError
+        - MountayaWebhookSignatureError.reason
+      dart:
+        - constructWebhookEvent
+        - WebhookSignatureException
+        - WebhookSignatureException.reason
+      swift:
+        - constructWebhookEvent(rawBody:signatureHeader:secret:tolerance:now:)
+        - WebhookSignatureError
+        - WebhookSignatureError.reason
+      kotlin:
+        - constructWebhookEvent
+        - WebhookSignatureException
+        - WebhookSignatureException.reason
 
   # ── geo ─────────────────────────────────────────────────────────────────────
   - id: geo.units.convert
@@ -417,6 +773,40 @@ capabilities:
       A value converts between two units of one quantity through the exact factors that define
       them, so a mile is 5,280 feet in every SDK rather than whichever rounding each one picked.
     fixture: geo/units-convert.json
+    published:
+      typescript:
+        - convertLength
+        - convertSpeed
+        - convertDuration
+        - convertTemperature
+        - DEGREES_TO_RADIANS
+        - RADIANS_TO_DEGREES
+        - convertDataSize
+        - convertProportion
+      dart:
+        - convertLength
+        - convertSpeed
+        - convertDuration
+        - convertTemperature
+        - convertAngle
+        - convertDataSize
+        - convertProportion
+      swift:
+        - convertLength(_:from:to:)
+        - convertSpeed(_:from:to:)
+        - convertDuration(_:from:to:)
+        - convertTemperature(_:from:to:)
+        - convertAngle(_:from:to:)
+        - convertDataSize(_:from:to:)
+        - convertProportion(_:from:to:)
+      kotlin:
+        - convertLength
+        - convertSpeed
+        - convertDuration
+        - convertTemperature
+        - convertAngle
+        - convertDataSize
+        - convertProportion
 
   - id: geo.units.slope
     layer: geo
@@ -425,6 +815,29 @@ capabilities:
       A slope converts between degrees, a percentage grade and a rise-over-run ratio through the
       tangent, so forty-five degrees is a hundred percent.
     fixture: geo/units-slope.json
+    published:
+      typescript:
+        - convertSlope
+        - SlopeUnit
+      dart:
+        - convertSlope
+        - SlopeUnit
+      swift:
+        - convertSlope(_:from:to:)
+        - SlopeUnit
+      kotlin:
+        - convertSlope
+        - SlopeUnit
+
+  - id: geo.units.preference-choices
+    layer: geo
+    api: false
+    rule: >-
+      A preferences picker offers the length system, the travel-rate form, the slope notation, the
+      temperature scale and the label language in that order, each option in the order the contract
+      lists it and a language by its own name, and a press reports the whole set with one field
+      changed, a language also relabelling the map.
+    fixture: geo/preference-choices.json
 
   - id: geo.geodesy.haversine
     layer: geo
@@ -433,6 +846,15 @@ capabilities:
       Distance between two positions is the great-circle distance on a sphere of one declared
       radius, and every other distance in the layer is this function or a sum of it.
     fixture: geo/geodesy.json
+    published:
+      typescript:
+        - haversineMeters
+      dart:
+        - haversineMeters
+      swift:
+        - haversineMeters(from:to:)
+      kotlin:
+        - haversineMeters
 
   - id: geo.terrain.slope-aspect
     layer: geo
@@ -443,6 +865,98 @@ capabilities:
       the east-west span shrunk by the cosine of the latitude; the aspect is the bearing of the
       descent within [0, 360), and none on flat ground.
     fixture: geo/terrain-slope-aspect.json
+    published:
+      typescript:
+        - slopeAspectFromNeighbours
+        - TerrainNeighbours
+      dart:
+        - slopeAspectFromNeighbours
+        - TerrainNeighbours
+      swift:
+        - slopeAspectFromNeighbours(_:latitude:spacingDegrees:)
+        - TerrainNeighbours
+      kotlin:
+        - slopeAspectFromNeighbours
+        - TerrainNeighbours
+
+  - id: geo.terrain.aspect-cardinal
+    layer: geo
+    api: true
+    rule: >-
+      An aspect names the compass direction whose 45-degree sector, centred on that direction's
+      heading, holds the bearing folded into [0, 360), a bearing on the edge between two sectors
+      naming the one clockwise of it and a bearing of no finite number naming none.
+    fixture: geo/aspect-cardinal.json
+    published:
+      typescript:
+        - aspectCardinal
+        - AspectCardinal
+      dart:
+        - aspectCardinal
+        - AspectCardinal
+      swift:
+        - aspectCardinal(_:)
+        - AspectCardinal
+      kotlin:
+        - aspectCardinal
+        - AspectCardinal
+
+  - id: geo.terrain.elevation-decode
+    layer: geo
+    api: true
+    rule: >-
+      A pixel of an elevation tile reads as a height by the encoding its source's TileJSON names,
+      `mapbox` where it names none: -10000 + (R × 65536 + G × 256 + B) × 0.1 meters under `mapbox`,
+      R × 256 + G + B / 256 - 32768 meters under `terrarium`, and no height under any other.
+    fixture: geo/elevation-decode.json
+    published:
+      typescript:
+        - decodeElevation
+        - ElevationEncoding
+      dart:
+        - decodeElevation
+        - ElevationEncoding
+      swift:
+        - decodeElevation(_:encoding:)
+        - ElevationEncoding
+      kotlin:
+        - decodeElevation
+        - ElevationEncoding
+
+  - id: geo.terrain.elevation-sample
+    layer: geo
+    api: true
+    rule: >-
+      The terrain at a point is read off the elevation tiles at the source's deepest zoom, the
+      height at the point and one ten-thousandth of a degree to its north, south, east and west
+      each the bilinear mix of the four pixel centres around it in Web Mercator, and the slope and
+      aspect `geo.terrain.slope-aspect` reads over those four, a tile not at hand reading none.
+    fixture: geo/elevation-sample.json
+    published:
+      typescript:
+        - elevationTilesAt
+        - terrainFromElevationTiles
+        - ElevationSource
+        - ElevationTile
+        - TerrainReading
+      dart:
+        - elevationTilesAt
+        - terrainFromElevationTiles
+        - ElevationSource
+        - ElevationTile
+        - TerrainReading
+      swift:
+        - elevationTilesAt(_:source:)
+        - terrainFromElevationTiles(_:source:tiles:)
+        - ElevationSource
+        - ElevationTile
+        - TerrainReading
+      kotlin:
+        - elevationTilesAt
+        - terrainFromElevationTiles
+        - ElevationSource
+        - ElevationTile
+        - TerrainReading
 
   - id: geo.longitude.wrap
     layer: geo
@@ -452,6 +966,23 @@ capabilities:
       where it is already within [-180, 180], and the way from one to another is the signed short
       way round, at most half a turn.
     fixture: geo/longitude.json
+    published:
+      typescript:
+        - wrapLongitude
+        - wrapLongitudePastRange
+        - longitudeDelta
+      dart:
+        - wrapLongitude
+        - wrapLongitudePastRange
+        - longitudeDelta
+      swift:
+        - wrapLongitude(_:)
+        - wrapLongitudePastRange(_:)
+        - longitudeDelta(from:to:)
+      kotlin:
+        - wrapLongitude
+        - wrapLongitudePastRange
+        - longitudeDelta
 
   - id: geo.format.lnglat
     layer: geo
@@ -462,6 +993,15 @@ capabilities:
       as the meridian it names, and a hemisphere chosen after rounding, so a value that prints
       as zero takes the positive one.
     fixture: geo/format-lnglat.json
+    published:
+      typescript:
+        - formatLngLat
+      dart:
+        - formatLngLat
+      swift:
+        - formatLngLat(_:)
+      kotlin:
+        - formatLngLat
 
   - id: geo.corridor.distance-to-segment
     layer: geo
@@ -470,6 +1010,15 @@ capabilities:
       The distance from a point to a line segment is planar over the span a corridor test
       covers, and a degenerate segment answers the distance to its single vertex.
     fixture: geo/corridor.json
+    published:
+      typescript:
+        - distanceToSegmentMeters
+      dart:
+        - distanceToSegment
+      swift:
+        - distanceToSegment(_:start:end:)
+      kotlin:
+        - distanceToSegment
 
   - id: geo.corridor.meters-to-route
     layer: geo
@@ -479,6 +1028,15 @@ capabilities:
       a local plane on the mean sphere, each segment kept in one piece the short way round the
       antimeridian and bridged across a vertex that names no place.
     fixture: geo/meters-to-route.json
+    published:
+      typescript:
+        - metersToRoute
+      dart:
+        - metersToRoute
+      swift:
+        - metersToRoute(_:lines:)
+      kotlin:
+        - metersToRoute
 
   - id: geo.camera.zoom-bounds
     layer: geo
@@ -487,6 +1045,15 @@ capabilities:
       A map's zoom range is the layer's own range with an absolute floor and a buffered ceiling,
       never closer together than one minimum span.
     fixture: geo/zoom-bounds.json
+    published:
+      typescript:
+        - effectiveZoomBounds
+      dart:
+        - effectiveZoomBounds
+      swift:
+        - effectiveZoomBounds(zoomMin:zoomMax:)
+      kotlin:
+        - effectiveZoomBounds
 
   - id: geo.camera.max-bounds-longitudes
     layer: geo
@@ -497,6 +1064,15 @@ capabilities:
       around its centre, because a renderer that wraps a lock's edges into one world measures
       one exactly a turn wide as no width.
     fixture: geo/max-bounds-longitudes.json
+    published:
+      typescript:
+        - maxBoundsLongitudes
+      dart:
+        - maxBoundsLongitudes
+      swift:
+        - maxBoundsLongitudes(west:east:)
+      kotlin:
+        - maxBoundsLongitudes
 
   - id: geo.camera.max-bounds-refusal
     layer: geo
@@ -515,6 +1091,15 @@ capabilities:
       as angles across the antimeridian with an edge inside, else to the first boundary, and to
       none where there is no boundary.
     fixture: geo/boundary-select.json
+    published:
+      typescript:
+        - selectBoundary
+      dart:
+        - selectBoundary
+      swift:
+        - selectBoundary(_:center:)
+      kotlin:
+        - selectBoundary
 
   - id: geo.camera.zoom-altitude
     layer: geo
@@ -523,6 +1108,23 @@ capabilities:
       Camera altitude and Web Mercator zoom convert through ground resolution at the latitude,
       so the same altitude is a different zoom at the equator and at sixty degrees.
     fixture: geo/zoom-altitude.json
+    published:
+      typescript:
+        - altitudeToZoom
+        - zoomToAltitude
+        - groundMetersPerPixel
+      dart:
+        - altitudeToZoom
+        - zoomToAltitude
+        - groundMetersPerPixel
+      swift:
+        - altitudeToZoom(_:latitude:viewportHeightPixels:)
+        - zoomToAltitude(_:latitude:viewportHeightPixels:)
+        - groundMetersPerPixel(zoom:latitude:)
+      kotlin:
+        - altitudeToZoom
+        - zoomToAltitude
+        - groundMetersPerPixel
 
   - id: geo.camera.pixel-padding
     layer: geo
@@ -532,6 +1134,19 @@ capabilities:
       tiles at the zoom, a pixel of longitude spanning the same degrees at every latitude and a
       pixel of latitude that span times the cosine of the centre latitude.
     fixture: geo/pixel-padding.json
+    published:
+      typescript:
+        - boundsWithPixelPadding
+        - FitBoundsPadding
+      dart:
+        - boundsWithPixelPadding
+        - PixelPadding
+      swift:
+        - boundsWithPixelPadding(_:padding:zoom:centerLatitude:)
+        - PixelPadding
+      kotlin:
+        - boundsWithPixelPadding
+        - PixelPadding
 
   - id: geo.camera.bounds-of
     layer: geo
@@ -541,6 +1156,15 @@ capabilities:
       the antimeridian, so a set straddling the antimeridian is framed across it with its east edge
       past 180.
     fixture: geo/bounds-of.json
+    published:
+      typescript:
+        - boundsOf
+      dart:
+        - boundsOf
+      swift:
+        - boundsOf(_:)
+      kotlin:
+        - boundsOf
 
   - id: geo.camera.normalize-bounding-box
     layer: geo
@@ -550,6 +1174,15 @@ capabilities:
       following it past 180 across the antimeridian, a box a turn wide written as the whole world,
       and its latitudes within the Web Mercator limit.
     fixture: geo/normalize-bounding-box.json
+    published:
+      typescript:
+        - normalizeBoundingBox
+      dart:
+        - normalizeBoundingBox
+      swift:
+        - normalizeBoundingBox(_:)
+      kotlin:
+        - normalizeBoundingBox
 
   - id: geo.camera.route-geometry
     layer: geo
@@ -560,6 +1193,27 @@ capabilities:
       that crosses the antimeridian is interpolated the short way round, its longitude
       continuing from the leg's first vertex.
     fixture: geo/route-geometry.json
+    published:
+      typescript:
+        - routeLengthMeters
+        - cumulativeMeters
+        - bearingDegBetween
+        - pointAtMeters
+      dart:
+        - routeLengthMeters
+        - cumulativeMeters
+        - bearingDegrees
+        - positionAtMeters
+      swift:
+        - routeLengthMeters(_:)
+        - cumulativeMeters(_:)
+        - bearingDegrees(from:to:)
+        - positionAtMeters(_:meters:)
+      kotlin:
+        - routeLengthMeters
+        - cumulativeMeters
+        - bearingDegrees
+        - positionAtMeters
 
   - id: geo.camera.itinerary-route
     layer: geo
@@ -570,6 +1224,15 @@ capabilities:
       the vertex each later line starts on as a jump and stating elevations only where every
       vertex carries one.
     fixture: geo/itinerary-route.json
+    published:
+      typescript:
+        - itineraryToRouteGeometry
+      dart:
+        - itineraryRoute
+      swift:
+        - itineraryRoute(_:segmentId:)
+      kotlin:
+        - itineraryRoute
 
   - id: geo.camera.route-content
     layer: geo
@@ -579,6 +1242,15 @@ capabilities:
       is the same number in the same order, compared by content and never by identity, with no
       list and an empty one alike.
     fixture: geo/route-content.json
+    published:
+      typescript:
+        - RouteGeometry
+      dart:
+        - RouteGeometry
+      swift:
+        - RouteGeometry
+      kotlin:
+        - RouteGeometry
 
   - id: geo.camera.swept-viewports
     layer: geo
@@ -587,6 +1259,19 @@ capabilities:
       A recording captures the viewports its sweep jumped through only where both hold the same
       frames with the same centre, zoom, pitch and bearing, compared exactly.
     fixture: geo/swept-viewports.json
+    published:
+      typescript:
+        - capturesSweptViewports
+        - ShotCamera
+      dart:
+        - capturesSweptViewports
+        - CameraPose
+      swift:
+        - capturesSweptViewports(swept:captured:)
+        - CameraPose
+      kotlin:
+        - capturesSweptViewports
+        - CameraPose
 
   - id: geo.camera.ground-meters
     layer: geo
@@ -597,6 +1282,95 @@ capabilities:
       vertex it left.
     fixture: geo/route-ground-meters.json
 
+  - id: geo.camera.fit
+    layer: geo
+    api: true
+    rule: >-
+      The camera that fits a box faces north at the highest zoom at which the box's Web Mercator
+      projection on 512-pixel tiles fits the canvas less its padding, within the zoom window and the
+      fit's ceiling, centred on the box's projected middle moved by half the difference of opposite
+      paddings.
+    fixture: geo/camera-fit.json
+    published:
+      typescript:
+        - cameraForBounds
+      dart:
+        - cameraForBounds
+      swift:
+        - cameraForBounds(_:canvas:padding:maxZoom:window:)
+      kotlin:
+        - cameraForBounds
+
+  - id: geo.camera.content-bounds
+    layer: geo
+    api: true
+    rule: >-
+      A drawn itinerary is framed on the box its segments' stored geometries span, a directions
+      segment's vias included and its waypoints left out, and a collection on the box its
+      specification states, a box whose west edge lies east of its east edge read across the
+      antimeridian, while content stating no geometry or no box frames nothing.
+    fixture: geo/content-bounds.json
+    published:
+      typescript:
+        - itineraryGeometry
+        - boundsOf
+        - specificationBounds
+      dart:
+        - itineraryBounds
+        - specificationBounds
+      swift:
+        - itineraryBounds(_:)
+        - specificationBounds(_:)
+      kotlin:
+        - itineraryBounds
+        - specificationBounds
+
+  - id: geo.camera.zoom-limit-reached
+    layer: geo
+    api: false
+    rule: >-
+      A camera stands at its zoom window's ceiling at or above it, at its floor at or below it and
+      at both in a window of one zoom, and the zoom control toward an end it stands at is disabled,
+      a press a handler takes over included.
+    fixture: geo/zoom-limit-reached.json
+
+  - id: geo.camera.zoom-into-range
+    layer: geo
+    api: true
+    rule: >-
+      A camera outside the zoom window a specification paints across moves to the nearer edge of
+      that window, and one inside it, or before a window with no finite ends or a floor above its
+      ceiling, stays where it is.
+    fixture: geo/zoom-into-range.json
+    published:
+      typescript:
+        - zoomIntoRange
+      dart:
+        - zoomIntoRange
+      swift:
+        - zoomIntoRange(_:window:)
+      kotlin:
+        - zoomIntoRange
+
+  - id: geo.camera.accuracy-bounds
+    layer: geo
+    api: false
+    rule: >-
+      A device fix is framed by the box its accuracy radius spans, 360 times the radius over the
+      circumference in latitude and that over the cosine of the latitude in longitude, at zoom 16 at
+      most.
+    fixture: geo/accuracy-bounds.json
+
+  - id: geo.controls.geolocate-state
+    layer: geo
+    api: false
+    rule: >-
+      A locate control is busy from a press until its fix settles and stays live after a refusal,
+      and says location is blocked only while the standing permission, read without prompting at the
+      mount and again once each fix settles, answers refused, an answer from an earlier read or
+      another map landing nowhere.
+    fixture: geo/geolocate-state.json
+
   - id: geo.profile.elevation-series
     layer: geo
     api: true
@@ -604,6 +1378,19 @@ capabilities:
       A geometry projects onto a series of cumulative distance against altitude, downsampled to
       a declared ceiling, and that series is the input every other profile rule takes.
     fixture: geo/elevation-series.json
+    published:
+      typescript:
+        - buildElevationSeries
+        - ElevationSeries
+      dart:
+        - buildElevationSeries
+        - ElevationSeries
+      swift:
+        - buildElevationSeries(_:maxPoints:)
+        - ElevationSeries
+      kotlin:
+        - buildElevationSeries
+        - ElevationSeries
 
   - id: geo.profile.totals
     layer: geo
@@ -612,6 +1399,15 @@ capabilities:
       Ascent, descent and the altitude range ignore a rise or fall under the noise threshold, so
       a jittering track does not accumulate elevation it never climbed.
     fixture: geo/elevation-totals.json
+    published:
+      typescript:
+        - profileTotals
+      dart:
+        - profileTotals
+      swift:
+        - profileTotals(_:)
+      kotlin:
+        - profileTotals
 
   - id: geo.profile.slope-ramp
     layer: geo
@@ -620,6 +1416,31 @@ capabilities:
       A slope in degrees paints from one of two ramps by sign, and the steepness classification
       is a separate table with its own thresholds.
     fixture: geo/slope-ramp.json
+    published:
+      typescript:
+        - slopeRampColor
+        - ASCENT_RAMP_STOPS
+        - DESCENT_RAMP_STOPS
+        - classifySteepness
+        - SteepnessClass
+      dart:
+        - slopeRampColor
+        - ascentSlopeRamp
+        - descentSlopeRamp
+        - classifySteepness
+        - SteepnessClass
+      swift:
+        - slopeRampColor(_:)
+        - ascentSlopeRamp
+        - descentSlopeRamp
+        - classifySteepness(_:)
+        - SteepnessClass
+      kotlin:
+        - slopeRampColor
+        - ascentSlopeRamp
+        - descentSlopeRamp
+        - classifySteepness
+        - SteepnessClass
 
   - id: geo.profile.unit-formatting
     layer: geo
@@ -628,6 +1449,47 @@ capabilities:
       Length, pace, slope and temperature are four independent preferences and every formatter
       reads its own, so an imperial reader who stored Celsius is shown Celsius.
     fixture: geo/unit-formatting.json
+    published:
+      typescript:
+        - formatDistance
+        - formatElevation
+        - formatSpeed
+        - formatSlope
+        - formatTemperature
+        - formatDuration
+        - formatHumidity
+        - formatSnowfall
+        - UnitFormatOptions
+      dart:
+        - formatDistance
+        - formatElevation
+        - formatSpeed
+        - formatSlope
+        - formatTemperature
+        - formatDuration
+        - formatHumidity
+        - formatSnowfall
+        - UnitPreferences
+      swift:
+        - formatDistance(_:units:)
+        - formatElevation(_:units:)
+        - formatSpeed(_:units:)
+        - formatSlope(_:units:)
+        - formatTemperature(_:units:)
+        - formatDuration(_:units:)
+        - formatHumidity(_:units:)
+        - formatSnowfall(_:units:)
+        - UnitPreferences
+      kotlin:
+        - formatDistance
+        - formatElevation
+        - formatSpeed
+        - formatSlope
+        - formatTemperature
+        - formatDuration
+        - formatHumidity
+        - formatSnowfall
+        - UnitPreferences
 
   - id: geo.profile.split-duration
     layer: geo
@@ -636,6 +1498,15 @@ capabilities:
       A duration splits into whole hours and minutes rounded to the nearest minute, and a
       remainder that rounds to sixty rolls into the hours, so no surface shows sixty minutes.
     fixture: geo/split-duration.json
+    published:
+      typescript:
+        - splitDuration
+      dart:
+        - splitDuration
+      swift:
+        - splitDuration(_:)
+      kotlin:
+        - splitDuration
 
   - id: geo.profile.waypoint-summary
     layer: geo
@@ -644,6 +1515,23 @@ capabilities:
       A place with no description states at most two clauses about itself, whether it is
       equipped and when it can be used, because the services are repeated as badges beneath it.
     fixture: geo/waypoint-summary.json
+    published:
+      typescript:
+        - waypointSummary
+        - waypointHeadline
+        - waypointDeclaresNothing
+      dart:
+        - waypointSummary
+        - waypointHeadline
+        - waypointDeclaresNothing
+      swift:
+        - waypointSummary(_:words:units:formatCutoffAt:)
+        - waypointHeadline(_:words:units:formatCutoffAt:)
+        - waypointDeclaresNothing(_:)
+      kotlin:
+        - waypointSummary
+        - waypointHeadline
+        - waypointDeclaresNothing
 
   - id: geo.profile.web-address
     layer: geo
@@ -652,6 +1540,18 @@ capabilities:
       An address a place records is a link only where it is an absolute http or https address
       the API accepts, read past the white space at its ends, and any other is stated as text.
     fixture: geo/web-address.json
+    published:
+      typescript:
+        - isWebAddress
+      dart:
+        - isWebAddress
+        - linkedWebAddress
+      swift:
+        - isWebAddress(_:)
+        - linkedWebAddress(_:)
+      kotlin:
+        - isWebAddress
+        - linkedWebAddress
 
   - id: geo.profile.climbs
     layer: geo
@@ -660,6 +1560,23 @@ capabilities:
       A climb opens at a 3 % grade over 300 m, closes at its summit once the grade has stayed under
       1 % for 500 m, and is categorized by its length times its average grade.
     fixture: geo/climbs.json
+    published:
+      typescript:
+        - detectClimbs
+        - climbCategoryFor
+        - ClimbCategory
+      dart:
+        - detectClimbs
+        - climbCategoryFor
+        - ClimbCategory
+      swift:
+        - detectClimbs(_:)
+        - climbCategoryFor(lengthMeters:avgGradePercent:)
+        - ClimbCategory
+      kotlin:
+        - detectClimbs
+        - climbCategoryFor
+        - ClimbCategory
 
   - id: geo.profile.range-totals
     layer: geo
@@ -668,6 +1585,15 @@ capabilities:
       A stretch's ascent and descent are differences of one cumulative scan of the whole series,
       read at the stretch's two ends, so an itinerary's stretches sum to its totals exactly.
     fixture: geo/range-totals.json
+    published:
+      typescript:
+        - rangeTotals
+      dart:
+        - rangeTotals
+      swift:
+        - rangeTotals(_:from:to:)
+      kotlin:
+        - rangeTotals
 
   - id: geo.profile.resolve-waypoints
     layer: geo
@@ -677,6 +1603,19 @@ capabilities:
       waypoints are listed gives each its primary pass, so a loop's start and finish stand at zero
       and at the total.
     fixture: geo/resolve-waypoints.json
+    published:
+      typescript:
+        - resolveWaypoints
+        - Waypoint
+      dart:
+        - resolveWaypoints
+        - ProfileWaypoint
+      swift:
+        - resolveWaypoints(_:waypoints:)
+        - ProfileWaypoint
+      kotlin:
+        - resolveWaypoints
+        - ProfileWaypoint
 
   - id: geo.profile.info-bands
     layer: geo
@@ -685,6 +1624,19 @@ capabilities:
       An analysis entry's vertex range is placed on the distance axis the elevation series walks,
       with bands of no length dropped and touching bands of one value merged.
     fixture: geo/info-bands.json
+    published:
+      typescript:
+        - buildInfoBands
+        - IndexedInfo
+      dart:
+        - buildInfoBands
+        - InfoRange
+      swift:
+        - buildInfoBands(_:ranges:)
+        - InfoRange
+      kotlin:
+        - buildInfoBands
+        - InfoRange
 
   - id: geo.profile.characteristics
     layer: geo
@@ -694,6 +1646,19 @@ capabilities:
       states it, with a duration some segments lack marked partial and an unranked difficulty
       taking no place on the range.
     fixture: geo/profile-characteristics.json
+    published:
+      typescript:
+        - profileCharacteristics
+        - trailDifficultyRank
+      dart:
+        - profileCharacteristics
+        - trailDifficultyRank
+      swift:
+        - profileCharacteristics(_:waypoints:)
+        - trailDifficultyRank(_:)
+      kotlin:
+        - profileCharacteristics
+        - trailDifficultyRank
 
   - id: geo.profile.committed-pace
     layer: geo
@@ -703,6 +1668,15 @@ capabilities:
       km/h, leaving out a segment unless its distance is a finite number of zero or more and its
       duration a finite number above zero, and null where none is left.
     fixture: geo/committed-pace.json
+    published:
+      typescript:
+        - committedPaceOf
+      dart:
+        - committedPace
+      swift:
+        - committedPace(_:)
+      kotlin:
+        - committedPace
 
   - id: geo.profile.pace-clock
     layer: geo
@@ -712,6 +1686,27 @@ capabilities:
       split, parses back from that clock or a bare number of minutes, and travels through a
       numeric input as minutes plus seconds over 100.
     fixture: geo/pace-clock.json
+    published:
+      typescript:
+        - formatPaceClock
+        - parsePaceClock
+        - paceMinutesToClockNumber
+        - paceClockNumberToMinutes
+      dart:
+        - formatPaceClock
+        - parsePaceClock
+        - paceMinutesToClockNumber
+        - paceClockNumberToMinutes
+      swift:
+        - formatPaceClock(_:)
+        - parsePaceClock(_:)
+        - paceMinutesToClockNumber(_:)
+        - paceClockNumberToMinutes(_:)
+      kotlin:
+        - formatPaceClock
+        - parsePaceClock
+        - paceMinutesToClockNumber
+        - paceClockNumberToMinutes
 
   - id: geo.profile.distance-ticks
     layer: geo
@@ -720,6 +1715,466 @@ capabilities:
       A distance axis is labelled at the multiples of a 1, 2 or 5 step in the reader's distance
       unit, the step the smallest such at least the range over the stop count asked for.
     fixture: geo/distance-ticks.json
+    published:
+      typescript:
+        - distanceTicks
+      dart:
+        - distanceTicks
+      swift:
+        - distanceTicks(from:to:length:target:)
+      kotlin:
+        - distanceTicks
+
+  - id: geo.profile.plot-scale
+    layer: geo
+    api: true
+    rule: >-
+      A profile is drawn in a 100-unit square, distance running from the window's start at 0 to its
+      end at 100 clamped to the frame and elevation inverted between a top inset of 6 and a floor of
+      96, a domain with no span drawn at the middle.
+    fixture: geo/profile-plot-scale.json
+    published:
+      typescript:
+        - profileX
+        - profileY
+      dart:
+        - profileX
+        - profileY
+      swift:
+        - profileX(_:totalDistance:window:)
+        - profileY(_:domain:)
+      kotlin:
+        - profileX
+        - profileY
+
+  - id: geo.profile.domain
+    layer: geo
+    api: true
+    rule: >-
+      A profile's elevation domain is the extent of the series, or of the stretch its window holds
+      where anchored on the window, widened to at least 50 m about its middle and rounded outward by
+      10, 50 or 100 m as the span passes 200 and 1,000 m, from zero where anchored on sea level,
+      from 0 to 50 m where the series holds no elevation, and labelled at its floor, middle and
+      ceiling.
+    fixture: geo/profile-domain.json
+    published:
+      typescript:
+        - anchoredDomain
+        - domainTicks
+        - ProfileAnchor
+      dart:
+        - anchoredDomain
+        - domainTicks
+        - ProfileAnchor
+      swift:
+        - anchoredDomain(_:anchor:window:)
+        - domainTicks(_:)
+        - ProfileAnchor
+      kotlin:
+        - anchoredDomain
+        - domainTicks
+        - ProfileAnchor
+
+  - id: geo.profile.chart-path
+    layer: geo
+    api: true
+    rule: >-
+      A profile's line joins its samples in distance order and its area closes that line against the
+      bottom of the frame, a zoomed chart drawing the samples in its window plus one beyond each
+      end, unclamped, so the line leaves the frame at the ground's own slope.
+    fixture: geo/profile-chart-path.json
+    published:
+      typescript:
+        - profilePolyline
+        - profileAreaPath
+      dart:
+        - profilePolyline
+        - profileAreaPath
+        - PlotCommand
+      swift:
+        - profilePolyline(_:domain:window:)
+        - profileAreaPath(_:domain:window:)
+        - PlotCommand
+      kotlin:
+        - profilePolyline
+        - profileAreaPath
+        - PlotCommand
+
+  - id: geo.profile.curve-stops
+    layer: geo
+    api: true
+    rule: >-
+      Coloured stretches paint the curve as a gradient of hard edges in distance order, the earlier
+      of two overlapping stretches keeping the shared ground and uncovered ground stated as no
+      colour for the renderer's accent, and there is no gradient where no stretch has length.
+    fixture: geo/profile-curve-stops.json
+    published:
+      typescript:
+        - curveStops
+        - CurveColor
+      dart:
+        - curveStops
+        - CurveColor
+      swift:
+        - curveStops(_:totalDistance:window:)
+        - CurveColor
+      kotlin:
+        - curveStops
+        - CurveColor
+
+  - id: geo.profile.stretch-at
+    layer: geo
+    api: true
+    rule: >-
+      The stretch a distance reads is the one that starts at or before it and ends after it, the
+      later stretch at a shared boundary, the last meter of a stretch nothing follows keeping that
+      stretch, and none in a gap.
+    fixture: geo/profile-stretch-at.json
+    published:
+      typescript:
+        - classAt
+      dart:
+        - stretchAt
+      swift:
+        - stretchAt(_:distance:)
+      kotlin:
+        - stretchAt
+
+  - id: geo.profile.slope-stretches
+    layer: geo
+    api: true
+    rule: >-
+      A grade buckets into steep descent, descent, flat, ascent or steep ascent at -10, -3, 3 and 10
+      degrees, a stretch longer than the 100 m grade window reading as its own slope and a denser
+      one over the window, and neighbours of one bucket merge into one stretch.
+    fixture: geo/profile-slope-stretches.json
+    published:
+      typescript:
+        - slopeColors
+        - SLOPE_COLOR_STOPS
+      dart:
+        - slopeStretches
+        - slopeBuckets
+      swift:
+        - slopeStretches(_:buckets:)
+        - slopeBuckets
+      kotlin:
+        - slopeStretches
+        - slopeBuckets
+
+  - id: geo.profile.grade-at
+    layer: geo
+    api: true
+    rule: >-
+      The grade at a distance is the slope in degrees across the 100 m of curve centred on it, read
+      on the line between samples and cut to the part the curve holds near either end, negative for
+      a descent and none where that part has no length.
+    fixture: geo/profile-grade-at.json
+    published:
+      typescript:
+        - gradeAt
+      dart:
+        - gradeAt
+      swift:
+        - gradeAt(_:distance:)
+      kotlin:
+        - gradeAt
+
+  - id: geo.profile.scrub-grid
+    layer: geo
+    api: true
+    rule: >-
+      A scrub reads the window through 240 equal columns, each resolving to the sample nearest the
+      distance at its centre, the earlier sample taking a tie.
+    fixture: geo/profile-scrub-grid.json
+    published:
+      typescript:
+        - buildSlices
+        - distanceForSlice
+      dart:
+        - scrubGrid
+        - scrubDistance
+      swift:
+        - scrubGrid(_:window:)
+        - scrubDistance(column:window:)
+      kotlin:
+        - scrubGrid
+        - scrubDistance
+
+  - id: geo.profile.window-clamp
+    layer: geo
+    api: true
+    rule: >-
+      A profile's window is ordered, held inside the itinerary, never narrower than 100 m and
+      widened from whichever end has room, an end that is no number reading as the itinerary's end
+      on that side and an itinerary under 100 m or of no length being its own whole width.
+    fixture: geo/profile-window-clamp.json
+    published:
+      typescript:
+        - clampRange
+      dart:
+        - clampRange
+      swift:
+        - clampRange(_:totalDistance:)
+      kotlin:
+        - clampRange
+
+  - id: geo.profile.curve-placement
+    layer: geo
+    api: true
+    rule: >-
+      Each placed pass of a waypoint within the window stands at its plot position, pinned on the
+      curve at the curve's height unless it is unpinned or the series has no elevation, named under
+      the axis where it divides the itinerary, and marked as a cut-off where it publishes one,
+      elevation or not.
+    fixture: geo/profile-curve-placement.json
+    published:
+      typescript:
+        - placeOnCurve
+        - Waypoint
+      dart:
+        - placeOnCurve
+        - ProfilePlace
+      swift:
+        - placeOnCurve(_:geometry:domain:window:places:)
+        - ProfilePlace
+      kotlin:
+        - placeOnCurve
+        - ProfilePlace
+
+  - id: geo.profile.axis-label-culling
+    layer: geo
+    api: true
+    rule: >-
+      The first and last place names under a distance axis are always drawn, and each name between
+      them only where it clears both the last one drawn and the final name by an 8-pixel gutter,
+      read left to right.
+    fixture: geo/profile-axis-label-culling.json
+    published:
+      typescript:
+        - cullCrowdedLabels
+        - AxisLabelBox
+      dart:
+        - cullCrowdedLabels
+        - AxisLabelBox
+      swift:
+        - cullCrowdedLabels(_:gutter:)
+        - AxisLabelBox
+      kotlin:
+        - cullCrowdedLabels
+        - AxisLabelBox
+
+  - id: geo.profile.window-spans
+    layer: geo
+    api: false
+    rule: >-
+      A stretch drawn under a chart is placed only where it overlaps the window, cut at the window's
+      ends, a stretch the window does not reach and one of no length being left out.
+    fixture: geo/profile-window-spans.json
+
+  - id: geo.profile.stat-strip
+    layer: geo
+    api: false
+    rule: >-
+      The stat strip states, in the order asked, the itinerary's distance, duration, ascent,
+      descent, highest altitude, steepest grade and hardest difficulty, and while a scrub stands the
+      cursor's distance, altitude and grade, a figure with no value taking no cell.
+    fixture: geo/profile-stat-strip.json
+
+  - id: geo.profile.cursor-readout
+    layer: geo
+    api: false
+    rule: >-
+      The readout at a cursor sample states its distance and altitude, the ascent and descent from
+      the start read off the one cumulative scan, its grade, and the name and colour of the stretch
+      it stands in, in the order asked, a figure with no value left out.
+    fixture: geo/profile-cursor-readout.json
+
+  - id: geo.profile.section-chips
+    layer: geo
+    api: false
+    rule: >-
+      A section chip states its leg's own distance, ascent and descent and its average grade, the
+      climb less the loss over the distance in degrees, and no grade where a figure is missing or
+      the leg has no length.
+    fixture: geo/profile-section-chips.json
+
+  - id: geo.profile.amenity-stacks
+    layer: geo
+    api: false
+    rule: >-
+      A pinned place's services stack above its pin in their stated order, the first ones up to the
+      maximum shown, 4 unless stated, rounded down and none below zero, and the rest counted, all
+      named in one label.
+    fixture: geo/profile-amenity-stacks.json
+
+  - id: geo.profile.segment-rows
+    layer: geo
+    api: true
+    rule: >-
+      An itinerary's legs are its table rows in chain order, each spanning the length of its own
+      geometry on the distance axis and stating its server figures over those read off the one
+      cumulative scan, with running totals a stated cumulative resets.
+    fixture: geo/profile-segment-rows.json
+    published:
+      typescript:
+        - itinerarySegmentRows
+        - ItinerarySegmentRowMetrics
+      dart:
+        - itinerarySegmentRows
+        - ItinerarySegmentRowMetrics
+      swift:
+        - itinerarySegmentRows(_:legs:stated:)
+        - ItinerarySegmentRowMetrics
+      kotlin:
+        - itinerarySegmentRows
+        - ItinerarySegmentRowMetrics
+
+  - id: geo.profile.waypoint-rows
+    layer: geo
+    api: true
+    rule: >-
+      An itinerary's places are its waypoint rows, one per placed pass in itinerary order, each
+      reached from the row before, stating its altitude on the curve and its figures off the one
+      cumulative scan, a dividing place's stated figures applying to its primary pass only and
+      carrying into the running totals after it.
+    fixture: geo/profile-waypoint-rows.json
+    published:
+      typescript:
+        - itineraryWaypointRows
+      dart:
+        - itineraryWaypointRows
+      swift:
+        - itineraryWaypointRows(_:geometry:places:)
+      kotlin:
+        - itineraryWaypointRows
+
+  - id: geo.profile.segment-table-cells
+    layer: geo
+    api: false
+    rule: >-
+      A segment row states its name, the whole itinerary's sparkline with its own leg lit in its
+      colour, its leg distance over the running distance, its leg ascent and descent over the
+      running ascent alone, its altitude band or the one end known, its duration and its difficulty
+      as written.
+    fixture: geo/profile-segment-table-cells.json
+
+  - id: geo.profile.waypoint-table-cells
+    layer: geo
+    api: false
+    rule: >-
+      A waypoint row states its glyph and name, the whole itinerary's sparkline with the stretch
+      reaching it lit, its running distance, the ascent and descent since the previous place, its
+      altitude, its services in their stated order, its cut-off only through the caller's formatter
+      and its custom fields by their declared format.
+    fixture: geo/profile-waypoint-table-cells.json
+
+  - id: geo.profile.amenity-filter
+    layer: geo
+    api: false
+    rule: >-
+      A waypoint table keeps a row only where it offers every service picked, its chips listing each
+      service its places offer sorted by the reader's name for it in the reader's locale, and a
+      pressed chip toggles its service at the end of the selection.
+    fixture: geo/profile-amenity-filter.json
+
+  - id: geo.profile.waypoint-card
+    layer: geo
+    api: true
+    rule: >-
+      A place's card states its services by name, its cut-off only through the caller's formatter
+      then its planned stop, its contact lines as opening hours, address, phone, email, website and
+      booking page, a phone and an email carrying their scheme, and its custom fields by their
+      declared format, a section with no line stating nothing.
+    fixture: geo/profile-waypoint-card.json
+    published:
+      typescript:
+        - waypointCard
+        - WaypointCardFacts
+      dart:
+        - waypointCard
+        - WaypointCardFacts
+      swift:
+        - waypointCard(_:scope:units:formatCutoffAt:)
+        - WaypointCardFacts
+      kotlin:
+        - waypointCard
+        - WaypointCardFacts
+
+  - id: geo.profile.waypoint-property-value
+    layer: geo
+    api: true
+    rule: >-
+      A custom field reads as a duration, a distance or a number of at most three decimals where its
+      declared format says so and its value is a finite number, read as ECMAScript's `Number` reads a text, as an instant
+      only through the caller's formatter and as the text it holds otherwise, a url field linking only where its
+      value is a web address.
+    fixture: geo/profile-waypoint-property-value.json
+    published:
+      typescript:
+        - waypointPropertyValue
+        - waypointPropertyIsLink
+      dart:
+        - waypointPropertyValue
+        - waypointPropertyLink
+      swift:
+        - waypointPropertyValue(_:units:formatInstant:)
+        - waypointPropertyLink(_:)
+      kotlin:
+        - waypointPropertyValue
+        - waypointPropertyLink
+
+  - id: geo.profile.line-between
+    layer: geo
+    api: true
+    rule: >-
+      The stretch between two distances is cut from the series as a line starting and ending where
+      the stretch does, each end read on the curve between its two samples with the samples strictly
+      between, and none where the stretch holds no length of the curve.
+    fixture: geo/profile-line-between.json
+    published:
+      typescript:
+        - lineBetween
+      dart:
+        - lineBetween
+      swift:
+        - lineBetween(_:from:to:)
+      kotlin:
+        - lineBetween
+
+  - id: geo.profile.row-match
+    layer: geo
+    api: false
+    rule: >-
+      A row answers to a segment id that is its own or one of the members it stands for, and the row
+      under a profile cursor is the one whose span holds the cursor's distance as
+      `geo.profile.stretch-at` reads it.
+    fixture: geo/profile-row-match.json
+
+  - id: geo.profile.classification-colors
+    layer: geo
+    api: true
+    rule: >-
+      A surface and a way type each paint in one fixed colour of their own, an unclassified stretch
+      in the neutral grey the two share.
+    fixture: geo/profile-classification-colors.json
+    published:
+      typescript:
+        - surfaceColors
+        - wayTypeColors
+        - surfaceColors.unknown
+      dart:
+        - surfaceColor
+        - wayTypeColor
+        - unclassifiedColor
+      swift:
+        - surfaceColor(_:)
+        - wayTypeColor(_:)
+        - unclassifiedColor
+      kotlin:
+        - surfaceColor
+        - wayTypeColor
+        - unclassifiedColor
 
   - id: geo.data.segment-groups
     layer: geo
@@ -729,6 +2184,15 @@ capabilities:
       identity whose geometry, analysis and road access ranges (indexes moved on by the coordinates
       before them) and figures are its members', a segment of no listed group passing as itself.
     fixture: geo/segment-groups.json
+    published:
+      typescript:
+        - applySegmentGroups
+      dart:
+        - applySegmentGroups
+      swift:
+        - applySegmentGroups(_:groups:)
+      kotlin:
+        - applySegmentGroups
 
   - id: geo.data.road-access-kinds
     layer: geo
@@ -738,6 +2202,126 @@ capabilities:
       permit, service, local access then restricted, a value of no kind (permissive, agricultural,
       forestry) adding none and a value the table does not name reading as restricted.
     fixture: geo/road-access-kinds.json
+    published:
+      typescript:
+        - roadAccessKindOf
+        - RoadAccessKind
+      dart:
+        - roadAccessKindOf
+        - roadAccessValueKinds
+        - RoadAccessKind
+      swift:
+        - roadAccessKindOf(_:)
+        - roadAccessValueKinds
+        - RoadAccessKind
+      kotlin:
+        - roadAccessKindOf
+        - roadAccessValueKinds
+        - RoadAccessKind
+
+  - id: geo.data.itinerary-resource
+    layer: geo
+    api: true
+    rule: >-
+      An element handed an itinerary's id is idle with no id and resolving with nothing shown until
+      its answer lands, then shows every projection at once, and an answer to an id, a surface or a
+      client it no longer asks about never lands.
+    fixture: geo/itinerary-resource.json
+    published:
+      typescript:
+        - ItineraryResourceEngine
+        - ItineraryResourceEngine.configure
+        - ItineraryResourceEngine.getSnapshot
+      dart:
+        - ItineraryResourceEngine
+        - ItineraryResourceEngine.configure
+        - ItineraryResourceEngine.state
+      swift:
+        - ItineraryResourceEngine
+        - ItineraryResourceEngine.configure(cache:itineraryId:surface:)
+        - ItineraryResourceEngine.state
+      kotlin:
+        - ItineraryResourceEngine
+        - ItineraryResourceEngine.configure
+        - ItineraryResourceEngine.state
+
+  - id: geo.data.itinerary-cache
+    layer: geo
+    api: true
+    rule: >-
+      Answers are shared among elements by client, itinerary and surface, the most recently read
+      kept to a fixed bound, a failure dropped at once so the next question asks again, and an
+      invalidation dropping an itinerary's answers on both surfaces, or every answer of its client,
+      and asking again for each element watching.
+    fixture: geo/itinerary-cache.json
+    published:
+      typescript:
+        - invalidateItineraryResource
+      dart:
+        - ItineraryResourceCache
+        - ItineraryResourceCache.invalidate
+      swift:
+        - ItineraryResourceCache
+        - ItineraryResourceCache.invalidate(itineraryId:)
+      kotlin:
+        - ItineraryResourceCache
+        - ItineraryResourceCache.invalidate
+
+  - id: geo.data.itinerary-segments
+    layer: geo
+    api: true
+    rule: >-
+      An itinerary's legs are its segments in chain order with each listed group collapsed into one
+      leg naming the segments it stands for, each leg stating the server's distance, ascent,
+      descent, duration and altitude band as its own section figures and no cumulative one.
+    fixture: geo/itinerary-segments.json
+    published:
+      typescript:
+        - itinerarySegments
+      dart:
+        - itinerarySegments
+      swift:
+        - itinerarySegments(_:groups:)
+      kotlin:
+        - itinerarySegments
+
+  - id: geo.data.itinerary-waypoints
+    layer: geo
+    api: true
+    rule: >-
+      An itinerary's waypoints read in chain order, each at the first point its geometry holds and
+      none where it holds no point, carrying its colour, icon and name only where each is text and
+      its details only where a member is in the shape it states, a block left with nothing reading
+      as none.
+    fixture: geo/itinerary-waypoints.json
+    published:
+      typescript:
+        - itineraryWaypoints
+      dart:
+        - itineraryWaypoints
+      swift:
+        - itineraryWaypoints(_:)
+      kotlin:
+        - itineraryWaypoints
+
+  - id: geo.data.road-access-stretches
+    layer: geo
+    api: true
+    rule: >-
+      A segment's restricted stretches are cut from its lines laid end to end between each stretch's
+      two indexes inclusive, one piece per line it touches and never across the gap between two,
+      clamped to the geometry, a piece of fewer than two positions and a stretch of no kind left
+      out, each carrying its kind.
+    fixture: geo/road-access-stretches.json
+    published:
+      typescript:
+        - roadAccessFeatures
+      dart:
+        - roadAccessFeatures
+      swift:
+        - roadAccessFeatures(_:info:)
+      kotlin:
+        - roadAccessFeatures
 
   - id: geo.style.segment-colors
     layer: geo
@@ -746,6 +2330,23 @@ capabilities:
       A segment's colour is positional over a fixed palette, and a batch of them is spread
       deterministically so a regenerate that keeps some candidates does not reshuffle the rest.
     fixture: geo/segment-colors.json
+    published:
+      typescript:
+        - segmentColorAt
+        - assignDistinctColors
+        - LIVELY_PALETTE
+      dart:
+        - segmentColorAt
+        - assignDistinctColors
+        - livelyPalette
+      swift:
+        - segmentColorAt(_:palette:)
+        - assignDistinctColors(_:reserved:palette:)
+        - livelyPalette
+      kotlin:
+        - segmentColorAt
+        - assignDistinctColors
+        - livelyPalette
 
   - id: geo.style.label-language
     layer: geo
@@ -755,6 +2356,19 @@ capabilities:
       without regard to case against the languages a map labels in, and a tag naming none of
       them, or no tag, labels in English.
     fixture: geo/label-language.json
+    published:
+      typescript:
+        - clampMapLanguage
+        - MAP_LANGUAGES
+      dart:
+        - labelLanguage
+        - labelLanguages
+      swift:
+        - labelLanguage(_:)
+        - labelLanguages
+      kotlin:
+        - labelLanguage
+        - labelLanguages
 
   - id: geo.style.label-relabel
     layer: geo
@@ -764,6 +2378,89 @@ capabilities:
       fallback, keeping the rest of the label, and a label the walk cannot rewrite without saying
       one name twice or dropping text is left as it is.
     fixture: geo/label-relabel.json
+    published:
+      typescript:
+        - applyLanguageToStyle
+      dart:
+        - relabelTextField
+      swift:
+        - relabelTextField(_:language:)
+      kotlin:
+        - relabelTextField
+
+  - id: geo.style.map-paint
+    layer: geo
+    api: true
+    rule: >-
+      A map's paint is the shipped paint with a consumer's patch folded on, a list replacing the
+      shipped one whole, two objects merging member by member and a member written null left out, so
+      a rank band added or a casing colour changed leaves every other value as shipped.
+    fixture: geo/map-paint.json
+    published:
+      typescript:
+        - MapPaint
+        - defaultMapPaint
+      dart:
+        - MapPaint
+        - MapPaint.standard
+      swift:
+        - MapPaint
+        - MapPaint.standard
+      kotlin:
+        - MapPaint
+        - MapPaint.standard
+
+  - id: geo.style.itinerary-stroke
+    layer: geo
+    api: true
+    rule: >-
+      An itinerary drawn from data takes the stroke its tiles are drawn with, round caps and joins,
+      a width interpolated linearly on zoom over one stop table, a casing beneath it wider at every
+      stop and a provisional stroke dashed at reduced opacity.
+    fixture: geo/itinerary-stroke.json
+    published:
+      typescript:
+        - itineraryLineSpec
+        - itineraryDashedLineSpec
+        - itineraryCasingSpec
+      dart:
+        - itineraryStrokeStyle
+        - ItineraryStroke
+      swift:
+        - itineraryStrokeStyle(_:paint:)
+        - ItineraryStroke
+      kotlin:
+        - itineraryStrokeStyle
+        - ItineraryStroke
+
+  - id: geo.style.theme-tokens
+    layer: geo
+    api: true
+    rule: >-
+      An element's token reads the value its consumer states, else the table's dark value under the
+      dark scheme where the table states one, else the table's light value, so a consumer's value
+      stands in both schemes.
+    fixture: geo/theme-tokens.json
+    published:
+      typescript:
+        - elementsTokens
+        - elementTokenStyle
+        - ElementTokens
+      dart:
+        - themeTokenValue
+        - ThemeToken
+        - ThemeScheme
+        - ElementTokens
+      swift:
+        - themeTokenValue(_:in:)
+        - ThemeToken
+        - ThemeScheme
+        - ElementTokens
+      kotlin:
+        - themeTokenValue
+        - ThemeToken
+        - ThemeScheme
+        - ElementTokens
 
   - id: geo.layers.order
     layer: geo
@@ -772,6 +2469,19 @@ capabilities:
       A tile layer draws at the rank its source layer declares, except a hillshade, which is
       always the terrain rank whatever its source layer says.
     fixture: geo/layer-order.json
+    published:
+      typescript:
+        - rankForTileLayer
+        - tileSourceLayerRanks
+      dart:
+        - tileLayerRank
+        - tileSourceLayerRanks
+      swift:
+        - tileLayerRank(_:ranks:)
+        - tileSourceLayerRanks
+      kotlin:
+        - tileLayerRank
+        - tileSourceLayerRanks
 
   - id: geo.layers.paint-zoom-range
     layer: geo
@@ -780,6 +2490,15 @@ capabilities:
       A tile specification paints from the lowest zoom_min to the highest zoom_max of every layer of
       every source, and at no zoom where no source holds a layer.
     fixture: geo/paint-zoom-range.json
+    published:
+      typescript:
+        - paintZoomRange
+      dart:
+        - paintZoomRange
+      swift:
+        - paintZoomRange(_:)
+      kotlin:
+        - paintZoomRange
 
   - id: geo.layers.data-geojson
     layer: geo
@@ -789,6 +2508,35 @@ capabilities:
       carrying its datum and drawing properties, and a matrix as one weighted connector per solved
       pair of distinct locations followed by a point per location.
     fixture: geo/data-geojson.json
+    published:
+      typescript:
+        - directionsToGeoJson
+        - isochronesToGeoJson
+        - matrixToGeoJson
+        - placesToGeoJson
+        - poisToGeoJson
+        - suggestionsToGeoJson
+      dart:
+        - directionsGeoJson
+        - isochronesGeoJson
+        - matrixGeoJson
+        - placesGeoJson
+        - poisGeoJson
+        - suggestionsGeoJson
+      swift:
+        - directionsGeoJson(_:)
+        - isochronesGeoJson(_:)
+        - matrixGeoJson(_:result:)
+        - placesGeoJson(_:)
+        - poisGeoJson(_:)
+        - suggestionsGeoJson(_:chosen:)
+      kotlin:
+        - directionsGeoJson
+        - isochronesGeoJson
+        - matrixGeoJson
+        - placesGeoJson
+        - poisGeoJson
+        - suggestionsGeoJson
 
   - id: geo.layers.overlay-lookup
     layer: geo
@@ -797,6 +2545,365 @@ capabilities:
       An overlay slug names the first overlay carrying it in the layers manifest's order, among the
       categories of the kind asked for where one is named, and nothing where none carries it.
     fixture: geo/overlay-lookup.json
+    published:
+      typescript:
+        - findOverlay
+        - OverlayKind
+      dart:
+        - findOverlay
+        - OverlayKind
+      swift:
+        - findOverlay(_:slug:kind:)
+        - OverlayKind
+      kotlin:
+        - findOverlay
+        - OverlayKind
+
+  - id: geo.layers.hovered-itinerary
+    layer: geo
+    api: false
+    rule: >-
+      What the pointer is over reads as the first segment and the first waypoint its features name,
+      topmost first, from the `segment_id` and `waypoint_id` properties as non-empty strings and
+      never from a feature's own id, both none where no feature names one.
+    fixture: geo/hovered-itinerary.json
+
+  - id: geo.layers.isochrone-color
+    layer: geo
+    api: true
+    rule: >-
+      An isochrone band's fill is the ramp's colour at its place in the answer, the ramp taken again
+      from its first stop past its last, and an index below zero reads the first stop.
+    fixture: geo/isochrone-color.json
+    published:
+      typescript:
+        - isochroneColor
+        - ISOCHRONE_RAMP
+      dart:
+        - isochroneColor
+        - isochroneRamp
+      swift:
+        - isochroneColor(_:)
+        - isochroneRamp
+      kotlin:
+        - isochroneColor
+        - isochroneRamp
+
+  - id: geo.layers.matrix-width
+    layer: geo
+    api: true
+    rule: >-
+      A matrix connector's width scales its cost between the cheapest and the dearest of its grid
+      onto one to six pixels, held within them, and is the least where the grid has no spread or a
+      value or a bound is no finite number.
+    fixture: geo/matrix-width.json
+    published:
+      typescript:
+        - matrixLineWidth
+      dart:
+        - matrixLineWidth
+      swift:
+        - matrixLineWidth(_:min:max:)
+      kotlin:
+        - matrixLineWidth
+
+  - id: geo.layers.poi-style
+    layer: geo
+    api: true
+    rule: >-
+      A point of interest of each Data API category is drawn with the glyph and the colour one table
+      names, the table the POI tiles are painted with, and every category the API declares has an
+      entry.
+    fixture: geo/poi-style.json
+    published:
+      typescript:
+        - poiCategoryStyles
+        - PoiCategoryStyle
+      dart:
+        - poiStyleOf
+        - poiCategoryStyles
+        - PoiStyle
+      swift:
+        - poiStyleOf(_:)
+        - poiCategoryStyles
+        - POIStyle
+      kotlin:
+        - poiStyleOf
+        - poiCategoryStyles
+        - PoiStyle
+
+  - id: geo.layers.poi-category
+    layer: geo
+    api: true
+    rule: >-
+      A point of interest's tile category reads as the API's category through one table, without
+      regard to case, several tile categories naming one category and a category the table does not
+      name reading as none.
+    fixture: geo/poi-category.json
+    published:
+      typescript:
+        - omtCategoryToPoiEnum
+      dart:
+        - poiCategoryOf
+        - poiTileCategories
+      swift:
+        - poiCategoryOf(_:)
+        - poiTileCategories
+      kotlin:
+        - poiCategoryOf
+        - poiTileCategories
+
+  - id: geo.layers.selection
+    layer: geo
+    api: true
+    rule: >-
+      A layers selection holds one classic overlay, which a second press on it clears, beside
+      enrichments toggled on and off in the order they were turned on, and states the terrain the
+      map reports once the catalogue lands unless one was chosen first.
+    fixture: geo/layers-selection.json
+    published:
+      typescript:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.setOverlay
+        - LayersSelectionEngine.toggleEnrichment
+        - LayersSelectionEngine.setTerrain
+      dart:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.setOverlay
+        - LayersSelectionEngine.toggleEnrichment
+        - LayersSelectionEngine.setTerrain
+      swift:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.setOverlay(_:)
+        - LayersSelectionEngine.toggleEnrichment(_:)
+        - LayersSelectionEngine.setTerrain(_:)
+      kotlin:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.setOverlay
+        - LayersSelectionEngine.toggleEnrichment
+        - LayersSelectionEngine.setTerrain
+
+  - id: geo.layers.selection-outcome
+    layer: geo
+    api: true
+    rule: >-
+      A command the map refuses, or a catalogue read that fails, keeps what was asked for and
+      reports the refusal until a later command settles or a catalogue lands, the same map handed
+      again asking again where its read failed, and a replaced map starts an empty selection on
+      which no answer owed to the earlier map lands.
+    fixture: geo/layers-selection-outcome.json
+    published:
+      typescript:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.configure
+        - LayersSelectionEngine.getSnapshot
+      dart:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.configure
+        - LayersSelectionEngine.state
+      swift:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.configure(map:)
+        - LayersSelectionEngine.state
+      kotlin:
+        - LayersSelectionEngine
+        - LayersSelectionEngine.configure
+        - LayersSelectionEngine.state
+
+  - id: geo.layers.selection-instant
+    layer: geo
+    api: true
+    rule: >-
+      A layers selection holds the instant a reader pins, or none for the clock's reading, and
+      drives the map to it as a command like any other, asked again for the instant it holds, kept
+      and reported where the map refuses it, standing through every other command and cleared by a
+      replaced map.
+    fixture: geo/layers-selection-instant.json
+    published:
+      typescript:
+        - LayersSelectionEngine.setInstant
+        - LayersSelectionSnapshot.instant
+        - LayersSelectionTarget.setInstant
+      dart:
+        - LayersSelectionEngine.setInstant
+        - LayersSelection.instant
+        - LayersSelectionTarget.setInstant
+      swift:
+        - LayersSelectionEngine.setInstant(_:)
+        - LayersSelection.instant
+        - LayersSelectionTarget.setInstant(_:)
+      kotlin:
+        - LayersSelectionEngine.setInstant
+        - LayersSelection.instant
+        - LayersSelectionTarget.setInstant
+
+  - id: geo.layers.picker-rows
+    layer: geo
+    api: false
+    rule: >-
+      A layers picker lists, in the map studio's order, the catalogue's terrains as picture cards in
+      one exclusive choice, the enrichments as switches with the points of interest left to their
+      own picker, the classic overlays as picture cards in one exclusive choice shown one category
+      at a time, opening on the reader's own pick, else the category holding the selected overlay,
+      else the first, and the time where the host offers it, a locked entry showing its lock in
+      place of a tick and reporting a press instead of selecting.
+    fixture: geo/layers-picker-rows.json
+
+  - id: geo.layers.poi-rows
+    layer: geo
+    api: false
+    rule: >-
+      A points-of-interest picker offers a row per concept drawn at the points-of-interest rank, or
+      per curated key or group with a key drawn, each row on while any key it drives is shown and
+      driving only drawn keys, a master row on while any row is, and a note below the overlay's
+      floor zoom.
+    fixture: geo/poi-rows.json
+
+  - id: geo.layers.overlay-instant
+    layer: geo
+    api: true
+    rule: >-
+      The moment a map's time-dependent surfaces show is a pinned instant as it is, to the
+      millisecond, or with none pinned the start of the minute the clock reads, a pin that names no
+      instant read as none, and nothing under a clock that reads no instant with none pinned.
+    fixture: geo/overlay-instant.json
+    published:
+      typescript:
+        - overlayInstant
+      dart:
+        - overlayInstant
+      swift:
+        - overlayInstant(pinned:now:)
+      kotlin:
+        - overlayInstant
+
+  - id: geo.layers.tile-timestamp
+    layer: geo
+    api: true
+    rule: >-
+      The selected classic overlay the server stamps is asked for an instant by each of its sources'
+      tile addresses carrying it, in UTC to the millisecond, as their `timestamp` parameter, set
+      where the first one stands or appended, every other one and every empty pair dropped and
+      every other part kept as written, and an address with no scheme kept as it is.
+    fixture: geo/tile-timestamp.json
+    published:
+      typescript:
+        - timestampedSources
+        - TimestampedSource
+      dart:
+        - timestampedSources
+        - TimestampedSource
+      swift:
+        - timestampedSources(_:overlay:at:)
+        - TimestampedSource
+      kotlin:
+        - timestampedSources
+        - TimestampedSource
+
+  - id: geo.layers.time-window
+    layer: geo
+    api: true
+    rule: >-
+      A time slider's track runs from 71 hours before the clock's reading to 144 hours after it at
+      one stop an hour, a stop standing for its hour's instant and an instant placed at its nearest
+      stop, a half hour at the later one, held to the track, and a clock that reads no instant, or a
+      track past the instants an instant type holds, laying out a track of no instant.
+    fixture: geo/time-window.json
+    published:
+      typescript:
+        - timeSliderWindow
+        - TimeSliderWindow
+      dart:
+        - timeSliderWindow
+        - TimeSliderWindow
+      swift:
+        - timeSliderWindow(now:)
+        - TimeSliderWindow
+      kotlin:
+        - timeSliderWindow
+        - TimeSliderWindow
+
+  - id: geo.layers.time-slider
+    layer: geo
+    api: true
+    rule: >-
+      A time slider ticks the stop of the clock's reading and every whole day either side of it,
+      labelling two days back, the clock's reading, two days ahead and five days ahead, fills from
+      the clock's reading to its thumb at the pinned instant's stop, and commits a release on the
+      clock's reading as no pin and on another stop as its instant, held and committing nothing on
+      a track of no instant.
+    fixture: geo/time-slider.json
+    published:
+      typescript:
+        - timeSliderTicks
+        - timeSliderRelease
+        - TimeSliderTick
+      dart:
+        - timeSliderTicks
+        - timeSliderRelease
+        - TimeSliderTick
+      swift:
+        - timeSliderTicks(_:)
+        - timeSliderRelease(_:at:)
+        - TimeSliderTick
+      kotlin:
+        - timeSliderTicks
+        - timeSliderRelease
+        - TimeSliderTick
+
+  - id: geo.layers.time-readout
+    layer: geo
+    api: true
+    rule: >-
+      A time slider's thumb reads the instant its stop stands for beside its offset from the
+      clock's reading, `layers.timeNow` at none, whole hours under a day and whole days truncated
+      toward the clock's reading from a day on, and its offset alone at a stop of no instant.
+    fixture: geo/time-readout.json
+    published:
+      typescript:
+        - timeSliderReadout
+        - TimeSliderReadout
+      dart:
+        - timeSliderReadout
+        - TimeSliderReadout
+      swift:
+        - timeSliderReadout(_:at:)
+        - TimeSliderReadout
+      kotlin:
+        - timeSliderReadout
+        - TimeSliderReadout
+
+  - id: geo.organization.watermark
+    layer: geo
+    api: false
+    rule: >-
+      A map draws the Mountaya watermark in the top-left corner of its safe area, linked to
+      Mountaya's site in the reader's language, once the read of its organization answers
+      `white_label` false, fails or goes one attempt's budget without an answer, and at once where
+      its client holds no publishable key, draws none while that attempt is waiting or after an
+      answer of `white_label` true or, in a browser, on a top-level page on one of Mountaya's own
+      origins, and no SDK publishes anything that hides, removes or replaces it.
+    fixture: geo/organization-watermark.json
+
+  - id: geo.readout.rows
+    layer: geo
+    api: false
+    rule: >-
+      A map's readout states, in order and each only where the map holds it, the point of interest
+      at the detail zoom, the classic overlay's band at any zoom, the terrain's altitude, slope and
+      aspect at the detail zoom, the overlay's moment where no band is stated, the coordinates with
+      the pair a copy writes, a note to zoom in below the detail zoom, and the zone at the detail
+      zoom.
+    fixture: geo/readout-rows.json
+
+  - id: geo.panels.layout
+    layer: geo
+    api: false
+    rule: >-
+      A panel the controls open is 340 logical pixels wide and fills the width its corner leaves on
+      a map no wider than 576, its height capped at the map's less its top inset, and less 16 more
+      on that narrow map, and its layer pictures 52 tall, 40 on that narrow map.
+    fixture: geo/panel-layout.json
 
   - id: geo.icons.resolution
     layer: geo
@@ -805,15 +2912,140 @@ capabilities:
       A waypoint's sprite id is a pure function of its icon and its colour, so the same waypoint
       always resolves to the same image.
     fixture: geo/glyph-resolution.json
+    published:
+      typescript:
+        - waypointIconImageId
+        - amenityGlyph
+        - activityMarkerIcon
+        - roadAccessGlyph
+      dart:
+        - waypointSpriteId
+        - amenityGlyph
+        - activityMarkerGlyph
+        - roadAccessGlyph
+      swift:
+        - waypointSpriteId(icon:color:)
+        - amenityGlyph(_:)
+        - activityMarkerGlyph(_:in:)
+        - roadAccessGlyph(_:)
+      kotlin:
+        - waypointSpriteId
+        - amenityGlyph
+        - activityMarkerGlyph
+        - roadAccessGlyph
 
   - id: geo.icons.glyph-parse
     layer: geo
     api: true
     rule: >-
-      An icon's markup is read into shapes in document order, keeping the allowed attributes, a
-      fill only as `currentColor` or `none` and each group's transform folded outermost first,
-      while every other element is dropped with all it holds and nothing is executed or fetched.
+      An icon's markup is read into shapes in document order, keeping the allowed attributes, a fill
+      or a stroke only as `currentColor` or `none`, a line's cap and join only as SVG names them and
+      a miter limit only as a number of at least 1, and each group's transform folded outermost
+      first, while every other element is dropped with all it holds and nothing is executed or
+      fetched.
     fixture: geo/glyph-parse.json
+    published:
+      typescript:
+        - parseGlyph
+        - GlyphElement
+      dart:
+        - parseGlyph
+        - GlyphShape
+      swift:
+        - parseGlyph(_:)
+        - GlyphShape
+      kotlin:
+        - parseGlyph
+        - GlyphShape
+
+  - id: geo.icons.glyph-paint
+    layer: geo
+    api: true
+    rule: >-
+      A glyph is painted by its set, a fill set filling each shape in the current colour and
+      stroking none and a stroke set stroking each shape in the current colour at the set's width
+      with round caps and joins and filling none, a shape's own fill, stroke, cap, join and miter
+      limit replacing the set's for that shape alone.
+    fixture: geo/glyph-paint.json
+    published:
+      typescript:
+        - glyphPaint
+      dart:
+        - glyphPaint
+      swift:
+        - glyphPaint(_:in:)
+      kotlin:
+        - glyphPaint
+
+  - id: geo.icons.bundled-sets
+    layer: geo
+    api: true
+    rule: >-
+      The bundled marker set draws every waypoint icon, amenity badge, restricted-stretch kind and
+      point-of-interest glyph, and the bundled control set every control role, each with the markup
+      the contract's glyph table holds, both stroked 2 units wide in a 24-unit box.
+    fixture: geo/glyph-bundled-sets.json
+    published:
+      typescript:
+        - lucideIconProvider
+        - lucideUiIconProvider
+      dart:
+        - GlyphSet.marker
+        - GlyphSet.control
+      swift:
+        - GlyphSet.marker
+        - GlyphSet.control
+      kotlin:
+        - GlyphSet.marker
+        - GlyphSet.control
+
+  - id: geo.icons.glyph-fallback
+    layer: geo
+    api: false
+    rule: >-
+      A glyph the installed set cannot draw is drawn as the fallback pin where it marks a place, as
+      the amenity's name where a badge fills a table cell, as that name's first letter in capitals
+      where a badge stands in a profile's stack, and as nothing in a control or beside a label of
+      its own.
+    fixture: geo/glyph-fallback.json
+
+  - id: geo.icons.glyph-set
+    layer: geo
+    api: true
+    rule: >-
+      A glyph set is drawn in the paint it states, in a square box of 24 units and at a stroke width
+      of 2 unless it states others, and is refused where its name is empty, its paint neither fill
+      nor stroke, its box no finite number above 0, or its width no finite number, 0 or less under
+      stroke and below 0 under fill.
+    fixture: geo/glyph-set.json
+    published:
+      typescript:
+        - IconProvider
+        - createIconProvider
+      dart:
+        - GlyphSet
+      swift:
+        - GlyphSet
+      kotlin:
+        - GlyphSet
+
+  - id: geo.icons.glyph-set-chain
+    layer: geo
+    api: true
+    rule: >-
+      A chain of glyph sets answers each glyph from the first set that holds it and names every
+      glyph any set holds, all drawn in the first set's paint, box and width, and is refused where a
+      later set differs from the first in paint or box, or in width where the first strokes.
+    fixture: geo/glyph-set-chain.json
+    published:
+      typescript:
+        - fallbackProvider
+      dart:
+        - GlyphSet.chaining
+      swift:
+        - GlyphSet.init(chaining:)
+      kotlin:
+        - GlyphSet.chaining
 
   - id: geo.i18n.bundle-resolution
     layer: geo
@@ -824,6 +3056,22 @@ capabilities:
       the bundle's partial layer for it, and the consumer's override, keyed by section or by
       language and refused when it names both.
     fixture: geo/i18n-bundle.json
+    published:
+      typescript:
+        - resolveBundle
+        - Bundle
+      dart:
+        - resolveBundle
+        - wordOverridesOf
+        - WordBundle
+      swift:
+        - resolveBundle(_:language:overrides:handedOver:)
+        - wordOverridesOf(_:)
+        - WordBundle
+      kotlin:
+        - resolveBundle
+        - wordOverridesOf
+        - WordBundle
 
   - id: geo.i18n.localized-name
     layer: geo
@@ -832,6 +3080,60 @@ capabilities:
       A catalogue entry's display name is its name in the language read by its primary subtag, else
       its English name, else its slug, an empty name falling through as a missing one.
     fixture: geo/localized-name.json
+    published:
+      typescript:
+        - localizedName
+      dart:
+        - localizedName
+      swift:
+        - localizedName(locales:slug:language:)
+      kotlin:
+        - localizedName
+
+  - id: geo.i18n.nested-scope
+    layer: geo
+    api: true
+    rule: >-
+      A nested elements scope takes every setting it does not state from the scope around it, a
+      scope stating a language other than the one around it, or words, resolving its words afresh
+      from that language's base with its number locale following such a language, and a glyph set
+      stated for the controls never standing in for the marker set.
+    fixture: geo/nested-scope.json
+    published:
+      typescript:
+        - scopeOf
+        - ElementsScope
+      dart:
+        - scopeOf
+        - ElementsScope
+      swift:
+        - scopeOf(_:stating:)
+        - ElementsScope
+      kotlin:
+        - scopeOf
+        - ElementsScope
+
+  - id: geo.i18n.counted-words
+    layer: geo
+    api: true
+    rule: >-
+      A word that counts takes the form its language names for the count, the one form for one and
+      the other form otherwise in English and the one form for zero and one in French, a count below zero taking the other form in both,
+      and a template takes in its first placeholder the value the element hands it, written by the
+      locale services.
+    fixture: geo/counted-words.json
+    published:
+      typescript:
+        - resolveElementsStrings
+      dart:
+        - countedText
+        - filledText
+      swift:
+        - countedText(_:count:language:)
+        - filledText(_:value:)
+      kotlin:
+        - countedText
+        - filledText
 
   - id: geo.search.highlight
     layer: geo
@@ -843,6 +3145,16 @@ capabilities:
       written with a stroke as the letter under the stroke, and a run is made of code points
       with their combining marks.
     fixture: geo/search-highlight.json
+    published:
+      typescript:
+        - highlightRanges
+        - splitByRanges
+      dart:
+        - highlightParts
+      swift:
+        - highlightParts(_:query:)
+      kotlin:
+        - highlightParts
 
   - id: geo.search.query
     layer: geo
@@ -852,6 +3164,22 @@ capabilities:
       a query that trims to the one settled or to nothing asks nothing, and its cap is a whole
       number from 1 to 50 or refused before a round is asked.
     fixture: geo/search-query.json
+    published:
+      typescript:
+        - SearchEngine.setQuery
+        - SEARCH_LIMIT_MAX
+      dart:
+        - searchQueryChangeOf
+        - SearchQueryChange
+        - isSearchLimit
+      swift:
+        - searchQueryChangeOf(settled:typed:)
+        - SearchQueryChange
+        - isSearchLimit(_:)
+      kotlin:
+        - searchQueryChangeOf
+        - SearchQueryChange
+        - isSearchLimit
 
   - id: geo.search.viewport-bounds
     layer: geo
@@ -861,6 +3189,15 @@ capabilities:
       degrees, capped at 90, its latitude span narrowed by the cosine of the centre's latitude, and
       clamped so it never crosses the antimeridian or a pole.
     fixture: geo/viewport-bounds.json
+    published:
+      typescript:
+        - viewportBoundsFrom
+      dart:
+        - searchViewportBounds
+      swift:
+        - searchViewportBounds(center:zoom:)
+      kotlin:
+        - searchViewportBounds
 
   - id: geo.search.rows
     layer: geo
@@ -870,6 +3207,39 @@ capabilities:
       name or a name made from its category, emphasizing the runs the query matches, and no row
       where its point names no position.
     fixture: geo/search-rows.json
+    published:
+      typescript:
+        - placeRow
+        - poiRow
+        - wayRow
+        - itineraryRow
+        - zoneRow
+        - collectionRow
+        - SearchRow
+      dart:
+        - placeRow
+        - poiRow
+        - wayRow
+        - itineraryRow
+        - zoneRow
+        - collectionRow
+        - SearchRow
+      swift:
+        - placeRow(_:query:wording:)
+        - poiRow(_:query:wording:)
+        - wayRow(_:query:wording:)
+        - itineraryRow(_:query:)
+        - zoneRow(_:query:)
+        - collectionRow(_:query:)
+        - SearchRow
+      kotlin:
+        - placeRow
+        - poiRow
+        - wayRow
+        - itineraryRow
+        - zoneRow
+        - collectionRow
+        - SearchRow
 
   - id: geo.search.filters
     layer: geo
@@ -878,6 +3248,191 @@ capabilities:
       A search filter shows a fixed set of result sections in render order: all of them, the
       itineraries and collections, the places, POIs and ways, or the zones.
     fixture: geo/search-filters.json
+    published:
+      typescript:
+        - sectionsForFilter
+        - SearchFilter
+      dart:
+        - sectionsForFilter
+        - SearchFilter
+      swift:
+        - sectionsForFilter(_:filter:)
+        - SearchFilter
+      kotlin:
+        - sectionsForFilter
+        - SearchFilter
+
+  - id: geo.search.section-order
+    layer: geo
+    api: true
+    rule: >-
+      A search asks one request per branch, each enabling that branch alone under the round's cap,
+      and renders its sections in the order itineraries, places, ways, points of interest, zones and
+      collections, or in the order a caller lists its branches, a branch listed twice asked once in the place it
+      is first listed, whatever order the answers land in,
+      its filters offered in the order all, itineraries, places and zones.
+    fixture: geo/search-section-order.json
+    published:
+      typescript:
+        - SECTION_ORDER
+      dart:
+        - searchSectionOrder
+      swift:
+        - searchSectionOrder
+      kotlin:
+        - searchSectionOrder
+
+  - id: geo.search.typing-pause
+    layer: geo
+    api: true
+    rule: >-
+      A round is asked once the query has gone unchanged for the typing pause, 150 ms unless the search is given another, a pause below zero refused, a query the search
+      starts with owing none, and until it is asked the
+      list shows the skeleton of the round the query is owed, never rows answering another query.
+    fixture: geo/search-typing-pause.json
+    published:
+      typescript:
+        - SEARCH_DEBOUNCE_MS
+        - SearchEngine.setQuery
+      dart:
+        - searchTypingPause
+        - SearchEngine.setQuery
+      swift:
+        - searchTypingPause
+        - SearchEngine.setQuery(_:)
+      kotlin:
+        - searchTypingPause
+        - SearchEngine.setQuery
+
+  - id: geo.search.live-round
+    layer: geo
+    api: true
+    rule: >-
+      Only the latest round writes, a new query, a changed scope, language, cap, branch list or unit
+      system, or a retry starting a fresh round that abandons the one in flight, whose answers then
+      land nowhere, and each branch of the live round filling its own section as it answers, a failed branch filling
+      only its own, and a round abandoned before its requests leave sending none.
+    fixture: geo/search-live-round.json
+    published:
+      typescript:
+        - SearchEngine
+        - SearchEngine.setQuery
+        - SearchEngine.configure
+        - SearchEngine.retry
+      dart:
+        - SearchEngine
+        - SearchEngine.setQuery
+        - SearchEngine.configure
+        - SearchEngine.retry
+      swift:
+        - SearchEngine
+        - SearchEngine.setQuery(_:)
+        - SearchEngine.configure(_:)
+        - SearchEngine.retry()
+      kotlin:
+        - SearchEngine
+        - SearchEngine.setQuery
+        - SearchEngine.configure
+        - SearchEngine.retry
+
+  - id: geo.search.broaden
+    layer: geo
+    api: true
+    rule: >-
+      A round confined to the visible area whose every branch settled empty with none failed asks
+      once more everywhere and says it fell back, never twice and never after a pan, and a round
+      counts as settled only once the last round it asks has answered.
+    fixture: geo/search-broaden.json
+    published:
+      typescript:
+        - SearchEngine
+        - SearchEngine.setViewportScope
+      dart:
+        - SearchEngine
+        - SearchEngine.setConfined
+      swift:
+        - SearchEngine
+        - SearchEngine.setConfined(_:)
+      kotlin:
+        - SearchEngine
+        - SearchEngine.setConfined
+
+  - id: geo.search.viewport-refresh
+    layer: geo
+    api: true
+    rule: >-
+      While a search is open, confined to the visible area and holding a query, the camera coming to
+      rest asks it again after a 350 ms pause that folds a gesture into one round, which replaces
+      the rows in place with no section loading and never broadens.
+    fixture: geo/search-viewport-refresh.json
+    published:
+      typescript:
+        - SEARCH_VIEWPORT_REFRESH_MS
+        - SearchViewport
+      dart:
+        - searchViewportRefreshPause
+        - SearchEngine.setCamera
+      swift:
+        - searchViewportRefreshPause
+        - SearchEngine.setCamera(_:)
+      kotlin:
+        - searchViewportRefreshPause
+        - SearchEngine.setCamera
+
+  - id: geo.search.focus
+    layer: geo
+    api: false
+    rule: >-
+      A round is ranked around the camera's centre, its longitude brought within [-180, 180] and its
+      latitude within the poles, and around nothing where the centre names no point, which then
+      confines nothing either.
+    fixture: geo/search-focus.json
+
+  - id: geo.search.list-state
+    layer: geo
+    api: false
+    rule: >-
+      A result list says nothing was found only once a round has settled with none in flight, no row
+      under the filter and no failed branch under it, gives each failed branch its own line with a
+      retry, notes a fall back from the visible area, and announces its failure, else its emptiness,
+      else its count.
+    fixture: geo/search-list-state.json
+
+  - id: geo.search.describe
+    layer: geo
+    api: true
+    rule: >-
+      A result's second line leads with what it is, worded for the reader, then one distinguishing
+      figure, a point of interest's elevation from 100 m else its distance and a way's grade other
+      than hiking else its surface, then its town or region and its country with its flag, leaving
+      out any token that repeats the title, an address reading as its own label and a country as its
+      category alone.
+    fixture: geo/search-describe.json
+    published:
+      typescript:
+        - describePlace
+        - describePoi
+        - describeWay
+      dart:
+        - describePlace
+        - describePoi
+        - describeWay
+      swift:
+        - describePlace(_:wording:)
+        - describePoi(_:wording:)
+        - describeWay(_:wording:)
+      kotlin:
+        - describePlace
+        - describePoi
+        - describeWay
+
+  - id: geo.search.pick
+    layer: geo
+    api: false
+    rule: >-
+      Picking a result frames its extent where it states one and otherwise flies to its point at
+      zoom 13, then marks that point, a result with neither moving nothing.
+    fixture: geo/search-pick.json
 
   - id: geo.timezone.viewport
     layer: geo
@@ -887,15 +3442,61 @@ capabilities:
       reports for it and a merged zone's successor, and the zone is an argument rather than a read
       of the environment.
     fixture: geo/timezone-viewport.json
+    published:
+      typescript:
+        - timezoneViewport
+      dart:
+        - timeZoneViewport
+      swift:
+        - timeZoneViewport(_:)
+      kotlin:
+        - timeZoneViewport
 
   - id: geo.format.locale-services
     layer: geo
     api: true
     rule: >-
-      Numbers and dates are rendered by the ecosystem's locale services rather than assembled,
-      because assembled digits are Latin digits by construction in a product that translates
-      every word around them.
+      Numbers, dates and times of day are rendered by the ecosystem's locale services rather than
+      assembled, because assembled digits are Latin digits by construction in a product that
+      translates every word around them.
     fixture: geo/locale-services.json
+    published:
+      typescript:
+        - formatNumber
+        - dateTimeFormat
+      dart:
+        - formatNumber
+        - formatDateTime
+        - DateLength
+        - TimeLength
+      swift:
+        - formatNumber(_:locale:maximumFractionDigits:)
+        - formatDateTime(_:locale:timeZone:dateLength:timeLength:)
+        - DateLength
+        - TimeLength
+      kotlin:
+        - formatNumber
+        - formatDateTime
+        - DateLength
+        - TimeLength
+
+  - id: geo.format.altitude-range
+    layer: geo
+    api: true
+    rule: >-
+      An altitude band is written by the locale services' own range formatting in the reader's
+      elevation unit, whole, two bounds that round to one figure reading as that figure
+      approximately and either bound missing giving nothing.
+    fixture: geo/format-altitude-range.json
+    published:
+      typescript:
+        - formatAltitudeRange
+      dart:
+        - formatAltitudeRange
+      swift:
+        - formatAltitudeRange(min:max:units:)
+      kotlin:
+        - formatAltitudeRange
 
   - id: geo.navigation.steps
     layer: geo
@@ -906,6 +3507,19 @@ capabilities:
       the `-` the API writes as no name, and a list whose vertex ranges do not tile the route's
       geometry in travel order is refused whole rather than repaired.
     fixture: geo/navigation-steps.json
+    published:
+      typescript:
+        - readDirectionsSteps
+        - readItineraryDirectionsSteps
+      dart:
+        - readDirectionsSteps
+        - readItineraryDirectionsSteps
+      swift:
+        - readDirectionsSteps(_:coordinateCount:)
+        - readItineraryDirectionsSteps(_:coordinateCount:)
+      kotlin:
+        - readDirectionsSteps
+        - readItineraryDirectionsSteps
 
   - id: geo.navigation.stepless-route
     layer: geo
@@ -915,6 +3529,19 @@ capabilities:
       route's duration and its great-circle length, then an arrival on its last vertex, while a
       route with steps is followed by them as read.
     fixture: geo/navigation-stepless-route.json
+    published:
+      typescript:
+        - followedRouteOf
+        - NavigationRoute
+      dart:
+        - followedRouteOf
+        - NavigationRoute
+      swift:
+        - followedRouteOf(_:)
+        - NavigationRoute
+      kotlin:
+        - followedRouteOf
+        - NavigationRoute
 
   - id: geo.navigation.instruction-keys
     layer: geo
@@ -922,9 +3549,23 @@ capabilities:
     rule: >-
       A step's instruction resolves to a copy key and its arguments, never to a sentence: its
       maneuver's own key with the way's name where one is named and that key's `Plain` twin
-      where none is, and at a roundabout naming an exit greater than 0 `roundaboutExit` with
+      where none is, a waypoint an itinerary's route passes said so as `waypoint` with its name
+      or `waypointPlain`, and at a roundabout naming an exit greater than 0 `roundaboutExit` with
       the exit and the name, or `roundaboutExitPlain` with the exit alone.
     fixture: geo/navigation-instruction-keys.json
+    published:
+      typescript:
+        - stepInstruction
+        - NavigationInstructionKey
+      dart:
+        - stepInstruction
+        - NavigationInstructionKey
+      swift:
+        - stepInstruction(_:)
+        - NavigationInstructionKey
+      kotlin:
+        - stepInstruction
+        - NavigationInstructionKey
 
   - id: geo.navigation.progress
     layer: geo
@@ -935,6 +3576,19 @@ capabilities:
       route's great-circle length and timed by the steps' own durations prorated by distance
       within the current step, and progress never moves back.
     fixture: geo/navigation-progress.json
+    published:
+      typescript:
+        - navigationProgressAt
+        - NavigationRemainder
+      dart:
+        - navigationProgressAt
+        - NavigationRemainder
+      swift:
+        - navigationProgressAt(_:position:previous:)
+        - NavigationRemainder
+      kotlin:
+        - navigationProgressAt
+        - NavigationRemainder
 
   - id: geo.navigation.off-route
     layer: geo
@@ -963,15 +3617,84 @@ capabilities:
       abandons both.
     fixture: geo/navigation-route-request.json
 
+  - id: geo.navigation.prompts
+    layer: geo
+    api: false
+    rule: >-
+      Each maneuver of a followed route is announced from the step that leads to it, 50 m before
+      that step's end or as the step begins where it is shorter, the departure as the first step
+      begins and nothing from the last step, a step of no length passing its prompts to a step of
+      length, and the prompt due is the last of the current step's prompts whose trigger is at
+      least the distance left to that step's end less 5 m.
+    fixture: geo/navigation-prompts.json
+
+  - id: geo.navigation.engine-walk
+    layer: geo
+    api: false
+    rule: >-
+      An engine following a route reads progress at every position while it holds a route, off
+      the route and while a new route is awaited included, raises the arrival only where a
+      position read on the route leaves progress at the route's end, and asks for a new route
+      only when its host reroutes, never again on its own after one fails.
+    fixture: geo/navigation-engine-walk.json
+
+  - id: geo.navigation.itinerary-route
+    layer: geo
+    api: true
+    rule: >-
+      An itinerary's segments are joined, in a stable chain order by position, into one route to
+      follow, their lines laid end to end with a vertex two lines share kept once, each segment
+      followed by its own steps where they tile its line and as a departure and an arrival
+      otherwise, every arrival but the last said as a `waypoint` named by the itinerary's waypoint
+      within 60 m of where its segment ends and a departure naming no way after it folded into it,
+      and the duration the segments' durations summed, none where one holding a line states none.
+    fixture: geo/navigation-itinerary-route.json
+    published:
+      typescript:
+        - readItineraryRoute
+      dart:
+        - readItineraryRoute
+      swift:
+        - readItineraryRoute(_:waypoints:)
+      kotlin:
+        - readItineraryRoute
+
   # ── map ─────────────────────────────────────────────────────────────────────
   - id: map.engine.patch
     layer: map
     api: true
     rule: >-
       A patch merged onto what a map holds replaces each member it states and leaves every
-      member it states as undefined as held, keeping null, false, zero and the empty string as
-      the values they are.
+      member it states as undefined as held, keeping null, false, zero and the empty string as the values they are, a patch of a layer the
+      map does not draw refused with the map left as it was.
     fixture: map/engine-patch.json
+    published:
+      typescript:
+        - MountayaMap.editLayer
+      dart:
+        - MapEngine.editLayer
+      swift:
+        - MapEngine.editLayer(_:paint:layout:)
+      kotlin:
+        - MapEngine.editLayer
+
+  - id: map.engine.closed
+    layer: map
+    api: true
+    rule: >-
+      A closed map is inert, a command doing nothing, a drawing call drawing nothing, a point query
+      answering no feature, a projection answering no number, every getter reading as the map ended
+      and no event told, while a read through the client still answers.
+    fixture: map/engine-closed.json
+    published:
+      typescript:
+        - MountayaMap.destroy
+      dart:
+        - MapEngine.close
+      swift:
+        - MapEngine.close()
+      kotlin:
+        - MapEngine.close
 
   - id: map.edit.snap
     layer: map
@@ -981,6 +3704,932 @@ capabilities:
       measured on the screen and held to each edge's ends, where it lies within 40 pixels of the
       pointer, the threshold included, and leaves it under the pointer otherwise.
     fixture: map/edit-snap.json
+
+  - id: map.icons.marker-sprite
+    layer: map
+    api: false
+    rule: >-
+      A marker sprite is a 48-pixel colour image, never recoloured by the style, of a disc of radius
+      21 in the feature's colour under a 3-pixel white border with the glyph in white fitted to the
+      24-pixel square at its centre and painted as its set paints it, and a glyph the set cannot
+      draw makes no sprite.
+    fixture: map/icons-marker-sprite.json
+
+  - id: map.icons.missing-image
+    layer: map
+    api: false
+    rule: >-
+      A map draws an image its style names and does not hold where the id is `section-icon-` or
+      `poi-icon-` followed by a glyph name, a hyphen and six hex digits in either case, as that
+      glyph's sprite in that colour, and leaves missing any other id and one naming a glyph its set
+      cannot draw.
+    fixture: map/icons-missing-image.json
+
+  - id: map.icons.stripe-pattern
+    layer: map
+    api: false
+    rule: >-
+      A restricted stretch's stripe pattern is a 16-pixel tile of stripes 6 pixels wide rising at 45
+      degrees with round ends, in its kind's colour on white.
+    fixture: map/icons-stripe-pattern.json
+
+  - id: map.camera.pose
+    layer: map
+    api: true
+    rule: >-
+      A camera move takes the members its pose states and keeps the rest where the camera has them,
+      a centre written past the antimeridian passed on as written, and is refused before anything
+      moves where the centre is not two finite numbers with a latitude within the poles or a zoom,
+      bearing or pitch is not a finite number.
+    fixture: map/camera-pose.json
+    published:
+      typescript:
+        - MountayaMap.jumpTo
+        - MountayaMap.easeTo
+        - MountayaMap.flyTo
+        - CameraPose
+      dart:
+        - MapEngine.jump
+        - MapEngine.ease
+        - MapEngine.fly
+        - CameraTarget
+      swift:
+        - MapEngine.jump(to:)
+        - MapEngine.ease(to:)
+        - MapEngine.fly(to:)
+        - CameraTarget
+      kotlin:
+        - MapEngine.jump
+        - MapEngine.ease
+        - MapEngine.fly
+        - CameraTarget
+
+  - id: map.camera.fit-options
+    layer: map
+    api: true
+    rule: >-
+      A fit asked for as `true` frames with no padding under the zoom window's ceiling, a fit given
+      options frames with the members it states, and a padding or duration that is not a finite
+      number from 0 up, a ceiling that is not finite, or a fit that is neither is refused before
+      anything is read or drawn.
+    fixture: map/camera-fit-options.json
+    published:
+      typescript:
+        - FitBoundsOptions
+        - MountayaMap.fitBounds
+      dart:
+        - CameraFit
+        - MapEngine.fitBounds
+      swift:
+        - CameraFit
+        - MapEngine.fitBounds(_:with:)
+      kotlin:
+        - CameraFit
+        - MapEngine.fitBounds
+
+  - id: map.camera.zoom-window
+    layer: map
+    api: true
+    rule: >-
+      A zoom window moves each limit a call states and keeps the other, a released limit going back
+      to the renderer's floor or default ceiling, refuses with nothing applied a limit that is not
+      finite, a floor under the renderer's floor or a floor above the ceiling, and is told once each
+      time it moves.
+    fixture: map/camera-zoom-window.json
+    published:
+      typescript:
+        - MountayaMap.setConstraints
+        - CameraConstraints.zoom
+      dart:
+        - MapEngine.setZoomBounds
+        - ZoomLimit
+      swift:
+        - MapEngine.setZoomBounds(min:max:)
+        - ZoomLimit
+      kotlin:
+        - MapEngine.setZoomBounds
+        - ZoomLimit
+
+  - id: map.camera.control-moves
+    layer: map
+    api: true
+    rule: >-
+      A zoom step moves the camera one level in or out from the zoom it stands at, unrounded and
+      held within the zoom window, and a reset of north turns the bearing and the pitch to 0, each
+      keeping every other member of the camera.
+    fixture: map/camera-control-moves.json
+    published:
+      typescript:
+        - MountayaMap.zoomIn
+        - MountayaMap.zoomOut
+        - MountayaMap.resetNorth
+      dart:
+        - MapEngine.zoomIn
+        - MapEngine.zoomOut
+        - MapEngine.resetNorth
+      swift:
+        - MapEngine.zoomIn()
+        - MapEngine.zoomOut()
+        - MapEngine.resetNorth()
+      kotlin:
+        - MapEngine.zoomIn
+        - MapEngine.zoomOut
+        - MapEngine.resetNorth
+
+  - id: map.camera.locate
+    layer: map
+    api: true
+    rule: >-
+      Locating asks the map's geolocation seam for one fix and frames it, a fix the seam refuses
+      moving nothing and naming its reason, `denied`, `no_api` or `unavailable`, and a closed map
+      refusing without asking the seam.
+    fixture: map/camera-locate.json
+    published:
+      typescript:
+        - MountayaMap.locate
+        - GeolocationFix
+      dart:
+        - MapEngine.locate
+        - GeolocationFix
+        - GeolocationRefusal
+      swift:
+        - MapEngine.locate()
+        - GeolocationFix
+        - GeolocationRefusal
+      kotlin:
+        - MapEngine.locate
+        - GeolocationFix
+        - GeolocationRefusal
+
+  - id: map.query.layers
+    layer: map
+    api: true
+    rule: >-
+      A point query asks the renderer only about the layers the map placed in its rank bands, every
+      band for features, the POI band for POIs, the zone band for zones and the itinerary line and
+      point bands for itineraries, never about a base-style layer or a layer the live style no
+      longer holds, and asks nothing when no layer is left.
+    fixture: map/query-layers.json
+    published:
+      typescript:
+        - MountayaMap.featuresAt
+        - MountayaMap.poisAt
+        - MountayaMap.zonesAt
+        - MountayaMap.itinerariesAt
+      dart:
+        - MapEngine.featuresAt
+        - MapEngine.poisAt
+        - MapEngine.zonesAt
+        - MapEngine.itinerariesAt
+      swift:
+        - MapEngine.features(at:)
+        - MapEngine.pois(at:)
+        - MapEngine.zones(at:)
+        - MapEngine.itineraries(at:)
+      kotlin:
+        - MapEngine.featuresAt
+        - MapEngine.poisAt
+        - MapEngine.zonesAt
+        - MapEngine.itinerariesAt
+
+  - id: map.query.feature-shape
+    layer: map
+    api: true
+    rule: >-
+      A queried feature is answered as its id, its string, number, boolean or null properties, its
+      geometry, and the layer and source layer that drew it, once per layer that drew it.
+    fixture: map/query-feature-shape.json
+    published:
+      typescript:
+        - QueriedFeature
+        - MountayaMap.featuresAt
+      dart:
+        - QueriedFeature
+        - MapEngine.featuresAt
+      swift:
+        - QueriedFeature
+        - MapEngine.features(at:)
+      kotlin:
+        - QueriedFeature
+        - MapEngine.featuresAt
+
+  - id: map.query.elevation-at
+    layer: map
+    api: true
+    rule: >-
+      The elevation at a point is the Data API's terrain sample there, asked for its elevation
+      alone, and none where the sample states none, never read off the drawn terrain.
+    fixture: map/query-elevation-at.json
+    published:
+      typescript:
+        - MountayaMap.elevationAt
+      dart:
+        - MapEngine.elevationAt
+      swift:
+        - MapEngine.elevation(at:)
+      kotlin:
+        - MapEngine.elevationAt
+
+  - id: map.events.pointer
+    layer: map
+    api: true
+    rule: >-
+      A click, and a right-click or long press, are told with the position under the pointer and the
+      point the renderer read, its longitude brought within [-180, 180] only where it is past it, a
+      click on the map's own features told again with every such feature topmost first, and a
+      gesture an edit took told to nobody.
+    fixture: map/events-pointer.json
+    published:
+      typescript:
+        - MountayaMap.on
+        - MountayaMapEvent
+        - MountayaMapEvents.click
+      dart:
+        - MapEngine.events
+        - MapEvent
+        - MapTap
+      swift:
+        - MapEngine.events()
+        - MapEvent
+        - MapTap
+      kotlin:
+        - MapEngine.events
+        - MapEvent
+        - MapTap
+
+  - id: map.events.feature-hover
+    layer: map
+    api: true
+    rule: >-
+      The pointer over a map is told with the features of the itinerary line and point bands under
+      it, topmost first, for the position it ended each frame on, and with none as it leaves the
+      canvas.
+    fixture: map/events-feature-hover.json
+    published:
+      typescript:
+        - MountayaMap.on
+        - MountayaMapEvent
+      dart:
+        - MapEngine.events
+        - MapEvent
+      swift:
+        - MapEngine.events()
+        - MapEvent
+      kotlin:
+        - MapEngine.events
+        - MapEvent
+
+  - id: map.events.access-refused
+    layer: map
+    api: true
+    rule: >-
+      A failure of one of the map's own requests carrying 401, 402 or 403, the read of the layers
+      manifest included, is told as an access refusal with its status and the address refused and
+      never also as an error, and a failure carrying any other status, or none, is an error, but a
+      401 or a 403 answering a request the renderer made under a credential the client no longer
+      sends is told to nobody.
+    fixture: map/events-access-refused.json
+    published:
+      typescript:
+        - MountayaMap.on
+        - MountayaMapEvent
+      dart:
+        - MapEngine.events
+        - MapEvent
+      swift:
+        - MapEngine.events()
+        - MapEvent
+      kotlin:
+        - MapEngine.events
+        - MapEvent
+
+  - id: map.events.access-standing
+    layer: map
+    api: true
+    rule: >-
+      A refusal of access stands for its source until a tile of that source loads or the source
+      leaves the style, one naming no source until the next style loads, and the end of the last
+      standing refusal is told once, a refusal told to nobody starting none.
+    fixture: map/events-access-standing.json
+    published:
+      typescript:
+        - MountayaMap.on
+        - MountayaMapEvent
+      dart:
+        - MapEngine.events
+        - MapEvent
+      swift:
+        - MapEngine.events()
+        - MapEvent
+      kotlin:
+        - MapEngine.events
+        - MapEvent
+
+  - id: map.style.attribution
+    layer: map
+    api: true
+    rule: >-
+      A map credits each source it draws by that source's own attribution and always credits
+      Mountaya, each credit once by its exact text and a blank one left out.
+    fixture: map/style-attribution.json
+    published:
+      typescript:
+        - MountayaMap.getCredits
+        - TileSource.attribution
+      dart:
+        - MapEngine.credits
+        - MapSource.attribution
+      swift:
+        - MapEngine.credits
+        - MapSource.attribution
+      kotlin:
+        - MapEngine.credits
+        - MapSource.attribution
+
+  - id: map.style.label-scope
+    layer: map
+    api: true
+    rule: >-
+      A map's label language relabels only the base style's labels, never a layer the map placed,
+      and is applied again to every base map a switch brings in.
+    fixture: map/style-label-scope.json
+    published:
+      typescript:
+        - MountayaMap.setLanguage
+      dart:
+        - MapEngine.setLabelLanguage
+      swift:
+        - MapEngine.setLabelLanguage(_:)
+      kotlin:
+        - MapEngine.setLabelLanguage
+
+  - id: map.specification.style
+    layer: map
+    api: true
+    rule: >-
+      A tile specification is drawn as the style's own sources and layers in the order it lists
+      them, each member under the name the style spec gives it, a source of any kind but vector
+      stating its size as its tile size, a raster or hillshade layer carrying no source layer and no
+      filter, a null paint or layout and an empty source layer left out, and a layer the caller hid
+      born hidden.
+    fixture: map/specification-style.json
+    published:
+      typescript:
+        - MountayaMap.setSpecification
+      dart:
+        - MapEngine.setSpecification
+      swift:
+        - MapEngine.setSpecification(_:named:)
+      kotlin:
+        - MapEngine.setSpecification
+
+  - id: map.layers.rank-insertion
+    layer: map
+    api: true
+    rule: >-
+      A ranked layer is placed beneath the lowest layer of a greater rank and above every other, so
+      layers of one rank stack in the order they were placed and the base map's own layers stay
+      beneath every rank, and a layer placed again keeps its place at its own rank and moves to the
+      top of its new band at another.
+    fixture: map/layers-rank-insertion.json
+    published:
+      typescript:
+        - MountayaMap.addLayer
+        - MountayaMap.removeLayer
+        - LayerRank
+      dart:
+        - MapEngine.addLayer
+        - MapEngine.removeLayer
+        - MapLayer
+        - LayerRank
+      swift:
+        - MapEngine.addLayer(_:)
+        - MapEngine.removeLayer(_:)
+        - MapLayer
+        - LayerRank
+      kotlin:
+        - MapEngine.addLayer
+        - MapEngine.removeLayer
+        - MapLayer
+        - LayerRank
+
+  - id: map.layers.keys
+    layer: map
+    api: true
+    rule: >-
+      A drawn concept is named by its manifest key, listed once in the order its content was first
+      asked for and narrowed to a band where one is named, its layers are every drawn layer carrying
+      the key, and it is shown while none of them is hidden, a key that draws nothing reading as shown and
+      the empty key naming no concept.
+    fixture: map/layers-keys.json
+    published:
+      typescript:
+        - MountayaMap.drawnLayerKeys
+        - MountayaMap.layerIdsForKey
+        - MountayaMap.isKeyVisible
+      dart:
+        - MapEngine.drawnLayerKeys
+        - MapEngine.layerIds
+        - MapEngine.isKeyVisible
+      swift:
+        - MapEngine.drawnLayerKeys(rank:)
+        - MapEngine.layerIds(forKey:)
+        - MapEngine.isKeyVisible(_:)
+      kotlin:
+        - MapEngine.drawnLayerKeys
+        - MapEngine.layerIds
+        - MapEngine.isKeyVisible
+
+  - id: map.layers.visibility
+    layer: map
+    api: true
+    rule: >-
+      A layer's visibility is the caller's word kept by its id, before the layer is drawn, across a
+      base-map switch and through a redraw of the content holding it, a layer born hidden where it
+      is hidden, and forgotten once that content is cleared.
+    fixture: map/layers-visibility.json
+    published:
+      typescript:
+        - MountayaMap.setLayerVisibility
+        - MountayaMap.isLayerVisible
+      dart:
+        - MapEngine.setLayerVisibility
+        - MapEngine.isLayerVisible
+      swift:
+        - MapEngine.setLayerVisibility(_:visible:)
+        - MapEngine.isLayerVisible(_:)
+      kotlin:
+        - MapEngine.setLayerVisibility
+        - MapEngine.isLayerVisible
+
+  - id: map.layers.manifest
+    layer: map
+    api: true
+    rule: >-
+      The layers catalogue is read once for the studio scope the map names and shared by every
+      lookup until the scope moves, a read that fails being kept by nobody so the next asks again,
+      one that lands after the scope moved giving way to a read for the current scope, and a closed
+      map answering the catalogue it held and refusing a load where it held none.
+    fixture: map/layers-manifest.json
+    published:
+      typescript:
+        - MountayaMap.loadLayers
+        - MountayaMap.getLayers
+        - MountayaMap.setLayersOrganization
+      dart:
+        - MapEngine.loadLayers
+        - MapEngine.layersManifest
+        - MapEngine.setLayersOrganization
+      swift:
+        - MapEngine.loadLayers()
+        - MapEngine.layersManifest
+        - MapEngine.setLayersOrganization(_:)
+      kotlin:
+        - MapEngine.loadLayers
+        - MapEngine.layersManifest
+        - MapEngine.setLayersOrganization
+
+  - id: map.overlays.composition
+    layer: map
+    api: true
+    rule: >-
+      A classic overlay takes the place of the one drawn and an enrichment stacks under its own slug
+      in the order first added, each looked up in the manifest under its kind, and a slug the
+      manifest holds only under the other kind is refused with what is drawn left as it was.
+    fixture: map/overlays-composition.json
+    published:
+      typescript:
+        - MountayaMap.setOverlay
+        - MountayaMap.clearOverlay
+        - MountayaMap.addEnrichment
+        - MountayaMap.removeEnrichment
+        - MountayaMap.getEnrichments
+      dart:
+        - MapEngine.setOverlay
+        - MapEngine.clearOverlay
+        - MapEngine.addEnrichment
+        - MapEngine.removeEnrichment
+        - MapEngine.enrichments
+      swift:
+        - MapEngine.setOverlay(_:)
+        - MapEngine.clearOverlay()
+        - MapEngine.addEnrichment(_:)
+        - MapEngine.removeEnrichment(_:)
+        - MapEngine.enrichments
+      kotlin:
+        - MapEngine.setOverlay
+        - MapEngine.clearOverlay
+        - MapEngine.addEnrichment
+        - MapEngine.removeEnrichment
+        - MapEngine.enrichments
+
+  - id: map.overlays.instant
+    layer: map
+    api: true
+    rule: >-
+      A map draws the classic overlay the server stamps for the instant pinned last, each address of
+      its source stamped as `geo.layers.tile-timestamp` stamps it and asked again in place as the
+      pin moves, kept over a base-map switch and drawn from the manifest's own addresses with none
+      pinned, never stamps an enrichment or a classic overlay the server does not stamp, and tells a
+      refusal of a stamped tile as it tells any.
+    fixture: map/overlays-instant.json
+    published:
+      typescript:
+        - MountayaMap.setInstant
+        - MountayaMap.getInstant
+      dart:
+        - MapEngine.setInstant
+        - MapEngine.instant
+      swift:
+        - MapEngine.setInstant(_:)
+        - MapEngine.instant
+      kotlin:
+        - MapEngine.setInstant
+        - MapEngine.instant
+
+  - id: map.basemap.terrain
+    layer: map
+    api: true
+    rule: >-
+      A map's base map is the manifest's terrain the slug names, its first terrain where none is
+      named, in the variant the host asked for last and light until it asks for dark, and a slug the
+      manifest does not hold, or a manifest of no terrain, is refused with the base map left as it
+      was.
+    fixture: map/basemap-terrain.json
+    published:
+      typescript:
+        - MountayaMap.setTerrain
+        - MountayaMap.setTerrainVariant
+        - MountayaMap.getTerrain
+      dart:
+        - MapEngine.setTerrain
+        - MapEngine.setTerrainVariant
+        - MapEngine.terrain
+      swift:
+        - MapEngine.setTerrain(_:)
+        - MapEngine.setTerrainVariant(_:)
+        - MapEngine.terrain
+      kotlin:
+        - MapEngine.setTerrain
+        - MapEngine.setTerrainVariant
+        - MapEngine.terrain
+
+  - id: map.basemap.replay
+    layer: map
+    api: false
+    rule: >-
+      A base-map switch shows the latest base map asked for and draws on it again everything the map
+      holds, each layer at its rank and a hidden layer hidden, and a style that does not arrive
+      leaves the base map shown and its content as they were.
+    fixture: map/basemap-replay.json
+
+  - id: map.slots.latest-request
+    layer: map
+    api: true
+    rule: >-
+      Each kind of content a map holds draws its latest request, a load that answers after a later
+      request or a clear drawing nothing, and a request withdrawn by its caller before it draws
+      giving the content back to the request it replaced.
+    fixture: map/slots-latest-request.json
+    published:
+      typescript:
+        - MountayaMap.setItinerary
+        - MountayaMap.setItineraries
+        - MountayaMap.setCollection
+        - MountayaMap.setZones
+        - MountayaMap.clearItinerary
+        - MountayaMap.clearCollection
+      dart:
+        - MapEngine.setItinerary
+        - MapEngine.setItineraries
+        - MapEngine.setCollection
+        - MapEngine.setZones
+        - MapEngine.clearItinerary
+        - MapEngine.clearCollection
+      swift:
+        - MapEngine.setItinerary(_:fit:)
+        - MapEngine.setItineraries(_:)
+        - MapEngine.setCollection(_:fit:)
+        - MapEngine.setZones(_:)
+        - MapEngine.clearItinerary()
+        - MapEngine.clearCollection()
+      kotlin:
+        - MapEngine.setItinerary
+        - MapEngine.setItineraries
+        - MapEngine.setCollection
+        - MapEngine.setZones
+        - MapEngine.clearItinerary
+        - MapEngine.clearCollection
+
+  - id: map.road-access.layers
+    layer: map
+    api: false
+    rule: >-
+      An itinerary source's restricted stretches are drawn beside its first itinerary line that is
+      no casing, as each kind's stripes over the line at its width and zoom window at the
+      restriction rank and as each kind's warning icon at the stretch's middle in the waypoints'
+      zoom window at the itinerary point rank, a kind the table does not name drawn as restricted.
+    fixture: map/road-access-layers.json
+
+  - id: map.analysis.layers
+    layer: map
+    api: false
+    rule: >-
+      Each kind of Data API result draws from one GeoJSON source of its own through the layers its
+      kind names, at its kind's rank, each layer's id the source's followed by its role, and each
+      colour or width read from the feature's stamped property or from the map's paint.
+    fixture: map/analysis-layers.json
+
+  - id: map.analysis.slots
+    layer: map
+    api: true
+    rule: >-
+      Each add of a Data API result draws under an id and a source of its own, so results of one
+      kind accumulate and each is removed alone, points of interest are one result a second one
+      replaces, a clear removes every result of its kind and no other, and removing an id not drawn
+      changes nothing.
+    fixture: map/analysis-slots.json
+    published:
+      typescript:
+        - MountayaMap.addDirections
+        - MountayaMap.addIsochrones
+        - MountayaMap.addMatrix
+        - MountayaMap.addPlaces
+        - MountayaMap.addSuggestions
+        - MountayaMap.setPointsOfInterest
+        - MountayaMap.removeDirections
+        - MountayaMap.removeIsochrones
+        - MountayaMap.removeMatrix
+        - MountayaMap.removePlaces
+        - MountayaMap.removeSuggestions
+      dart:
+        - MapEngine.addDirections
+        - MapEngine.addIsochrones
+        - MapEngine.addMatrix
+        - MapEngine.addPlaces
+        - MapEngine.addSuggestions
+        - MapEngine.setPointsOfInterest
+        - MapEngine.removeAnalysis
+      swift:
+        - MapEngine.addDirections(_:fit:)
+        - MapEngine.addIsochrones(_:fit:)
+        - MapEngine.addMatrix(_:answered:fit:)
+        - MapEngine.addPlaces(_:fit:)
+        - MapEngine.addSuggestions(_:chosen:fit:)
+        - MapEngine.setPointsOfInterest(_:fit:)
+        - MapEngine.removeAnalysis(_:)
+      kotlin:
+        - MapEngine.addDirections
+        - MapEngine.addIsochrones
+        - MapEngine.addMatrix
+        - MapEngine.addPlaces
+        - MapEngine.addSuggestions
+        - MapEngine.setPointsOfInterest
+        - MapEngine.removeAnalysis
+
+  - id: map.analysis.edit
+    layer: map
+    api: true
+    rule: >-
+      An edit merges the members its patch states onto the input the result was drawn from and asks
+      again, a patch that states none redraws the result held under the merged draw options and asks
+      nothing, and a patch for a result drawn without an input, or for an id holding another kind,
+      is refused.
+    fixture: map/analysis-edit.json
+    published:
+      typescript:
+        - MountayaMap.editDirections
+        - MountayaMap.editIsochrones
+        - MountayaMap.editMatrix
+        - MountayaMap.editPlaces
+        - MountayaMap.editSuggestions
+        - MountayaMap.editPointsOfInterest
+      dart:
+        - MapEngine.editDirections
+        - MapEngine.editIsochrones
+        - MapEngine.editMatrix
+        - MapEngine.editPlaces
+        - MapEngine.editSuggestions
+        - MapEngine.editPointsOfInterest
+      swift:
+        - MapEngine.editDirections(_:patch:fit:)
+        - MapEngine.editIsochrones(_:patch:fit:)
+        - MapEngine.editMatrix(_:patch:fit:)
+        - MapEngine.editPlaces(_:patch:fit:)
+        - MapEngine.editSuggestions(_:patch:chosen:fit:)
+        - MapEngine.editPointsOfInterest(patch:fit:)
+      kotlin:
+        - MapEngine.editDirections
+        - MapEngine.editIsochrones
+        - MapEngine.editMatrix
+        - MapEngine.editPlaces
+        - MapEngine.editSuggestions
+        - MapEngine.editPointsOfInterest
+
+  - id: map.analysis.requests
+    layer: map
+    api: false
+    rule: >-
+      A drawn result holds at most one query in flight, a re-run cancelling the one before it and a
+      removal or a clear of its kind cancelling it and failing the call waiting on it as cancelled,
+      and an answer to a request no longer the result's latest is neither recorded nor drawn.
+    fixture: map/analysis-requests.json
+
+  - id: map.geometry.slots
+    layer: map
+    api: true
+    rule: >-
+      A preview, a highlight and an emphasis are three slots of one geometry each, so writing one
+      never clears another, an edit keeps the geometry or the colour it does not name, and a clear
+      takes the slot down and gives it back its default colour.
+    fixture: map/geometry-slots.json
+    published:
+      typescript:
+        - MountayaMap.setPreview
+        - MountayaMap.setHighlight
+        - MountayaMap.setEmphasis
+        - MountayaMap.editPreview
+        - MountayaMap.editHighlight
+        - MountayaMap.clearPreview
+        - MountayaMap.clearHighlight
+        - MountayaMap.clearEmphasis
+        - MountayaMap.getGeometry
+        - GeometrySlot
+      dart:
+        - MapEngine.setGeometry
+        - MapEngine.editGeometry
+        - MapEngine.clearGeometry
+        - MapEngine.geometry
+        - GeometrySlot
+      swift:
+        - MapEngine.setGeometry(_:in:color:)
+        - MapEngine.editGeometry(in:geometry:color:)
+        - MapEngine.clearGeometry(in:)
+        - MapEngine.geometry(in:)
+        - GeometrySlot
+      kotlin:
+        - MapEngine.setGeometry
+        - MapEngine.editGeometry
+        - MapEngine.clearGeometry
+        - MapEngine.geometry
+        - GeometrySlot
+
+  - id: map.geometry.layers
+    layer: map
+    api: false
+    rule: >-
+      A preview, a highlight and an emphasis each draw their one geometry from a source of their own
+      as the itinerary's cased line at their slot's rank, in the map's paint and in their own
+      default colour unless the call names one, the highlight alone adding a circle drawn only for a
+      point.
+    fixture: map/geometry-layers.json
+
+  - id: map.marker.pin
+    layer: map
+    api: false
+    rule: >-
+      A marker given no view of its own is a disc in its colour, the map's accent where it names
+      none, ringed in white, with its glyph drawn in white at its centre, or a white dot where it
+      names no glyph or the glyph set cannot draw the one it names.
+    fixture: map/marker-pin.json
+
+  - id: map.marker.lifecycle
+    layer: map
+    api: true
+    rule: >-
+      A marker added under an id in use replaces the one pinned there, an edit keeps each member its
+      patch does not state and the marker's place and is refused for an id nothing is pinned under,
+      a removal of such an id changes nothing, and a position whose first two numbers are not finite
+      or whose latitude lies outside -90 to 90 is refused with whatever is pinned left as it was.
+    fixture: map/marker-lifecycle.json
+    published:
+      typescript:
+        - MountayaMap.addMarker
+        - MountayaMap.editMarker
+        - MountayaMap.removeMarker
+        - MarkerOptions
+      dart:
+        - MapEngine.addMarker
+        - MapEngine.editMarker
+        - MapEngine.removeMarker
+        - MapMarker
+      swift:
+        - MapEngine.addMarker(_:)
+        - MapEngine.editMarker(_:position:color:glyph:label:)
+        - MapEngine.removeMarker(_:)
+        - MapMarker
+      kotlin:
+        - MapEngine.addMarker
+        - MapEngine.editMarker
+        - MapEngine.removeMarker
+        - MapMarker
+
+  - id: map.search.result-highlight
+    layer: map
+    api: true
+    rule: >-
+      A picked result is drawn above everything else, one at a time, in the map's accent, a place as
+      the point-of-interest pin carrying a point, a point of interest as its category's own pin in
+      its category's colour, and a way as its line with its two ends, else its extent dashed across
+      the antimeridian where it crosses it, else a pin at its anchor.
+    fixture: map/search-result-highlight.json
+    published:
+      typescript:
+        - MountayaMap.setSearchHighlight
+        - SearchHighlight
+      dart:
+        - MapEngine.setSearchHighlight
+        - SearchHighlight
+      swift:
+        - MapEngine.setSearchHighlight(_:accent:)
+        - SearchHighlight
+      kotlin:
+        - MapEngine.setSearchHighlight
+        - SearchHighlight
+
+  - id: map.profile.cursor-marker
+    layer: map
+    api: true
+    rule: >-
+      An element's cursor is one map marker under its own id, drawn as the filled pin at the sample
+      pointed at, moved by editing its position, rebuilt when its colour or glyph changes, added
+      again where something else removed it and taken down when there is no point, and an element
+      never removes a marker it did not add.
+    fixture: map/profile-cursor-marker.json
+    published:
+      typescript:
+        - showCursorMarker
+        - hideCursorMarker
+      dart:
+        - showCursorMarker
+        - hideCursorMarker
+      swift:
+        - showCursorMarker(on:pinned:point:)
+        - hideCursorMarker(on:pinned:id:)
+      kotlin:
+        - showCursorMarker
+        - hideCursorMarker
+
+  - id: map.profile.emphasis
+    layer: map
+    api: true
+    rule: >-
+      The leg pointed at is lit on the map as the stretch of the series between its two ends,
+      written to the map's emphasis slot and cleared only by the element that wrote it.
+    fixture: map/profile-emphasis.json
+    published:
+      typescript:
+        - writeLegEmphasis
+      dart:
+        - writeLegEmphasis
+      swift:
+        - writeLegEmphasis(on:isLit:stretch:color:)
+      kotlin:
+        - writeLegEmphasis
+
+  - id: map.profile.table-rows
+    layer: map
+    api: false
+    rule: >-
+      An itinerary's tables write to its map as its profile does, a segment row pointed at pinning
+      the marker at the sample nearest its leg's end and lighting its leg, a waypoint row pinning it
+      at the sample nearest the place's pass and lighting nothing, and a leg hovered on the map
+      lighting its segment row unless the app names the row lit.
+    fixture: map/profile-table-rows.json
+
+  - id: map.organization.read
+    layer: map
+    api: true
+    rule: >-
+      A map reads its organization through `postOrganizationLookup` once per publishable key and Map
+      Studio API origin, the key in the body and no credential sent, and shares the read with every
+      map whose client holds that key and sends to that origin, a read that fails or reaches the
+      transport's budget being kept by nobody, a client holding no publishable key reading nothing,
+      and a closed map answering what it held.
+    fixture: map/organization-read.json
+    published:
+      typescript:
+        - MountayaMap.loadOrganization
+        - MountayaMap.getOrganization
+      dart:
+        - MapEngine.loadOrganization
+        - MapEngine.organization
+      swift:
+        - MapEngine.loadOrganization()
+        - MapEngine.organization
+      kotlin:
+        - MapEngine.loadOrganization
+        - MapEngine.organization
+
+  - id: map.readout.open
+    layer: map
+    api: false
+    rule: >-
+      A right-click or a long press opens the readout at its point unless the host turned the
+      readout off, reading the elevation tiles there through the client's tile transport at the
+      detail zoom, and a camera move or a tap closes it, an answer for a readout since closed or
+      replaced landing nowhere.
+    fixture: map/readout-open.json
 
   # ── studio ──────────────────────────────────────────────────────────────────
   - id: studio.capabilities
@@ -1178,14 +4827,6 @@ capabilities:
       the start of the clock's minute when none is pinned, and a pin that names no instant is
       read as none.
     fixture: studio/map-zone-time-reference.json
-
-  - id: studio.map.overlay-instant
-    layer: studio
-    api: true
-    rule: >-
-      A studio's time-dependent surfaces show a pinned instant as it is, or the start of the
-      clock's minute when none is pinned, and nothing under a clock that reads no instant.
-    fixture: studio/map-overlay-instant.json
 
   - id: studio.map.base-terrain
     layer: studio

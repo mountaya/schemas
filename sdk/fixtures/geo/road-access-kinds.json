@@ -1,6 +1,6 @@
 {
   "capability": "geo.data.road-access-kinds",
-  "description": "How the access restrictions tagged on a stretch of a segment are grouped into the one kind a map and a prompt show for it. The kinds are `constants.kinds`, most severe first. Each value names a kind (`constants.valueKinds`) or none, where it is `null`: `permissive`, `agricultural` and `forestry` are information, not hazards. A value the table does not name is `constants.unknownValueKind`, so a restriction added to the vocabulary later is still shown as one. A value is read in either surface's spelling: the REST member, or the Data API member, which lowercases to it. A stretch takes the most severe kind among its values, whatever their order, and none (`null`) when no value names one, an empty list included. The expectation is the kind.",
+  "description": "How the access restrictions tagged on a stretch of a segment are grouped into the one kind a map and a prompt show for it. The kinds are `constants.kinds`, most severe first. Each value names a kind (`constants.valueKinds`) or none, where it is `null`: `permissive`, `agricultural` and `forestry` are information, not hazards. A value the table does not name is `constants.unknownValueKind`, so a restriction added to the vocabulary later is still shown as one. A value is read in either surface's spelling: the REST member, or the Data API member, which lowercases to it: the ASCII capitals A to Z are folded and nothing else, and a value is neither trimmed nor normalised, so a capital outside ASCII, a fullwidth letter or a space at an end leaves a value the table does not name. A stretch takes the most severe kind among its values, whatever their order, and none (`null`) when no value names one, an empty list included. The expectation is the kind.",
   "constants": {
     "kinds": [
       "forbidden",
@@ -261,6 +261,33 @@
         ]
       },
       "expect": "local-access"
+    },
+    {
+      "name": "a-capital-outside-ascii-is-not-folded",
+      "input": {
+        "values": [
+          "PRİVATE"
+        ]
+      },
+      "expect": "restricted"
+    },
+    {
+      "name": "fullwidth-capitals-are-not-folded",
+      "input": {
+        "values": [
+          "ＰＲＩＶＡＴＥ"
+        ]
+      },
+      "expect": "restricted"
+    },
+    {
+      "name": "a-value-is-not-trimmed",
+      "input": {
+        "values": [
+          " private"
+        ]
+      },
+      "expect": "restricted"
     }
   ]
 }

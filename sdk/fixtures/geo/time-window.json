@@ -1,0 +1,269 @@
+{
+  "capability": "geo.layers.time-window",
+  "description": "The forecast window a time slider spans, laid out around one clock reading for a slider of one stop an hour. `nowMs` is the clock's reading in epoch milliseconds, NaN, written `{ \"$number\": \"NaN\" }`, for a clock that reads no instant. `constants.pastHours` is how far the track reaches before the reading and `constants.futureHours` how far after it, in hours: a stop is a whole number of hours from the track's start, so stop 0 is the earliest instant the time-aware overlays hold, `nowValue`, which is `pastHours`, the stop that stands for the reading, and `maxValue`, the two summed, the last stop. The Tile API draws an overlay it stamps for an instant from three days back to six days ahead of the moment a request arrives, and the track stops an hour short of three days so that a request asked at its first stop is still inside the window when it arrives. `stops` are stops to read the instant of and `instants` RFC 3339 instants to place, null for no pin. A stop stands for the track's start plus its hours. An instant is placed at its nearest stop, a half hour going to the later one, and one off the track at its nearest end, so a pin the window has moved past still places a thumb; no pin, and a pin that names no instant, is placed at `nowValue`. A track has an instant at every stop or at none: it has none where the clock reads no instant, or where either end of it would fall more than 8.64e15 milliseconds, 100,000,000 days, from the epoch, the range an ECMAScript or a Dart instant holds, to which every SDK holds a track; such a track still runs from 0 to `maxValue`, every stop stands for no instant and every instant is placed at `nowValue`. An SDK whose clock cannot read NaN, or whose instant type cannot hold a pin that names no instant, refuses it by its type (SPEC.md §10). The expectation is `startMs`, the instant of stop 0 in epoch milliseconds, or null for a track of no instant; `nowValue`; `maxValue`; `instantsAt`, the instant of each of `stops`, in epoch milliseconds or null; and `valuesOf`, the stop of each of `instants`.",
+  "constants": {
+    "futureHours": 144,
+    "pastHours": 71
+  },
+  "cases": [
+    {
+      "name": "the-track-runs-71-hours-back-and-144-ahead-an-hour-a-stop",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [
+          0,
+          71,
+          215
+        ],
+        "instants": []
+      },
+      "expect": {
+        "instantsAt": [
+          1773224813900,
+          1773480413900,
+          1773998813900
+        ],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": []
+      }
+    },
+    {
+      "name": "a-stop-stands-for-its-hour-counted-from-the-start",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [
+          1,
+          23,
+          70,
+          72,
+          95,
+          191
+        ],
+        "instants": []
+      },
+      "expect": {
+        "instantsAt": [
+          1773228413900,
+          1773307613900,
+          1773476813900,
+          1773484013900,
+          1773566813900,
+          1773912413900
+        ],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": []
+      }
+    },
+    {
+      "name": "no-pin-places-the-thumb-at-now",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [],
+        "instants": [
+          null
+        ]
+      },
+      "expect": {
+        "instantsAt": [],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": [
+          71
+        ]
+      }
+    },
+    {
+      "name": "an-instant-is-placed-at-its-nearest-stop",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [],
+        "instants": [
+          "2026-03-14T09:26:53.900Z",
+          "2026-03-14T10:00:00Z",
+          "2026-03-14T09:00:00Z",
+          "2026-03-16T21:05:00Z"
+        ]
+      },
+      "expect": {
+        "instantsAt": [],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": [
+          71,
+          72,
+          71,
+          131
+        ]
+      }
+    },
+    {
+      "name": "a-half-hour-places-the-instant-at-the-later-stop",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [],
+        "instants": [
+          "2026-03-14T09:56:53.900Z",
+          "2026-03-14T08:56:53.900Z"
+        ]
+      },
+      "expect": {
+        "instantsAt": [],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": [
+          72,
+          71
+        ]
+      }
+    },
+    {
+      "name": "an-instant-with-an-offset-is-placed-as-the-instant-it-names",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [],
+        "instants": [
+          "2026-03-14T16:26:53.900+05:00"
+        ]
+      },
+      "expect": {
+        "instantsAt": [],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": [
+          73
+        ]
+      }
+    },
+    {
+      "name": "an-instant-off-the-track-is-placed-at-its-nearest-end",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [],
+        "instants": [
+          "2026-03-10T00:00:00Z",
+          "2026-03-25T00:00:00Z"
+        ]
+      },
+      "expect": {
+        "instantsAt": [],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": [
+          0,
+          215
+        ]
+      }
+    },
+    {
+      "name": "a-pin-that-names-no-instant-places-the-thumb-at-now",
+      "input": {
+        "nowMs": 1773480413900,
+        "stops": [],
+        "instants": [
+          "tomorrow",
+          ""
+        ]
+      },
+      "expect": {
+        "instantsAt": [],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": 1773224813900,
+        "valuesOf": [
+          71,
+          71
+        ]
+      }
+    },
+    {
+      "name": "a-clock-that-reads-no-instant-lays-out-a-track-of-no-instant",
+      "input": {
+        "nowMs": {
+          "$number": "NaN"
+        },
+        "stops": [
+          0,
+          71,
+          215
+        ],
+        "instants": [
+          "2026-03-14T09:26:53.900Z",
+          null
+        ]
+      },
+      "expect": {
+        "instantsAt": [
+          null,
+          null,
+          null
+        ],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": null,
+        "valuesOf": [
+          71,
+          71
+        ]
+      }
+    },
+    {
+      "name": "a-track-that-would-end-past-the-last-instant-holds-no-instant",
+      "input": {
+        "nowMs": 8640000000000000,
+        "stops": [
+          0,
+          71
+        ],
+        "instants": [
+          null
+        ]
+      },
+      "expect": {
+        "instantsAt": [
+          null,
+          null
+        ],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": null,
+        "valuesOf": [
+          71
+        ]
+      }
+    },
+    {
+      "name": "a-track-that-starts-at-the-first-instant-holds-its-instants",
+      "input": {
+        "nowMs": -8639999744400000,
+        "stops": [
+          0,
+          215
+        ],
+        "instants": [
+          "1970-01-01T00:00:00Z"
+        ]
+      },
+      "expect": {
+        "instantsAt": [
+          -8640000000000000,
+          -8639999226000000
+        ],
+        "maxValue": 215,
+        "nowValue": 71,
+        "startMs": -8640000000000000,
+        "valuesOf": [
+          215
+        ]
+      }
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 {
   "capability": "transport.errors.structural",
-  "description": "How a value is recognised as an error of the family, by the name its type declares as data and never by constructor identity. Each input describes a value built WITHOUT the SDK's own constructors, as a second copy of the SDK would hand one over: `declares` is the contract's name of the type whose declared name the value carries, spelled with whatever prefix the ecosystem puts on its exported symbols, while `name` is a name carried exactly as written. `status` and `errors` are members of the value, each absent where the input leaves it out. `family` is whether the value is an error of the family, `api` whether it is one the API answered, which carries a status and its entries, and `class` the contract's name read off the value, or null where it is none of the family's. A `DataError` is an error the API answered, carrying the success status its envelope came under.",
+  "description": "How a value is recognised as an error of the family, by the name its type declares as data and never by constructor identity. Each input describes a value that no type of the SDK's made: a value of a type of the runner's own, which declares a name as data and carries the members the case states, as a second copy of the SDK, or code that never linked it, hands one over. A predicate reads the name such a value declares and recognises it as it recognises a value of its own. `declares` is the contract's name of the type whose declared name the value carries, spelled with whatever prefix the ecosystem puts on its exported symbols, while `name` is a name carried exactly as written. `status` and `errors` are members of the value, each absent where the input leaves it out. `family` is whether the value is an error of the family, `api` whether it is one the API answered, which carries a status and its entries, and `class` the contract's name read off the value, or null where it is none of the family's. A `DataError` is an error the API answered, carrying the success status its envelope came under. A `WebhookSignatureError` is of the family and is no error the API answered: a receiver's verification of a webhook delivery raises it, and no answer of the API does.",
   "cases": [
     {
-      "name": "conflict-from-another-copy",
+      "name": "conflict-declared-by-a-value-of-another-type",
       "input": {
         "declares": "ConflictError",
         "errors": [
@@ -23,7 +23,7 @@
       }
     },
     {
-      "name": "billing-error-from-another-copy",
+      "name": "billing-error-declared-by-a-value-of-another-type",
       "input": {
         "declares": "BillingError",
         "errors": [
@@ -43,7 +43,7 @@
       }
     },
     {
-      "name": "precondition-failed-from-another-copy",
+      "name": "precondition-failed-declared-by-a-value-of-another-type",
       "input": {
         "declares": "PreconditionFailedError",
         "errors": [
@@ -110,7 +110,7 @@
       }
     },
     {
-      "name": "data-error-from-another-copy-is-an-api-error",
+      "name": "data-error-declared-by-a-value-of-another-type-is-an-api-error",
       "input": {
         "declares": "DataError",
         "errors": [
@@ -126,6 +126,17 @@
       "expect": {
         "api": true,
         "class": "DataError",
+        "family": true
+      }
+    },
+    {
+      "name": "webhook-signature-error-declared-by-a-value-of-another-type-is-no-api-error",
+      "input": {
+        "declares": "WebhookSignatureError"
+      },
+      "expect": {
+        "api": false,
+        "class": "WebhookSignatureError",
         "family": true
       }
     }

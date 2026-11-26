@@ -1,0 +1,317 @@
+{
+  "capability": "geo.icons.glyph-paint",
+  "description": "How each shape of a glyph is drawn, from the set it belongs to and what the shape states of its own. `set` is the glyph set's `paint`, `fill` or `stroke`, and its `strokeWidth`, in units of its view box; `shapes` are the glyph's shapes as `geo.icons.glyph-parse` answers them. The expectation is, for each shape in order, its `fill` and its `stroke`, each `current` for the current colour (the colour the surface draws its glyph in) or `none`, its `strokeWidth`, its `lineCap`, its `lineJoin`, its `miterLimit` and its `fillRule`. A fill set fills each shape and strokes none, and a stroke set strokes each shape and fills none. Under either, a stroke is drawn at the set's width, with the cap, the join, the miter limit and the fill rule `constants` states: round caps and joins, so a dot drawn as a stroke a hundredth of a unit long is a dot, and SVG's own miter limit and fill rule, which a renderer whose drawing API defaults to others states. What a shape states of its own replaces the set's for that shape alone: its `fill` and its `stroke`, `currentColor` or `none`, its `stroke-linecap`, its `stroke-linejoin`, its `stroke-miterlimit` and its `fill-rule`, each read without regard to letter case. A shape never states a width.",
+  "constants": {
+    "fillRule": "nonzero",
+    "lineCap": "round",
+    "lineJoin": "round",
+    "miterLimit": 4
+  },
+  "cases": [
+    {
+      "name": "a-stroke-set-strokes-a-shape-in-the-current-colour-and-fills-none",
+      "input": {
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M5 12h14"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "none",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "current",
+          "strokeWidth": 2
+        }
+      ]
+    },
+    {
+      "name": "a-fill-set-fills-a-shape-in-the-current-colour-and-strokes-none",
+      "input": {
+        "set": {
+          "paint": "fill",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M2 2h20v20H2z"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "current",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "none",
+          "strokeWidth": 2
+        }
+      ]
+    },
+    {
+      "name": "a-dot-a-stroke-set-fills-of-its-own-is-stroked-around-as-well",
+      "input": {
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "cx": "7.5",
+              "cy": "7.5",
+              "r": ".5",
+              "fill": "currentColor"
+            },
+            "tag": "circle"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "current",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "current",
+          "strokeWidth": 2
+        }
+      ]
+    },
+    {
+      "name": "a-dot-that-states-no-stroke-of-its-own-is-filled-alone",
+      "input": {
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "cx": "7.5",
+              "cy": "7.5",
+              "r": ".5",
+              "fill": "currentColor",
+              "stroke": "none"
+            },
+            "tag": "circle"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "current",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "none",
+          "strokeWidth": 2
+        }
+      ]
+    },
+    {
+      "name": "a-fill-set-strokes-a-shape-that-asks-for-a-stroke-at-its-width-with-round-ends",
+      "input": {
+        "set": {
+          "paint": "fill",
+          "strokeWidth": 1.5
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M12 17h.01",
+              "fill": "none",
+              "stroke": "currentColor"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "none",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "current",
+          "strokeWidth": 1.5
+        }
+      ]
+    },
+    {
+      "name": "a-shape-s-own-cap-join-and-miter-limit-replace-the-set-s",
+      "input": {
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 3
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M3 3h12",
+              "stroke-linecap": "square",
+              "stroke-linejoin": "miter",
+              "stroke-miterlimit": "10"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "none",
+          "fillRule": "nonzero",
+          "lineCap": "square",
+          "lineJoin": "miter",
+          "miterLimit": 10,
+          "stroke": "current",
+          "strokeWidth": 3
+        }
+      ]
+    },
+    {
+      "name": "a-shape-s-own-fill-rule-replaces-the-set-s",
+      "input": {
+        "set": {
+          "paint": "fill",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M0 0h24v24H0zM6 6v12h12V6z",
+              "fill-rule": "evenodd"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "current",
+          "fillRule": "evenodd",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "none",
+          "strokeWidth": 2
+        }
+      ]
+    },
+    {
+      "name": "what-a-shape-states-is-read-without-regard-to-case",
+      "input": {
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M0 0h1",
+              "fill": "CURRENTCOLOR",
+              "stroke": "None",
+              "stroke-linecap": "BUTT",
+              "stroke-linejoin": "Bevel",
+              "fill-rule": "EVENODD"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "current",
+          "fillRule": "evenodd",
+          "lineCap": "butt",
+          "lineJoin": "bevel",
+          "miterLimit": 4,
+          "stroke": "none",
+          "strokeWidth": 2
+        }
+      ]
+    },
+    {
+      "name": "each-shape-of-a-glyph-is-painted-alone",
+      "input": {
+        "set": {
+          "paint": "stroke",
+          "strokeWidth": 2
+        },
+        "shapes": [
+          {
+            "attributes": {
+              "d": "M12 2v20"
+            },
+            "tag": "path"
+          },
+          {
+            "attributes": {
+              "cx": "12",
+              "cy": "12",
+              "r": "1",
+              "fill": "currentColor",
+              "stroke": "none"
+            },
+            "tag": "circle"
+          },
+          {
+            "attributes": {
+              "d": "M2 12h20",
+              "stroke-linecap": "square"
+            },
+            "tag": "path"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "fill": "none",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "current",
+          "strokeWidth": 2
+        },
+        {
+          "fill": "current",
+          "fillRule": "nonzero",
+          "lineCap": "round",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "none",
+          "strokeWidth": 2
+        },
+        {
+          "fill": "none",
+          "fillRule": "nonzero",
+          "lineCap": "square",
+          "lineJoin": "round",
+          "miterLimit": 4,
+          "stroke": "current",
+          "strokeWidth": 2
+        }
+      ]
+    }
+  ]
+}

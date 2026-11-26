@@ -1,6 +1,6 @@
 {
   "capability": "geo.search.query",
-  "description": "Which rounds a search asks the API for, as a reader types. `queries` are what the reader has typed, each left to settle before the next; `limit` is the cap a round asks for, left out for the API's default. The expectation is whether the search is refused for its cap (`refused`) and, where it is not, the rounds it asked, in order, each the `query` it sent and the `limit` (null where none is sent). A round asks the query trimmed of the white space at its ends, and the trimmed query is the round's identity: one that trims to the query already settled asks nothing, and one that trims to nothing asks nothing and settles an empty search, after which the same query asks again. Letter case is part of the query. A cap is a whole number from 1 to the ceiling `geo.search.viewport-bounds` and the API share, 50; any other is refused before a round is asked.",
+  "description": "Which rounds a search asks the API for, as a reader types. `queries` are what the reader has typed, each left to settle before the next; `limit` is the cap a round asks for, left out for the API's default. The expectation is whether the search is refused for its cap (`refused`) and, where it is not, the rounds it asked, in order, each the `query` it sent and the `limit` (null where none is sent). A round asks the query trimmed of the white space at its ends, and the trimmed query is the round's identity: one that trims to the query already settled asks nothing, and one that trims to nothing asks nothing and settles an empty search, after which the same query asks again. Letter case is part of the query, and so is its spelling: `é` written as one code point and as `e` followed by a combining acute accent, which Unicode calls canonically equivalent, are two queries. A cap is a whole number from 1 to the ceiling `geo.search.viewport-bounds` and the API share, 50; any other is refused before a round is asked.",
   "constants": {
     "searchLimitMax": 50
   },
@@ -97,6 +97,28 @@
           {
             "limit": null,
             "query": "Mont Blanc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-query-in-another-spelling-is-another-query",
+      "input": {
+        "queries": [
+          "Pré de Madame Carle",
+          "Pre\u0301 de Madame Carle"
+        ]
+      },
+      "expect": {
+        "refused": false,
+        "rounds": [
+          {
+            "limit": null,
+            "query": "Pré de Madame Carle"
+          },
+          {
+            "limit": null,
+            "query": "Pre\u0301 de Madame Carle"
           }
         ]
       }

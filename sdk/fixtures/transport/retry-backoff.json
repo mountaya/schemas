@@ -1,6 +1,6 @@
 {
   "capability": "transport.retry.backoff",
-  "description": "How long to wait before the next attempt. Every attempt up to `attempt` is answered 429, so each is repeated, and the answer to `attempt` itself names `retryAfterSeconds` in its `Retry-After`, or nothing where the case leaves it out; the expected value is the wait between that attempt and the next, in milliseconds. `random` is the uniform draw in [0, 1] the implementation makes before every wait, supplied here so the schedule is reproducible; a real client draws it. With no `Retry-After` the wait is the draw times the capped exponential, `min(maxDelayMs, baseDelayMs * 2^attempt)`. A `Retry-After` replaces the schedule: the wait is the seconds it names plus the draw times `constants.retryAfterJitterMs`, so clients refused in the same second do not all return in the same millisecond. Every wait of a call comes out of one budget, `maxWaitMs`, the value under `defaults` where the case leaves it out: a wait is taken only where it and the waits the call took before it fit the budget together. Otherwise the expected value is null, which is not a wait at all: the attempt is not repeated, and the answer that asked for the wait becomes the error its status maps to, which on a 429 carries the seconds it named. `defaults` are the policy a client takes when it names none.",
+  "description": "How long to wait before the next attempt. Every attempt up to `attempt` is answered 429, so each is repeated, and the answer to `attempt` itself names `retryAfterSeconds` in its `Retry-After`, or nothing where the case leaves it out; the expected value is the wait between that attempt and the next, in milliseconds. `random` is the uniform draw in [0, 1] the implementation makes before every wait, supplied here so the schedule is reproducible; a real client draws it. With no `Retry-After` the wait is the draw times the capped exponential, `min(maxDelayMs, baseDelayMs * 2^attempt)`. A `Retry-After` replaces the schedule: the wait is the seconds it names plus the draw times `constants.retryAfterJitterMs`, so clients refused in the same second do not all return in the same millisecond. Every wait of a call comes out of one budget, `maxWaitMs`, the value under `defaults` where the case leaves it out: a wait is taken only where it and the waits the call took before it fit the budget together. Otherwise the expected value is null, which is not a wait at all: the attempt is not repeated, and the answer that asked for the wait becomes the error its status maps to, which on a 429 carries the seconds it named. `defaults` are the policy a client takes when it names none. `retryAfter`, where a case names it in place of `retryAfterSeconds`, is the header's text, an HTTP date, and `answeredAtMs` the instant the case's attempt is answered, in milliseconds since the epoch: the date's distance from that instant is carried in whole seconds rounded up, as the error a 429 raises carries it, and the wait is those seconds plus the draw, held to the budget as any wait is. Such a case is measured through the client's own retry loop, the clock reading `answeredAtMs` as the answer arrives. A draw is kept as computed, a fraction of a millisecond included: no wait is rounded to whole milliseconds.",
   "defaults": {
     "baseDelayMs": 500,
     "maxDelayMs": 30000,
@@ -257,6 +257,64 @@
         "retryAfterSeconds": 1
       },
       "expect": 1250
+    },
+    {
+      "name": "a-retry-after-date-waits-its-distance-rounded-up-to-whole-seconds",
+      "input": {
+        "answeredAtMs": 1800000000600,
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0,
+        "retryAfter": "Fri, 15 Jan 2027 08:01:00 GMT"
+      },
+      "expect": 60000
+    },
+    {
+      "name": "a-retry-after-date-adds-the-draw-to-its-whole-seconds",
+      "input": {
+        "answeredAtMs": 1800000000600,
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "maxWaitMs": 120000,
+        "random": 0.5,
+        "retryAfter": "Fri, 15 Jan 2027 08:01:00 GMT"
+      },
+      "expect": 60500
+    },
+    {
+      "name": "a-retry-after-date-is-held-to-the-budget-in-its-whole-seconds",
+      "input": {
+        "answeredAtMs": 1800000000600,
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.5,
+        "retryAfter": "Fri, 15 Jan 2027 08:01:00 GMT"
+      },
+      "expect": null
+    },
+    {
+      "name": "a-fractional-draw-is-kept",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.3125
+      },
+      "expect": 156.25
+    },
+    {
+      "name": "a-fractional-draw-beside-a-retry-after-is-kept",
+      "input": {
+        "attempt": 0,
+        "baseDelayMs": 500,
+        "maxDelayMs": 30000,
+        "random": 0.0625,
+        "retryAfterSeconds": 1
+      },
+      "expect": 1062.5
     }
   ],
   "constants": {

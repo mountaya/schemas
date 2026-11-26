@@ -1,0 +1,314 @@
+{
+  "capability": "geo.profile.amenity-filter",
+  "description": "Filtering a waypoint table by the services its places offer. `places` are the table's rows in order, each the services its place offers. `language` is the reader's, whose names for the services, the `amenities` section of the elements' words, the chips are sorted by, a service with no name there sorting by its own value, collated in that language, so an accent weighs only once the letters are alike, and two services named alike keep the order they were first offered in. `picked` are the services picked, and `press`, where a case states one, the service whose chip is pressed, which takes it out of the choice where it was picked and adds it at the end where it was not. A row stays only where its place offers every service picked, and with none picked every row stays. The expectation is `chips`, each service any place offers once, sorted; `picked`, the choice after the press; and `rows`, the places of the rows that stay, by their place in `places`, in order.",
+  "cases": [
+    {
+      "name": "a-row-stays-only-where-it-offers-every-service-picked",
+      "input": {
+        "language": "en",
+        "picked": [
+          "water",
+          "food"
+        ],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "water"
+          ],
+          [
+            "toilets",
+            "water",
+            "food"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "toilets",
+          "water"
+        ],
+        "picked": [
+          "water",
+          "food"
+        ],
+        "rows": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "name": "the-chips-sort-by-the-readers-name-in-the-readers-language",
+      "input": {
+        "language": "fr",
+        "picked": [
+          "water",
+          "food"
+        ],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "water"
+          ],
+          [
+            "toilets",
+            "water",
+            "food"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "water",
+          "food",
+          "toilets"
+        ],
+        "picked": [
+          "water",
+          "food"
+        ],
+        "rows": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "name": "no-service-picked-leaves-every-row",
+      "input": {
+        "language": "en",
+        "picked": [],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "water"
+          ],
+          [
+            "toilets",
+            "water",
+            "food"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "toilets",
+          "water"
+        ],
+        "picked": [],
+        "rows": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "a-press-adds-its-service-at-the-end-of-the-choice",
+      "input": {
+        "language": "en",
+        "picked": [
+          "food"
+        ],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "water"
+          ],
+          [
+            "toilets",
+            "water",
+            "food"
+          ]
+        ],
+        "press": "water"
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "toilets",
+          "water"
+        ],
+        "picked": [
+          "food",
+          "water"
+        ],
+        "rows": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "name": "a-press-on-a-picked-service-takes-it-out",
+      "input": {
+        "language": "en",
+        "picked": [
+          "water",
+          "food"
+        ],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "water"
+          ],
+          [
+            "toilets",
+            "water",
+            "food"
+          ]
+        ],
+        "press": "water"
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "toilets",
+          "water"
+        ],
+        "picked": [
+          "food"
+        ],
+        "rows": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "name": "a-service-with-no-name-sorts-by-its-own-value",
+      "input": {
+        "language": "en",
+        "picked": [],
+        "places": [
+          [
+            "water"
+          ],
+          [
+            "sauna",
+            "food"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "sauna",
+          "water"
+        ],
+        "picked": [],
+        "rows": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "an-accented-name-sorts-as-its-language-collates-it",
+      "input": {
+        "language": "fr",
+        "picked": [],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "électricité"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "water",
+          "électricité",
+          "food"
+        ],
+        "picked": [],
+        "rows": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "a-service-no-place-offers-leaves-no-row",
+      "input": {
+        "language": "en",
+        "picked": [
+          "showers"
+        ],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "water"
+          ],
+          [
+            "toilets",
+            "water",
+            "food"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "toilets",
+          "water"
+        ],
+        "picked": [
+          "showers"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "two-services-named-alike-keep-the-order-they-were-first-offered-in",
+      "input": {
+        "language": "en",
+        "picked": [],
+        "places": [
+          [
+            "water",
+            "food"
+          ],
+          [
+            "Water"
+          ]
+        ]
+      },
+      "expect": {
+        "chips": [
+          "food",
+          "water",
+          "Water"
+        ],
+        "picked": [],
+        "rows": [
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

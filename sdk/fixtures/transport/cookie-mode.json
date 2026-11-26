@@ -1,6 +1,6 @@
 {
   "capability": "transport.browser.cookie-mode",
-  "description": "Whether a request asks the runtime to send its ambient credentials, the cookies a browser holds for the API's origin: `include`, or `omit` for none. `credential` is the client's credential and the other inputs describe the operation, as in `transport.credentials`. A key never asks for cookies, publishable or secret, with a session token naming a user or without, even where the API is reached through the page's own origin, since a cookie's broader session would outrank the key. A share token asks for them only where it says so (`cookie: true`), on every operation that takes a credential, a read that takes no share token included, which then rides the visitor's own session alone. An operation that takes no credential is sent no cookie, whatever the credential asks for.",
+  "description": "Whether a request asks the runtime to send its ambient credentials, the cookies a browser holds for the API's origin: `include`, or `omit` for none. `credential` is the client's credential and the other inputs describe the operation, as in `transport.credentials`. A key never asks for cookies, publishable or secret, with a session token naming a user or without, even where the API is reached through the page's own origin, since a cookie's broader session would outrank the key. A share token asks for them only where it says so (`cookie: true`), on every operation that takes a credential, a read that takes no share token included, one of an operation that requires a session token among them, which then rides the visitor's own session alone. `read: true` says the operation is declared a read whatever its method, as a Data API query is over its `POST`. An operation that takes no credential is sent no cookie, whatever the credential asks for.",
   "cases": [
     {
       "name": "a-publishable-key-sends-no-cookie",
@@ -84,6 +84,30 @@
         "takesNoCredential": true
       },
       "expect": "omit"
+    },
+    {
+      "name": "a-share-token-that-asks-sends-cookies-on-a-read-that-requires-a-session",
+      "input": {
+        "credential": {
+          "cookie": true,
+          "shareToken": "share_abc"
+        },
+        "method": "GET",
+        "requiresSession": true
+      },
+      "expect": "include"
+    },
+    {
+      "name": "a-share-token-that-asks-sends-cookies-on-a-data-api-query",
+      "input": {
+        "credential": {
+          "cookie": true,
+          "shareToken": "share_abc"
+        },
+        "method": "POST",
+        "read": true
+      },
+      "expect": "include"
     }
   ]
 }

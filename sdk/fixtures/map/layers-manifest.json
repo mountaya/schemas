@@ -1,0 +1,379 @@
+{
+  "capability": "map.layers.manifest",
+  "description": "How a map reads the layers catalogue, played as a script. `steps` are played in order: `load` asks for the catalogue, as every lookup of the map does; `answer` and `fail` settle the read `read`, the reads numbered from 0 in the order the map sends them, with a catalogue or a failure; `close` closes the map; and `scope` names the studio scope the catalogue is read for, an `organization`, or null for the read that names none, an empty string naming none as well. The catalogue is read once for the scope and shared by every load until the scope moves: moving it drops the catalogue held, and naming the scope already named changes nothing. A read that fails is kept by nobody, so the next load reads again, and a read that lands or fails after the scope moved gives way to a read for the scope named then, whose answer the loads waiting on it get. A closed map reads nothing more: a load answers the catalogue it held, and is refused as `closed` where it held none. The expectation is `reads`, the query each read sent, in order, `{}` or `{organization_id}`; `loads`, what each load got, in the order the loads were made, the read whose catalogue it was, `failed`, `closed` for one a closed map refused, or null for one still waiting; `held`, the read whose catalogue the map holds once every step is played, or null; and `told`, each change of the catalogue held the map tells its listeners, as the read held after it, or null where the change dropped one.",
+  "cases": [
+    {
+      "name": "one-read-is-shared-by-every-load",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": 0,
+        "loads": [
+          0,
+          0,
+          0
+        ],
+        "reads": [
+          {}
+        ],
+        "told": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "a-scope-moved-drops-the-catalogue-and-the-next-load-reads-for-it",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "organization": "org-1",
+            "step": "scope"
+          },
+          {
+            "step": "load"
+          },
+          {
+            "read": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "held": 1,
+        "loads": [
+          0,
+          1
+        ],
+        "reads": [
+          {},
+          {
+            "organization_id": "org-1"
+          }
+        ],
+        "told": [
+          0,
+          null,
+          1
+        ]
+      }
+    },
+    {
+      "name": "a-read-that-fails-is-kept-by-nobody",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "fail"
+          },
+          {
+            "step": "load"
+          },
+          {
+            "read": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "held": 1,
+        "loads": [
+          "failed",
+          1
+        ],
+        "reads": [
+          {},
+          {}
+        ],
+        "told": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "a-read-that-lands-after-the-scope-moved-gives-way",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "organization": "org-1",
+            "step": "scope"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "read": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "held": 1,
+        "loads": [
+          1
+        ],
+        "reads": [
+          {},
+          {
+            "organization_id": "org-1"
+          }
+        ],
+        "told": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "a-read-that-fails-after-the-scope-moved-gives-way",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "organization": "org-1",
+            "step": "scope"
+          },
+          {
+            "read": 0,
+            "step": "fail"
+          },
+          {
+            "read": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "held": 1,
+        "loads": [
+          1
+        ],
+        "reads": [
+          {},
+          {
+            "organization_id": "org-1"
+          }
+        ],
+        "told": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "naming-the-scope-held-changes-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "organization": null,
+            "step": "scope"
+          },
+          {
+            "organization": "",
+            "step": "scope"
+          },
+          {
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": 0,
+        "loads": [
+          0,
+          0
+        ],
+        "reads": [
+          {}
+        ],
+        "told": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "a-scope-moved-back-reads-again",
+      "input": {
+        "steps": [
+          {
+            "organization": "org-1",
+            "step": "scope"
+          },
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "organization": null,
+            "step": "scope"
+          },
+          {
+            "step": "load"
+          },
+          {
+            "read": 1,
+            "step": "answer"
+          }
+        ]
+      },
+      "expect": {
+        "held": 1,
+        "loads": [
+          0,
+          1
+        ],
+        "reads": [
+          {
+            "organization_id": "org-1"
+          },
+          {}
+        ],
+        "told": [
+          0,
+          null,
+          1
+        ]
+      }
+    },
+    {
+      "name": "a-load-still-waiting-holds-nothing",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "organization": "org-1",
+            "step": "scope"
+          },
+          {
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": null,
+        "loads": [
+          0,
+          null
+        ],
+        "reads": [
+          {},
+          {
+            "organization_id": "org-1"
+          }
+        ],
+        "told": [
+          0,
+          null
+        ]
+      }
+    },
+    {
+      "name": "a-closed-map-answers-the-catalogue-it-held",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "answer"
+          },
+          {
+            "step": "close"
+          },
+          {
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": 0,
+        "loads": [
+          0,
+          0
+        ],
+        "reads": [
+          {}
+        ],
+        "told": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "a-closed-map-holding-no-catalogue-refuses-a-load",
+      "input": {
+        "steps": [
+          {
+            "step": "load"
+          },
+          {
+            "read": 0,
+            "step": "fail"
+          },
+          {
+            "step": "close"
+          },
+          {
+            "step": "load"
+          }
+        ]
+      },
+      "expect": {
+        "held": null,
+        "loads": [
+          "failed",
+          "closed"
+        ],
+        "reads": [
+          {}
+        ],
+        "told": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,1495 @@
+{
+  "capability": "map.overlays.instant",
+  "description": "What a map draws for a pinned instant, played as a script over a layers manifest. `overlays` lists the manifest's overlays, each its `slug`, its `kind`, `classic` or `enrichment`, `server` and `client`, the manifest's `capabilities.server.timestamp` and `capabilities.client.timestamp`, and `tiles`, the addresses its one source is drawn from: the runner serves the manifest at `tilesBaseUrl`, each overlay one vector source of one fill layer at every zoom, the classic ones in one classic category and the enrichments in the category keyed `enrichment`, every other member a placeholder. `steps` are played in order, each once the map has settled: `overlay` draws the classic overlay `slug`, null clearing it, and `add` adds the enrichment `slug`, as `map.overlays.composition` plays them; `instant` pins the instant `at`, an RFC 3339 instant, or pins none where it is null; `switch` switches the base map to another style, which arrives, as `map.basemap.replay` plays a switch; and `fail` reports the renderer's failure, carrying `status`, of the tile 3/4/5 of the first address the map draws the source of the overlay `source` from, its `{z}`, `{x}` and `{y}` read 3, 4 and 5, asked under the credential the client sends. The map draws the classic overlay the server stamps, `server` true, for the instant pinned last: each address of its source stamped as `geo.layers.tile-timestamp` stamps it, the overlay drawn asked again as the pin moves without being drawn anew, its layers standing where they stood, an overlay drawn later stamped as it is drawn, and a base-map switch keeping the addresses asked for. With none pinned it draws the manifest's own addresses, an address the manifest stamped included. An enrichment and a classic overlay the server does not stamp are drawn from the manifest's addresses whatever is pinned, a time its client resolves included. A failure of a stamped tile is told as `map.events.access-refused` tells any, at the address the tile was asked at, the stamp included. A pin outlives the overlay it was asked for, and a cleared overlay leaves it held. An SDK whose instant type cannot hold a pin that names no instant refuses it by its type (SPEC.md §10); no case pins one. The expectation has one entry per step: `instant`, the instant the map holds, in epoch milliseconds, or null; `overlay`, the classic overlay drawn, or null; `enrichments`, the enrichments drawn, in the order first added; `tiles`, for each overlay drawn, by its slug, the addresses its source is drawn from; and `told`, for a `fail`, the refusal told as `{ status, url }`, or null, under `accessRefused`, and whether an error was told, under `error`, and null for any other step.",
+  "cases": [
+    {
+      "name": "a-pin-asks-the-overlay-drawn-for-the-instant",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "an-overlay-drawn-under-a-pin-is-asked-for-it-at-once",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": "wind",
+            "step": "overlay"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": null,
+          "tiles": {},
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "wind",
+          "tiles": {
+            "wind": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2&timestamp=2026-03-14T09%3A00%3A00.000Z",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2&timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "a-pin-that-moves-asks-again-for-the-instant-it-names",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "at": "2026-03-15T18:30:00Z",
+            "step": "instant"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773599400000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-15T18%3A30%3A00.000Z"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "no-pin-draws-the-manifests-own-addresses",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "at": null,
+            "step": "instant"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "the-overlay-taking-the-place-of-another-is-asked-for-the-pin",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "slug": "wind",
+            "step": "overlay"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": null,
+          "tiles": {},
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "wind",
+          "tiles": {
+            "wind": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2&timestamp=2026-03-14T09%3A00%3A00.000Z",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2&timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "an-address-holding-a-timestamp-takes-the-pin-in-its-place",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-forecast",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "at": null,
+            "step": "instant"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-forecast",
+          "tiles": {
+            "snow-forecast": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-forecast",
+          "tiles": {
+            "snow-forecast": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z&scale=2"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-forecast",
+          "tiles": {
+            "snow-forecast": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "a-classic-overlay-the-server-does-not-stamp-is-drawn-as-written",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": "slopes",
+            "step": "overlay"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": null,
+          "tiles": {},
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "slopes",
+          "tiles": {
+            "slopes": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "an-enrichment-is-never-stamped",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "slug": "radar",
+            "step": "add"
+          },
+          {
+            "slug": "hillshade",
+            "step": "add"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": null,
+          "tiles": {},
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [
+            "radar"
+          ],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ],
+            "radar": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [
+            "radar",
+            "hillshade"
+          ],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ],
+            "radar": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ],
+            "hillshade": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "a-cleared-overlay-leaves-the-pin-held",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": null,
+            "step": "overlay"
+          },
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": null,
+          "tiles": {},
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "a-base-map-switch-keeps-the-addresses-asked-for",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "step": "switch"
+          },
+          {
+            "at": null,
+            "step": "instant"
+          },
+          {
+            "step": "switch"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "a-pin-moved-before-a-switch-is-the-one-the-switch-keeps",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "slug": "wind",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-15T18:30:00Z",
+            "step": "instant"
+          },
+          {
+            "step": "switch"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": null,
+          "tiles": {},
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "wind",
+          "tiles": {
+            "wind": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2&timestamp=2026-03-14T09%3A00%3A00.000Z",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2&timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773599400000,
+          "overlay": "wind",
+          "tiles": {
+            "wind": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2&timestamp=2026-03-15T18%3A30%3A00.000Z",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2&timestamp=2026-03-15T18%3A30%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773599400000,
+          "overlay": "wind",
+          "tiles": {
+            "wind": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2&timestamp=2026-03-15T18%3A30%3A00.000Z",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2&timestamp=2026-03-15T18%3A30%3A00.000Z"
+            ]
+          },
+          "told": null
+        }
+      ]
+    },
+    {
+      "name": "a-stamped-tile-refused-is-told-at-its-stamped-address",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "source": "snow-depth",
+            "status": 403,
+            "step": "fail"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": {
+            "accessRefused": {
+              "status": 403,
+              "url": "https://tiles.test/v1/overlays/snow-depth/3/4/5?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            },
+            "error": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a-stamped-tile-the-api-finds-malformed-is-an-error",
+      "input": {
+        "overlays": [
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-depth",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "wind",
+            "tiles": [
+              "https://tiles.test/v1/overlays/wind/{z}/{x}/{y}?scale=2",
+              "https://tiles.test/v1/overlays/wind-gusts/{z}/{x}/{y}?scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": true,
+            "slug": "snow-forecast",
+            "tiles": [
+              "https://tiles.test/v1/overlays/snow-forecast/{z}/{x}/{y}?timestamp=2026-01-01T00%3A00%3A00Z&scale=2"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "classic",
+            "server": false,
+            "slug": "slopes",
+            "tiles": [
+              "https://tiles.test/v1/overlays/slopes/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": false,
+            "kind": "enrichment",
+            "server": true,
+            "slug": "radar",
+            "tiles": [
+              "https://tiles.test/v1/overlays/radar/{z}/{x}/{y}"
+            ]
+          },
+          {
+            "client": true,
+            "kind": "enrichment",
+            "server": false,
+            "slug": "hillshade",
+            "tiles": [
+              "https://tiles.test/v1/overlays/hillshade/{z}/{x}/{y}"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "slug": "snow-depth",
+            "step": "overlay"
+          },
+          {
+            "at": "2026-03-14T09:00:00Z",
+            "step": "instant"
+          },
+          {
+            "source": "snow-depth",
+            "status": 400,
+            "step": "fail"
+          }
+        ],
+        "tilesBaseUrl": "https://tiles.test"
+      },
+      "expect": [
+        {
+          "enrichments": [],
+          "instant": null,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": null
+        },
+        {
+          "enrichments": [],
+          "instant": 1773478800000,
+          "overlay": "snow-depth",
+          "tiles": {
+            "snow-depth": [
+              "https://tiles.test/v1/overlays/snow-depth/{z}/{x}/{y}?timestamp=2026-03-14T09%3A00%3A00.000Z"
+            ]
+          },
+          "told": {
+            "accessRefused": null,
+            "error": true
+          }
+        }
+      ]
+    }
+  ]
+}

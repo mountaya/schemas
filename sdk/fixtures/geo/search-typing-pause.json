@@ -1,0 +1,959 @@
+{
+  "capability": "geo.search.typing-pause",
+  "description": "Each case builds one search and plays `steps` against it, in order, on a virtual clock that starts at 0 and moves only on a `wait`. The search is built with `targets`, the branches it asks, every branch where absent; `query`, the query it starts with, already settled, none where absent; `pause`, its typing pause in milliseconds, the default where absent; `limit` and `language`, the cap and the language a round asks with, none where absent; `camera`, the camera it reads, `{center, zoom}`, or null for one with nothing to read yet, and no camera at all where absent; `scoped`, whether a round is confined to the visible area, false where absent, as a search engine starts; and `open`, whether its list is being looked at, false where absent. Its request is a double that records every request and holds it open until a step settles it, requests numbered from 0 in the order they are sent, a round sending its requests in the order of its branches. The steps are `type`, the reader typing `query` into the box; `wait`, `ms` milliseconds passing; `answer`, the request `request` answering with one result per name of `names`, each titled by its name, for the branch it asks; `fail`, the request failing; `report`, the request answering with the API reporting its branch failed; `configure`, the round asked from here with the `language`, `limit`, `targets` or `units` the step states, `units` the reader's unit preferences, and every member it does not state as it was; `scope`, the round confined to the visible area or not, as `scoped` says; `open`, the list opened or closed; `retry`, the reader asking for the round again; and `move`, the camera coming to rest at `camera`, which the search is told. Each step is played to rest: every answer it lets land has landed, and every timer due has run. The expectation is `requests`, every request sent, in order, written `{kind, input}`, its input holding the members it sends, `targets` holding the one branch it enables; `cancelled`, the requests abandoned while still open; and `snapshots`, what the list shows once the search is built and after each step: `asked`, the requests sent so far; `query`, the query the rows answer; `searching`, whether a round is in flight; `settled`, whether a round has settled with none in flight; `fallback`, whether the round says it fell back from the visible area to everywhere; and `sections`, in the order they render, each its `id`, its `state`, `loading`, `settled` or `error`, and its `rows`, by title. The list shows the search's own snapshot where it names the query in the box, trimmed, and otherwise the skeleton of the round that query is owed (`geo.search.typing-pause`). A round is asked once the query in the box has gone unchanged for the typing pause, `constants.typingPauseMs` unless the search is given another, a pause of 0 asking as the query is typed and a query the search starts with owing none. Until the round is asked the list shows the skeleton of the round the query is owed, every section loading, and never rows answering another query, a round of an earlier query that lands inside the pause included; a query that trims to nothing is owed no round, and its list shows every section settled with nothing. A search given a pause below zero is refused as it is built, before it asks or shows anything, as a cap outside 1 to 50 is (`geo.search.query`), and the expectation is then `refused`, true, alone.",
+  "constants": {
+    "typingPauseMs": 150
+  },
+  "cases": [
+    {
+      "name": "a-round-is-asked-once-the-query-has-gone-unchanged-for-the-pause",
+      "input": {
+        "steps": [
+          {
+            "query": "c",
+            "step": "type"
+          },
+          {
+            "ms": 100,
+            "step": "wait"
+          },
+          {
+            "query": "ch",
+            "step": "type"
+          },
+          {
+            "ms": 100,
+            "step": "wait"
+          },
+          {
+            "query": "cha",
+            "step": "type"
+          },
+          {
+            "ms": 149,
+            "step": "wait"
+          },
+          {
+            "ms": 1,
+            "step": "wait"
+          },
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "cha",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "c",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "c",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "ch",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "ch",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "cha",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "cha",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "cha",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "cha",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-query-the-search-starts-with-owes-no-pause",
+      "input": {
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "rows-answering-another-query-are-never-shown-under-the-one-typed",
+      "input": {
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "query": "zermatt",
+            "step": "type"
+          },
+          {
+            "ms": 149,
+            "step": "wait"
+          },
+          {
+            "ms": 1,
+            "step": "wait"
+          },
+          {
+            "names": [
+              "Zermatt"
+            ],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "zermatt",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Zermatt"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-round-landing-inside-the-pause-is-not-shown-under-the-query-typed",
+      "input": {
+        "query": "chamonix",
+        "steps": [
+          {
+            "query": "zermatt",
+            "step": "type"
+          },
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "ms": 150,
+            "step": "wait"
+          },
+          {
+            "names": [
+              "Zermatt"
+            ],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "zermatt",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "zermatt",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Zermatt"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-search-given-a-longer-pause-waits-it-out",
+      "input": {
+        "pause": 300,
+        "steps": [
+          {
+            "query": "cha",
+            "step": "type"
+          },
+          {
+            "ms": 150,
+            "step": "wait"
+          },
+          {
+            "ms": 150,
+            "step": "wait"
+          },
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 0,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "cha",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "cha",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "cha",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "cha",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "cha",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-search-given-no-pause-asks-as-the-query-is-typed",
+      "input": {
+        "pause": 0,
+        "steps": [
+          {
+            "query": "c",
+            "step": "type"
+          },
+          {
+            "query": "ch",
+            "step": "type"
+          },
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 1,
+            "step": "answer"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [
+          0
+        ],
+        "requests": [
+          {
+            "input": {
+              "query": "c",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          },
+          {
+            "input": {
+              "query": "ch",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "c",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "ch",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 2,
+            "fallback": false,
+            "query": "ch",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a-pause-below-zero-is-refused",
+      "input": {
+        "pause": -1,
+        "steps": [
+          {
+            "query": "cha",
+            "step": "type"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "refused": true
+      }
+    },
+    {
+      "name": "a-blank-query-owes-no-round-and-shows-nothing-loading",
+      "input": {
+        "steps": [
+          {
+            "query": "   ",
+            "step": "type"
+          },
+          {
+            "ms": 150,
+            "step": "wait"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [],
+        "snapshots": [
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 0,
+            "fallback": false,
+            "query": "",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "settled"
+              }
+            ],
+            "settled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "white-space-typed-around-the-settled-query-owes-nothing",
+      "input": {
+        "query": "chamonix",
+        "steps": [
+          {
+            "names": [
+              "Chamonix"
+            ],
+            "request": 0,
+            "step": "answer"
+          },
+          {
+            "query": "chamonix ",
+            "step": "type"
+          },
+          {
+            "ms": 150,
+            "step": "wait"
+          }
+        ],
+        "targets": [
+          "places"
+        ]
+      },
+      "expect": {
+        "cancelled": [],
+        "requests": [
+          {
+            "input": {
+              "query": "chamonix",
+              "targets": {
+                "places": true
+              }
+            },
+            "kind": "search"
+          }
+        ],
+        "snapshots": [
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": true,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [],
+                "state": "loading"
+              }
+            ],
+            "settled": false
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          },
+          {
+            "asked": 1,
+            "fallback": false,
+            "query": "chamonix",
+            "searching": false,
+            "sections": [
+              {
+                "id": "places",
+                "rows": [
+                  "Chamonix"
+                ],
+                "state": "settled"
+              }
+            ],
+            "settled": true
+          }
+        ]
+      }
+    }
+  ]
+}
