@@ -180,3 +180,23 @@ test("the same name in another member of a report, or in a JSON file that is no 
     assert.equal(selectorLeaks(leaksIn(name, report({ named: SELECTOR }), SHAPED)).length, 1, name);
   }
 });
+
+// A repository of ours that is not public, and the directory the release scripts keep their state
+// in inside git's own, both assembled when the test runs: written out, the first would be a leak here.
+const PRIVATE_REPOSITORY = ["mountaya", "platform"].join("/");
+const RELEASE_STATE = ["mountaya", "release"].join("/");
+
+/** The lines of `found` that name a repository that is not public. */
+const repositoryLeaks = (found) => found.filter((line) => /names a repository that is not public/.test(line));
+
+test("the release state inside git's own directory names no repository, after .git/ or $(release_git_dir)/", () => {
+  for (const line of [`lock="$(release_git_dir)/${RELEASE_STATE}.lock"`, `release_ran() { [ -f "$(release_git_dir)/${RELEASE_STATE}/$1-$2" ]; }`, `a marker under .git/${RELEASE_STATE}/ per commit`]) {
+    assert.deepEqual(repositoryLeaks(leaksIn("scripts/lib/release.sh", line, SHAPED)), [], line);
+  }
+});
+
+test("a repository that is not public is still named one anywhere else, a path under another directory included", () => {
+  for (const line of [`https://github.com/${PRIVATE_REPOSITORY}`, `cloned from ${PRIVATE_REPOSITORY} beside it`, `cd "$HOME/${PRIVATE_REPOSITORY}"`, `"$(pwd)/x/${RELEASE_STATE}"`]) {
+    assert.equal(repositoryLeaks(leaksIn("README.md", line, SHAPED)).length, 1, line);
+  }
+});

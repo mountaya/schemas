@@ -190,8 +190,10 @@ export const SHAPED = [
   // this repository itself), and it is spelled as an allowance rather than a
   // deny-list so a new private repository is caught by default rather than when
   // someone remembers to add it. `@mountaya/` is the npm scope of the published packages, not a
-  // repository, so a name the scope prefixes is left to the rules about packages.
-  [/(?<!@)\bmountaya\/(?!helix\.(?:go|ts)\b|sdk-[a-z]+\b|schemas\b|ai\b)[\w.-]+/i,
+  // repository, so a name the scope prefixes is left to the rules about packages. Nor is the
+  // directory the release scripts keep their state in, inside git's own: a `mountaya` right after
+  // `.git/`, or after the `)/` of `$(release_git_dir)/`, is a path in the clone, never a repository.
+  [/(?<!@|\.git\/|\)\/)\bmountaya\/(?!helix\.(?:go|ts)\b|sdk-[a-z]+\b|schemas\b|ai\b)[\w.-]+/i,
     "names a repository that is not public"],
   // The same disclosure one level down, and the more durable half of it: a source
   // path into a service survives the repository being renamed, and it describes a
