@@ -64,3 +64,13 @@ run = "npm run lint"
 [tasks.build]
 description = "The bundles and the SDK model"
 run = "npm run build"
+
+# A release of the contract, from platform's `mise run release` or on its own
+# (ai/workspace/baseline.json `release`).
+[tasks.version]
+description = "Writes a release into the files: VERSION, both specifications, the README, the CHANGELOG, the bundles and the SDK model (an agent may run it)"
+run = "bash scripts/version.sh"
+
+[tasks.release]
+description = "Tags the pushed commit CI passed v<version>, pushes the tag to Entire and waits for the mirror; resumes when run again (a person's)"
+run = "bash scripts/release.sh"
