@@ -4,7 +4,7 @@ info:
   title: Mountaya Tile API
   # Tracks the contract tag in VERSION, without its leading `v`. Both surfaces
   # carry the same number, because they are versioned together.
-  version: "0.9.0"
+  version: "0.10.0"
   termsOfService: https://mountaya.com/terms
   license:
     name: Apache-2.0
@@ -280,10 +280,8 @@ info:
     `embedding` tiles served in the organization's current billing period,
     which is the usage counted above: a refused request is not part of it,
     and neither is a tile of any other surface or of the base map. The billing
-    period is a month of UTC days: the days the current invoice of the
-    organization's Data API subscription bills, the month from the day of the
-    month its agreement names, or, for an organization with neither, the
-    calendar month. Once it is spent, every request of the organization's own
+    period is the calendar month in UTC, from the 1st to its last day, for
+    every organization. Once it is spent, every request of the organization's own
     clients and of its hosted embed, specifications included and the base
     map's excepted, is a `429` carrying `Retry-After`, the whole seconds,
     rounded up, until the next billing period begins; a request of any other

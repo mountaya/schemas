@@ -53,7 +53,7 @@
 # Adding a capability means adding a fixture. A rule with no fixture is a rule the next SDK
 # reimplements from prose, which is the failure this tree exists to end.
 
-version: 20
+version: 21
 
 capabilities:
   # ── transport ───────────────────────────────────────────────────────────────
@@ -108,6 +108,18 @@ capabilities:
         - Credential
         - Credential.headers
         - CredentialDeclaration
+
+  - id: transport.client-header
+    layer: transport
+    api: false
+    rule: >-
+      Every request the transport makes, each attempt of a repeated call, an operation that takes
+      no credential and every event stream's open among them, and every request a map makes to the
+      Tile API through the SDK's hook carries exactly one `X-Mountaya-Client`, written
+      `mountaya-<language>/<version>` with the SDK's own language and its package's own version in
+      the strict `MAJOR.MINOR.PATCH` form, while a call by its declaration that names the header is
+      refused before any request and a request of the map's bound for another host carries none.
+    fixture: transport/client-header.json
 
   - id: transport.dates.reviver
     layer: transport
@@ -3458,12 +3470,14 @@ capabilities:
     rule: >-
       Numbers, dates and times of day are rendered by the ecosystem's locale services rather than
       assembled, because assembled digits are Latin digits by construction in a product that
-      translates every word around them.
+      translates every word around them, and a date in French is then set in French typography,
+      its first of a month written as `1er` beside a month written as a word and every space inside
+      it a no-break space.
     fixture: geo/locale-services.json
     published:
       typescript:
         - formatNumber
-        - dateTimeFormat
+        - formatDate
       dart:
         - formatNumber
         - formatDateTime

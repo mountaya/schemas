@@ -129,9 +129,11 @@ get:
                       status: active
                       collection_method: charge-automatically
                       currency: eur
-                      current_period_end_at: '2026-09-01T02:14:07Z'
+                      current_period_end_at: '2026-09-01T00:00:00Z'
                       cancel_at_period_end: false
                       paused: false
+                      ended_at: null
+                      end_reason: null
                       items:
                       - price_id: price_1QeDataRequests
                         quantity: 1
@@ -290,9 +292,11 @@ delete:
                       status: active
                       collection_method: charge-automatically
                       currency: eur
-                      current_period_end_at: '2026-09-01T02:14:07Z'
+                      current_period_end_at: '2026-09-01T00:00:00Z'
                       cancel_at_period_end: true
                       paused: false
+                      ended_at: null
+                      end_reason: null
                       items:
                       - price_id: price_1QeDataRequests
                         quantity: 1

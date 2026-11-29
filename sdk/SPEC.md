@@ -216,17 +216,27 @@ where no browser holds it.
 **Every request names the SDK that made it.** A request carries
 `X-Mountaya-Client: mountaya-<language>/<version>`, where `<language>` is `typescript`, `dart`,
 `swift` or `kotlin` and `<version>` is the SDK package's own version, never the contract tag it
-speaks (§11). It rides every request the transport makes, an operation that takes no credential and
-every event stream's open included, and every request a map renderer makes to the Tile API through
-the SDK's hook, beside the credential the hook attaches. It is the client's, as `Accept-Language`
-is: no method takes it as an argument, and a call made by its declaration may not set it. It is no
-part of a credential's projection, which `transport.credentials` proves, and rides beside it. It is
+speaks (§11), written `MAJOR.MINOR.PATCH` with each part one to nine ASCII digits and no leading
+zero but a lone `0`. It rides every request the transport makes, each attempt of a repeated call, an
+operation that takes no credential and every event stream's open included, and every request a map
+renderer makes to the Tile API through the SDK's hook, beside the credential the hook attaches; a
+request of the map's bound for any other host, which the hook does not claim, carries none of it. It
+is the client's, as `Accept-Language` is: no method takes it as an argument, and a call made by its
+declaration that names it, in any letter case, is refused with a configuration error before any
+request, so a request carries it exactly once. It is no part of a credential's projection, which
+`transport.credentials` proves, and rides beside it. It is
 a header of Mountaya's own rather than `User-Agent` because a browser page cannot set `User-Agent`,
 so the API names it in `Access-Control-Allow-Headers`, the headers its answer to a CORS preflight
 allows. A header an application's own hook for its map's requests sets, on a request the SDK's hook
 claims, stands over the one the client attaches, this one and a credential's among them: the
 application's hook runs for its own reasons, a proxy of its own or a host that asks for something,
-which the client cannot know.
+which the client cannot know. The API reports the SDK and the version a request names in an
+organization's usage, as `client_name` and `client_version` (`getOrganizationUsageData`,
+`getOrganizationUsageTiles`), and nothing it counts, limits or invoices depends on them. It reads
+exactly one value of at most 64 bytes in that form: a request that sends the header twice, a longer
+value or one naming no SDK reads as `unknown`, and a version in any other form, a prerelease's
+suffix among them, as the SDK it names with no version. `transport.client-header` proves the header
+on each kind of request the transport and the hook make.
 
 **What a map library fetches for itself leaves through its own loader, not the transport.** A
 tile, a style and the TileJSON, sprite and glyph documents a map library asks for on its own
@@ -707,7 +717,7 @@ below writes it, chosen by the status, the first entry's code and what the opera
 credentials; every other failure names none, since a 400, any other 409 and a 5xx say nothing a
 caller acts on beyond the entries and the API's words. How a message words the rest is the SDK's,
 and these sentences are not. A wait is spelled in whole seconds, `1 second` and `<n> seconds`, and
-an instant in UTC to the second, `2027-01-15T09:00:00Z`.
+an instant in UTC to the second, `2027-02-01T00:00:00Z`.
 
 | Answer | Next step |
 | --- | --- |
@@ -1279,6 +1289,17 @@ number a user can read on both.
   clock or join a date and a time its own way raises its floor past that platform rather than write
   it so. An instant the fixtures hold stands before 2038, since zone data compiled up to a year
   holds no offset past it.
+- **A date in French is set in French typography**, which no platform's locale services apply,
+  for every tag whose language is `fr`, whatever its region: the first of a month is the ordinal
+  `1er` wherever the date writes its day as the one digit `1` beside its month written as a word,
+  `1er janv. 2027` and `vendredi 1er janvier 2027`, and never where it writes the day in two digits,
+  `01/01/2027`, or beside a month in digits, `1/01/27` in Belgian French's short date;
+  and every space inside it is a no-break space, U+00A0, so a date never breaks across two lines,
+  the space that joins a date and a time of day among them. The first is the first of the zone the
+  instant is placed in. The rules are applied to what the locale services write, its fields as they
+  write them and nothing assembled, and every date an SDK writes for a reader, an element's and a
+  readout's among them, is written through the one home that applies them. Every other language
+  reads exactly as its locale services write it (`geo.format.locale-services`).
 - **A position is printed for a reader latitude first, each coordinate with its hemisphere**, the
   opposite of the wire order. A longitude is read as an angle, so one a map counted past the
   antimeridian is stated as the meridian it names, and a hemisphere is chosen after rounding, so a

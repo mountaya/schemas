@@ -185,7 +185,13 @@ const NON_FINITE_SPELLINGS = new Set(["-Infinity", "Infinity", "NaN"]);
 // 20: `transport.errors.envelope` expects the `nextStep` of a refused mint to name its limit per
 // client IP address, and `transport.ratelimit.parse` calls `address` the bound on one client IP
 // address.
-const REGISTRY_VERSION = 20;
+// 21: `transport.errors.envelope` expects a spent monthly allowance to renew when the next calendar
+// month begins, its `Retry-After`, `retryAfter`, `resetSeconds` and `nextStep` counting to the 1st
+// in a `month` window of 31 days; `geo.format.locale-services` sets a French date in French
+// typography, `1er` for the first of a month beside its month and a no-break space for every space,
+// names the instant a case writes as `instant`, and publishes `formatDate` in TypeScript in place
+// of `dateTimeFormat`; and `transport.client-header` is new.
+const REGISTRY_VERSION = 21;
 
 const registry = load(readFileSync(join(SDK, "registry.yaml"), "utf8"));
 

@@ -4,8 +4,8 @@ description: |-
   subscription is opened by the first card the organization saves, unless the
   customer, or that card, still owes an invoice, which is the `402` and opens
   nothing, and is
-  invoiced at the end of each billing period, a month counted from the day it
-  opened, for the requests made in it, so there is
+  invoiced at the end of each billing period, the calendar month in UTC, for
+  the requests made in it, so there is
   no interval to choose and the one thing a caller decides here is the
   promotion code.
 type: object

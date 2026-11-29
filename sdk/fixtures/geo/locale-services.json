@@ -1,6 +1,6 @@
 {
   "capability": "geo.format.locale-services",
-  "description": "Numbers, dates and times of day are rendered by the ecosystem's locale services, never by assembling a string. Assembled digits are Latin digits by construction, in a product that translates every word around them, so the decisive cases here are locales whose default numbering system is not Latin. An implementation that formats with its platform's locale services passes them without trying; one that builds a string by hand fails them and cannot be made to pass without reimplementing CLDR. Each expected string is one the locale data of every platform writes alike: CLDR 44 to 48, as ICU 74 to 78, the JDK from 21, Android's ICU and `package:intl` 0.20 carry it. A string any of them writes otherwise has no case, since such a case would prove that data rather than the rule: so no case holds U+202F, the narrow no-break space CLDR writes before an English day period among other places, which V8 and JavaScriptCore write as a space; an Arabic time, whose day period Apple's ICU, under Foundation and JavaScriptCore, sets apart with a no-break space where the others write a space; a long or full date with a time, which ICU joins as its `atTime` patterns do, with `um` in German, where the JDK and `package:intl` join it otherwise, or a medium one in English or French, which Apple's ICU joins with `at` and `à`; or a tag naming an hour cycle of its own (`-u-hc-`), which Foundation and ECMA-402 read and `java.text` and `package:intl` do not. The separator and month-name cases are the same property seen from the side a Latin-script reader notices. A case's `kind` is `number` or `dateTime` and its `locale` a BCP 47 language tag. A number case writes `value` to the most fraction digits `options.maximumFractionDigits` states, and to three where the case states none. A `dateTime` case writes the instant `constants.referenceDate` names, placed in `constants.timeZone`, or in the IANA zone `timeZone` names where the case names one: its date at the length `dateLength` names, `short`, `medium`, `long` or `full`, its time of day at the length `timeLength` names, `short`, the hour and the minute, or `medium`, the second too, or both, joined as the locale joins a date of that length and a time. A case names `dateLength`, `timeLength` or both. Each length is the locale's own style of that length, the fields, their order, their words, their digits and the hour cycle, 12 or 24 hours, the locale's, and a time of day names no zone, so it has no `long` or `full` length. An instant is written in the Gregorian calendar whatever calendar the locale keeps or its tag names, so a Thai date carries the year 2026 and never the Buddhist year 2569. A zone the zone data does not hold writes nothing, and the expectation is then null. Every case falls before 2038, in the years the zone data of every platform places alike.",
+  "description": "Numbers, dates and times of day are rendered by the ecosystem's locale services, never by assembling a string. Assembled digits are Latin digits by construction, in a product that translates every word around them, so the decisive cases here are locales whose default numbering system is not Latin. An implementation that formats with its platform's locale services passes them without trying; one that builds a string by hand fails them and cannot be made to pass without reimplementing CLDR. Each expected string is one the locale data of every platform writes alike: CLDR 44 to 48, as ICU 74 to 78, the JDK from 21, Android's ICU and `package:intl` 0.20 carry it. A string any of them writes otherwise has no case, since such a case would prove that data rather than the rule: so no case holds U+202F, the narrow no-break space CLDR writes before an English day period among other places, which V8 and JavaScriptCore write as a space; an Arabic time, whose day period Apple's ICU, under Foundation and JavaScriptCore, sets apart with a no-break space where the others write a space; a long or full date with a time, which ICU joins as its `atTime` patterns do, with `um` in German, where the JDK and `package:intl` join it otherwise, or a medium one in English or French, which Apple's ICU joins with `at` and `à`; or a tag naming an hour cycle of its own (`-u-hc-`), which Foundation and ECMA-402 read and `java.text` and `package:intl` do not. The separator and month-name cases are the same property seen from the side a Latin-script reader notices. A case's `kind` is `number` or `dateTime` and its `locale` a BCP 47 language tag. A number case writes `value` to the most fraction digits `options.maximumFractionDigits` states, and to three where the case states none. A `dateTime` case writes the instant `instant` names, or `constants.referenceDate` where it names none, placed in `constants.timeZone`, or in the IANA zone `timeZone` names where the case names one: its date at the length `dateLength` names, `short`, `medium`, `long` or `full`, its time of day at the length `timeLength` names, `short`, the hour and the minute, or `medium`, the second too, or both, joined as the locale joins a date of that length and a time. A case names `dateLength`, `timeLength` or both. Each length is the locale's own style of that length, the fields, their order, their words, their digits and the hour cycle, 12 or 24 hours, the locale's, and a time of day names no zone, so it has no `long` or `full` length. An instant is written in the Gregorian calendar whatever calendar the locale keeps or its tag names, so a Thai date carries the year 2026 and never the Buddhist year 2569. A zone the zone data does not hold writes nothing, and the expectation is then null. A date in French, the language of every tag whose language is `fr` whatever its region, is then set in French typography, which no platform's locale services apply: the first of a month is the ordinal `1er` wherever the date writes its day as the one digit `1` beside its month written as a word, `1er janv. 2027` and `vendredi 1er janvier 2027`, never where it writes the day in two digits, `01/01/2027`, or beside a month in digits, as Belgian French's short date `d/MM/yy` does, which no case holds since the platforms' data for that region differ, and the first is the first in the zone the instant is placed in; and every space inside it is a no-break space, U+00A0, so that it never breaks across two lines, the space that joins a date and a time among them. Every other language reads exactly as its locale services write it, its first of a month included, `Jan 1, 2027` and `1 January 2027`. Every case falls before 2038, in the years the zone data of every platform places alike.",
   "constants": {
     "referenceDate": "2026-03-14T00:00:00Z",
     "timeZone": "UTC"
@@ -62,7 +62,7 @@
         "kind": "dateTime",
         "locale": "fr-FR"
       },
-      "expect": "14 mars 2026"
+      "expect": "14 mars 2026"
     },
     {
       "name": "a-date-carries-the-locales-digits-and-order",
@@ -194,7 +194,7 @@
     },
     {
       "name": "a-date-and-a-time-are-joined-as-the-locale-joins-a-date-of-that-length",
-      "description": "The join is the one the locale keeps for a date of that length, whatever the time's: French joins a short date and a medium time with a space.",
+      "description": "The join is the one the locale keeps for a date of that length, whatever the time's: French joins a short date and a medium time with a space, a no-break one as every space inside a French date is.",
       "input": {
         "dateLength": "short",
         "kind": "dateTime",
@@ -202,7 +202,7 @@
         "timeLength": "medium",
         "timeZone": "Asia/Kathmandu"
       },
-      "expect": "14/03/2026 05:45:00"
+      "expect": "14/03/2026 05:45:00"
     },
     {
       "name": "a-date-and-a-time-are-joined-with-the-locales-own-separator",
@@ -215,6 +215,153 @@
         "timeZone": "America/New_York"
       },
       "expect": "13.03.2026, 20:00"
+    },
+    {
+      "name": "a-french-first-of-the-month-is-an-ordinal",
+      "description": "The first of January 2027, a Friday, at the medium date: French writes the day as `1er`, and every space as a no-break one.",
+      "input": {
+        "dateLength": "medium",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-FR"
+      },
+      "expect": "1er janv. 2027"
+    },
+    {
+      "name": "a-french-long-date-on-the-first",
+      "input": {
+        "dateLength": "long",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-FR"
+      },
+      "expect": "1er janvier 2027"
+    },
+    {
+      "name": "a-french-full-date-on-the-first",
+      "input": {
+        "dateLength": "full",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-FR"
+      },
+      "expect": "vendredi 1er janvier 2027"
+    },
+    {
+      "name": "a-french-full-date-on-another-day-writes-its-day-as-a-number",
+      "input": {
+        "dateLength": "full",
+        "kind": "dateTime",
+        "locale": "fr-FR"
+      },
+      "expect": "samedi 14 mars 2026"
+    },
+    {
+      "name": "a-french-short-date-writes-the-first-in-two-digits",
+      "description": "The short date writes its day in two digits, which is no ordinal, and holds no space.",
+      "input": {
+        "dateLength": "short",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-FR"
+      },
+      "expect": "01/01/2027"
+    },
+    {
+      "name": "a-french-first-is-the-first-of-the-zone-named",
+      "description": "Half past eleven at night in UTC on 30 November 2026 is half past midnight on 1 December in Paris, an hour ahead of UTC in winter.",
+      "input": {
+        "dateLength": "medium",
+        "instant": "2026-11-30T23:30:00Z",
+        "kind": "dateTime",
+        "locale": "fr-FR",
+        "timeZone": "Europe/Paris"
+      },
+      "expect": "1er déc. 2026"
+    },
+    {
+      "name": "the-same-instant-in-utc-falls-on-the-thirtieth",
+      "input": {
+        "dateLength": "medium",
+        "instant": "2026-11-30T23:30:00Z",
+        "kind": "dateTime",
+        "locale": "fr-FR"
+      },
+      "expect": "30 nov. 2026"
+    },
+    {
+      "name": "canadian-french-writes-the-first-as-an-ordinal",
+      "input": {
+        "dateLength": "medium",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-CA"
+      },
+      "expect": "1er janv. 2027"
+    },
+    {
+      "name": "canadian-french-on-the-wall-clock-of-its-own-zone",
+      "description": "Half past three in the morning in UTC on 1 December 2026 is half past ten the evening before in Toronto, five hours behind UTC in winter, so the date is the thirtieth and no ordinal.",
+      "input": {
+        "dateLength": "long",
+        "instant": "2026-12-01T03:30:00Z",
+        "kind": "dateTime",
+        "locale": "fr-CA",
+        "timeZone": "America/Toronto"
+      },
+      "expect": "30 novembre 2026"
+    },
+    {
+      "name": "canadian-french-in-its-own-zone-on-the-first",
+      "input": {
+        "dateLength": "long",
+        "instant": "2026-12-01T12:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-CA",
+        "timeZone": "America/Toronto"
+      },
+      "expect": "1er décembre 2026"
+    },
+    {
+      "name": "swiss-french-takes-the-same-typography",
+      "input": {
+        "dateLength": "long",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "fr-CH"
+      },
+      "expect": "1er janvier 2027"
+    },
+    {
+      "name": "american-english-writes-the-first-as-a-number",
+      "description": "English keeps its locale services' own text: the first is `1`, and its spaces are plain ones.",
+      "input": {
+        "dateLength": "medium",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "en-US"
+      },
+      "expect": "Jan 1, 2027"
+    },
+    {
+      "name": "an-american-full-date-on-the-first",
+      "input": {
+        "dateLength": "full",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "en-US"
+      },
+      "expect": "Friday, January 1, 2027"
+    },
+    {
+      "name": "british-english-writes-the-first-as-a-number-before-its-month",
+      "input": {
+        "dateLength": "long",
+        "instant": "2027-01-01T00:00:00Z",
+        "kind": "dateTime",
+        "locale": "en-GB"
+      },
+      "expect": "1 January 2027"
     },
     {
       "name": "a-date-with-a-time-is-written-in-the-gregorian-calendar",

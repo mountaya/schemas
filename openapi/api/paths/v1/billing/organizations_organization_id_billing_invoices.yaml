@@ -24,9 +24,9 @@ get:
       it comes first. One that does not answers 404.
     - For a self-serve organization, the history is empty until its first
       card opens its Data API subscription. From then it grows by one invoice
-      for each billing period the subscription is in force, a period running
-      from the day of the month it opened to the same day of the next, each
-      billing the Data API requests of the period that has just closed, and by
+      for each billing period the subscription is in force, the calendar month
+      in UTC, each dated the 1st and billing the Data API requests of the month
+      that has just closed, and by
       the closing invoice of a subscription that ends. It never shrinks.
     - For an organization billed by its agreement with Mountaya, or awaiting
       one, the history holds the invoices issued to it and never a draft, so

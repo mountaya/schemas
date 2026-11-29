@@ -12,6 +12,8 @@ required:
 - current_period_end_at
 - cancel_at_period_end
 - paused
+- ended_at
+- end_reason
 properties:
   status:
     description: |-
@@ -61,6 +63,27 @@ properties:
       flag is here so a client can say that it was paused rather than
       canceled, which is a different thing to ask the payer to fix.
     type: boolean
+  ended_at:
+    description: |-
+      When the subscription ended, null while it has not. One that ran to the
+      end of its period ended at `current_period_end_at`; one ended inside it,
+      as at the end of dunning, ended earlier, while `current_period_end_at`
+      keeps the end of the month its period would have run to. The last day
+      it bills is the UTC day of the instant before it.
+    type:
+    - string
+    - 'null'
+    format: date-time
+  end_reason:
+    description: |-
+      Why the subscription ended, null while it has not, or when the payment
+      provider recorded no reason. An organization whose
+      subscription ended `payment-failed` still owes its unpaid invoices, the
+      final one included, and its first card or a reopen pays them before the
+      Data API opens again: `getOrganizationBillingInvoices` lists them.
+    oneOf:
+    - $ref: ../../enums/billing/SubscriptionEndReason.yaml
+    - type: 'null'
   discount:
     description: |-
       The discount on this subscription: on the Data API subscription, the one
@@ -72,9 +95,11 @@ example:
   status: active
   collection_method: charge-automatically
   currency: eur
-  current_period_end_at: '2026-09-01T02:14:07Z'
+  current_period_end_at: '2026-09-01T00:00:00Z'
   cancel_at_period_end: false
   paused: false
+  ended_at: null
+  end_reason: null
   items:
   - price_id: price_1QeDataRequests
     quantity: 1

@@ -351,9 +351,8 @@ default 2,000,000 tiles and 300,000 root fields a billing period, unless its agr
 another figure or leaves it unlimited. It counts your own clients and your hosted embed: on
 the Tile API, the tiles served under the organization's keys on the `api` and `embedding`
 surfaces, the base map's never; on the Data API, the root fields answered without an error, the
-MCP server's requests included. It counts the organization's billing period, a month of UTC
-days: the days the current invoice of its Data API subscription bills, the month from the day of
-the month its agreement names, or, for an organization with neither, the calendar month. A spent
+MCP server's requests included. It counts the organization's billing period, the calendar month
+in UTC, from the 1st to its last day, for every organization. A spent
 allowance refuses those and nothing else, until the next billing period begins. The routing a Map Studio write does, a routed segment, an
 import or a sourced zone, is recorded as `studio-embedded` data usage under a key and
 `studio-online` from Mountaya's web application, and counts toward neither, nor toward the Data
@@ -434,12 +433,12 @@ which rebuilds and compares bytes.
 
 ```bash
 # Either fetch the bundles of the current tag, with nothing checked out …
-curl -sO https://docs.mountaya.com/schemas/v0.9.0/openapi/api.yaml
-curl -sO https://docs.mountaya.com/schemas/v0.9.0/openapi/tiles.yaml
+curl -sO https://docs.mountaya.com/schemas/v0.10.0/openapi/api.yaml
+curl -sO https://docs.mountaya.com/schemas/v0.10.0/openapi/tiles.yaml
 
 # … or hand the versioned URL straight to the generator
 npx @openapitools/openapi-generator-cli generate \
-  -i https://docs.mountaya.com/schemas/v0.9.0/openapi/api.yaml \
+  -i https://docs.mountaya.com/schemas/v0.10.0/openapi/api.yaml \
   -g typescript-fetch -o ./client
 ```
 

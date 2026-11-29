@@ -1,0 +1,17 @@
+description: |-
+  Why a subscription ended, so a client can tell the payer what happened and
+  what, if anything, is left to settle.
+type: string
+enum:
+- requested
+- payment-failed
+- payment-disputed
+x-enum-varnames:
+- SubscriptionEndReasonRequested
+- SubscriptionEndReasonPaymentFailed
+- SubscriptionEndReasonPaymentDisputed
+x-enum-descriptions:
+- Its end was asked for, by its owner, by the organization's agreement with Mountaya taking over its billing, or by Mountaya.
+- Its payments still failed after every retry, so Mountaya ended it with a final invoice for the requests made since the last invoice.
+- A payment of it was disputed with the payer's bank.
+example: payment-failed

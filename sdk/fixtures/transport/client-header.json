@@ -1,0 +1,230 @@
+{
+  "capability": "transport.client-header",
+  "description": "What every request names the SDK that made it as, in `X-Mountaya-Client`. Each case makes the requests of one kind through a client holding a publishable key and a session token, which reaches every surface at its default origin, the Tile API at `https://tiles.mountaya.com`, and `request` names the kind: `rest` an operation of the Map Studio API called by its declaration, sent with `method` and declaring what the case states, `takesNoCredential` and `requiresSecretKey` read as `transport.credentials` reads them, under a secret key alone where `credential` is `secret`; `tiles` the Tile API's `getTileLayers`; `data` the Data API's `directions`; `agent` the open of an agent run's stream; `collaboration` the open of an itinerary's collaboration feed; and `map` a request a map renderer makes for itself at `url`, a tile, a style, a sprite or a glyph, whose headers the SDK's hook for its map's requests gives it. `answers` are the statuses the requests are answered with, in order, a 200 a success and any other status a failure carrying one entry coded as the ladder codes that status (`SERVICE_UNAVAILABLE`, `FORBIDDEN`): an operation sent with `GET` is declared idempotent and repeated after its 503, a collaboration feed is opened again after its open's 503, and a 403 ends either stream. What a call returns or raises is not asked, only what it sent. `headers` are the headers a call by its declaration names: one that names `X-Mountaya-Client`, in any letter case, names a header the client writes itself, and the call is refused before any request with the class `refused` names, which a typed SDK whose call by declaration takes no header refuses by its types; `refused` is null where nothing is refused. `requests` lists every request the case made, in the order they left, each as the values it carried under `X-Mountaya-Client`, the header's name read in any letter case: one value on every request the transport makes and on every request of the map's the hook claims, and none on a request of the map's bound for another host, which the hook does not claim. In a value, `{language}` stands for the SDK's own language, as `constants.languages` spells it, and `{version}` for the SDK package's own version, which a release writes and which is never the contract tag the SDK speaks: a runner writes a value that is exactly `mountaya-`, its language, `/` and its version as `mountaya-{language}/{version}`, and any other value as it was sent, so a value that drifts fails its case and is printed. Before its first case a runner holds its version to `constants.versionPattern`, matched against the whole version, which is `MAJOR.MINOR.PATCH`, each part one to nine ASCII digits with no leading zero but a lone `0`, and the value it sends to `constants.maxValueBytes` bytes of UTF-8, since the API reads exactly one value of that form and reports any other as no SDK, or as the SDK it names with no version.",
+  "constants": {
+    "header": "X-Mountaya-Client",
+    "languages": [
+      "typescript",
+      "dart",
+      "swift",
+      "kotlin"
+    ],
+    "maxValueBytes": 64,
+    "versionPattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
+  },
+  "cases": [
+    {
+      "name": "a-map-studio-request-names-the-sdk",
+      "input": {
+        "request": "rest",
+        "method": "GET",
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "every-attempt-of-a-repeated-request-names-it",
+      "input": {
+        "request": "rest",
+        "method": "GET",
+        "answers": [
+          503,
+          200
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ],
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-request-that-takes-no-credential-names-it",
+      "input": {
+        "request": "rest",
+        "method": "POST",
+        "takesNoCredential": true,
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-request-under-a-secret-key-names-it",
+      "input": {
+        "request": "rest",
+        "method": "POST",
+        "credential": "secret",
+        "requiresSecretKey": true,
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-tile-api-request-names-it",
+      "input": {
+        "request": "tiles",
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-data-api-request-names-it",
+      "input": {
+        "request": "data",
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an-agent-run-streams-open-names-it",
+      "input": {
+        "request": "agent",
+        "answers": [
+          403
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "every-open-of-a-collaboration-feed-names-it",
+      "input": {
+        "request": "collaboration",
+        "answers": [
+          503,
+          403
+        ]
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ],
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-map-request-to-the-tile-api-names-it",
+      "input": {
+        "request": "map",
+        "url": "https://tiles.mountaya.com/v1/overlays/hillshade/12/2093/1425"
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          [
+            "mountaya-{language}/{version}"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a-map-request-to-another-host-carries-none",
+      "input": {
+        "request": "map",
+        "url": "https://glyphs.example.com/fonts/Noto%20Sans%20Regular/0-255.pbf"
+      },
+      "expect": {
+        "refused": null,
+        "requests": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "a-call-naming-the-header-is-refused",
+      "input": {
+        "request": "rest",
+        "method": "GET",
+        "headers": {
+          "x-mountaya-client": "mountaya-typescript/9.9.9"
+        },
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": "ConfigurationError",
+        "requests": []
+      }
+    },
+    {
+      "name": "a-call-naming-the-header-in-capitals-is-refused",
+      "input": {
+        "request": "rest",
+        "method": "GET",
+        "headers": {
+          "X-MOUNTAYA-CLIENT": "mountaya-typescript/9.9.9"
+        },
+        "answers": [
+          200
+        ]
+      },
+      "expect": {
+        "refused": "ConfigurationError",
+        "requests": []
+      }
+    }
+  ]
+}

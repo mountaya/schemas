@@ -57,8 +57,29 @@ properties:
       a string rather than as an enum this contract would have to bump a tag
       to widen.
     type: string
+  duration_in_months:
+    description: |-
+      How many months a `repeating` code repeats for, as the payment provider
+      counts them from the moment the subscription opens. Present only when
+      `valid` is true and `duration` is `repeating`. `covers_through` says
+      which calendar months that covers.
+    type: integer
+    format: int64
+    minimum: 1
+  covers_through:
+    description: |-
+      For a `repeating` code, the last day of usage, in UTC, it would cover if
+      the subscription it discounts opened now, as
+      `SubscriptionDiscount.covers_through` counts it: the part of the month
+      the subscription opens in and the full calendar months after it, so a
+      client can say what the code covers before the card is added. Present
+      only when `valid` is true and `duration` is `repeating`.
+    type: string
+    format: date
 example:
   valid: true
   label: Early guide, 20% off
   percent_off: 20
   duration: repeating
+  duration_in_months: 2
+  covers_through: '2026-12-31'

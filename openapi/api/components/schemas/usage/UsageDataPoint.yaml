@@ -1,20 +1,23 @@
 description: |-
-  One day's data usage, for one operation, on one surface, on one metric, in
-  one status class. A day on which an operation both succeeded and failed yields one
-  point per class rather than one total, so availability is read from the same
-  payload as the volume that counts, which is the `requests` figures of class
+  One day's data usage, for one operation, on one surface, from one SDK at one
+  version, on one metric, in one status class. A day on which an operation
+  both succeeded and failed yields one point per class rather than one
+  total, so availability is read from the same payload as the volume that
+  counts, which is the `requests` figures of class
   `2xx` alone, one per root field answered without an error, what a monthly
   allowance counts and what a self-serve organization is invoiced for (the
   per-minute limit counts HTTP requests instead): every other metric measures work inside a
   request and is reported, not counted. A failed request records `requests`
   alone: the other metrics count work that did not happen. Only the `api` and
-  `mcp` surfaces count; `studio-online` and `studio-embedded` are reported and
-  never counted.
+  `mcp` surfaces count, whichever SDK they name; `studio-online` and
+  `studio-embedded` are reported and never counted.
 type: object
 required:
 - date
 - resource_type
 - surface
+- client_name
+- client_version
 - metric
 - status_class
 - value
@@ -37,6 +40,31 @@ properties:
       did, which is reported and never counted.
     allOf:
     - $ref: ../../enums/usage/UsageDataSurface.yaml
+  client_name:
+    description: |-
+      The SDK the requests named themselves as, in their `X-Mountaya-Client`
+      header. It is reported as they sent it and never decides what counts.
+    allOf:
+    - $ref: ../../enums/usage/UsageClientName.yaml
+  client_version:
+    description: |-
+      The version of that SDK the requests named: one of the ten highest
+      versions of it that carry a figure in the point's series over the
+      requested window, a series being the points that differ from this one
+      only by day, SDK, version and figure, or `older` for every lower version
+      of it in that series, summed into one figure. `null` when the requests
+      named no version in the form `MAJOR.MINOR.PATCH`, when they were refused
+      before their operation ran (a `402`, a `403`, a `429`, or a `500` while
+      their credential was checked), and always when `client_name` is
+      `unknown`. A day records a bounded number of versions of an SDK for an
+      organization: every one when its requests name at most 32 that UTC day,
+      and past that a version named later in the day may be reported as
+      `null`.
+    type:
+    - string
+    - 'null'
+    pattern: ^((0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})|older)$
+    maxLength: 29
   metric:
     description: |-
       What this figure counts, which decides how to read `value`.
@@ -57,6 +85,8 @@ example:
   date: '2026-08-22'
   resource_type: directions
   surface: api
+  client_name: sdk-typescript
+  client_version: '0.1.0'
   metric: requests
   status_class: 2xx
   value: 1284

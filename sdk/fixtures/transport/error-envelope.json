@@ -374,9 +374,9 @@
           }
         ],
         "headers": {
-          "RateLimit": "\"minute\";r=12;t=41, \"month\";r=0;t=3600",
-          "RateLimit-Policy": "\"minute\";q=60;w=60, \"month\";q=100000;w=2592000",
-          "Retry-After": "3600",
+          "RateLimit": "\"minute\";r=12;t=41, \"month\";r=0;t=1440000",
+          "RateLimit-Policy": "\"minute\";q=60;w=60, \"month\";q=100000;w=2678400",
+          "Retry-After": "1440000",
           "X-Request-Id": "4bf92f3577b34da6a3ce929d0e0e4736"
         },
         "status": 429
@@ -393,7 +393,7 @@
           }
         ],
         "metadata": null,
-        "nextStep": "The organization's monthly allowance on this API is spent: it renews when the next billing period begins in 3600 seconds (at 2027-01-15T09:00:00Z), so this call is not repeated before then. A larger allowance is set in the organization's agreement with Mountaya (https://mountaya.com/en/contact/).",
+        "nextStep": "The organization's monthly allowance on this API is spent: it renews when the next billing period begins in 1440000 seconds (at 2027-02-01T00:00:00Z), so this call is not repeated before then. A larger allowance is set in the organization's agreement with Mountaya (https://mountaya.com/en/contact/).",
         "rateLimit": {
           "policies": [
             {
@@ -407,13 +407,13 @@
               "name": "month",
               "quota": 100000,
               "remaining": 0,
-              "resetSeconds": 3600,
-              "windowSeconds": 2592000
+              "resetSeconds": 1440000,
+              "windowSeconds": 2678400
             }
           ]
         },
         "requestId": "4bf92f3577b34da6a3ce929d0e0e4736",
-        "retryAfter": 3600,
+        "retryAfter": 1440000,
         "status": 429
       }
     },

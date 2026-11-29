@@ -12,6 +12,119 @@ entry here is a change some caller, in some language, can observe.
 An entry names the operation, field or schema that moved. "Updated the bundles" is not an
 entry: the bundles are rebuilt on every change whether or not anything moved in them.
 
+## [v0.10.0] - 2026-11-29
+
+### Added
+
+- `UsageClientName`, and `client_name` and `client_version` on `UsageDataPoint` and
+  `UsageTilePoint`, both required, `client_version` nullable: `getOrganizationUsageData` and
+  `getOrganizationUsageTiles` report each figure by the SDK its requests named in
+  `X-Mountaya-Client` and by that SDK's version, beside the surface. They are reported as the
+  requests sent them and never change what counts: whether a request is counted, limited or invoiced
+  never depends on the SDK it names. Each series of figures (one operation or kind of resource,
+  surface, metric where there is one, and status class) ranks its own versions: of each SDK, the ten
+  highest that carry a figure in the series over the requested window, among the requests of the key
+  or the resource the request names, are reported as themselves and every lower one is summed under
+  `older`, so a series carries at most twelve figures of an SDK a day whatever versions callers
+  name, and the figures of any set of series added together name each of the set's ten highest
+  versions whole; a version not in the form `MAJOR.MINOR.PATCH` is `null`, so is the version of a
+  request refused before its operation ran, and a version is at most 29 characters. A day records
+  every version of an SDK an organization's requests name when they name at most 32; past that, a
+  version first named later in the day may be `null`. `unknown` is a request that named no SDK, sent
+  the header more than once or longer than 64 bytes, or a figure recorded before the API read the
+  header, and its version is always `null`. It is a recorded value, unlike the `unknown` v0.8.0
+  removed from `UsageDataResourceType` and `UsageTileResourceType`, which named no request at all.
+- `SubscriptionDiscount.covers_through`, required and nullable, and
+  `PromotionCodePreview.duration_in_months` and `covers_through`: the last day of usage, in UTC,
+  that a `repeating` discount covers. A discount repeating for two months or more covers the part of
+  the month the Data API subscription opened in and as many full calendar months as it repeats, less
+  one, the month it opened in counting as the first of them when it opened on the 1st; one repeating
+  for a single month covers the month it opened in. A discount added to the subscription later
+  covers the months the payment provider discounts, through the day before the latest 1st that comes
+  strictly before its end. The preview says what a code would cover were the subscription opened
+  now.
+- `OrganizationSubscription.ended_at` and `end_reason`, both required and nullable, and
+  `SubscriptionEndReason` (`requested`, `payment-failed`, `payment-disputed`): when and why a
+  subscription ended, both null while it has not, and `end_reason` null too for an end the payment
+  provider recorded no reason for. `ended_at` is when the subscription stopped billing, its
+  `current_period_end_at` for one that ran to it and earlier for one ended inside it, as at the end
+  of dunning; the last day it bills is the UTC day of the instant before it.
+- `sdk/SPEC.md` §1: the API reports the SDK and the version a request names in `X-Mountaya-Client`
+  in an organization's usage, and nothing it counts, limits or invoices depends on them.
+- `transport.client-header` (`sdk/fixtures/transport/client-header.json`): every request the
+  transport makes carries exactly one `X-Mountaya-Client`, `mountaya-<language>/<version>`, with the
+  SDK's own language and its package's own version in the strict `MAJOR.MINOR.PATCH` form, each part
+  one to nine ASCII digits with no leading zero but a lone `0`, at most 64 bytes in all. That covers
+  each attempt of a repeated call, an operation that takes no credential, a request under a secret
+  key, a Tile API and a Data API request and every event stream's open, and every request a map
+  makes to the Tile API through the SDK's hook. A call by its declaration that names the header, in
+  any letter case (the cases name it `x-mountaya-client` and `X-MOUNTAYA-CLIENT`), is refused with
+  `ConfigurationError` before any request, and a map's request to another host carries none.
+- `sdk/SPEC.md` §1 also says the version `X-Mountaya-Client` names is written `MAJOR.MINOR.PATCH`,
+  and the header rides each attempt of a repeated call. A request of the map's that the hook does
+  not claim carries none of it, and a call by its declaration that names it is refused with a
+  configuration error. The API reads exactly one value of at most 64 bytes in that form: any other
+  value reads as `unknown`, and a version in another form as the SDK it names with no version.
+
+### Changed
+
+- `SubscriptionStatus`: once every retry of a failed renewal has failed, the subscription reads
+  `unpaid` and Mountaya ends it, `canceled` with `end_reason` `payment-failed`, with a final invoice
+  for the requests made since the last invoice, charged to the payment method on file; it used to be
+  canceled with no final invoice, its last requests billed nowhere. `past-due`, `unpaid` and
+  `canceled` say so.
+- **Breaking.** `getOrganizationUsageData` and `getOrganizationUsageTiles` carry a figure only on
+  the days a combination recorded usage, and no figure is `0`. They used to carry, for every
+  combination with usage in the window, a figure for every day of it, `0` on the days it had none,
+  which a caller naming many versions could multiply across a window of up to 366 days. A reader
+  that charts the days starts each day of the window at zero.
+- **Breaking.** `getOrganizationUsageData` and `getOrganizationUsageTiles` split each figure by
+  `client_name` and `client_version`: a figure is one per operation (or kind of resource), surface,
+  metric where there is one, status class, SDK and version, where it was one per operation, surface,
+  metric and status class, so a reader that keyed figures by those reads several under one key and
+  adds them.
+- **Breaking.** `SubscriptionDiscount.ends_at` of a `repeating` discount is the start of the day
+  after `covers_through`, the moment the invoice for its last month is issued, where it was the
+  moment the payment provider ends the discount; and a discount whose `ends_at` has passed is no
+  longer answered. A subscription carrying more than one discount answers the code given at signup
+  when it carries one, else the first.
+- `UsageTilePoint` and the `getOrganizationUsageTiles` sample that totals what the monthly allowance
+  counts leave out `terrain`, which is never counted on any surface.
+- Descriptions only. Every organization's billing period is the calendar month in UTC, from the 1st
+  to its last day, whether it pays by card or under an agreement. `RetryAfter` now counts a spent
+  monthly allowance to the first day of the next calendar month. The Tile API's monthly allowance,
+  `OrganizationSubscriptionSummary.api`, `OrganizationBillingProvisionParams`, `BillingUnitKind`
+  `per-request`, `SubscriptionStatus` `active`, `getOrganizationBillingInvoices` and
+  `postOrganizationBillingPaymentMethod` used to describe the period as a month counted from the day
+  the subscription opened, or from the day of the month an agreement names; they now describe the
+  calendar month. The day a subscription opens is billed whole: its usage reaches the first invoice,
+  where it used to be left unbilled. When it opens after one cancelled inside its period, which
+  raises no final invoice, the day is billed by the new one. `postOrganizationBillingPaymentMethod`
+  also no longer says an amount owed outside any subscription is charged as the subscription opens:
+  it waits for the first monthly invoice. The examples of `current_period_end_at` and of
+  `Invoice.created_at` fall on the 1st at midnight.
+- **Breaking.** `sdk/fixtures/transport/error-envelope.json`, case
+  `429-carries-the-wait-it-was-sent`: the spent allowance renews when the next calendar month begins
+  (`Retry-After` `1440000`, at 2027-02-01T00:00:00Z, in a 31-day `month` window), and `sdk/SPEC.md`
+  uses that instant as its example.
+- **Breaking.** `geo.format.locale-services`: a date in French, any tag whose language is `fr`
+  whatever its region, is set in French typography. The first of a month written beside its month
+  written as a word is the ordinal `1er` (`1er janv. 2027`, `vendredi 1er janvier 2027`); a day in
+  two digits (`01/01/2027`) and a day beside a month in digits (`1/01/27`, Belgian French's short
+  date) keep their number, and the first is the first of the zone the instant is placed in. Every
+  space inside the date is a no-break space (U+00A0), the join of a date and a time included. Every
+  other language reads as its locale services write it. A `dateTime` case names its instant as
+  `instant`; the cases `a-month-name-and-an-order-are-the-locales` and
+  `a-date-and-a-time-are-joined-as-the-locale-joins-a-date-of-that-length` now expect no-break
+  spaces, and fourteen cases are new. The TypeScript column publishes `formatDate` in place of
+  `dateTimeFormat`.
+- `sdk/SPEC.md` §7: a French date is set in French typography, through the one home every date an
+  SDK writes for a reader goes through.
+- **Breaking.** `sdk/registry.yaml` `version` 21, since the expected values of
+  `transport.errors.envelope` and `geo.format.locale-services` moved (the cases above). A
+  conformance report written against version 20 reads as no report, and every SDK's report is
+  written again at 21.
+
 ## [v0.9.0] - 2026-11-26
 
 ### Added

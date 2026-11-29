@@ -10,8 +10,9 @@ get:
   summary: Retrieve an organization's data usage.
   description: |-
     Returns data usage a day at a time, one figure per operation per surface
-    per metric per status class. A combination with usage anywhere in the
-    range carries a figure for every day of it, `0` on the days it had none.
+    per SDK and version per metric per status class. A combination carries a
+    figure only on the days it recorded usage: a day it recorded none has no
+    figure, and no figure is `0`.
     `requests` is recorded for every call that gets past the credential
     check; the other metrics count the work one kind of call did, so each
     appears only beside the operation that can emit it. A refused request
@@ -68,6 +69,22 @@ get:
       the invoice. The two studio surfaces are reported so the organization
       can see them, and are never counted. `surface` keeps one of them;
       omitted, all four are reported.
+    - Each figure names the SDK its requests named in `X-Mountaya-Client`,
+      `client_name`, and that SDK's version, `client_version`, as the
+      requests sent them. Neither changes what counts: whether a request is
+      counted, limited or invoiced never depends on the SDK it names. Each
+      series of figures, one operation, surface, metric and status class, ranks
+      its own versions: of each SDK, the ten highest that series recorded in
+      the window, among the requests of `used_publishable_key` when it is
+      given, are reported as themselves, and every lower one is summed under
+      `older`. A series therefore carries at most twelve figures of an SDK a
+      day, its ten highest versions, `older` and `null`, whatever versions
+      callers name. `resource_type`, `metric` and `surface` keep or leave out
+      whole series and never change which version a figure names, and the
+      figures of any set of series, added together, name each of the set's ten
+      highest versions as itself, whole, so a reader can sum the rest under
+      `older` again. A version not in the form `MAJOR.MINOR.PATCH` is `null`,
+      and so is the version of `unknown`, a request that named no SDK.
     - The figures are a series over the window, not a listing of resources, so
       they are not paged: every figure of the window comes back at once.
 
@@ -170,7 +187,7 @@ get:
     '200':
       description: |-
         Data usage a day at a time, one figure per operation per surface per
-        metric per status class. Only the `requests` figures of class `2xx`
+        SDK and version per metric per status class. Only the `requests` figures of class `2xx`
         on the `api` and `mcp` surfaces are what the monthly allowance and
         the invoice count.
       content:

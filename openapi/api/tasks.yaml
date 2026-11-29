@@ -942,10 +942,12 @@ tasks:
   - kind: payment-provider
     description: |-
       The payment provider reports a change to the organization's Data API subscription.
+      Once it reports the subscription unpaid, every retry of its payment having failed,
+      Mountaya ends it with a final invoice.
   - kind: schedule
     description: |-
       Every day, and every week, a check finds the subscription changed at the payment
-      provider in a way not recorded yet.
+      provider in a way not recorded yet, and ends one still unpaid.
   - kind: staff
     description: |-
       Mountaya's staff move the organization to an agreement, which ends its Data API

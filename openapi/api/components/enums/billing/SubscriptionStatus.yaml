@@ -7,9 +7,11 @@ description: |-
   answers `402` rather than failing silently. `active`, `trialing` and
   `incomplete` keep what it grants in force, and so does `past-due` once the
   subscription has paid an invoice. `past-due` is the window, at most 7 days,
-  in which a failed renewal is retried before the subscription is canceled. A
-  subscription that has never paid an invoice keeps nothing from its first
-  failed payment. No operation in this contract opens a subscription that
+  in which a failed renewal is retried. Once every retry has failed the
+  subscription reads `unpaid`, and Mountaya ends it, `canceled` with
+  `end_reason` `payment-failed`, raising a final invoice for the requests made
+  since the last one. A subscription that has never paid an invoice keeps
+  nothing from its first failed payment. No operation in this contract opens a subscription that
   reads `trialing`, `incomplete` or `incomplete-expired`: the Data API
   subscription is opened by the organization's first card and reads `active`
   from that moment, or is not opened at all when that card is refused, or
@@ -39,11 +41,11 @@ x-enum-varnames:
 - SubscriptionStatusIncompleteExpired
 - SubscriptionStatusPaused
 x-enum-descriptions:
-- In force. The Data API subscription opens in this status. It is metered from the first whole day, in UTC, after it opens, so the day it opens is not billed, and each billing period, which runs from the day of the month it opened to the same day of the next, is invoiced at that period's end.
+- In force. The Data API subscription opens in this status. Its usage is billed from the moment it opens, the requests of the day it opens included. Each billing period is the calendar month in UTC, the first one ending with the month it opens in, and is invoiced at the start of the next.
 - On a trial, and in force for as long as it runs. No operation in this contract opens one, so it is read only on a subscription agreed separately.
-- A payment failed and the retry window, at most 7 days before cancellation, is still open.
-- Canceled.
-- An invoice is still unpaid after every retry.
+- A payment failed and the retry window, at most 7 days, is still open.
+- Ended. `end_reason` says why.
+- An invoice is still unpaid after every retry. Mountaya then ends the subscription with a final invoice, so a client reads this status only briefly.
 - The first payment has not succeeded.
 - The first payment was not completed in time and the subscription expired.
 - Paused, and billing nothing for as long as it stays so.

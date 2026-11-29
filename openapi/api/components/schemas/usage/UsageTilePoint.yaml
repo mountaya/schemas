@@ -1,15 +1,19 @@
 description: |-
-  One day's Tile API usage, for one kind of resource, from one surface, in one
-  status class. A day on which a resource was served from both the embed and
-  the API, or both succeeded and failed, yields one point per combination
-  rather than one total: a client that wants the combined figure adds them,
-  and a client that wants what the monthly allowance counts reads the `2xx`
-  points of the `api` and `embedding` surfaces, the only ones counted.
+  One day's Tile API usage, for one kind of resource, from one surface, from
+  one SDK at one version, in one status class. A day on which a resource was
+  served from both the embed and the API, or both succeeded and failed, yields
+  one point per combination rather than one total: a client that wants the
+  combined figure adds them, and a client that wants what the monthly
+  allowance counts reads the `2xx` points of the `api` and `embedding`
+  surfaces, the only ones counted, whichever SDK they name, `terrain` aside,
+  which is never counted on any surface.
 type: object
 required:
 - date
 - resource_type
 - surface
+- client_name
+- client_version
 - status_class
 - requests
 properties:
@@ -28,6 +32,31 @@ properties:
       Where the requests came from.
     allOf:
     - $ref: ../../enums/usage/UsageTileSurface.yaml
+  client_name:
+    description: |-
+      The SDK the requests named themselves as, in their `X-Mountaya-Client`
+      header. It is reported as they sent it and never decides what counts.
+    allOf:
+    - $ref: ../../enums/usage/UsageClientName.yaml
+  client_version:
+    description: |-
+      The version of that SDK the requests named: one of the ten highest
+      versions of it that carry a figure in the point's series over the
+      requested window, a series being the points that differ from this one
+      only by day, SDK, version and figure, or `older` for every lower version
+      of it in that series, summed into one figure. `null` when the requests
+      named no version in the form `MAJOR.MINOR.PATCH`, when they were refused
+      before their operation ran (a `402`, a `403`, a `429`, or a `500` while
+      their credential was checked), and always when `client_name` is
+      `unknown`. A day records a bounded number of versions of an SDK for an
+      organization: every one when its requests name at most 32 that UTC day,
+      and past that a version named later in the day may be reported as
+      `null`.
+    type:
+    - string
+    - 'null'
+    pattern: ^((0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})|older)$
+    maxLength: 29
   status_class:
     description: |-
       How the requests ended, so availability is read from the same payload as
@@ -43,5 +72,7 @@ example:
   date: '2026-08-22'
   resource_type: itinerary
   surface: api
+  client_name: sdk-typescript
+  client_version: '0.1.0'
   status_class: 2xx
   requests: 91043

@@ -10,7 +10,7 @@ get:
   summary: Retrieve an organization's Tile API usage.
   description: |-
     Returns Tile API usage a day at a time, one figure per kind of resource per
-    surface per status class. The split is deliberate: a day on which a resource
+    surface per SDK and version per status class. The split is deliberate: a day on which a resource
     was served from both the embed and the API, or both succeeded and failed,
     yields one figure per combination rather than one total, so a reader can add
     them for a headline number, take the `2xx` ones of the `api` and
@@ -22,9 +22,9 @@ get:
     waited. A caller that leaves once its tile has begun does not change how
     it is counted. A request the server could not finish checking once it
     knew the organization, its own or the one a share link belongs to, is
-    answered `500` and counted as a `5xx`. A combination with usage anywhere
-    in the range carries a figure for every day of it, `0` on the days it had
-    none.
+    answered `500` and counted as a `5xx`. A combination carries a figure only
+    on the days it recorded usage: a day it recorded none has no figure, and no
+    figure is `0`.
     - A session token minted for `api` without `user_id` is what authorizes this
       read, and no member role is checked on top of it; one minted for
       `studio-embedded` without `user_id` is the `401` a key alone gets. One
@@ -52,6 +52,22 @@ get:
       one of the organization's share links. A `terrain` figure, the base map
       served through the Tile API, is recorded on whichever surface asked for
       it and never counted, on any surface.
+    - Each figure names the SDK its requests named in `X-Mountaya-Client`,
+      `client_name`, and that SDK's version, `client_version`, as the
+      requests sent them. Neither changes what counts: whether a tile is
+      counted or limited never depends on the SDK it names. Each series of
+      figures, one kind of resource, surface and status class, ranks its own
+      versions: of each SDK, the ten highest that series recorded in the
+      window, among the requests of `used_publishable_key` and of `resource_id`
+      when they are given, are reported as themselves, and every lower one is
+      summed under `older`. A series therefore carries at most twelve figures
+      of an SDK a day, its ten highest versions, `older` and `null`, whatever
+      versions callers name. `resource_type` keeps or leaves out whole series
+      and never changes which version a figure names, and the figures of any
+      set of series, added together, name each of the set's ten highest
+      versions as itself, whole, so a reader can sum the rest under `older`
+      again. A version not in the form `MAJOR.MINOR.PATCH` is `null`, and so is
+      the version of `unknown`, a request that named no SDK.
     - The figures are a series over the window, not a listing of resources, so
       they are not paged: every figure of the window comes back at once.
 
@@ -89,9 +105,10 @@ get:
       const { data } = await response.json();
       // Filter before summing: only a tile served to the organization's own
       // clients or its hosted embed counts, the api and embedding surfaces; every
-      // other surface is recorded apart.
+      // other surface is recorded apart, and the base map (terrain) never counts.
       const counted = data
         .filter((point) => (point.surface === "api" || point.surface === "embedding") && point.status_class === "2xx")
+        .filter((point) => point.resource_type !== "terrain")
         .reduce((total, point) => total + point.requests, 0);
   # Narrowed, not widened: this REPLACES the document-level pair with its second
   # alternative alone, so a bare publishable key is not accepted here. The
@@ -148,7 +165,7 @@ get:
     '200':
       description: |-
         Tile API usage a day at a time, one figure per kind of resource per
-        surface per status class.
+        surface per SDK and version per status class.
       content:
         application/json:
           schema:

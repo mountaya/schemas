@@ -1,0 +1,28 @@
+description: |-
+  The SDK a request named itself as, in its `X-Mountaya-Client` header
+  (`mountaya-<language>/<version>`), which every official SDK sends on each
+  request it makes. It is reported as the request sent it, and whether the
+  request is counted, limited or invoiced never depends on it.
+  A client that is not one of the SDKs may send any of these values, so a
+  figure under one says what its requests claimed.
+type: string
+enum:
+- sdk-typescript
+- sdk-swift
+- sdk-kotlin
+- sdk-dart
+- unknown
+x-enum-varnames:
+- UsageClientNameSdkTypescript
+- UsageClientNameSdkSwift
+- UsageClientNameSdkKotlin
+- UsageClientNameSdkDart
+- UsageClientNameUnknown
+x-enum-descriptions:
+- Requests that named the TypeScript SDK, `mountaya-typescript/<version>`.
+- Requests that named the Swift SDK, `mountaya-swift/<version>`.
+- Requests that named the Kotlin SDK, `mountaya-kotlin/<version>`.
+- Requests that named the Dart SDK, `mountaya-dart/<version>`.
+- >-
+  Requests that named no SDK: no `X-Mountaya-Client` header, one sent more than once or longer than 64 bytes, one naming none of the SDKs above, or a figure recorded before the API read the header. Its version is always `null`.
+example: sdk-typescript

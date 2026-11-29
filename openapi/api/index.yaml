@@ -6,7 +6,7 @@ info:
   # change that moves one without the other, because a generated client records
   # the tag and a reader of the reference reads this: they must be the same
   # number or one of them is lying.
-  version: "0.9.0"
+  version: "0.10.0"
   termsOfService: https://mountaya.com/terms
   license:
     name: Apache-2.0
@@ -1054,6 +1054,12 @@ info:
     share link draws. Each is held instead to the bounds the Tile API and the
     Data API state for it.
 
+    Each figure also names the SDK its requests named in `X-Mountaya-Client`
+    and that SDK's version, as `client_name` and `client_version`. They are
+    reported as the requests sent them and never change what counts:
+    whether a request is counted, limited or invoiced never depends on the
+    SDK it names.
+
     The routing a Map Studio write does on this surface, a routed segment, an
     import preview and confirm, and a zone computed from a source, is
     recorded as data usage of the same kind: `studio-embedded` under a key,
@@ -1735,6 +1741,8 @@ components:
       $ref: ./components/schemas/billing/SetupIntentSession.yaml
     SubscriptionCollectionMethod:
       $ref: ./components/enums/billing/SubscriptionCollectionMethod.yaml
+    SubscriptionEndReason:
+      $ref: ./components/enums/billing/SubscriptionEndReason.yaml
     SubscriptionDiscount:
       $ref: ./components/schemas/billing/SubscriptionDiscount.yaml
     SubscriptionStatus:
@@ -1744,6 +1752,8 @@ components:
 
     # Usage. Split by status class as well as by resource, so the counted
     # volume and the availability come out of one payload rather than two.
+    UsageClientName:
+      $ref: ./components/enums/usage/UsageClientName.yaml
     UsageDataPoint:
       $ref: ./components/schemas/usage/UsageDataPoint.yaml
     UsageDataResourceType:

@@ -184,7 +184,7 @@ post:
       then the organization holds `data`, which a key carrying `data` or `mcp`
       needs. It is metered: nothing is charged as it opens, and the requests the
       organization made are invoiced with tax at the end of each billing
-      period, a month counted from the day it opened.
+      period, the calendar month in UTC.
       The promotion code recorded by `postOrganizationBillingProvision` is
       applied to the organization's first subscription and to no later one.
       Where a subscription has not ended, none is opened, and its outstanding
@@ -233,8 +233,9 @@ post:
       an invoice whose payment is still processing. What that organization
       owes is settled on it, and this is called again once it is.
     - The subscription is opened on the card being saved. Nothing is charged
-      as it opens, unless the organization already owes an amount outside any
-      subscription, which its first invoice collects on that card at once.
+      as it opens: an amount the organization already owes outside any
+      subscription waits for the subscription's first monthly invoice, which
+      that card pays.
       When the card is refused as the subscription opens, the answer is a 400
       naming `setup_intent_id`: nothing is opened, and the card is saved but is
       not made the default. Another card opens the subscription.

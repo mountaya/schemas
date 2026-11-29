@@ -63,6 +63,7 @@ written here, one sentence each.
 | --- | --- | --- | --- | --- |
 | `transport.base-urls` | ✅ | ✅ | ✅ | ✅ |
 | `transport.credentials` | ✅ | ✅ | ✅ | ✅ |
+| `transport.client-header` | ✅ | ✅ | ✅ | ✅ |
 | `transport.dates.reviver` | ✅ | ✅ | ✅ | ✅ |
 | `transport.response.envelope` | ✅ | ✅ | ✅ | ✅ |
 | `transport.request.form-parts` | ✅ | ✅ | ✅ | ✅ |
@@ -481,7 +482,7 @@ written here, one sentence each.
 | `geo.search.viewport-refresh` | `SEARCH_VIEWPORT_REFRESH_MS`<br>`SearchViewport` | `searchViewportRefreshPause`<br>`SearchEngine.setCamera` | `searchViewportRefreshPause`<br>`SearchEngine.setCamera(_:)` | `searchViewportRefreshPause`<br>`SearchEngine.setCamera` |
 | `geo.search.describe` | `describePlace`<br>`describePoi`<br>`describeWay` | `describePlace`<br>`describePoi`<br>`describeWay` | `describePlace(_:wording:)`<br>`describePoi(_:wording:)`<br>`describeWay(_:wording:)` | `describePlace`<br>`describePoi`<br>`describeWay` |
 | `geo.timezone.viewport` | `timezoneViewport` | `timeZoneViewport` | `timeZoneViewport(_:)` | `timeZoneViewport` |
-| `geo.format.locale-services` | `formatNumber`<br>`dateTimeFormat` | `formatNumber`<br>`formatDateTime`<br>`DateLength`<br>`TimeLength` | `formatNumber(_:locale:maximumFractionDigits:)`<br>`formatDateTime(_:locale:timeZone:dateLength:timeLength:)`<br>`DateLength`<br>`TimeLength` | `formatNumber`<br>`formatDateTime`<br>`DateLength`<br>`TimeLength` |
+| `geo.format.locale-services` | `formatNumber`<br>`formatDate` | `formatNumber`<br>`formatDateTime`<br>`DateLength`<br>`TimeLength` | `formatNumber(_:locale:maximumFractionDigits:)`<br>`formatDateTime(_:locale:timeZone:dateLength:timeLength:)`<br>`DateLength`<br>`TimeLength` | `formatNumber`<br>`formatDateTime`<br>`DateLength`<br>`TimeLength` |
 | `geo.format.altitude-range` | `formatAltitudeRange` | `formatAltitudeRange` | `formatAltitudeRange(min:max:units:)` | `formatAltitudeRange` |
 | `geo.navigation.steps` | `readDirectionsSteps`<br>`readItineraryDirectionsSteps` | `readDirectionsSteps`<br>`readItineraryDirectionsSteps` | `readDirectionsSteps(_:coordinateCount:)`<br>`readItineraryDirectionsSteps(_:coordinateCount:)` | `readDirectionsSteps`<br>`readItineraryDirectionsSteps` |
 | `geo.navigation.stepless-route` | `followedRouteOf`<br>`NavigationRoute` | `followedRouteOf`<br>`NavigationRoute` | `followedRouteOf(_:)`<br>`NavigationRoute` | `followedRouteOf`<br>`NavigationRoute` |

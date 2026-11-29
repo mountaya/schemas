@@ -63,8 +63,8 @@ const UNPAGED_LISTINGS = new Map([
   ["getActivities", "the built-in activity catalog, one entry per activity Mountaya supports"],
   ["getAiProviders", "the built-in AI provider catalog"],
   ["getBillingProducts", "the built-in product catalog, one entry per thing an organization can buy"],
-  ["getOrganizationUsageData", "one entry per day, surface and resource kind across the requested window, which spans at most 366 days"],
-  ["getOrganizationUsageTiles", "one entry per day and resource kind across the requested window, which spans at most 366 days"],
+  ["getOrganizationUsageData", "one entry per day that recorded usage, surface, resource kind, metric, status class and SDK version across the requested window, which spans at most 366 days, each series naming at most twelve version values of an SDK a day (its ten highest in the window, every lower one as `older`, and none)"],
+  ["getOrganizationUsageTiles", "one entry per day that recorded usage, surface, resource kind, status class and SDK version across the requested window, which spans at most 366 days, each series naming at most twelve version values of an SDK a day (its ten highest in the window, every lower one as `older`, and none)"],
   ["getWebhookEventTypes", "the public webhook event types, the members of WebhookEventType, which the contract fixes"],
 ]);
 

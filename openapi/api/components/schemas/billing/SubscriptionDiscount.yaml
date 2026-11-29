@@ -4,9 +4,13 @@ description: |-
   active discount on every visit and not only on the one where the code was
   entered. It says how long the discount lasts and, when it stops, when, so a
   client never presents a discount that is about to lapse as a lasting one.
-  Absent from a subscription carrying no discount.
+  A subscription carrying more than one discount answers the code given at
+  signup when it carries one, else the first. Absent from a subscription
+  carrying no discount, and from one whose `ends_at` has passed, since no later
+  invoice carries it.
 type: object
 required:
+- covers_through
 - duration
 - ends_at
 - label
@@ -23,14 +27,35 @@ properties:
     type: string
   ends_at:
     description: |-
-      When the discount stops applying, for a `repeating` discount: invoices
-      issued after it carry no discount. Null for a `forever` discount, which
-      never ends, and for a `once` discount, which applies to a single
-      invoice and has no date of its own.
+      When the discount stops applying, for a `repeating` discount: the start
+      of the day after `covers_through`, at 00:00 UTC, when the invoice for its
+      last month is issued; invoices issued after it carry no discount. Null
+      for a `forever` discount, which never ends, and for a `once` discount,
+      which applies to a single invoice and has no date of its own.
     type:
     - string
     - "null"
     format: date-time
+  covers_through:
+    description: |-
+      The last day of usage, in UTC, that the discount covers, for a
+      `repeating` discount: the last day of the last calendar month it
+      discounts, every invoice for a later month being charged in full. A
+      discount repeating for two months or more covers the part of the month
+      the subscription opened in and as many full calendar months as it
+      repeats, less one, the month it opened in counting as the first of them
+      when it opened on the 1st; one repeating for a single month covers the
+      month the subscription opened in. So a code repeating for two months on a
+      subscription opened on 15 November covers its usage through 31 December,
+      and opened on 1 December, through 31 December too. A discount that did
+      not start with the subscription, one added to it later, covers the months
+      the payment provider discounts: through the day before the latest 1st, at
+      00:00 UTC, that comes strictly before the provider ends it. Null for a
+      `once` or `forever` discount.
+    type:
+    - string
+    - "null"
+    format: date
   label:
     # Unbounded, unlike the labels a caller authors: the text comes back from
     # the payment provider and this contract does not get to set its ceiling.
@@ -63,4 +88,5 @@ example:
   label: Early guide, 20% off
   percent_off: 20
   duration: repeating
-  ends_at: '2026-12-01T00:00:00Z'
+  ends_at: '2027-01-01T00:00:00Z'
+  covers_through: '2026-12-31'
