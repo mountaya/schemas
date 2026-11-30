@@ -1094,7 +1094,8 @@ info:
     recorded it, the `related_object` it is about, `data.object`, that object as
     lean as its kind allows, `data.previous_attributes` where a change moved a
     field, the `request` whose `X-Request-Id` caused it, and the `actor` who
-    made it. `data.object` carries identifiers and bounded figures, never
+    made it: a change Mountaya's support makes as a person, at their request,
+    reads as that person's. `data.object` carries identifiers and bounded figures, never
     geometry, a file or a credential, so read the resource itself for more.
 
     A **task** is one change Mountaya makes, named after the resource's path
@@ -16424,6 +16425,10 @@ paths:
           Mountaya, as the agreement states, once an agreement covers it. Calls
           from the organization's own servers, which name no page, work either
           way.
+        - `terms_accepted` is required and must be `true`: the user the session token
+          names accepts the Terms of Service on the organization's behalf, and
+          Mountaya keeps a dated record of it. Left out, or `false`, the request is a
+          400 and nothing is created.
         - A name of more than 30 characters as sent, or of fewer than 2 once leading
           and trailing whitespace is trimmed, is a 400.
         - Send an `Idempotency-Key`: a create sent again without one makes a second
@@ -16451,7 +16456,7 @@ paths:
               -H "X-Session-Token: sess_..." \
               -H "Idempotency-Key: $(uuidgen)" \
               -H "Content-Type: application/json" \
-              -d '{"name": "Compagnie des Guides", "website": "https://guides.example.com"}'
+              -d '{"name": "Compagnie des Guides", "website": "https://guides.example.com", "terms_accepted": true}'
         - lang: js
           label: Create an organization restricted to its own site
           source: |
@@ -16464,7 +16469,12 @@ paths:
                 "Idempotency-Key": crypto.randomUUID(),
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ name: "Compagnie des Guides", website: "https://guides.example.com" }),
+              body: JSON.stringify({
+                name: "Compagnie des Guides",
+                website: "https://guides.example.com",
+                // Only once your user has accepted the Terms of Service.
+                terms_accepted: true,
+              }),
             });
 
             const { data } = await response.json();
@@ -16483,9 +16493,9 @@ paths:
         - $ref: '#/components/parameters/AcceptLanguageHeader'
       requestBody:
         description: |-
-          The organization's name, optionally the website whose host seeds its
-          embed domain allowlist, and whether it is meant to be covered by an
-          agreement.
+          The organization's name, the acceptance of the Terms of Service on its
+          behalf, optionally the website whose host seeds its embed domain
+          allowlist, and whether it is meant to be covered by an agreement.
         required: true
         content:
           application/json:
@@ -22871,7 +22881,9 @@ paths:
         - name: actor_type
           in: query
           required: false
-          description: Keep only the events this kind of actor made.
+          description: |-
+            Keep only the events this kind of actor made. `user` includes what
+            Mountaya's support made as a person, at their request.
           example: user
           schema:
             type: string
@@ -22880,7 +22892,9 @@ paths:
         - name: actor_user_id
           in: query
           required: false
-          description: Keep only the events this person made.
+          description: |-
+            Keep only the events this person made, or Mountaya's support made as this
+            person, at their request.
           example: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
           schema:
             type: string
@@ -44045,8 +44059,8 @@ components:
                 - '#0a259c'
     OrganizationCreateParams:
       description: |-
-        A new organization. The name is required. The website is optional and does
-        one thing: its host seeds the embed domain allowlist, so a new
+        A new organization. The name and the acceptance of the Terms of Service are
+        required. The website is optional and does one thing: its host seeds the embed domain allowlist, so a new
         organization's keys work from its own site from the start. Omit it and the
         allowlist starts empty: no page but Mountaya's own can call the API with the
         organization's keys from a browser, and no site but Mountaya's own can frame
@@ -44060,6 +44074,7 @@ components:
       additionalProperties: false
       required:
         - name
+        - terms_accepted
       properties:
         name:
           description: |-
@@ -44103,9 +44118,20 @@ components:
             until its first card opens the metered Data API subscription.
           type: boolean
           default: false
+        terms_accepted:
+          description: |-
+            Whether the user the session token names accepts Mountaya's
+            [Terms of Service](https://mountaya.com/terms) on behalf of the new
+            organization, and confirms that it acts for business purposes. It must be
+            `true`: `false` is a `400` at `terms_accepted`, and nothing is created.
+            Mountaya keeps a dated record of the acceptance, with the version of the
+            terms and the user who accepted them, so send `true` only once that user
+            has accepted.
+          type: boolean
       example:
         name: Compagnie des Guides
         website: https://guides.example.com
+        terms_accepted: true
     OrganizationInvitationCreateParams:
       description: |-
         One invitation: the address invited and the role it grants on acceptance.
@@ -48669,7 +48695,7 @@ components:
         - WebhookEventActorTypeKey
         - WebhookEventActorTypeMountaya
       x-enum-descriptions:
-        - 'A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya''s web application. The person declining an invitation is named by no `actor.user_id`.'
+        - 'A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya''s web application, Mountaya''s support included when it acts as that person, at their request. The person declining an invitation is named by no `actor.user_id`.'
         - A request made under a publishable key with no user behind it, named by `actor.key_id`.
         - 'Mountaya itself: a schedule, what the payment provider reports, or Mountaya''s staff acting on the organization''s agreement.'
       example: user

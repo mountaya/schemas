@@ -6888,7 +6888,7 @@
               "kind": "ref",
               "name": "WebhookEventActorType"
             },
-            "description": "Keep only the events this kind of actor made."
+            "description": "Keep only the events this kind of actor made. `user` includes what\nMountaya's support made as a person, at their request."
           },
           {
             "name": "actor_user_id",
@@ -6897,7 +6897,7 @@
               "kind": "string",
               "format": "uuid"
             },
-            "description": "Keep only the events this person made."
+            "description": "Keep only the events this person made, or Mountaya's support made as this\nperson, at their request."
           },
           {
             "name": "delivery_outcome",
@@ -12999,7 +12999,7 @@
           "organization.create"
         ],
         "summary": "Create an organization.",
-        "description": "Creates an organization and makes the user the session token names its\nowner.\n- The new organization is not reachable with the key that created it. A\n  publishable key acts on its own organization only, so every operation\n  naming the new one is a `403` under that key, and no operation in this\n  contract issues a key into another organization. Its subscription, keys\n  and settings are managed with a key issued in it.\n- It starts with no subscription and holds no product, so every\n  operation that needs one answers `402` until it does. There are two\n  ways in. Self-serve, its first card opens the metered Data API\n  subscription, through `postOrganizationBillingProvision`,\n  `postOrganizationBillingPaymentMethodSetup` and\n  `postOrganizationBillingPaymentMethod` in that order, and from then it\n  holds `data` for as long as that subscription is in force. Under an\n  agreement with Mountaya, which `agreement_requested` asks for, it holds\n  exactly the products the agreement names once it is set: Map Studio,\n  Map Publishing, the Tile API, Embedded Studio and White label are only\n  ever granted this way. Until then `awaiting_agreement` reads true and\n  the organization is not asked for a card.\n- Creating it also opens its billing account, whichever of the two ways\n  it takes, normally within seconds of the answer and otherwise by the\n  next weekly check at the latest: nothing is charged and no subscription\n  is opened. Until the account is open, the billing\n  operations that need one answer as they do for an organization without\n  one, and `postOrganizationBillingProvision` opens it at once.\n- The optional `website` seeds the embed domain allowlist from its host, so\n  a new organization's keys work from its own site from the start. Omit it\n  and the allowlist starts empty: no page but Mountaya's own can call the\n  API with the organization's keys from a browser, and no site but\n  Mountaya's own can frame its hosted embed, until it is set: by\n  `patchOrganizationSettings` on a self-serve organization, and by\n  Mountaya, as the agreement states, once an agreement covers it. Calls\n  from the organization's own servers, which name no page, work either\n  way.\n- A name of more than 30 characters as sent, or of fewer than 2 once leading\n  and trailing whitespace is trimmed, is a 400.\n- Send an `Idempotency-Key`: a create sent again without one makes a second\n  organization. A create sent again with it, after the first failed with a\n  `5xx` once the organization was made, is the `409` coded\n  `IDEMPOTENCY_ANSWER_UNAVAILABLE`, whose `extensions.metadata.location`\n  names the organization made, `/v1/organizations/{organization_id}`, so\n  carry on with that one rather than creating it again.\n- Each user creates at most 10 organizations a minute and 50 a day. Past\n  either, the request is a `429` carrying `Retry-After`, and nothing is\n  created.\n\nRequires a publishable key with the `management` scope AND a session token\nnaming a user, a member with a write role, whom the request acts as. A\nsession token minted without `user_id` is refused with **401**, and a\npublishable key without a session token is not accepted here: a key written\nto be shipped in a browser cannot be sufficient on its own to read or change\nan organization's account."
+        "description": "Creates an organization and makes the user the session token names its\nowner.\n- The new organization is not reachable with the key that created it. A\n  publishable key acts on its own organization only, so every operation\n  naming the new one is a `403` under that key, and no operation in this\n  contract issues a key into another organization. Its subscription, keys\n  and settings are managed with a key issued in it.\n- It starts with no subscription and holds no product, so every\n  operation that needs one answers `402` until it does. There are two\n  ways in. Self-serve, its first card opens the metered Data API\n  subscription, through `postOrganizationBillingProvision`,\n  `postOrganizationBillingPaymentMethodSetup` and\n  `postOrganizationBillingPaymentMethod` in that order, and from then it\n  holds `data` for as long as that subscription is in force. Under an\n  agreement with Mountaya, which `agreement_requested` asks for, it holds\n  exactly the products the agreement names once it is set: Map Studio,\n  Map Publishing, the Tile API, Embedded Studio and White label are only\n  ever granted this way. Until then `awaiting_agreement` reads true and\n  the organization is not asked for a card.\n- Creating it also opens its billing account, whichever of the two ways\n  it takes, normally within seconds of the answer and otherwise by the\n  next weekly check at the latest: nothing is charged and no subscription\n  is opened. Until the account is open, the billing\n  operations that need one answer as they do for an organization without\n  one, and `postOrganizationBillingProvision` opens it at once.\n- The optional `website` seeds the embed domain allowlist from its host, so\n  a new organization's keys work from its own site from the start. Omit it\n  and the allowlist starts empty: no page but Mountaya's own can call the\n  API with the organization's keys from a browser, and no site but\n  Mountaya's own can frame its hosted embed, until it is set: by\n  `patchOrganizationSettings` on a self-serve organization, and by\n  Mountaya, as the agreement states, once an agreement covers it. Calls\n  from the organization's own servers, which name no page, work either\n  way.\n- `terms_accepted` is required and must be `true`: the user the session token\n  names accepts the Terms of Service on the organization's behalf, and\n  Mountaya keeps a dated record of it. Left out, or `false`, the request is a\n  400 and nothing is created.\n- A name of more than 30 characters as sent, or of fewer than 2 once leading\n  and trailing whitespace is trimmed, is a 400.\n- Send an `Idempotency-Key`: a create sent again without one makes a second\n  organization. A create sent again with it, after the first failed with a\n  `5xx` once the organization was made, is the `409` coded\n  `IDEMPOTENCY_ANSWER_UNAVAILABLE`, whose `extensions.metadata.location`\n  names the organization made, `/v1/organizations/{organization_id}`, so\n  carry on with that one rather than creating it again.\n- Each user creates at most 10 organizations a minute and 50 a day. Past\n  either, the request is a `429` carrying `Retry-After`, and nothing is\n  created.\n\nRequires a publishable key with the `management` scope AND a session token\nnaming a user, a member with a write role, whom the request acts as. A\nsession token minted without `user_id` is refused with **401**, and a\npublishable key without a session token is not accepted here: a key written\nto be shipped in a browser cannot be sufficient on its own to read or change\nan organization's account."
       },
       {
         "operationId": "postOrganizationAiProviderConfig",
@@ -23519,7 +23519,7 @@
           "request"
         ],
         "unit": "admin",
-        "description": "A new organization. The name is required. The website is optional and does\none thing: its host seeds the embed domain allowlist, so a new\norganization's keys work from its own site from the start. Omit it and the\nallowlist starts empty: no page but Mountaya's own can call the API with the\norganization's keys from a browser, and no site but Mountaya's own can frame\nits hosted embed, until it is set: by `patchOrganizationSettings` on a\nself-serve organization, and by Mountaya, as the agreement states, once an\nagreement covers it.\n`agreement_requested` says which way\nthe organization is meant to be covered, by an agreement with Mountaya or by\nthe card it saves for the Data API.",
+        "description": "A new organization. The name and the acceptance of the Terms of Service are\nrequired. The website is optional and does one thing: its host seeds the embed domain allowlist, so a new\norganization's keys work from its own site from the start. Omit it and the\nallowlist starts empty: no page but Mountaya's own can call the API with the\norganization's keys from a browser, and no site but Mountaya's own can frame\nits hosted embed, until it is set: by `patchOrganizationSettings` on a\nself-serve organization, and by Mountaya, as the agreement states, once an\nagreement covers it.\n`agreement_requested` says which way\nthe organization is meant to be covered, by an agreement with Mountaya or by\nthe card it saves for the Data API.",
         "properties": [
           {
             "name": "name",
@@ -23546,6 +23546,14 @@
             },
             "default": false,
             "description": "Whether the organization is meant to be covered by an agreement with\nMountaya rather than by a card. True records that choice, which\n`awaiting_agreement` on the organization then reports until an agreement\nis set, and the organization holds no product until that agreement\ngrants the ones it names. It grants nothing itself and opens nothing.\nOmitted or false, the organization is self-serve: it holds no product\nuntil its first card opens the metered Data API subscription."
+          },
+          {
+            "name": "terms_accepted",
+            "required": true,
+            "type": {
+              "kind": "boolean"
+            },
+            "description": "Whether the user the session token names accepts Mountaya's\n[Terms of Service](https://mountaya.com/terms) on behalf of the new\norganization, and confirms that it acts for business purposes. It must be\n`true`: `false` is a `400` at `terms_accepted`, and nothing is created.\nMountaya keeps a dated record of the acceptance, with the version of the\nterms and the user who accepted them, so send `true` only once that user\nhas accepted."
           }
         ],
         "closed": true
@@ -31098,7 +31106,7 @@
           {
             "value": "user",
             "name": "WebhookEventActorTypeUser",
-            "description": "A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya's web application. The person declining an invitation is named by no `actor.user_id`."
+            "description": "A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya's web application, Mountaya's support included when it acts as that person, at their request. The person declining an invitation is named by no `actor.user_id`."
           },
           {
             "value": "key",

@@ -120,6 +120,15 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   `dateTimeFormat`.
 - `sdk/SPEC.md` §7: a French date is set in French typography, through the one home every date an
   SDK writes for a reader goes through.
+- **Breaking.** `OrganizationCreateParams.terms_accepted`: `postOrganization` takes a required
+  boolean, which must be `true`: the user the session token names accepts the Terms of Service on
+  the new organization's behalf and confirms that it acts for business purposes, and Mountaya keeps
+  a dated record of it. A create that leaves it out or sends `false` is a `400` and makes nothing.
+  It is a plain boolean rather than a constant, so every SDK's caller passes it: no SDK accepts the
+  terms by itself.
+- `WebhookEventActorType` `user`, the `actor_type` and `actor_user_id` filters of the events listing
+  and the webhooks introduction say that a change Mountaya's support makes as a person, at their
+  request, reads as that person's.
 - **Breaking.** `sdk/registry.yaml` `version` 21, since the expected values of
   `transport.errors.envelope` and `geo.format.locale-services` moved (the cases above). A
   conformance report written against version 20 reads as no report, and every SDK's report is

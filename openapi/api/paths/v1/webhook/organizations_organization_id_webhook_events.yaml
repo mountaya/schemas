@@ -115,7 +115,8 @@ get:
     in: query
     required: false
     description: |-
-      Keep only the events this kind of actor made.
+      Keep only the events this kind of actor made. `user` includes what
+      Mountaya's support made as a person, at their request.
     example: user
     schema:
       type: string
@@ -125,7 +126,8 @@ get:
     in: query
     required: false
     description: |-
-      Keep only the events this person made.
+      Keep only the events this person made, or Mountaya's support made as this
+      person, at their request.
     example: 1b9d4e72-0c35-4a8f-b6e1-5f2c7d904a18
     schema:
       type: string

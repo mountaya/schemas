@@ -42,6 +42,10 @@ post:
       Mountaya, as the agreement states, once an agreement covers it. Calls
       from the organization's own servers, which name no page, work either
       way.
+    - `terms_accepted` is required and must be `true`: the user the session token
+      names accepts the Terms of Service on the organization's behalf, and
+      Mountaya keeps a dated record of it. Left out, or `false`, the request is a
+      400 and nothing is created.
     - A name of more than 30 characters as sent, or of fewer than 2 once leading
       and trailing whitespace is trimmed, is a 400.
     - Send an `Idempotency-Key`: a create sent again without one makes a second
@@ -69,7 +73,7 @@ post:
         -H "X-Session-Token: sess_..." \
         -H "Idempotency-Key: $(uuidgen)" \
         -H "Content-Type: application/json" \
-        -d '{"name": "Compagnie des Guides", "website": "https://guides.example.com"}'
+        -d '{"name": "Compagnie des Guides", "website": "https://guides.example.com", "terms_accepted": true}'
   - lang: js
     label: Create an organization restricted to its own site
     source: |
@@ -82,7 +86,12 @@ post:
           "Idempotency-Key": crypto.randomUUID(),
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ name: "Compagnie des Guides", website: "https://guides.example.com" }),
+        body: JSON.stringify({
+          name: "Compagnie des Guides",
+          website: "https://guides.example.com",
+          // Only once your user has accepted the Terms of Service.
+          terms_accepted: true,
+        }),
       });
 
       const { data } = await response.json();
@@ -105,9 +114,9 @@ post:
   - $ref: ../../../index.yaml#/components/parameters/AcceptLanguageHeader
   requestBody:
     description: |-
-      The organization's name, optionally the website whose host seeds its
-      embed domain allowlist, and whether it is meant to be covered by an
-      agreement.
+      The organization's name, the acceptance of the Terms of Service on its
+      behalf, optionally the website whose host seeds its embed domain
+      allowlist, and whether it is meant to be covered by an agreement.
     required: true
     content:
       application/json:

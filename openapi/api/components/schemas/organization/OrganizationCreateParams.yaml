@@ -1,6 +1,6 @@
 description: |-
-  A new organization. The name is required. The website is optional and does
-  one thing: its host seeds the embed domain allowlist, so a new
+  A new organization. The name and the acceptance of the Terms of Service are
+  required. The website is optional and does one thing: its host seeds the embed domain allowlist, so a new
   organization's keys work from its own site from the start. Omit it and the
   allowlist starts empty: no page but Mountaya's own can call the API with the
   organization's keys from a browser, and no site but Mountaya's own can frame
@@ -14,6 +14,7 @@ type: object
 additionalProperties: false
 required:
 - name
+- terms_accepted
 properties:
   name:
     description: |-
@@ -60,6 +61,17 @@ properties:
       until its first card opens the metered Data API subscription.
     type: boolean
     default: false
+  terms_accepted:
+    description: |-
+      Whether the user the session token names accepts Mountaya's
+      [Terms of Service](https://mountaya.com/terms) on behalf of the new
+      organization, and confirms that it acts for business purposes. It must be
+      `true`: `false` is a `400` at `terms_accepted`, and nothing is created.
+      Mountaya keeps a dated record of the acceptance, with the version of the
+      terms and the user who accepted them, so send `true` only once that user
+      has accepted.
+    type: boolean
 example:
   name: Compagnie des Guides
   website: https://guides.example.com
+  terms_accepted: true
