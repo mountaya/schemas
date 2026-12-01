@@ -15548,7 +15548,7 @@
           "response"
         ],
         "unit": "core",
-        "description": "Stream event carrying one incremental piece of streamed assistant text, a\nlive preview of the turn's answer. Deltas are best-effort: one can be lost,\nthey are never replayed, and a turn the server retries streams its text\nagain, so they need not add up to the final text. The matching `message`\nevent carries that text in full and is authoritative: a client that renders\ndeltas live replaces them with it rather than rendering both.",
+        "description": "Stream event carrying one incremental piece of streamed assistant text, a\nlive preview of the turn's answer. Deltas are best-effort: one can be lost,\nthey are never replayed, and a turn the server retries may stream only part\nof its text, or none, so they need not add up to the final text. The matching\n`message` event carries that text in full and is authoritative: a client that\nrenders deltas live replaces them with it rather than rendering both.",
         "properties": [
           {
             "name": "type",
@@ -23553,7 +23553,7 @@
             "type": {
               "kind": "boolean"
             },
-            "description": "Whether the user the session token names accepts Mountaya's\n[Terms of Service](https://mountaya.com/terms) on behalf of the new\norganization, and confirms that it acts for business purposes. It must be\n`true`: `false` is a `400` at `terms_accepted`, and nothing is created.\nMountaya keeps a dated record of the acceptance, with the version of the\nterms and the user who accepted them, so send `true` only once that user\nhas accepted."
+            "description": "Whether the user the session token names accepts Mountaya's\n[Terms of Service](https://www.mountaya.com/en/legal/terms-of-service/)\non behalf of the new organization, and confirms that it acts for business\npurposes. It must be `true`: `false` is a `400` at `terms_accepted`, and\nnothing is created.\nMountaya keeps a dated record of the acceptance, with the version of the\nterms and the user who accepted them, so send `true` only once that user\nhas accepted."
           }
         ],
         "closed": true

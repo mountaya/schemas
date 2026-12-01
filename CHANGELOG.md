@@ -12,7 +12,7 @@ entry here is a change some caller, in some language, can observe.
 An entry names the operation, field or schema that moved. "Updated the bundles" is not an
 entry: the bundles are rebuilt on every change whether or not anything moved in them.
 
-## [v0.10.0] - 2026-11-29
+## [v0.10.0] - 2026-12-01
 
 ### Added
 
@@ -134,6 +134,12 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
 - `WebhookEventActorType` `user`, the `actor_type` and `actor_user_id` filters of the events listing
   and the webhooks introduction say that a change Mountaya's support makes as a person, at their
   request, reads as that person's.
+- `AgentMessageDeltaEvent`: a turn the server retries may stream only part of its text, or none. It
+  used to stream its text again, which a reader saw as two answers run together until the `message`
+  event replaced them.
+- Descriptions only. Both specifications' `termsOfService` and
+  `OrganizationCreateParams.terms_accepted` give the Terms of Service's published address,
+  `https://www.mountaya.com/en/legal/terms-of-service/`, where they gave one that answered `404`.
 - **Breaking.** `sdk/registry.yaml` `version` 21, since the expected values of
   `transport.errors.envelope` and `geo.format.locale-services` moved (the cases above). A
   conformance report written against version 20 reads as no report, and every SDK's report is

@@ -52,7 +52,7 @@ answer is public, so what is here is the whole of both.
 
 An API key rides `X-API-Key`, and every request carries one except those a share link
 authenticates and `postOrganizationLookup`, which takes no credential. Keys are issued per
-organization from the [authentication settings](https://mountaya.com/en/authentication/), and
+organization, as [authentication](https://docs.mountaya.com/en/authentication/) says, and
 a key is its prefix followed by 32 lowercase hexadecimal characters.
 
 - A **publishable key** (`pk_`) is safe to ship in a browser or a mobile app, and is scoped to
