@@ -3785,7 +3785,8 @@ capabilities:
       A fit asked for as `true` frames with no padding under the zoom window's ceiling, a fit given
       options frames with the members it states, and a padding or duration that is not a finite
       number from 0 up, a ceiling that is not finite, or a fit that is neither is refused before
-      anything is read or drawn.
+      anything is read or drawn, as a box that is not four finite numbers in canonical form is
+      before the camera moves.
     fixture: map/camera-fit-options.json
     published:
       typescript:

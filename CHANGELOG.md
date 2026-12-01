@@ -126,6 +126,11 @@ entry: the bundles are rebuilt on every change whether or not anything moved in 
   a dated record of it. A create that leaves it out or sends `false` is a `400` and makes nothing.
   It is a plain boolean rather than a constant, so every SDK's caller passes it: no SDK accepts the
   terms by itself.
+- `map.camera.fit-options`: a box a map is asked to frame is read in canonical form, and one that is
+  not four finite numbers there, such as a box with an edge that is no number, is refused as
+  `position-refused` before the camera moves. The contract said nothing of it: the Dart, Swift and
+  Kotlin SDKs refused it so, and the TypeScript one let its renderer throw an error of its own. Ten
+  cases are new, and no case moved. `sdk/SPEC.md` §15 states it.
 - `WebhookEventActorType` `user`, the `actor_type` and `actor_user_id` filters of the events listing
   and the webhooks introduction say that a change Mountaya's support makes as a person, at their
   request, reads as that person's.

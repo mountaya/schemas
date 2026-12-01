@@ -1,6 +1,6 @@
 {
   "capability": "map.camera.fit-options",
-  "description": "The options a fit frames with, and what it refuses before anything is read or drawn. `fit` is the option a drawing call is handed with the content to draw, `true`, `false`, an object of options or any other value, and a case that states no `fit` leaves it out; `unstated` names the members of the options carried as undefined, which JSON cannot write. `padding` is the inset kept clear in pixels, one number for every edge or `{ bottom, left, right, top }`, `duration` the ease in milliseconds and `maxZoom` the fit's ceiling. A fit asked for as `true` frames with no option stated, so with no padding and under the zoom window's ceiling, and a fit given options frames with the members it states and no other, a member left out, or carried as undefined, taking the same default. A padding or a duration that is not a finite number from 0 up, and a ceiling that is not a finite number, are refused as `number-refused`, and a `fit` that is neither a boolean nor an object of options as `kind-mismatch`, before anything is read or drawn. The expectation is `drawn`, whether the call drew its content; `fit`, the options the content is framed with, or null where no fit is asked for (`false`, or left out) or the call is refused; and `refused`, the kind of refusal or null. Where the fit lands is `geo.camera.fit`'s.",
+  "description": "The options a fit frames with, the box a map is asked to frame, and what is refused before anything is read, drawn or moved. `fit` is the option a drawing call is handed with the content to draw, `true`, `false`, an object of options or any other value, and a case that states no `fit` leaves it out; `unstated` names the members of the options carried as undefined, which JSON cannot write; and `bounds`, in a case that states it, is the box the map is asked to frame itself with the options `fit` states, `[west, south, east, north]` as a caller writes it, the case drawing nothing. `padding` is the inset kept clear in pixels, one number for every edge or `{ bottom, left, right, top }`, `duration` the ease in milliseconds and `maxZoom` the fit's ceiling. A fit asked for as `true` frames with no option stated, so with no padding and under the zoom window's ceiling, and a fit given options frames with the members it states and no other, a member left out, or carried as undefined, taking the same default. A padding or a duration that is not a finite number from 0 up, and a ceiling that is not a finite number, are refused as `number-refused`, and a `fit` that is neither a boolean nor an object of options as `kind-mismatch`, before anything is read or drawn. A box is read in canonical form (`geo.camera.normalize-bounding-box`), and one that is not four finite numbers there is refused as `position-refused` before the camera moves: an edge that is no number, or a list of another length, such as the six of a box that states altitudes. An edge at an infinity is a box in that form, and is framed. Options are read before the box, so a case that states both wrong is refused for its options. The expectation is `drawn`, whether the call drew its content, false for a box; `fit`, the options the content or the box is framed with, or null where no fit is asked for (`false`, or left out) or the call is refused; and `refused`, the kind of refusal or null. Where the fit lands is `geo.camera.fit`'s.",
   "cases": [
     {
       "name": "true-frames-with-no-option-stated",
@@ -243,6 +243,189 @@
         "drawn": false,
         "fit": null,
         "refused": "kind-mismatch"
+      }
+    },
+    {
+      "name": "a-box-is-framed-with-no-option-stated",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95,
+          45.9
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": {},
+        "refused": null
+      }
+    },
+    {
+      "name": "a-box-is-framed-with-the-options-stated",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95,
+          45.9
+        ],
+        "fit": {
+          "duration": 0,
+          "padding": 48
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": {
+          "duration": 0,
+          "padding": 48
+        },
+        "refused": null
+      }
+    },
+    {
+      "name": "a-box-drawn-from-its-north-east-corner-is-framed",
+      "input": {
+        "bounds": [
+          6.95,
+          45.9,
+          6.8,
+          45.8
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": {},
+        "refused": null
+      }
+    },
+    {
+      "name": "a-box-with-an-endless-longitude-is-framed",
+      "input": {
+        "bounds": [
+          {
+            "$number": "-Infinity"
+          },
+          45.8,
+          6.95,
+          45.9
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": {},
+        "refused": null
+      }
+    },
+    {
+      "name": "a-box-whose-longitude-is-no-number-is-refused",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          {
+            "$number": "NaN"
+          },
+          45.9
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-box-whose-latitude-is-no-number-is-refused",
+      "input": {
+        "bounds": [
+          6.8,
+          {
+            "$number": "NaN"
+          },
+          6.95,
+          45.9
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-box-with-both-longitudes-at-one-infinity-is-refused",
+      "input": {
+        "bounds": [
+          {
+            "$number": "Infinity"
+          },
+          45.8,
+          {
+            "$number": "Infinity"
+          },
+          45.9
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-box-of-three-numbers-is-refused",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          6.95
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "a-box-stating-altitudes-is-refused",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          1035,
+          6.95,
+          45.9,
+          4808
+        ]
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "position-refused"
+      }
+    },
+    {
+      "name": "an-option-refused-is-named-before-the-box",
+      "input": {
+        "bounds": [
+          6.8,
+          45.8,
+          {
+            "$number": "NaN"
+          },
+          45.9
+        ],
+        "fit": {
+          "padding": -1
+        }
+      },
+      "expect": {
+        "drawn": false,
+        "fit": null,
+        "refused": "number-refused"
       }
     }
   ]

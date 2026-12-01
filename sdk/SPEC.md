@@ -2720,7 +2720,9 @@ and drawings are `sdk/elements/`, which every SDK prints and `check:sdk` holds.
 - **A fit is asked for as `true` or with options.** As `true` it frames with no padding under the
   zoom window's ceiling, with options with the members they state, and a padding or duration that is
   not a finite number from 0 up, a ceiling that is not finite, or a fit that is neither is refused
-  before anything is read or drawn (`map.camera.fit-options`). A duration is stated in its
+  before anything is read or drawn (`map.camera.fit-options`). A box a map is asked to frame is read
+  in canonical form, and one that is not four finite numbers there is refused before the camera
+  moves, where `geo.camera.fit` keeps an edge that is no number unknown. A duration is stated in its
   language's own duration type where it has one: a type that holds no infinity and no `NaN` refuses
   those by its type (§10), and the rule refuses what such a type can hold and the rule cannot, one
   below zero and an endless one.
