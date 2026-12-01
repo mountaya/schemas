@@ -31,7 +31,7 @@ npm = "11.21.0"
 # come from npm the way the rest of the toolchain does, and mise is what installs it on every
 # platform. scripts/check-breaking-changes.sh holds the digest of this release's binary and
 # refuses any other, so moving this pin means moving those digests with it.
-"ubi:oasdiff/oasdiff" = "1.33.0"
+"github:oasdiff/oasdiff" = "1.33.0"
 # Reads CI's runs and runs its gate on local changes (`depot ci run --workflow .depot/workflows/ci.yml`).
 depot = "2.103.29"
 # Publishes each pushed commit, in CI, as the git bundle the repositories that read this one fetch
