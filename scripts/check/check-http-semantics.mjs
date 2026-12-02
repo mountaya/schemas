@@ -14,7 +14,7 @@ import { load } from "js-yaml";
 
 // Which keyed answers a repeat of the key can be given, read from the decorator that
 // declares `Idempotent-Replayed` on them, so the rule has one home.
-const { REPLAYABLE, STORED_413, NOT_A_REPLAY } = createRequire(import.meta.url)("./redocly/declare-common-headers.cjs");
+const { REPLAYABLE, STORED_413, NOT_A_REPLAY } = createRequire(import.meta.url)("../redocly/declare-common-headers.cjs");
 
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 const WRITES = new Set(["post", "put", "patch", "delete"]);
@@ -479,7 +479,7 @@ for (const [operationId, refuses] of STORED_413) {
 for (const [operationId, keys] of CEILINGS) {
   if (!meetsCeiling.has(operationId)) {
     report(
-      "scripts/check-http-semantics.mjs",
+      "scripts/check/check-http-semantics.mjs",
       `CEILINGS names ${operationId}, which meets ${keys.join(" and ")}, and no bundled operation of that id answers a 429. Rename or drop the entry.`,
     );
   }
@@ -488,7 +488,7 @@ for (const [operationId, keys] of CEILINGS) {
 for (const [operationId, made] of NAMES_WHAT_IT_MADE) {
   if (!namesWhatItMade.has(operationId)) {
     report(
-      "scripts/check-http-semantics.mjs",
+      "scripts/check/check-http-semantics.mjs",
       `NAMES_WHAT_IT_MADE names ${operationId}, which makes \`${made}\`, and no bundled operation has that id. Rename or drop the entry.`,
     );
   }

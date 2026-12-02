@@ -7,7 +7,7 @@
 #
 # Two gates read it, one in each direction:
 #
-#   - `scripts/check-sdk-registry.mjs` in this repository, run by `npm run check:sdk`, fails on
+#   - `scripts/check/sdk/check-sdk-registry.mjs` in this repository, run by `npm run check:sdk`, fails on
 #     a fixture no entry names, on an entry naming a fixture that is not on disk, on a
 #     `published` column not written in its SDK's form, and on a conformance report written
 #     against this registry whose `published` names are not exactly its SDK's column.
@@ -48,7 +48,7 @@
 # keyed on. It moves when a capability is removed or a fixture's expected values change, so a
 # report written against the previous registry reads as no report at all rather than as ticks
 # earned against cases that are no longer the contract. It does not move for an added
-# capability. `scripts/check-sdk-registry.mjs` holds the value it expects.
+# capability. `scripts/check/sdk/check-sdk-registry.mjs` holds the value it expects.
 #
 # Adding a capability means adding a fixture. A rule with no fixture is a rule the next SDK
 # reimplements from prose, which is the failure this tree exists to end.

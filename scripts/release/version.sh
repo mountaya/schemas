@@ -12,15 +12,15 @@
 # USAGE-END
 set -euo pipefail
 
-# shellcheck source=lib/common.sh
-. "$(dirname "$0")/lib/common.sh"
-# shellcheck source=lib/release.sh
-. "$(dirname "$0")/lib/release.sh"
+# shellcheck source=../lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+# shellcheck source=../lib/release.sh
+. "$(dirname "$0")/../lib/release.sh"
 answer_help "$@"
 require_pinned node
 require_pinned npm
 
-root="$(cd "$(dirname "$0")/.." && pwd -P)"
+root="$(cd "$(dirname "$0")/../.." && pwd -P)"
 cd "$root"
 
 version="${1:-}"

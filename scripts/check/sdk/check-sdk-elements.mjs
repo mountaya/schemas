@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import { CORE_SCHEMA, load } from "js-yaml";
 
 const require = createRequire(import.meta.url);
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "..", "..", "..");
 const ELEMENTS = join("sdk", "elements");
 const FIXTURES = join("sdk", "fixtures");
 

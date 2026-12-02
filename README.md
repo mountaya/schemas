@@ -981,7 +981,7 @@ files move, so each SDK also records `modelDigest`, the digest of the files it p
 | Tool | How it is installed | What needs it |
 | --- | --- | --- |
 | Node, npm, npx | pinned in `mise.toml` | Every script. Redocly comes with `npm ci` |
-| oasdiff | downloaded, at a pinned version, by `scripts/check-breaking-changes.sh` | The breaking-change check |
+| oasdiff | downloaded, at a pinned version, by `scripts/check/check-breaking-changes.sh` | The breaking-change check |
 
 ## Setup
 

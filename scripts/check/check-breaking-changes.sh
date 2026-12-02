@@ -29,12 +29,12 @@
 # diff that decides whether a change ships is never a binary anybody could publish over.
 #
 # Usage:
-#   bash scripts/check-breaking-changes.sh
+#   bash scripts/check/check-breaking-changes.sh
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib/common.sh
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=../lib/common.sh
 . "$ROOT/scripts/lib/common.sh"
 answer_help "$@"
 require_pinned npx
@@ -103,7 +103,7 @@ if [ -z "$OASDIFF" ]; then
 fi
 expected="$(oasdiff_digest)"
 if [ -z "$expected" ]; then
-  echo "No oasdiff $OASDIFF_VERSION digest is recorded for $(uname -s)/$(uname -m) in scripts/check-breaking-changes.sh." >&2
+  echo "No oasdiff $OASDIFF_VERSION digest is recorded for $(uname -s)/$(uname -m) in scripts/check/check-breaking-changes.sh." >&2
   exit 1
 fi
 actual="$(sha256_of "$OASDIFF")"

@@ -232,7 +232,7 @@ for (const [route, item] of Object.entries(bundle.paths ?? {})) {
   }
 }
 for (const [id] of NO_TASK) {
-  if (!operations.has(id)) report("scripts/check-events.mjs", `NO_TASK names ${id}, which no operation declares. Rename or drop the entry.`);
+  if (!operations.has(id)) report("scripts/check/check-events.mjs", `NO_TASK names ${id}, which no operation declares. Rename or drop the entry.`);
 }
 for (const task of taskByName.values()) {
   for (const trigger of task.triggers ?? []) {
@@ -369,7 +369,7 @@ for (const [type, item] of Object.entries(webhooks)) {
 // run over the bundle and over the planted control below. `allowed` collects the entries of
 // ALLOWED_PROPERTIES a walk met.
 for (const name of FORBIDDEN.keys()) {
-  if (schemas[name] === undefined) report("scripts/check-events.mjs", `FORBIDDEN names ${name}, which the bundle does not declare. Rename or drop the entry.`);
+  if (schemas[name] === undefined) report("scripts/check/check-events.mjs", `FORBIDDEN names ${name}, which the bundle does not declare. Rename or drop the entry.`);
 }
 const checkLeanObject = (lean, schemas, report, allowed) => {
   const where = `openapi/api.yaml ${lean}`;
@@ -423,7 +423,7 @@ const checkLeanObject = (lean, schemas, report, allowed) => {
 const allowedMet = new Set();
 for (const lean of [...leanObjects].sort()) checkLeanObject(lean, schemas, report, allowedMet);
 for (const entry of ALLOWED_PROPERTIES.keys()) {
-  if (!allowedMet.has(entry)) report("scripts/check-events.mjs", `ALLOWED_PROPERTIES names ${entry}, which no lean object declares. Rename or drop the entry.`);
+  if (!allowedMet.has(entry)) report("scripts/check/check-events.mjs", `ALLOWED_PROPERTIES names ${entry}, which no lean object declares. Rename or drop the entry.`);
 }
 
 // The control: the refusals above, run over a lean object planted with what they must refuse.
@@ -444,7 +444,7 @@ for (const entry of ALLOWED_PROPERTIES.keys()) {
   ];
   const host = [...leanObjects].sort().find((name) => name !== "AiProviderConfigEventObject" && schemas[name]?.properties !== undefined);
   if (host === undefined) {
-    report("scripts/check-events.mjs", "found no lean object to plant its control in.");
+    report("scripts/check/check-events.mjs", "found no lean object to plant its control in.");
   } else {
     const planted = { ...schemas, [host]: { ...schemas[host], properties: { ...schemas[host].properties } } };
     for (const property of PLANTED) planted[host].properties[property] = { type: "string", maxLength: 8 };
@@ -452,13 +452,13 @@ for (const entry of ALLOWED_PROPERTIES.keys()) {
     checkLeanObject(host, planted, (_where, message) => refused.push(message), new Set());
     for (const property of PLANTED) {
       if (!refused.some((message) => message.startsWith(`carries \`${property}\` `))) {
-        report("scripts/check-events.mjs", `no longer refuses a lean object carrying \`${property}\`: planted in a copy of ${host}, it was let by.`);
+        report("scripts/check/check-events.mjs", `no longer refuses a lean object carrying \`${property}\`: planted in a copy of ${host}, it was let by.`);
       }
     }
     const clean = [];
     checkLeanObject(host, schemas, (_where, message) => clean.push(message), new Set());
     if (refused.length !== clean.length + PLANTED.length) {
-      report("scripts/check-events.mjs", `refuses ${refused.length - clean.length} of the ${PLANTED.length} properties planted in a copy of ${host}, or one of them twice.`);
+      report("scripts/check/check-events.mjs", `refuses ${refused.length - clean.length} of the ${PLANTED.length} properties planted in a copy of ${host}, or one of them twice.`);
     }
   }
 }

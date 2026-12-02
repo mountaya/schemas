@@ -19,7 +19,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "..", "..");
 
 const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const engines = manifest.engines?.node;

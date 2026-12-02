@@ -35,8 +35,8 @@
 // file: two readings that agree are worth more than one reading used twice.
 //
 // Usage:
-//   node scripts/build-sdk-model.mjs            # write sdk/model.json
-//   node scripts/build-sdk-model.mjs --check    # fail if it has drifted
+//   node scripts/generate/build-sdk-model.mjs            # write sdk/model.json
+//   node scripts/generate/build-sdk-model.mjs --check    # fail if it has drifted
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -54,7 +54,7 @@ import {
   validate,
   valueFromASTUntyped,
 } from "graphql";
-import { CORE_SCHEMAS } from "./lib/sdk-units.mjs";
+import { CORE_SCHEMAS } from "../lib/sdk-units.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -78,6 +78,9 @@ const TARGET = join("sdk", "model.json");
 // webhook and component of an OpenAPI surface, the unit of a client it belongs to.
 const MODEL_VERSION = 2;
 
+// The banner keeps the path this script had before scripts/ took folders: sdk/model.json's bytes are
+// among those modelDigest hashes (lib/sdk-model-digest.mjs), which every SDK records, so the path
+// moves with the next change of the contract, which every SDK prints again anyway.
 const BANNER =
   "GENERATED FILE. DO NOT EDIT. Built by scripts/build-sdk-model.mjs from openapi/api.yaml, " +
   "openapi/tiles.yaml and graphql/data/*.graphqls. Regenerate with: npm run build";
@@ -203,7 +206,7 @@ const MAX_SELECTION_DEPTH = 8;
 
 // The envelope components arrive from the shared response documents rather than from a
 // source here, and the decorator that documents them is where their list lives.
-const { ENVELOPE_SCHEMAS } = require("./redocly/describe-envelope.cjs");
+const { ENVELOPE_SCHEMAS } = require("../redocly/describe-envelope.cjs");
 const ENVELOPES = new Set(ENVELOPE_SCHEMAS);
 const SUCCESS_ENVELOPES = new Set(["OkResponse", "CreatedResponse", "AcceptedResponse"]);
 

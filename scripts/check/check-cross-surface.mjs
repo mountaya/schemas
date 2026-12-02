@@ -10,7 +10,7 @@ import { join, sep } from "node:path";
 import { load } from "js-yaml";
 import { buildSchema, getNamedType, isInputObjectType } from "graphql";
 import { createRequire } from "node:module";
-import { CORE_SCHEMAS } from "./lib/sdk-units.mjs";
+import { CORE_SCHEMAS } from "../lib/sdk-units.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -108,7 +108,7 @@ for (const [route, item] of Object.entries(documents.api.paths)) {
 //
 // A client ships as two units, the core and the admin unit (sdk/SPEC.md, "The three layers, in
 // every language"), and sdk/model.json states the unit of every operation, template, webhook
-// event and component of both OpenAPI surfaces, which scripts/build-sdk-model.mjs derives. This
+// event and component of both OpenAPI surfaces, which scripts/generate/build-sdk-model.mjs derives. This
 // reads the split again from the model alone, as a printer reads it, and shares no code with that
 // derivation. An operation is the admin unit's exactly where its namespace is in the `admin`
 // group, and every webhook event is. A component is the admin unit's exactly where an operation
@@ -247,8 +247,8 @@ const unitCounts = { operations: 0, webhooks: 0, components: 0 };
 // declares them, which is why a registration nothing in the sources references is not
 // dropped for those.
 {
-  const { ENVELOPE_SCHEMAS } = require("./redocly/describe-envelope.cjs");
-  const { ENVELOPE_RESPONSES } = require("./redocly/name-envelope-components.cjs");
+  const { ENVELOPE_SCHEMAS } = require("../redocly/describe-envelope.cjs");
+  const { ENVELOPE_RESPONSES } = require("../redocly/name-envelope-components.cjs");
   const envelope = { schemas: new Set(ENVELOPE_SCHEMAS), responses: new Set(ENVELOPE_RESPONSES) };
   for (const surface of ["api", "tiles"]) {
     const barrel = load(readFileSync(`openapi/${surface}/index.yaml`, "utf8"));
@@ -626,7 +626,7 @@ for (const [type, graphqlEnum] of Object.entries(schema.getTypeMap())) {
 
 
 // --- the Data API carries the documentation a client needs ----------------
-// The OpenAPI surfaces have scripts/check-documentation-floor.mjs; this is the
+// The OpenAPI surfaces have scripts/check/check-documentation-floor.mjs; this is the
 // same floor for the SDL. A type, a field, an input field, an enum value, an
 // argument or a directive shipped undescribed becomes, in a GraphQL client, a
 // symbol in an editor with nothing to say about itself.

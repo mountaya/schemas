@@ -17,9 +17,9 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "js-yaml";
-import { SCOPED, SDK_COLUMNS } from "./lib/sdk-columns.mjs";
+import { SCOPED, SDK_COLUMNS } from "../lib/sdk-columns.mjs";
 
-const SDK = join(import.meta.dirname, "..", "sdk");
+const SDK = join(import.meta.dirname, "..", "..", "sdk");
 const PARITY = join(SDK, "PARITY.md");
 const REPORTS = join(SDK, "reports");
 

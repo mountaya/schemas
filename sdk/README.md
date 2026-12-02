@@ -36,7 +36,7 @@ takes a share token, what the full selection of a query is and in which order. T
 that settle one of them differently ship two SDKs that disagree, and no fixture sees it, because
 each is consistent with itself.
 
-So those questions are answered once. `scripts/build-sdk-model.mjs` reads the two bundles and
+So those questions are answered once. `scripts/generate/build-sdk-model.mjs` reads the two bundles and
 the SDL and writes one document that says what they say and decides nothing a language decides:
 no type mapping, no identifier, no file layout. Each SDK repository owns the program that prints
 its own language from it. `npm run build` writes it and `npm run check` rebuilds it and compares
@@ -64,7 +64,7 @@ order, `sdk/model.json`, `sdk/elements/words.json`, `sdk/elements/tokens.json`,
 `sdk/elements/glyphs.json` and `sdk/elements/NOTICE`, each written as its path from the
 repository's root, a line feed, its length in bytes in decimal digits, a line feed and then its
 bytes as the repository holds them. Any language reproduces it with a plain SHA-256, and
-`node scripts/sdk-model-digest.mjs` prints it. A printer that prints from `model.json` writes it
+`mise run sdk:digest` prints it. A printer that prints from `model.json` writes it
 beside the tag it reads from `contract`, in its printed header and beside its schema version
 constant, and every SDK's conformance report carries it as `modelDigest`, which `check:sdk` holds to
 the digest of the files here (`SPEC.md` §11); an SDK whose client is generated from the bundles, as
@@ -246,7 +246,7 @@ no key at all: a published itinerary as `getItinerary` answers it, whose segment
 steps and whose named waypoints stand where its segments meet, so the one route
 `readItineraryRoute` joins from it says a waypoint on the way and arrives only at its end. Every
 app ships a byte-identical copy and decodes it with its SDK's own types. `check:sdk` holds the two
-files to each other and to the contract (`scripts/check-sdk-trail.mjs`): the scenario to its shape,
+files to each other and to the contract (`scripts/check/sdk/check-sdk-trail.mjs`): the scenario to its shape,
 the demo to `model.json`'s `ItineraryWithDetails`, and the journey to the demo, whose route must
 say the waypoint instructions the journey expects and be short enough for the replay to arrive in
 the time the journey gives it. `version` moves whenever the scenario changes what an app does,
@@ -270,7 +270,7 @@ them.
 
 Two, one in each direction, because each catches a failure the other cannot see.
 
-**Here:** `scripts/check-sdk-registry.mjs` fails on a fixture no registry entry names (a rule
+**Here:** `scripts/check/sdk/check-sdk-registry.mjs` fails on a fixture no registry entry names (a rule
 that is proven and never claimed, so no port author learns it exists) and on an entry naming a
 fixture that is not on disk (a rule every SDK reports conformance against with nothing proving
 it). It also holds each entry's `published` to its shape, owed on every `api: true` entry of the
@@ -295,7 +295,7 @@ That one cannot live here, because this repository cannot see an SDK's tree, and
 cannot live there, because an SDK cannot see whether a fixture here is orphaned. The report is
 where the two meet: it carries what the SDK's gate found, and the gate here compares it.
 
-`hot-paths.yaml` is read the same two ways. `scripts/check-sdk-hot-paths.mjs` holds each entry to
+`hot-paths.yaml` is read the same two ways. `scripts/check/sdk/check-sdk-hot-paths.mjs` holds each entry to
 its shape, a kebab-case id listed once, the SDKs that budget it drawn from the four, and a
 sentence saying what the budget holds, and refuses a budget's number, which lives beside its test
 in each SDK, since a React render, a Flutter rebuild, a SwiftUI body and a Compose recomposition

@@ -13,7 +13,7 @@
 // from the local copy of the remote branch, so it is as current as the last fetch, and a
 // stale copy only widens the range to messages that are already published and were asked
 // about when they were pushed. With no upstream configured, the head commit alone. An
-// explicit range, `node scripts/check-commit-messages.mjs <from>..<to>`, overrides both.
+// explicit range, `node scripts/check/check-commit-messages.mjs <from>..<to>`, overrides both.
 //
 // The vocabulary lives here rather than in the runner because a file holding a pattern
 // matches it: every other script is scanned by check-no-internal-references.mjs, and this

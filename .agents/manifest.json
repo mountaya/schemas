@@ -9,10 +9,10 @@
       "Edit(openapi/tiles.yaml)"
     ],
     "allow": [
-      "Bash(node scripts/check-cross-surface.mjs)",
-      "Bash(node scripts/check-documentation-floor.mjs)",
-      "Bash(node scripts/check-no-internal-references.mjs)",
-      "Bash(node scripts/check-schema-composition.mjs)",
+      "Bash(node scripts/check/check-cross-surface.mjs)",
+      "Bash(node scripts/check/check-documentation-floor.mjs)",
+      "Bash(node scripts/check/check-no-internal-references.mjs)",
+      "Bash(node scripts/check/check-schema-composition.mjs)",
       "Bash(npm run build)",
       "Bash(npm run check)",
       "Bash(npm run check:*)",
@@ -38,5 +38,8 @@
     "tags": [
       "v*"
     ]
-  }
+  },
+  "scriptFolders": [
+    "redocly"
+  ]
 }

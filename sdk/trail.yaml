@@ -7,7 +7,7 @@
 # them to it, so this file is that description, and every SDK's gate reads it from the checkout of
 # this repository beside its own. Two gates read it:
 #
-#   - `scripts/check-sdk-trail.mjs` in this repository, run by `npm run check:sdk`, holds this
+#   - `scripts/check/sdk/check-sdk-trail.mjs` in this repository, run by `npm run check:sdk`, holds this
 #     file to its shape, the demo itinerary to `sdk/model.json`'s `ItineraryWithDetails`, and the
 #     journey to the demo: the waypoint instructions it expects are the ones the demo's route
 #     yields, and the route is short enough for the replay to arrive in time.

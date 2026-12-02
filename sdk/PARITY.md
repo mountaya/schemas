@@ -7,7 +7,7 @@ against its own implementation and writes a report keyed on the capability ids i
 `registry.yaml`; this document is those reports side by side. Editing a cell here does not make
 an SDK conformant, it makes this document wrong.
 
-**The tables below are written by `scripts/generate-parity.mjs`, from the reports in
+**The tables below are written by `scripts/generate/generate-parity.mjs`, from the reports in
 `sdk/reports/` and the registry's `published` columns.** `npm run check:sdk` fails when a report
 and a cell disagree, so a suite whose answer changed and a table that did not is caught here
 rather than read as a result. A report keyed on another registry version is treated as no

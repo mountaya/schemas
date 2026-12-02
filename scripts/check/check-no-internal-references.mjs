@@ -34,7 +34,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative, dirname, resolve } from "node:path";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // Some rules are narrowed to the specs. Those render as the customer's
 // reference, where the name of the library that shaped the envelope explains
@@ -56,18 +56,18 @@ const NOT_PLUGIN_IDS = /^(?!sdk\/fixtures\/studio\/plugin-ids\.json$)/;
 
 // The same rule also skips three spans, and reads the rest of each file as it reads any other:
 // the registry's `published:` blocks, the "Published names" section
-// `scripts/generate-parity.mjs` writes into PARITY.md from them, and the `published` object of
+// `scripts/generate/generate-parity.mjs` writes into PARITY.md from them, and the `published` object of
 // each SDK's report under `sdk/reports/`, which lists the names of that SDK's column it verified.
 // Each name there is an SDK's own public spelling of a declaration, recorded as that SDK's API
 // record prints it, and a Swift member of a nested type is written through the type's path,
-// which has the shape of a Go selector. `scripts/check-sdk-registry.mjs` already holds every one
+// which has the shape of a Go selector. `scripts/check/sdk/check-sdk-registry.mjs` already holds every one
 // of those names to its SDK's form, and holds each report's names to its column, so nothing but
 // a name can stand in a span. A span, not a file: a selector in a capability's `rule`, in any
 // other field of the registry, in PARITY.md's prose, or in any other member of a report is still
 // the leak this catches. A span is found by its file's own layout (the registry's key indented
 // four spaces and its names further, a report's member indented two spaces and closed at the
 // same indent), so a layout that moves stops the skip and fails loudly rather than skipping
-// more. `scripts/check-no-internal-references.test.mjs` proves both halves.
+// more. `scripts/check/check-no-internal-references.test.mjs` proves both halves.
 const PUBLISHED_SPELLINGS = [
   { file: "sdk/registry.yaml", span: /^ {4}published:[^\n]*\n(?: {6,}\S[^\n]*\n)*/gm },
   { file: "sdk/PARITY.md", span: /^## Published names$[\s\S]*?(?=^## |(?![\s\S]))/gm },
@@ -240,7 +240,7 @@ const IGNORED_SPANS = [
 // configs), so it is scanned like everything else. What is skipped is the local half:
 // a person's own settings, session worktrees, what Entire writes while a session
 // runs, and the agent guide `entire brain setup` writes for this machine's Brain,
-// which is Entire's prose, not this repository's. None of it can ship, because scripts/check-repository.sh asks the index about
+// which is Entire's prose, not this repository's. None of it can ship, because scripts/check/check-repository.sh asks the index about
 // exactly these paths. Do not widen this skip without widening that script.
 const SKIP_DIRS = new Set(["node_modules", ".git"]);
 const SKIP_PATHS = new Set([
@@ -261,8 +261,8 @@ const SKIP_PATHS = new Set([
 // so the runner calling it does not have to spell it out. Every other file
 // in the repository is scanned, decorators included.
 const SKIP_FILES = new Set([
-  "scripts/check-no-internal-references.mjs",
-  "scripts/check-commit-messages.mjs",
+  "scripts/check/check-no-internal-references.mjs",
+  "scripts/check/check-commit-messages.mjs",
 ]);
 
 const EXTENSIONS = [".yaml", ".yml", ".graphqls", ".md", ".json", ".cjs", ".mjs", ".sh", ".ts", ".js", ".txt", ".toml"];

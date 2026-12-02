@@ -2285,7 +2285,7 @@ and runs its cases against that SDK's own implementation.
   as written above, a line feed, its length in bytes in decimal digits, a line feed, and then its
   bytes exactly as the repository holds them. The length frames each file, so no file's bytes read
   as the next one's path, and a plain SHA-256 in any language reproduces it;
-  `node scripts/sdk-model-digest.mjs` prints it. The sources the glyph table is built from,
+  `mise run sdk:digest` prints it. The sources the glyph table is built from,
   `watermark.svg` among them, are no input, since no printer reads them and the table they build is
   one. An SDK that prints from `sdk/model.json` records the digest beside the tag it speaks, in its
   printed code, and every SDK writes it into its conformance report; one whose client is generated

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// check:sdk's question of the inputs fixtures send the Data API.
+// Fails when an input a conformance fixture sends the Data API lacks a member its input type requires
+// (check:sdk).
 //
 // A fixture writes an input it sends the Data API as `{kind, input}`, `kind` naming the query it
 // is sent to. Every such input must hold each member its input type requires, at any depth, as
@@ -8,14 +9,14 @@
 // `kind` the table below does not name is refused too, so an input never escapes the check by a
 // misspelled kind.
 //
-//   node scripts/check-sdk-inputs.mjs
+//   node scripts/check/sdk/check-sdk-inputs.mjs
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 /** The Data API input type each kind of query a fixture names is sent with. */
 export const INPUT_TYPES = {
@@ -97,7 +98,7 @@ export const checkFixture = (inputs, fixture, path) => {
       if (typeName === undefined) {
         gaps.push(
           `${where}: the kind ${JSON.stringify(kind)} names no input type; name it in ` +
-            "INPUT_TYPES of scripts/check-sdk-inputs.mjs, or write the input another way",
+            "INPUT_TYPES of scripts/check/sdk/check-sdk-inputs.mjs, or write the input another way",
         );
       } else {
         gaps.push(...gapsOf(inputs, typeName, input, where));

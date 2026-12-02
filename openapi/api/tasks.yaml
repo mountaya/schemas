@@ -4,7 +4,7 @@
 # imperative verb, as `organization.member.update`. Each one names what triggers it and the
 # webhook event types it records, each with the condition under which it does. Every write
 # operation of this surface names its tasks as `x-task`, and each operation trigger here names
-# the operation back: scripts/check-events.mjs holds the two, and every type a task records, to
+# the operation back: scripts/check/check-events.mjs holds the two, and every type a task records, to
 # the `webhooks` of index.yaml, in both directions.
 #
 # A trigger is one of:

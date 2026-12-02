@@ -28,20 +28,23 @@
 // else's map.
 //
 // Usage:
-//   node scripts/build-sdk-elements.mjs            # write sdk/elements/glyphs.json
-//   node scripts/build-sdk-elements.mjs --check    # fail if it has drifted
+//   node scripts/generate/build-sdk-elements.mjs            # write sdk/elements/glyphs.json
+//   node scripts/generate/build-sdk-elements.mjs --check    # fail if it has drifted
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { CORE_SCHEMA, load } from "js-yaml";
 
 const require = createRequire(import.meta.url);
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "..", "..");
 const ELEMENTS = join("sdk", "elements");
 const TARGET = join(ELEMENTS, "glyphs.json");
 const NAMES = join(ELEMENTS, "glyph-names.yaml");
 const ARTWORK = join(ELEMENTS, "artwork.yaml");
 
+// The banner keeps the path this script had before scripts/ took folders: sdk/elements/glyphs.json's bytes are
+// among those modelDigest hashes (lib/sdk-model-digest.mjs), which every SDK records, so the path
+// moves with the next change of the contract, which every SDK prints again anyway.
 const BANNER =
   "GENERATED FILE. DO NOT EDIT. Built by scripts/build-sdk-elements.mjs from " +
   "sdk/elements/glyph-names.yaml, sdk/elements/artwork.yaml, the SVG files it names and the icons " +

@@ -8,7 +8,7 @@
 # by which files exist rather than by a filter that has to be remembered.
 #
 # `--remove-unused-components` is a bundle FLAG, not a decorator, so it cannot be
-# set here. scripts/build-bundles.sh passes it explicitly; without it, a component
+# set here. scripts/generate/build-bundles.sh passes it explicitly; without it, a component
 # an index.yaml declares and no operation reaches would ship in the bundle anyway,
 # as a type in every generated SDK that nothing returns or accepts.
 
@@ -51,7 +51,7 @@ rules:
   #
   # An example on every scalar would be noise on `revision` and `position`; the
   # ones a caller actually types (every parameter) all carry one, and
-  # scripts/check-documentation-floor.mjs enforces that each 2xx renders a
+  # scripts/check/check-documentation-floor.mjs enforces that each 2xx renders a
   # sample payload.
   scalar-property-missing-example: off
   # Off, because a floor is a fact about a field rather than about every string.

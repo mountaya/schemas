@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Builds the two published bundles from the sources authored beside them:
+# Builds the two published bundles, openapi/api.yaml and openapi/tiles.yaml, from the sources
+# authored beside them.
 #
 #   openapi/api/index.yaml    -> openapi/api.yaml
 #   openapi/tiles/index.yaml  -> openapi/tiles.yaml
@@ -12,13 +13,13 @@
 # bundle that describes the previous contract.
 #
 # Usage:
-#   bash scripts/build-bundles.sh            # write the bundles
-#   bash scripts/build-bundles.sh --check    # fail if either has drifted
+#   bash scripts/generate/build-bundles.sh            # write the bundles
+#   bash scripts/generate/build-bundles.sh --check    # fail if either has drifted
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib/common.sh
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=../lib/common.sh
 . "$ROOT/scripts/lib/common.sh"
 answer_help "$@"
 require_pinned npm
@@ -98,7 +99,7 @@ for surface in api tiles; do
       else
         echo "Operations were added."
       fi
-      echo "If the change is deliberate, update the expected count in scripts/build-bundles.sh"
+      echo "If the change is deliberate, update the expected count in scripts/generate/build-bundles.sh"
       echo "and record what moved in CHANGELOG.md."
     } >&2
     exit 1

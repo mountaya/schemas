@@ -31,8 +31,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "js-yaml";
-import { isSpelledFor, SCOPED, SDK_COLUMNS, SDKS } from "./lib/sdk-columns.mjs";
-import { modelDigest } from "./lib/sdk-model-digest.mjs";
+import { isSpelledFor, SCOPED, SDK_COLUMNS, SDKS } from "../../lib/sdk-columns.mjs";
+import { modelDigest } from "../../lib/sdk-model-digest.mjs";
 
 const problems = [];
 const check = (condition, message) => {
@@ -546,7 +546,7 @@ for (const column of SDK_COLUMNS) {
       report.modelDigest === digest,
       `${at}: was written against the model whose digest is \`${report.modelDigest}\`, and the ` +
         `model and the elements' data here digest to \`${digest}\` ` +
-        `(\`node scripts/sdk-model-digest.mjs\`). Print ${column.title}'s client again and write ` +
+        `(\`mise run sdk:digest\`). Print ${column.title}'s client again and write ` +
         `the report again with ${column.rewrite}.`,
     );
   }

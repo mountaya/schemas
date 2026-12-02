@@ -17,12 +17,12 @@
 #     the local half, which can hold a person's own allowlist or a session transcript.
 #
 # Usage:
-#   bash scripts/check-repository.sh
+#   bash scripts/check/check-repository.sh
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib/common.sh
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=../lib/common.sh
 . "$ROOT/scripts/lib/common.sh"
 answer_help "$@"
 

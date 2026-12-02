@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "js-yaml";
 
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "..", "..", "..");
 
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 const NAMESPACE = /^[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*$/;

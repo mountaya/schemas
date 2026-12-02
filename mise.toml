@@ -1,5 +1,5 @@
 # The one place a tool version is written. `mise install` installs what this file names, every
-# run of the gate installs from the same file, and scripts/check-node-versions.mjs holds every
+# run of the gate installs from the same file, and scripts/check/check-node-versions.mjs holds every
 # other mention of a Node or npm version to it.
 #
 # Every pin is the newest stable release that works. Where a newer one exists and does not
@@ -14,7 +14,7 @@
 # of package.json would need a template, and a template is what asks for trust.
 # check-node-versions.mjs holds the two copies to each other.
 
-min_version = "2026.9.15"
+min_version = "2026.12.0"
 
 [tools]
 # The version this repository is developed on, and the second Node the gate runs on. The floor
@@ -29,11 +29,12 @@ npm = "11.21.0"
 
 # The OpenAPI diff check:breaking runs against the previous tag. A Go binary, so it cannot
 # come from npm the way the rest of the toolchain does, and mise is what installs it on every
-# platform. scripts/check-breaking-changes.sh holds the digest of this release's binary and
+# platform. scripts/check/check-breaking-changes.sh holds the digest of this release's binary and
 # refuses any other, so moving this pin means moving those digests with it.
 "github:oasdiff/oasdiff" = "1.33.0"
 # Reads CI's runs and runs its gate on local changes (`depot ci run --workflow .depot/workflows/ci.yml`).
 depot = "2.103.29"
+jq = "1.8.2"
 # Publishes each pushed commit, in CI, as the git bundle the repositories that read this one fetch
 # (`sh .agents/siblings publish`).
 oras = "1.4.0"
@@ -65,12 +66,18 @@ run = "npm run lint"
 description = "The bundles and the SDK model"
 run = "npm run build"
 
+# The digest every SDK records of the files it prints from (sdk/SPEC.md section 11), which a reader
+# compares a printed header or a conformance report with by hand.
+[tasks."sdk:digest"]
+description = "Prints modelDigest, the digest of the files every SDK prints from; -- --inputs lists those files, in the order it reads them"
+run = "node scripts/generate/sdk-model-digest.mjs"
+
 # A release of the contract, from platform's `mise run release` or on its own
 # (ai/workspace/baseline.json `release`).
 [tasks.version]
 description = "Writes a release into the files: VERSION, both specifications, the README, the CHANGELOG, the bundles and the SDK model (an agent may run it)"
-run = "bash scripts/version.sh"
+run = "bash scripts/release/version.sh"
 
 [tasks.release]
 description = "Tags the pushed commit CI passed v<version>, pushes the tag to Entire and waits for the mirror; resumes when run again (a person's)"
-run = "bash scripts/release.sh"
+run = "bash scripts/release/release.sh"

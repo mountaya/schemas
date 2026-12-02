@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "..", "..");
 
 const version = readFileSync(join(ROOT, "VERSION"), "utf8").trim();
 if (!/^v\d+\.\d+\.\d+$/.test(version)) {

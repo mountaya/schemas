@@ -34,7 +34,7 @@
 // demo. Only the SDK can see its own tree, so that half lives in each SDK repository, as the
 // registry's coverage gate does (sdk/SPEC.md §10).
 //
-//   node scripts/check-sdk-trail.mjs
+//   node scripts/check/sdk/check-sdk-trail.mjs
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,9 +42,9 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 
-import { SDK_COLUMNS } from "./lib/sdk-columns.mjs";
+import { SDK_COLUMNS } from "../../lib/sdk-columns.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SCENARIO = "sdk/trail.yaml";
 const DEMO = "sdk/trail/itinerary.json";
 

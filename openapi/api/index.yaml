@@ -1775,7 +1775,7 @@ components:
     # Webhooks. A webhook event is the envelope `WebhookEvent`, whose `data.object` is one
     # lean object per kind, named after the kind with `EventObject`, and told apart by its
     # `object`. Each carries identifiers and bounded figures and nothing else, which
-    # scripts/check-events.mjs holds. The endpoints, deliveries and the reliability report
+    # scripts/check/check-events.mjs holds. The endpoints, deliveries and the reliability report
     # follow.
     AiProviderConfigEventObject:
       $ref: ./components/schemas/webhook/AiProviderConfigEventObject.yaml
@@ -2096,7 +2096,7 @@ components:
 #
 # The read-tier consequence follows from the same fact: with no bare-key
 # alternative those operations always run in the session tier, so they always
-# read the DRAFT. scripts/check-auth-consistency.mjs asks this of every
+# read the DRAFT. scripts/check/check-auth-consistency.mjs asks this of every
 # operation carrying the `management` or the `studio-embedded` scope, so the
 # next one is covered on the day it is authored rather than on the day someone
 # compares it with the others.
@@ -2434,7 +2434,7 @@ paths:
 
 # Every public webhook event type, one entry each: what Mountaya POSTs to an endpoint when
 # the event is recorded. Keyed by the type, which is a member of `WebhookEventType`, and
-# held to the tasks that record it by scripts/check-events.mjs.
+# held to the tasks that record it by scripts/check/check-events.mjs.
 webhooks:
   organization.created:
     $ref: ./webhooks/organization/organization_created.yaml

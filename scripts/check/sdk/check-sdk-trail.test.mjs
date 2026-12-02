@@ -1,10 +1,10 @@
-// What scripts/check-sdk-trail.mjs refuses, proven on copies of sdk/trail.yaml and of the demo
+// What scripts/check/sdk/check-sdk-trail.mjs refuses, proven on copies of sdk/trail.yaml and of the demo
 // itinerary, each changed in one place, against the real sdk/model.json: a step id that is not
 // one, an id listed twice, a scope no publishable key carries, a placeholder shaped as a key, a
 // check naming no accessibility id, a demo the model does not describe, and a demo the journey
 // cannot be passed on.
 //
-//   node --test scripts/check-sdk-trail.test.mjs
+//   node --test scripts/check/sdk/check-sdk-trail.test.mjs
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ import {
   scenarioProblems,
 } from "./check-sdk-trail.mjs";
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const model = JSON.parse(read("sdk/model.json"));
 const scopes = keyScopesOf(model);
 const constants = routeConstantsOf((path) => JSON.parse(read(`sdk/fixtures/${path}`)));

@@ -18,11 +18,11 @@ undone:
   `README.md` says how it is put together, and `npm run check:sdk` holds its registry and its
   fixtures to each other in both directions.
 - **`sdk/model.json` is built**. It restates the two bundles and the SDL as one document for
-  the SDK generators, `scripts/build-sdk-model.mjs` derives it, and it carries its own
+  the SDK generators, `scripts/generate/build-sdk-model.mjs` derives it, and it carries its own
   DO-NOT-EDIT line.
 - **`sdk/elements/glyphs.json` is built** too, the one file of the elements' data that is. It
   holds the glyph sets every SDK draws its markers and controls with, which
-  `scripts/build-sdk-elements.mjs` reads from Mountaya's names in `sdk/elements/glyph-names.yaml`,
+  `scripts/generate/build-sdk-elements.mjs` reads from Mountaya's names in `sdk/elements/glyph-names.yaml`,
   Mountaya's own drawings in `sdk/elements/artwork.yaml` and the SVG files it names, the
   watermark's `watermark.svg` among them, and the icons of the pinned `lucide-static`, and it
   carries its own DO-NOT-EDIT line. The words and the design tokens
@@ -47,7 +47,8 @@ sdk/                      the behaviour contract every SDK implements, and its f
 sdk/model.json            the built SDK model: the bundles and the SDL as one document
 sdk/elements/             the elements' words, tokens and glyph names, and the built glyph table
 redocly.yaml              bundler configuration, and the decorators it applies
-scripts/                  the builds and the gates; scripts/redocly/ holds the decorators
+scripts/                  generate/ (the builds), check/ (the gates, check/sdk/ for the SDK contract's),
+                          release/, lib/, and redocly/ (the decorators); scripts/README.md lists each
 VERSION                   the contract tag these artifacts belong to
 ```
 
@@ -254,7 +255,7 @@ The checks past `lint` are there because a document can be well formed and still
   a public declaration, which `check:sdk` holds to its SDK's form, and a Swift member of a
   nested type is written through the type's path, which has a Go selector's shape. Everywhere
   else in both files the rule reads as it does in any other, and every other rule reads the two
-  spans too; `scripts/check-no-internal-references.test.mjs` proves both, and `check:leaks` runs
+  spans too; `scripts/check/check-no-internal-references.test.mjs` proves both, and `check:leaks` runs
   it.
 - **`check:docs`**: an undescribed parameter generates a bare argument, and a 2xx
   described only as `OK` tells a reader nothing the status line did not. Both lint clean.
@@ -483,7 +484,7 @@ The checks past `lint` are there because a document can be well formed and still
   as its own API record prints them. TypeScript's are spelled as an entry point exports them,
   Dart's as `tool/api/*.txt` prints them, Swift's as its API baseline's path, argument labels
   included, and Kotlin's as the klib dump's path after the package, `Companion` left out;
-  `scripts/lib/sdk-columns.mjs` holds the four forms, and `scripts/generate-parity.mjs` reads
+  `scripts/lib/sdk-columns.mjs` holds the four forms, and `scripts/generate/generate-parity.mjs` reads
   the same file. Then it holds every conformance report under `sdk/reports/` written against the
   current registry to its SDK's column, since a report is the one place this repository can see
   what an SDK declares: the names a report lists under `published`, those its SDK's gate found
@@ -492,20 +493,20 @@ The checks past `lint` are there because a document can be well formed and still
   against another column, which that SDK's report run writes again; and a `scoped` column is a
   capability the report says is `scoped`, listing none of its names. Such a report also carries
   `modelDigest`, the digest of the model and the elements' data its SDK printed from and ran
-  against (`sdk/SPEC.md` §11, `node scripts/sdk-model-digest.mjs`), and one whose digest is
+  against (`sdk/SPEC.md` §11, `mise run sdk:digest`), and one whose digest is
   missing or is not the digest of the files on disk fails, so a change that moves the model is
   finished once every SDK has written its report again. A report keyed on another registry
   version is skipped, as `sdk/PARITY.md` reads it as no report, and so is an SDK with none on
   file.
 
   It holds `sdk/hot-paths.yaml`, the hot paths each SDK keeps a count-based budget test of, to
-  its shape (`scripts/check-sdk-hot-paths.mjs`): a kebab-case id listed once, the SDKs that
+  its shape (`scripts/check/sdk/check-sdk-hot-paths.mjs`): a kebab-case id listed once, the SDKs that
   budget it drawn from the four, a sentence of at least 40 characters ending in a full stop
   saying what the budget holds, and no other field, since a budget's number lives beside its
   test in each SDK, where a render, a rebuild, a body and a recomposition are different units.
 
   It holds `sdk/trail.yaml`, the scenario of Trail, the sample app each native SDK ships, and its
-  demo itinerary `sdk/trail/itinerary.json` (`scripts/check-sdk-trail.mjs`): each step and
+  demo itinerary `sdk/trail/itinerary.json` (`scripts/check/sdk/check-sdk-trail.mjs`): each step and
   accessibility id `trail.` and a kebab-case name, listed once, and every one a sentence names
   declared; each setting's scopes the publishable key's; each placeholder of the measured build
   shaped as no key, and an address under it naming a host under `.invalid`; the demo an
@@ -515,7 +516,7 @@ The checks past `lint` are there because a document can be well formed and still
   distances its lines measure; and the journey to the demo: its segments' steps tile their lines,
   the waypoint instructions the journey expects are the ones `geo.navigation.itinerary-route` reads
   off its segments and waypoints, and its route is short enough for the replay to arrive in the
-  time the journey gives it. `scripts/check-sdk-trail.test.mjs` proves the refusals, and
+  time the journey gives it. `scripts/check/sdk/check-sdk-trail.test.mjs` proves the refusals, and
   `check:sdk` runs it.
 
   It then asks five questions of `sdk/elements/`, the words, tokens and glyphs every SDK prints,
@@ -527,10 +528,10 @@ The checks past `lint` are there because a document can be well formed and still
 
   And it holds every input a fixture sends the Data API, written `{kind, input}` with `kind`
   naming the query it goes to, to the members its input type requires, nested inputs included,
-  as `sdk/model.json` states the types (`scripts/check-sdk-inputs.mjs`, whose `INPUT_TYPES` names
+  as `sdk/model.json` states the types (`scripts/check/sdk/check-sdk-inputs.mjs`, whose `INPUT_TYPES` names
   the type each kind is sent with). A typed SDK builds an input from those types, so one that
   leaves a required member out is an input no typed SDK can build and the API would refuse; a
-  kind the table does not name is refused as well. `scripts/check-sdk-inputs.test.mjs` proves
+  kind the table does not name is refused as well. `scripts/check/sdk/check-sdk-inputs.test.mjs` proves
   the refusals, and `check:sdk` runs it.
 
 ## Versioning a change
@@ -633,7 +634,7 @@ entire repo clone /et/mountaya/schemas
 cd schemas && sh .agents/setup
 ```
 
-**CI runs on Depot.** Every push to Entire runs the gate, `mise run ci` (tests and the build), on Depot CI, and each job shows as a check on the commit in Entire. Run `depot login` once, and `depot ci run list` and `depot ci logs <run>` read its runs from your terminal; `depot ci run --workflow .depot/workflows/ci.yml` runs it on your uncommitted changes, without a push. Every push publishes its commit as a git bundle, which the repositories that read this one fetch in CI: a commit can be pinned there once its run has passed its publish step. A push of `main` or of a release tag also reaches the read-only public mirror on GitHub, https://github.com/mountaya/schemas, from Depot CI: the mirror takes no change of its own, so clone, push and open trails here. `pre-commit` runs `mise run ci:quick`: formatting and linting, and `git commit --no-verify` skips it.
+**CI runs on Depot.** Every push to Entire runs the gate, `mise run ci` (tests and the build), on Depot CI, and each job shows as a check on the commit in Entire. Run `depot login` once, and `depot ci run list` and `depot ci logs <run>` read its runs from your terminal; `depot ci run --workflow .depot/workflows/ci.yml`, with the Depot CLI `mise.toml` pins, runs it on your uncommitted changes, without a push. Every push publishes its commit as a git bundle, which the repositories that read this one fetch in CI: a commit can be pinned there once its run has passed its publish step. A push of `main` or of a release tag also reaches the read-only public mirror on GitHub, https://github.com/mountaya/schemas, from Depot CI: the mirror takes no change of its own, so clone, push and open trails here. `pre-commit` runs `mise run ci:quick`: formatting and linting, and `git commit --no-verify` skips it.
 
 **Review happens on trails.** Push a branch and open a trail with `entire trail create --branch <branch>`; `entire review` runs a multi-agent review of the branch first, if you want one. Merge on entire.com or by merging into `main` and pushing it: CI runs the gate either way.
 
@@ -641,7 +642,7 @@ cd schemas && sh .agents/setup
 
 - Git is read-only for an agent: it reads diffs, logs and status, and a person commits and pushes.
 - Entire's repository, trail, login and setup commands are yours. An agent reads trails, checkpoints and Brain, answers trail findings and records facts with `entire brain remember`; it suggests everything else.
-- `.claude/settings.json`, `.githooks/`, `.depot/workflows/ci.yml`, `.depot/workflows/mirror.yml`, `.agents/siblings` and `.agents/setup` are rendered from `.agents/manifest.json`. Change the manifest and run `node ../ai/scripts/apply.mjs`, never the files themselves.
+- `.claude/settings.json`, `.githooks/`, `.depot/workflows/ci.yml`, `.depot/workflows/mirror.yml`, `.agents/mirror`, `.agents/siblings` and `.agents/setup` are rendered from `.agents/manifest.json`. Change the manifest and run `node ../ai/scripts/apply.mjs`, never the files themselves.
 - Personal settings go in `.claude/settings.local.json`, which is never committed.
 
 **Recorded sessions.** Entire records your agent sessions as checkpoints and pushes them with your commits, where everyone who can read this repository can read them: that is what lets `entire search`, `entire experts` and a trail's resume work from any machine. Secrets and personal data are redacted on a best-effort basis. To keep yours on your machine, run `entire configure --local --skip-push-sessions` once.

@@ -33,7 +33,7 @@
 // CLOSED, and a closed set that names codes the prose says can never arrive is
 // not a closed set, it is a wrong one: a client written against it handles
 // branches that are dead on that surface, and a reader who trusts the prose and
-// a reader who trusts the enum disagree. scripts/check-error-vocabulary.mjs
+// a reader who trusts the enum disagree. scripts/check/check-error-vocabulary.mjs
 // compares the two in both bundles, so the prose and this list cannot drift
 // apart.
 //

@@ -1,8 +1,8 @@
-// What scripts/check-sdk-inputs.mjs refuses, proven on inputs written here against the real
+// What scripts/check/sdk/check-sdk-inputs.mjs refuses, proven on inputs written here against the real
 // sdk/model.json: an input a fixture sends the Data API without a member its type requires, at
 // the top or nested, and a kind no input type is named for.
 //
-//   node --test scripts/check-sdk-inputs.test.mjs
+//   node --test scripts/check/sdk/check-sdk-inputs.test.mjs
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import test from "node:test";
 import { checkFixture, inputTypesOf } from "./check-sdk-inputs.mjs";
 
 const inputs = inputTypesOf(
-  JSON.parse(readFileSync(new URL("../sdk/model.json", import.meta.url), "utf8")),
+  JSON.parse(readFileSync(new URL("../../../sdk/model.json", import.meta.url), "utf8")),
 );
 
 /** A fixture whose one case adds a result of `kind` with `input`, as an engine script writes it. */

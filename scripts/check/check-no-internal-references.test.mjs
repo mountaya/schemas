@@ -1,10 +1,10 @@
-// What scripts/check-no-internal-references.mjs skips of the Go-selector rule, and what it still
+// What scripts/check/check-no-internal-references.mjs skips of the Go-selector rule, and what it still
 // reads: a name in the registry's `published:` blocks, in PARITY.md's "Published names" section
 // and in a report's `published` object is an SDK's own spelling and is skipped, while the same
 // text anywhere else in those files, or in any other file, is still a leak, and every other rule
 // still reads those spans.
 //
-//   node --test scripts/check-no-internal-references.test.mjs
+//   node --test scripts/check/check-no-internal-references.test.mjs
 //
 // This file is scanned like any other, so the selector-shaped name it proves with is invented and
 // assembled when the test runs, and so is the em dash: written out, either would be a leak here.

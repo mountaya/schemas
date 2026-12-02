@@ -22,7 +22,7 @@
 # an SDK listed for an entry fails its own gate without a live budget test of it: one that runs,
 # and asserts its count against its constant. Two gates read this file:
 #
-#   - `scripts/check-sdk-hot-paths.mjs` in this repository, run by `npm run check:sdk`, holds
+#   - `scripts/check/sdk/check-sdk-hot-paths.mjs` in this repository, run by `npm run check:sdk`, holds
 #     each entry to its shape.
 #   - each SDK repository's gate fails on an entry it is listed for that has no live budget test.
 #

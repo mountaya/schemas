@@ -40,7 +40,7 @@ the studio's closed sets. `sdk/SPEC.md` states it, `sdk/registry.yaml` claims ea
 `sdk/README.md` before adding to it; the rule that matters most is that a fixture is never
 edited to make a test pass.
 
-Two files in `sdk/` ARE built. The first is `sdk/model.json`, which `scripts/build-sdk-model.mjs`
+Two files in `sdk/` ARE built. The first is `sdk/model.json`, which `scripts/generate/build-sdk-model.mjs`
 derives from the two bundles and the SDL. It restates the shapes once, so the native SDK
 generators settle nothing between them, and it is as hand-editable as a bundle, which is to say
 not at all:
@@ -49,7 +49,7 @@ schema keyword, a format or a response shape it does not know rather than skippi
 new construct in a source stops the build until the model's format can state it.
 
 The second is in `sdk/elements/`, which holds the elements' data every SDK prints: `words.json`
-and `tokens.json`, authored, and `glyphs.json`, built by `scripts/build-sdk-elements.mjs` from
+and `tokens.json`, authored, and `glyphs.json`, built by `scripts/generate/build-sdk-elements.mjs` from
 `glyph-names.yaml`, `artwork.yaml`, the SVG files it names, as `watermark.svg` is, and the icons
 of the pinned `lucide-static` devDependency, and compared byte for byte by `npm run check` as the
 model is. `NOTICE` there carries that
@@ -82,14 +82,14 @@ every push, and a change is not finished until `mise run ci` passes, there and w
 holds none, so fetch the tags before running the gate.
 
 The leak check runs the named patterns when the maintainers' copy is checked out beside this
-repository (`MAINTAINER_PATTERNS` in `scripts/check-no-internal-references.mjs` is the path), and
+repository (`MAINTAINER_PATTERNS` in `scripts/check/check-no-internal-references.mjs` is the path), and
 says which file it read; `MOUNTAYA_LEAK_PATTERNS` points it at another. Without either it runs
 the shape rules alone and says so on stderr.
 
 ## Five things that will not announce themselves
 
 - **A new `x-` extension needs registering.** `EXTENSIONS` in
-  `scripts/check-schema-composition.mjs` is a closed allowlist: an extension missing from it
+  `scripts/check/check-schema-composition.mjs` is a closed allowlist: an extension missing from it
   fails `check:composition`, and nothing in `build` or `lint` says so. This is why the gate
   is `npm run verify`, not build-plus-lint. Registering it is half the job: the README
   documents what each one means, and an extension a generator reads but nobody documented is
@@ -110,7 +110,7 @@ the shape rules alone and says so on stderr.
   `IdempotencyKeyInUse` (the `409` of a key still running, with `Retry-After`, or of one
   whose first answer cannot be replayed, naming that answer) are the others;
   every operation's `429`, `412` and key-only `409` refers to them, and `CEILINGS` in
-  `scripts/check-http-semantics.mjs` names the operations whose `429` is the one that can be
+  `scripts/check/check-http-semantics.mjs` names the operations whose `429` is the one that can be
   a ceiling. The response headers every
   answer of a kind carries, `X-Request-Id`, `WWW-Authenticate`, `Allow` and
   `Idempotent-Replayed`, are declared at bundle time by
@@ -226,7 +226,7 @@ message is the first time most people meet the rule.
   `WebhookEventObject` its family maps to. A lean object requires an `object` constant naming
   its family, bounds every string (a `maxLength`, a UUID, date or date-time format, a closed
   set, or a pattern anchored at both ends that repeats nothing without a ceiling) and every
-  array, and reaches none of the schemas `FORBIDDEN` in `scripts/check-events.mjs` names:
+  array, and reaches none of the schemas `FORBIDDEN` in `scripts/check/check-events.mjs` names:
   geometry, share tokens, key values, secrets and credentials. Nor does it declare a property
   named for one: a name is read word by word against `FORBIDDEN_TOKENS` (`api_key`,
   `signing_secret` and `callback_url` are refused as `key`, `secret` and `url` are), and the
@@ -246,7 +246,7 @@ A contract change is finished when the code built from it agrees, and the order 
 1. Here: edit the sources, `npm run build`, then
    `mise run ci`, whose leak check reads the maintainers' copy of the named patterns when it is
    checked out beside this repository. A change that moves `sdk/model.json` or `sdk/elements/`
-   moves `modelDigest` (`node scripts/sdk-model-digest.mjs`), so `check:sdk` fails each SDK's
+   moves `modelDigest` (`mise run sdk:digest`), so `check:sdk` fails each SDK's
    report as written against another model, and a change that moves the registry's `version`
    fails `generate-parity --check`, until steps 3 to 5 have run: those are the failures the gate
    may show at this step, and no other.
@@ -336,10 +336,10 @@ Ask Entire Graph before searching by hand: `entire graph query --profile full "<
 ### Review and CI
 
 - Before you report a change done, run `sh .agents/siblings gate`. It runs the quick gate (`mise run ci:quick`) of every repository checked out beside this one that the change reaches, one at a time, with the render check of each one ai renders where ai changed and `mise run generate:check` where a sibling it reads changed; `sh .agents/siblings impact` lists them first, and why. A change to ai or schemas is done once every repository it reaches passes.
-- CI runs on Depot for every push to Entire (`.depot/workflows/ci.yml`): the gate, `mise run ci` (tests and the build), each job a check on the commit. Pre-commit runs formatting and linting (`mise run ci:quick`). Run the gate yourself before you report a change done. `depot ci run list` and `depot ci logs <run>` read CI's runs, and `depot ci run --workflow .depot/workflows/ci.yml` runs CI's own gate on your uncommitted changes.
+- CI runs on Depot for every push to Entire (`.depot/workflows/ci.yml`): the gate, `mise run ci` (tests and the build), each job a check on the commit. Pre-commit runs formatting and linting (`mise run ci:quick`). Run the gate yourself before you report a change done. `depot ci run list` and `depot ci logs <run>` read CI's runs, and `depot ci run --workflow .depot/workflows/ci.yml` runs CI's own gate on your uncommitted changes, with the Depot CLI `mise.toml` pins (an older one finds no repository behind an `entire://` remote).
 - Every push publishes its commit as a git bundle, which the repositories that read this one fetch in CI (`sh .agents/siblings publish`, in CI only).
 - A release of this repository runs with the rest of the workspace's, from ../platform (`mise run release`), and is a person's. `mise run version <X.Y.Z>` writes it into the files, and an agent may run it; `mise run release <X.Y.Z>` tags the pushed commit CI passed, publishes what a registry lacks and waits for the mirror, and run again it resumes where it stopped.
-- Every push of `main` and of a release tag (`v*`) also reaches the read-only public mirror, https://github.com/mountaya/schemas, which Depot CI pushes (`.depot/workflows/mirror.yml`) and nothing else does. Published metadata and links for readers name the mirror; contributors clone, push and review here.
+- Every push of `main` and of a release tag (`v*`) also reaches the read-only public mirror, https://github.com/mountaya/schemas, which Depot CI pushes (`.depot/workflows/mirror.yml`); where it cannot, a person runs `bash .agents/mirror` from a clone, and nothing else writes it. Published metadata and links for readers name the mirror; contributors clone, push and review here.
 - Review happens on Entire trails. Read one with `entire trail show <number>` and answer its findings with `entire trail finding` (the `address-findings` skill). Creating, approving and merging a trail is the person's.
 - Entire's repository, trail, login and setup commands are the person's too: suggest them, never run them.
 

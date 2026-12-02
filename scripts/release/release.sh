@@ -20,14 +20,14 @@
 # USAGE-END
 set -euo pipefail
 
-# shellcheck source=lib/common.sh
-. "$(dirname "$0")/lib/common.sh"
-# shellcheck source=lib/release.sh
-. "$(dirname "$0")/lib/release.sh"
+# shellcheck source=../lib/common.sh
+. "$(dirname "$0")/../lib/common.sh"
+# shellcheck source=../lib/release.sh
+. "$(dirname "$0")/../lib/release.sh"
 answer_help "$@"
 require_pinned node
 
-root="$(cd "$(dirname "$0")/.." && pwd -P)"
+root="$(cd "$(dirname "$0")/../.." && pwd -P)"
 cd "$root"
 
 version=""
@@ -39,7 +39,7 @@ while [ "$#" -gt 0 ]; do
     --yes) yes=1 ;;
     --check) check=1 ;;
     --credentials) credentials=1 ;;
-    -*) die "\`$1\` is no option of the release." "bash scripts/release.sh --help" ;;
+    -*) die "\`$1\` is no option of the release." "bash scripts/release/release.sh --help" ;;
     *)
       [ -z "$version" ] || die "The release takes one version, and was given \`$version\` and \`$1\`." "mise run release <X.Y.Z>"
       version="$1"

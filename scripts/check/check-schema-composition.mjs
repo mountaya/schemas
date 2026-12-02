@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { join, relative, dirname } from "node:path";
 import { load } from "js-yaml";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const SKIP_DIRS = new Set(["node_modules", ".git"]);
 const walk = (dir, out = []) => {
