@@ -12,6 +12,15 @@ entry here is a change some caller, in some language, can observe.
 An entry names the operation, field or schema that moved. "Updated the bundles" is not an
 entry: the bundles are rebuilt on every change whether or not anything moved in them.
 
+## [Unreleased]
+
+### Changed
+
+- `ItinerarySearchResult.score`, `ZoneSearchResult.score` and `CollectionSearchResult.score`: the
+  fuzzy pass `search` runs when the full-text pass matches nothing compares the query with the
+  name alone, so a match it finds is in the name and its `matchedField` is `NAME`. A description
+  is matched by the full-text pass only.
+
 ## [v0.10.0] - 2026-12-01
 
 ### Added
