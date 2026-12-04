@@ -176,6 +176,66 @@ carries the headers the second one declares. What holds it is `npm run check`, w
 them byte for byte against the committed ones, and `check:docs`, the documentation floor those
 descriptions exist to clear.
 
+## Writing a source
+
+Six things that will not announce themselves: a build, a lint and a bundle all pass on each.
+
+- **Publication is which files exist.** Everything reachable from `openapi/api/index.yaml` and
+  `openapi/tiles/index.yaml` ships, and nothing authored anywhere else does. Adding an operation
+  publishes it, and from 1.0 a published `operationId` cannot be taken back, so apply the
+  credential test under `check:auth` below before writing the file rather than after.
+- **A new `x-` extension needs registering.** `EXTENSIONS` in
+  `scripts/check/check-schema-composition.mjs` is a closed allowlist: an extension missing from it
+  fails `check:composition`, and nothing in `build` or `lint` says so. Registering it is half the
+  job: the README documents what each one means, and an extension a generator reads but nobody
+  documented is the next reader's puzzle.
+- **The credentials are written once.** An operation-level `security` REPLACES the
+  document-level one, so an override written to ADD a share token silently DROPS the
+  session-token alternative from every generated client; `check:auth` fails on it. The four
+  schemes live once under `openapi/shared/security/` and are `$ref`d from both surfaces; do not
+  inline one.
+- **helix `$ref`s are pinned to a TAG, and every status is written the same way.** Every
+  one of them points at `helix.go/refs/tags/<tag>/...`. Never a branch: a branch ref makes
+  the bundles rebuild differently on a day nobody changed anything here, and
+  `grep -c refs/heads openapi/` is how you check. Every shared error response is `$ref`d
+  from that URL at the operation that declares it, `504` included: an alias in `index.yaml`
+  for a single shared status would give it an indirection the others do not have without
+  shortening a tag bump, which is a sweep over every use of every status either way. The
+  `responses` components a barrel declares are not aliases: each declares a header the
+  shared response cannot carry around the shared body. Both surfaces' `TooManyRequests`
+  declares the required `Retry-After` (and the rate-limit fields on the Tile API), and the
+  Map Studio API's `TooManyRequestsOrLimitReached` (the `429` of an operation that can also
+  meet a ceiling, coded `LIMIT_REACHED`, whose `Retry-After` is therefore not required),
+  `PreconditionFailed` (the `412`, with the current `ETag`) and `IdempotencyKeyInUse` (the
+  `409` of a key still running, with `Retry-After`, or of one whose first answer cannot be
+  replayed, naming that answer) are the others; every operation's `429`, `412` and key-only
+  `409` refers to them, and `CEILINGS` in `scripts/check/check-http-semantics.mjs` names the
+  operations whose `429` is the one that can be a ceiling. The response headers every answer
+  of a kind carries are declared at bundle time by `declare-common-headers` (above), never
+  written into a path file. A status written the long way, an explicit `description:` beside
+  a `content.schema.$ref`, hoists the schema and no response component: that is the form
+  every 402, 403, 404, 405, 409 and 503 uses, because most generators and tools drop a
+  `description` written beside a `$ref` and those six carry one.
+- **An array bound can generate a tuple in place of the array.** The TypeScript generator
+  reads `minItems` and `maxItems` as tuple lengths whenever the result is small, which is
+  when `maxItems * (maxItems + 1) - minItems * (minItems - 1)` comes to less than 60. Two
+  forms come out of that right: a `minItems` EQUAL to its `maxItems` is the fixed tuple it
+  says it is, which is how `Boundaries.bbox` generates `[number, number, number, number]`,
+  and a `minItems` with no `maxItems` generates `[T, T, ...T[]]`. Every other small
+  combination comes out wrong or unusable. A `minItems: 2` beside a `maxItems: 3` generates
+  `[] | [number]`, which the schema's own example does not satisfy, so a GeoJSON position
+  declares its floor of two and states its ceiling of three in prose. A bare `maxItems: 6`
+  generates a seven-member union of tuples no ordinary array operation type-checks against,
+  which is why `ZoneSource.ranges` states its ceiling in prose. A bare `maxItems` of 8 or
+  more is safe and generates a plain array. A bound on an array whose items are THEMSELVES
+  arrays is wrong at any size, because the element type comes out one level too deep. Where
+  the bound cannot be declared, the ceiling goes in the `description` and the server enforces
+  it. The `prefixItems` spelling that would give longitude and latitude separate ranges is no
+  way round this: the generator honours the prefix and drops the optional altitude.
+- **The SDK model refuses what it cannot state.** `scripts/generate/build-sdk-model.mjs` refuses
+  a schema keyword, a format or a response shape it does not know rather than skipping it, so a
+  new construct in a source stops the build until the model's format can state it.
+
 ## The gates
 
 `npm run check` is the one that matters, and it is the one nothing else can stand in for. A
@@ -534,6 +594,33 @@ The checks past `lint` are there because a document can be well formed and still
   kind the table does not name is refused as well. `scripts/check/sdk/check-sdk-inputs.test.mjs` proves
   the refusals, and `check:sdk` runs it.
 
+## Changing the contract across repositories
+
+A contract change is finished when the code built from it agrees, and the order is fixed:
+
+1. Here: edit the sources, `npm run build`, then `mise run ci`, whose leak check reads the
+   maintainers' copy of the named patterns when it is checked out beside this repository. A
+   change that moves `sdk/model.json` or `sdk/elements/` moves `modelDigest`
+   (`mise run sdk:digest`), so `check:sdk` fails each SDK's report as written against another
+   model, and a change that moves the registry's `version` fails `generate-parity --check`,
+   until steps 3 to 5 have run: those are the failures the gate may show at this step, and no
+   other.
+2. The server: its repository materializes these sources, regenerates its types from them, and
+   runs its suites. A type that moved here stops compiling there, which is the useful part.
+3. `mountaya/sdk-typescript`: its client is regenerated from the bundles here, then its
+   `npm run verify` and `npm run conformance` run, the second reading `sdk/` here and rewriting
+   `sdk/reports/typescript.json`.
+4. `mountaya/sdk-dart`, `mountaya/sdk-swift` and `mountaya/sdk-kotlin`: each prints its client
+   and its elements data from `sdk/model.json` and `sdk/elements/` here with its own printer
+   (`mise run generate`), runs its gate (`mise run ci`), and `mise run conformance:report`
+   rewrites its report, `sdk/reports/dart.json`, `swift.json` or `kotlin.json`, at the registry
+   version and the `modelDigest` on disk here.
+5. Here again: `npm run generate:parity`, then `mise run ci`, whose `check:sdk` passes once every
+   report carries the current registry version and `modelDigest`.
+
+Generating before the change has landed here regenerates from the previous contract and reports
+no drift, which is why the order is the one above.
+
 ## Versioning a change
 
 The tag in `VERSION` versions the contract, and the bump rules are in the
@@ -606,6 +693,10 @@ changing it rewrites the sentence around it rather than leaving a stale digit be
 six operation extensions, the five tile-coordinate routes. If you cannot point at the gate
 that fails when the number goes wrong, do not write the number.
 
+Every description, here and in the sources, is written on the contract's own terms: what the
+API does today, with no migration framing, no "was previously", no plan phase numbers, and never
+an em dash.
+
 ## Reporting a security issue
 
 Not in a commit, a public message or anything else a reader of this repository can see; see
@@ -622,17 +713,28 @@ Any coding agent is welcome here. `AGENTS.md` is the entry point for all of them
 | Agent | What it picks up from this repository |
 | --- | --- |
 | Claude Code | `CLAUDE.md`, which imports `AGENTS.md`; `.claude/settings.json` (model, permissions, plugins, MCP servers); rules and skills under `.claude/` |
-| Codex | `AGENTS.md`, `.agents/skills/` |
-| Cursor | `AGENTS.md` |
+| Codex | `AGENTS.md`; skills under `.agents/skills/`; Entire's hooks in `.codex/hooks.json` |
+| Cursor | `AGENTS.md`; skills under `.agents/skills/`; Entire's hooks in `.cursor/hooks.json` |
 | Any other | `AGENTS.md` and `.agents/` |
 
-**Getting the code.** Every Mountaya repository lives on Entire. Install the Entire CLI and log in once per machine, clone this repository, and let `.agents/setup` do the rest. It clones what this repository builds against beside it, `mountaya/ai` included, installs the git hooks, turns Entire's recording on for every agent, gives your agents the shared conventions, sets Brain up and installs the toolchain. It asks before each step and does only what is missing, so it is also what to run to update; `--check` reports without changing anything.
+**Getting the code.** Every Mountaya repository lives on Entire. Install the Entire CLI and log in once per machine, clone this repository, and let `.agents/setup` do the rest. It clones what this repository builds against beside it, `mountaya/ai` included, installs the git hooks, turns Entire's recording on for every agent, gives Codex and Cursor Entire's skills, sets Brain up and installs the toolchain. It asks before each step and does only what is missing, so it is also what to run to update; `--check` reports without changing anything.
 
 ```bash
 brew install --cask entireio/tap/entire && entire login   # once per machine (Linux: curl -fsSL https://entire.com/install.sh | bash)
 entire repo clone /et/mountaya/schemas
 cd schemas && sh .agents/setup
 ```
+
+**Tools.** `entire` and `mise` are required. Every other tool here is optional, and nothing in the repository fails without it.
+
+| Tool | What it does here | Install | Without it |
+| --- | --- | --- | --- |
+| `entire` (required) | Hosts every Mountaya repository and records agent sessions as checkpoints linked to commits; its git hooks record every session. Its Graph plugin answers structural questions (where a symbol is defined, what calls it, what a change breaks); its Brain plugin holds the memory of past work. | CLI 0.12.2 or newer: `brew install --cask entireio/tap/entire` (Linux: `curl -fsSL https://entire.com/install.sh \| bash`), then `entire login`. Plugins: `entire plugin install brain` (0.4.0 or newer) and `entire plugin install graph` (0.6.0 or newer), then `entire brain setup --no-backfill --no-daemon`. For recall across repositories: `entire brain workspace create mountaya`, then `entire brain workspace add mountaya <path>` for each checkout | Nothing can be cloned or pushed, sessions are not recorded and the git hooks skip Entire's steps. Without the plugins, fall back to search and reading files. |
+| `mise` (required) | Installs every tool the repository's commands run, at the version its `mise.toml` pins (Node, Go, the linters, the CLIs), and the git hooks run every step on them. Docker Desktop is the one tool installed by hand. | `sh .agents/setup` installs it (`brew install mise`), then add `eval "$(mise activate zsh)"` (or bash, fish) to your shell profile so a shell in the repository uses the pinned tools | The git hooks refuse every step, and a command runs on whatever version the shell happens to have. |
+| `rtk` | Rewrites shell commands so their output costs fewer tokens. A user-level hook, never a repository setting. | brew install rtk, then add the `rtk hook claude` PreToolUse hook to ~/.claude/settings.json | Nothing breaks. Command output is unfiltered. |
+| `context-mode` | Runs large-output work (logs, JSON, web pages) in a sandbox so only the answer enters the conversation. | claude plugin marketplace add github:mksglu/context-mode | The `ctx_*` tools do not exist. Read files with offset and limit instead. |
+
+`entire brain setup` without `--no-backfill --no-daemon` installs a background service and spends model tokens distilling past sessions: choose that deliberately. `entire brain workspace watch mountaya` keeps every brain of the workspace fresh and spends none.
 
 **CI runs on Depot.** Every push to Entire runs the gate, `mise run ci` (tests and the build), on Depot CI, and each job shows as a check on the commit in Entire. Run `depot login` once, and `depot ci run list` and `depot ci logs <run>` read its runs from your terminal; `depot ci run --workflow .depot/workflows/ci.yml`, with the Depot CLI `mise.toml` pins, runs it on your uncommitted changes, without a push. Every push publishes its commit as a git bundle, which the repositories that read this one fetch in CI: a commit can be pinned there once its run has passed its publish step. A push of `main` or of a release tag also reaches the read-only public mirror on GitHub, https://github.com/mountaya/schemas, from Depot CI: the mirror takes no change of its own, so clone, push and open trails here. `pre-commit` runs `mise run ci:quick`: formatting and linting, and `git commit --no-verify` skips it.
 

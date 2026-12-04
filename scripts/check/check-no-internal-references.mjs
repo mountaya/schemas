@@ -264,6 +264,15 @@ const SKIP_FILES = new Set([
   "scripts/check/check-no-internal-references.mjs",
   "scripts/check/check-commit-messages.mjs",
 ]);
+// Verbatim third-party texts, which this repository quotes and does not write, exempted by name
+// as LICENSE would be. Google's TypeScript Style Guide is rendered into .agents/skills/ from
+// mountaya/ai, which scans it there; its examples (`tableview.Item`, `DOM.Iterable`) have the
+// shape of a Go selector. The skill's own SKILL.md, which Mountaya writes, is still scanned. The
+// walk reads it a second time through Claude Code's link to the skill, under .claude/skills/.
+const VERBATIM_FILES = new Set([
+  ".agents/skills/mountaya-google-typescript/reference.md",
+  ".claude/skills/mountaya-google-typescript/reference.md",
+]);
 
 const EXTENSIONS = [".yaml", ".yml", ".graphqls", ".md", ".json", ".cjs", ".mjs", ".sh", ".ts", ".js", ".txt", ".toml"];
 
@@ -343,7 +352,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [];
   for (const path of walk(ROOT)) {
     const name = relative(ROOT, path);
-    if (SKIP_FILES.has(name)) continue;
+    if (SKIP_FILES.has(name) || VERBATIM_FILES.has(name)) continue;
 
     problems.push(...leaksIn(name, readFileSync(path, "utf8"), [...named, ...SHAPED]));
   }
